@@ -30,6 +30,8 @@ pub struct Effect {
     pub shift: i32,
     /// Mix every pixel with black. Used for things that are asleep or hidden.
     pub dim: f32,
+    /// Draw every pixel up to this many times as big, as far as there's room.
+    pub largest: i32,
 }
 
 impl Sprite {
@@ -47,11 +49,15 @@ impl Sprite {
 
     /// Draws the sprite in the middle of `area`, standing on its bottom edge.
     pub fn draw(&self, buf: &mut Buffer, area: Rect, effect: Effect) {
-        let left = area.x as i32 + (area.width as i32 - self.width as i32) / 2 + effect.shift;
-        let top = area.bottom() as i32 - self.rows() as i32;
+        // On a big screen a sprite grows: one pixel becomes a block of 2 by 2, or 3 by 3.
+        let fits = |s: i32| self.width as i32 * s <= area.width as i32 && (self.height as i32 * s + 1) / 2 <= area.height as i32;
+        let scale = (1..=effect.largest.max(1)).rev().find(|s| fits(*s)).unwrap_or(1);
+        let (width, rows) = (self.width as i32 * scale, (self.height as i32 * scale + 1) / 2);
+        let left = area.x as i32 + (area.width as i32 - width) / 2 + effect.shift;
+        let top = area.bottom() as i32 - rows;
         let area = area.intersection(buf.area);
-        for row in -1..=self.rows() as i32 {
-            for x in 0..self.width as i32 {
+        for row in -1..=rows {
+            for x in 0..width {
                 let (cell_x, cell_y) = (left + x, top + row);
                 if cell_x < area.left() as i32
                     || cell_x >= area.right() as i32
@@ -61,7 +67,7 @@ impl Sprite {
                     continue;
                 }
                 let paint = |y: i32| {
-                    let y = y - effect.drop;
+                    let (x, y) = (x / scale, (y - effect.drop).div_euclid(scale));
                     let pixel = self.at(x, y)?;
                     if crumbled(x, y, self.height as i32, effect.crumble) {
                         return None;

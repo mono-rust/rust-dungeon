@@ -3,7 +3,7 @@
 //! You write, the judge compiles, and then the result plays out as a fight, one call at a time.
 //! A mistake the compiler finds costs nothing. A wrong answer costs a little health.
 
-use super::{Go, Screen, ctrl, go_on, lesson::{found_line, problem_line}, treasure::Treasure};
+use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, treasure::Treasure};
 use crate::content::{Fight, Role};
 use crate::dungeon::{Thing, What};
 use crate::editor::Editor;
@@ -253,7 +253,7 @@ impl Duel {
             }
             Event::Round(text) => {
                 self.log.push(Line::styled(text, bold(paint::GOLD)));
-                0.3
+                0.22
             }
             Event::Called { call, gave } => {
                 self.log.push(Line::from(vec![
@@ -261,11 +261,11 @@ impl Duel {
                     Span::styled(" gives ", fg(paint::SOFT)),
                     Span::styled(gave, bold(paint::TEXT)),
                 ]));
-                0.25
+                0.2
             }
             Event::Say(text) => {
                 self.log.push(Line::styled(format!("  {text}"), fg(paint::SOFT)));
-                0.25
+                0.18
             }
             Event::HurtFoe { damage, left, text } => {
                 if let Some(a) = &mut self.arena {
@@ -277,7 +277,7 @@ impl Duel {
                     Span::styled(format!("  {text} "), fg(paint::TEXT)),
                     Span::styled(format!("-{damage}"), bold(paint::GREEN)),
                 ]));
-                0.35
+                0.28
             }
             Event::HurtHero { damage, left, text } => {
                 if let Some(a) = &mut self.arena {
@@ -288,7 +288,7 @@ impl Duel {
                     Span::styled(format!("  {text} "), fg(paint::TEXT)),
                     Span::styled(format!("-{damage}"), bold(paint::RED)),
                 ]));
-                0.35
+                0.28
             }
             Event::Win(text) => {
                 self.log.push(Line::styled(text, bold(paint::GREEN)));
@@ -357,11 +357,12 @@ impl Duel {
             text.push(format!("‹It hits back: {cost} health.›"));
         }
         self.foe = 1.0;
+        self.arena = None;
         self.say("It's still standing", text);
     }
 
     fn won(&mut self, run: Run, game: &mut Game) {
-        self.foe = 0.0;
+        self.foe = if self.is_forge { 1.0 } else { 0.0 };
         let length = tokens::length(&self.editor.text());
         if self.is_forge {
             game.save.blade = run
@@ -466,6 +467,11 @@ impl Screen for Duel {
             if !self.last_problems.is_empty() {
                 let text: Vec<&str> = self.last_problems.iter().map(|p| p.full.as_str()).collect();
                 self.full = Some((text.join("\n"), 0));
+            } else if !self.log.is_empty() {
+                // After a lost battle: what happened, round by round.
+                let text: Vec<String> =
+                    self.log.iter().map(|l| l.spans.iter().map(|s| s.content.as_ref()).collect()).collect();
+                self.full = Some((text.join("\n"), 0));
             }
         } else if ctrl(&key, 'l') {
             let start = self.fight().start.clone();
@@ -555,11 +561,13 @@ impl Screen for Duel {
                 if !two && !matches!(self.message, Message::Task) {
                     keys.push(("Ctrl+G", "task"));
                 }
-                if self.last_problems.is_empty() {
-                    keys.push(("Ctrl+L", "start over"));
+                keys.push(if !self.last_problems.is_empty() {
+                    ("Ctrl+O", "full error")
+                } else if !self.log.is_empty() {
+                    ("Ctrl+O", "the fight again")
                 } else {
-                    keys.push(("Ctrl+O", "full error"));
-                }
+                    ("Ctrl+L", "start over")
+                });
                 keys.push(("Esc", "leave"));
                 paint::keys(buf, footer, &keys);
             }
@@ -578,11 +586,18 @@ impl Screen for Duel {
             }
         }
         if let Some((text, scroll)) = &mut self.full {
-            let inner = paint::popup(buf, area, 100, area.height - 2, "The compiler's own words", paint::RED);
+            let inner = paint::popup(
+                buf,
+                area,
+                100,
+                area.height - 2,
+                if self.last_problems.is_empty() { "What happened" } else { "The compiler's own words" },
+                paint::RED,
+            );
             let lines: Vec<&str> = text.lines().collect();
             *scroll = (*scroll).min(lines.len().saturating_sub(inner.height as usize));
             for (i, line) in lines.iter().skip(*scroll).take(inner.height as usize).enumerate() {
-                let style = if line.starts_with("error") {
+                let style = if line.starts_with("error") || line.starts_with("Round") {
                     bold(paint::RED)
                 } else if line.trim_start().starts_with(['-', '=', '|']) || line.contains(" | ") {
                     fg(paint::TEXT)
@@ -623,7 +638,7 @@ impl Duel {
         backdrop(buf, stage, self.ouch);
         let breath = ((game.clock * 2.2).sin() * 0.8).round() as i32;
         let shift = if self.shake > 0.0 { ((game.clock * 60.0).sin() * 1.5) as i32 } else { 0 };
-        sprite.draw(buf, stage, Effect { flash: self.flash * 0.8, crumble: self.crumble, drop: breath, shift, dim: 0.0 });
+        sprite.draw(buf, stage, Effect { flash: self.flash * 0.8, crumble: if self.is_forge { 0.0 } else { self.crumble }, drop: if self.is_forge { 0 } else { breath }, shift, dim: 0.0, largest: 1 });
         let mut y = stage.bottom();
         let bar = Rect::new(area.x + 2, y, area.width - 4, 1);
         paint::bar(buf, bar, self.foe_shown, paint::EMBER);
@@ -637,14 +652,17 @@ impl Duel {
         }
         y += 1;
         if self.is_forge {
+            // Your blade as a row of bars: how hard each of the eight swings hits.
+            const EIGHTHS: [&str; 9] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
+            let high = area.bottom().saturating_sub(y + 1).min(4);
             for (i, damage) in game.save.blade.iter().enumerate() {
-                if y >= area.bottom() {
-                    break;
+                let x = area.x + 3 + i as u16 * 3;
+                let filled = *damage as usize * high as usize * 8 / 9;
+                for row in 0..high {
+                    let here = filled.saturating_sub((high - 1 - row) as usize * 8).min(8);
+                    buf.set_string(x, y + row, EIGHTHS[here].repeat(2), fg(paint::GOLD));
                 }
-                buf.set_string(area.x + 2, y, format!("swing {} ", i + 1), fg(paint::SOFT));
-                buf.set_string(area.x + 10, y, "█".repeat(*damage as usize), fg(paint::GOLD));
-                buf.set_string(area.x + 11 + *damage as u16, y, damage.to_string(), bold(paint::TEXT));
-                y += 1;
+                buf.set_string(x, y + high, damage.to_string(), bold(paint::TEXT));
             }
             return;
         }
@@ -680,7 +698,7 @@ impl Duel {
         // During a boss battle its story takes the place of the code.
         let playing = matches!(self.phase, Phase::Playing { .. });
         if playing && !self.prepared.arena.is_empty() || playing && !self.log.is_empty() {
-            let inner = paint::panel(buf, area, "the fight", paint::EMBER);
+            let inner = paint::panel(buf, area, if self.is_forge { "the anvil" } else { "the fight" }, paint::EMBER);
             let skip = self.log.len().saturating_sub(inner.height as usize);
             paint::write(buf, inner, self.log.iter().skip(skip).cloned().collect());
             return;
@@ -741,17 +759,7 @@ impl Duel {
             }
         };
         let inner = paint::panel(buf, area, title, edge);
-        // A long compiler message can be wider than the panel: break it like any other text.
-        let mut wrapped = Vec::new();
-        for line in lines {
-            if line.width() > inner.width as usize - 2 {
-                let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-                let color = line.spans.first().map_or(paint::TEXT, |s| s.style.fg.unwrap_or(paint::TEXT));
-                wrapped.extend(paint::wrap(&text, inner.width - 2, bold(color)));
-            } else {
-                wrapped.push(line);
-            }
-        }
+        let wrapped = fit(lines, inner.width - 2);
         paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), wrapped);
     }
 

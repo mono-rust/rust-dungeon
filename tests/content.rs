@@ -11,8 +11,11 @@ use rust_dungeon::spell::{self, Prepared};
 use rust_dungeon::tokens;
 use std::sync::Mutex;
 
-/// Code has to fit next to the monster on a screen that is 80 wide.
-const WIDEST: usize = 47;
+/// On a screen that is 80 wide, code in a fight sits next to the monster, code in a lesson has
+/// the whole width, and code in a quick call sits in a small box.
+const WIDEST_FIGHT: usize = 43;
+const WIDEST_LESSON: usize = 60;
+const WIDEST_CALL: usize = 54;
 
 fn floors() -> Vec<Floor> {
     content::load().unwrap_or_else(|e| panic!("{e}"))
@@ -191,7 +194,7 @@ fn par_can_be_reached() {
 fn everything_fits_and_nothing_is_missing() {
     let mut ids = Vec::new();
     for floor in floors() {
-        let mut code: Vec<(&str, &str)> = Vec::new();
+        let mut code: Vec<(&str, &str, usize)> = Vec::new();
         for lesson in &floor.lessons {
             assert!(floor.guard_of(&lesson.id).is_some(), "lesson {} has no guard", lesson.id);
             assert!(!lesson.docs.is_empty(), "lesson {} has no reference", lesson.id);
@@ -207,41 +210,41 @@ fn everything_fits_and_nothing_is_missing() {
                     Beat::Scene { .. } => {}
                     Beat::Guess { code: c, options, .. } => {
                         assert!((2..=4).contains(&options.len()), "{}: options", lesson.id);
-                        code.push((&lesson.id, c));
+                        code.push((&lesson.id, c, WIDEST_LESSON));
                     }
                     Beat::Watch { code: c, steps, .. } => {
                         let lines = c.trim_matches('\n').lines().count();
                         assert!(steps.iter().flat_map(|s| &s.lines).all(|l| (1..=lines).contains(l)), "{}: step lines", lesson.id);
-                        code.push((&lesson.id, c));
+                        code.push((&lesson.id, c, WIDEST_LESSON));
                     }
                     Beat::Point { code: c, line, .. } => {
                         assert!((1..=c.trim_matches('\n').lines().count()).contains(line), "{}: line", lesson.id);
-                        code.push((&lesson.id, c));
+                        code.push((&lesson.id, c, WIDEST_LESSON));
                     }
                     Beat::Try { code: c, answer, .. } => {
-                        code.push((&lesson.id, c));
-                        code.push((&lesson.id, answer));
+                        code.push((&lesson.id, c, WIDEST_LESSON));
+                        code.push((&lesson.id, answer, WIDEST_LESSON));
                     }
                 }
             }
-            code.extend(lesson.more.iter().filter_map(|b| Some((lesson.id.as_str(), b.code.as_deref()?))));
+            code.extend(lesson.more.iter().filter_map(|b| Some((lesson.id.as_str(), b.code.as_deref()?, WIDEST_LESSON))));
         }
         for fight in &floor.fights {
             assert!(!ids.contains(&fight.id), "two fights are called {}", fight.id);
             ids.push(fight.id.clone());
             assert!(fight.hints.len() >= 2, "{} needs hints", fight.id);
             assert!(fight.turns.is_empty() != fight.arena.is_empty(), "{}: turns or arena", fight.id);
-            code.extend([(fight.id.as_str(), fight.start.as_str()), (&fight.id, &fight.answer), (&fight.id, &fight.given)]);
+            code.extend([&fight.start, &fight.answer, &fight.given].map(|c| (fight.id.as_str(), c.as_str(), WIDEST_FIGHT)));
         }
         for call in &floor.calls {
             assert!(floor.lesson(&call.lesson).is_some(), "a call belongs to no lesson: {}", call.lesson);
             assert!(call.prints.is_none() || !call.decoys.is_empty(), "a call has no wrong answers:\n{}", call.code);
             assert!(!call.decoys.iter().any(|d| Some(d) == call.prints.as_ref()), "a decoy is right:\n{}", call.code);
-            code.push((&call.lesson, &call.code));
+            code.push((&call.lesson, &call.code, WIDEST_CALL));
         }
-        for (place, text) in code {
+        for (place, text, widest) in code {
             for line in text.lines() {
-                assert!(line.chars().count() <= WIDEST, "{place}: too wide ({}): {line}", line.chars().count());
+                assert!(line.chars().count() <= widest, "{place}: too wide ({}): {line}", line.chars().count());
             }
         }
         assert!(floor.with_role(Role::Boss).count() >= 1, "floor {} has no boss", floor.number);

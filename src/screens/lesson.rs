@@ -338,29 +338,39 @@ impl Screen for Lesson {
                 paint::keys(buf, footer, &[("Enter", "next line"), ("←", "back"), ("Esc", "leave")]);
             }
             (Beat::Guess { say, code, right, wrong, .. }, State::Guessing { options, at, picked }) => {
+                let answer = picked.map(|p| if options[p].1 { right } else { wrong });
+                let mut below = if picked.is_some() { fit(truth, body.width) } else { Vec::new() };
+                if let Some(answer) = answer {
+                    below.extend(self.voice.cut(paint::wrap(answer, body.width, fg(paint::TEXT))));
+                }
+                let question = paint::wrap(say, body.width, fg(paint::TEXT));
+                // On a small screen the answer needs the room, so the question makes way for it.
+                let box_height = whole(code).lines().count() + 2;
+                let full = question.len() + 1 + box_height + 1 + options.len() + 1 + below.len();
+                let tight = picked.is_some() && full > body.height as usize;
                 let mut y = body.y;
-                y += paint::write(buf, body, paint::wrap(say, body.width, fg(paint::TEXT))) + 1;
-                y = draw_code(buf, Rect::new(body.x, y, code_width(code), 0), code, &[], None) + 1;
+                if !tight {
+                    y += paint::write(buf, body, question) + 1;
+                }
+                y = draw_code(buf, Rect::new(body.x, y, code_width(code), 0), code, &[], None) + !tight as u16;
                 for (i, (text, good)) in options.iter().enumerate() {
                     let (mark, style) = match picked {
                         None if i == *at => ("▶", bold(paint::GOLD)),
                         None => (" ", fg(paint::TEXT)),
                         Some(_) if *good => ("✓", bold(paint::GREEN)),
                         Some(p) if *p == i => ("✗", bold(paint::RED)),
+                        Some(_) if tight => continue,
                         Some(_) => (" ", fg(paint::FAINT)),
                     };
                     buf.set_string(body.x + 1, y, format!("{mark} {}  {text}", i + 1), style);
                     y += 1;
                 }
-                let Some(picked) = picked else {
+                if picked.is_none() {
                     paint::keys(buf, footer, &[("1 2 3", "guess"), ("Esc", "leave")]);
                     return;
-                };
-                let answer = if options[*picked].1 { right } else { wrong };
-                let mut lines = truth;
-                lines.extend(self.voice.cut(paint::wrap(answer, body.width, fg(paint::TEXT))));
+                }
                 y += 1;
-                paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), lines);
+                paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), below);
                 paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
             }
             (Beat::Point { say, code, line, right, wrong, .. }, State::Pointing { at, picked }) => {
@@ -370,7 +380,7 @@ impl Screen for Lesson {
                 let bad = picked.then_some(*line);
                 y = draw_code(buf, Rect::new(body.x, y, code_width(code), 0), code, &lit, bad) + 1;
                 if *picked {
-                    let mut lines = truth;
+                    let mut lines = fit(truth, body.width);
                     let answer = if at == line { right } else { wrong };
                     lines.extend(self.voice.cut(paint::wrap(answer, body.width, fg(paint::TEXT))));
                     paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), lines);
@@ -468,6 +478,14 @@ impl Lesson {
             y += paint::write(buf, Rect::new(left + 1, y, width - 2, body.bottom().saturating_sub(y)), lines);
         }
     }
+}
+
+/// Breaks lines that are wider than the screen, such as a long message from the compiler.
+pub(super) fn fit(lines: Vec<Line<'static>>, width: u16) -> Vec<Line<'static>> {
+    lines
+        .into_iter()
+        .flat_map(|line| if line.width() > width as usize { paint::wrap_spans(line.spans, width as usize) } else { vec![line] })
+        .collect()
 }
 
 fn code_width(code: &str) -> u16 {

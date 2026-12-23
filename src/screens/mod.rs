@@ -6,6 +6,7 @@
 //! there, exactly as you left it.
 
 mod arrive;
+mod bag;
 mod camp;
 mod duel;
 mod lesson;

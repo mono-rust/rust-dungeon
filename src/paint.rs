@@ -124,7 +124,7 @@ pub fn wrap(text: &str, width: u16, base: Style) -> Vec<Line<'static>> {
 }
 
 /// Breaks coloured text between words.
-fn wrap_spans(spans: Vec<Span<'static>>, width: usize) -> Vec<Line<'static>> {
+pub fn wrap_spans(spans: Vec<Span<'static>>, width: usize) -> Vec<Line<'static>> {
     // First cut everything into words and spaces. A word can change colour halfway: `code`s.
     let mut words: Vec<Vec<Span>> = vec![Vec::new()];
     for span in spans {

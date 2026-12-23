@@ -1,0 +1,20 @@
+# 9. The libraries
+
+In Rust, a library is called a **crate**. The list is in `Cargo.toml`, and it's short on purpose: what
+fits into fifty lines is written here, where you can read it.
+
+| Crate | What it does here | Why not by hand? |
+| --- | --- | --- |
+| `ratatui` | The sheet of cells, and boxes with borders. Sends only what changed to the terminal. | Every terminal has its own habits, and Ratatui knows them. |
+| `crossterm` (comes with `ratatui`) | Reads keys, switches the terminal into game mode and back. Works on Windows, macOS and Linux. | Each system does it differently. |
+| `serde` | Turns text into structs and structs into text. | By hand it's long, dull code with a mistake in it. |
+| `toml` | Reads the floor files, through `serde`. | A format that people can write needs a proper reader. |
+| `serde_json` | Reads the compiler's messages, and writes your save file. | The compiler speaks JSON. |
+
+And what we wrote ourselves, although there are crates for it:
+
+- **Random numbers** (`src/rng.rs`): one short sum. With our own, a test can start with seed 7 and always
+  get the same dungeon.
+- **The code editor** (`src/editor.rs`): the ready-made ones can't mark compiler errors the way we want.
+- **Colouring code** (`src/tokens.rs`): the well-known crates are bigger than the whole game.
+- **Pixel pictures** (`src/pixels.rs`): two pixels in one cell, and that's it.

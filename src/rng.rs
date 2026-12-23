@@ -24,7 +24,7 @@ impl Rng {
     }
 
     /// The next raw number. This recipe is called SplitMix64.
-    pub fn next(&mut self) -> u64 {
+    pub fn roll(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.state;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -34,7 +34,7 @@ impl Rng {
 
     /// A number from 0 up to, but not including, `n`.
     pub fn below(&mut self, n: usize) -> usize {
-        if n == 0 { 0 } else { (self.next() % n as u64) as usize }
+        if n == 0 { 0 } else { (self.roll() % n as u64) as usize }
     }
 
     /// A number from `low` to `high`, both included.
@@ -66,7 +66,7 @@ mod tests {
     fn same_seed_same_numbers() {
         let (mut a, mut b) = (Rng::new(7), Rng::new(7));
         for _ in 0..50 {
-            assert_eq!(a.next(), b.next());
+            assert_eq!(a.roll(), b.roll());
         }
     }
 

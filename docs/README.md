@@ -1,0 +1,17 @@
+# How the game works
+
+This guide explains the program behind the game, one idea at a time. You don't need to know any game
+programming. Each chapter names the file it talks about, so you can read along.
+
+1. [The big picture](01-big-picture.md): what happens between two pictures on the screen
+2. [The judge](02-judge.md): how your code reaches the real compiler, and what stops an endless loop
+3. [Floors are text files](03-floors.md): how lessons and monsters are written, and how to add your own
+4. [Drawing](04-drawing.md): cells, colours, and pixel monsters in a terminal
+5. [The map](05-map.md): random dungeons that can always be finished, and light that stops at walls
+6. [Scraps](06-scraps.md): rules without a screen, and robots that check whether a fight is fair
+7. [The editor](07-editor.md): a text editor is a list of lines and a cursor
+8. [Tests](08-tests.md): the robot that plays the whole game
+9. [The libraries](09-libraries.md): what each one does, and why it's here
+10. [Try it yourself](10-exercises.md): small changes to start with
+
+Words that are new are explained where they first appear.

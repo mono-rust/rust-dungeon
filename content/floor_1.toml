@@ -1083,7 +1083,11 @@ fn turn(round: i32, incoming: i32) -> i32 {
 '''
 answer = '''
 fn turn(round: i32, incoming: i32) -> i32 {
-    if round % 3 == 0 { 0 } else { incoming }
+    if round % 3 == 0 {
+        0
+    } else {
+        incoming
+    }
 }
 '''
 arena = '''

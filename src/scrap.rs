@@ -41,6 +41,8 @@ pub struct Foe {
     pub traits: Traits,
     /// Turns that `let` still pins the plan.
     pub pinned: u8,
+    /// `move` took its plan once. It only had the one.
+    pub robbed: bool,
     plans: &'static [Plan],
     step: usize,
     grown: i32,
@@ -121,13 +123,33 @@ const KINDS: &[Kind] = &[
         shards: 2,
         hello: "It's of two minds about you.",
     },
+    Kind {
+        id: "imp",
+        name: "Imp",
+        count: 3,
+        hp: 8,
+        plans: &[Plan::Hit(3), Plan::Hit(4), Plan::Rest],
+        traits: PLAIN,
+        shards: 1,
+        hello: "Three of them. They all talk at once.",
+    },
+    Kind {
+        id: "ram",
+        name: "Ram",
+        count: 1,
+        hp: 28,
+        plans: &[Plan::WindUp, Plan::Hit(17), Plan::Rest],
+        traits: PLAIN,
+        shards: 2,
+        hello: "It has one idea. It's a big one, and it needs a run-up.",
+    },
 ];
 
 /// Which small monsters live on a floor.
 pub fn mobs(floor: usize) -> &'static [&'static str] {
     match floor {
         1 => &["rat", "bat", "beetle", "shade", "leech"],
-        _ => &["bat", "beetle", "shade", "leech", "slime"],
+        _ => &["beetle", "shade", "leech", "slime", "imp", "ram"],
     }
 }
 
@@ -170,6 +192,12 @@ pub fn rune_text(id: &str) -> RuneText {
         "fn" => ("fn", "Pack", "Pack the last two moves you made into `combo()`. It costs 1 and works once a turn.", "`combo()` costs nothing."),
         "if" => ("if", "Fork", "If it hits this turn, guard 9. If not, hit it for 9. Works in the dark. Once a turn.", "13 instead of 9."),
         "for" => ("for", "Whirl", "Uses all your energy. Hits once for each, 3 harder every time: 3, 6, 9...", "4 harder every time."),
+        "move" => ("move", "Take", "Its plan is yours now. You do it to them, and it has nothing left to do. Once for each foe.", "Costs 1 instead of 2."),
+        "borrow" => ("&", "Borrow", "Do what it plans to do, without taking it away. Once a turn.", "3 more on top."),
+        "lend" => ("&mut", "Claim", "One pen: only this foe may act this turn, for 3 less. The others have to wait. Once a turn.", "7 less instead of 3."),
+        "clone" => ("clone", "Copy", "Your last move in this turn happens once more. Copies aren't cheap.", "Costs 1 instead of 2."),
+        "scope" => ("{ }", "Drop", "When the turn ends, what's left of your guard drops on all of them.", "4 more damage."),
+        "slice" => ("[..]", "Cut", "Cuts a third off the health it has left, right past its guard.", "Cuts off half."),
         _ => ("?", "Unknown", "", ""),
     };
     RuneText { key, title, what, honed }
@@ -210,6 +238,8 @@ pub enum Happening {
     FoeWindsUp { foe: usize },
     Pinned { foe: usize },
     Rewritten { foe: usize },
+    /// It isn't allowed to act this turn.
+    Waits { foe: usize },
     Packed(String),
     NewTurn,
     Won,
@@ -237,6 +267,8 @@ pub struct Scrap {
     free_rune_used: bool,
     /// What the move being made right now has cost. `for` goes around once for each.
     paid: i32,
+    /// `scope` was played: this much extra falls on the foes along with your guard.
+    pub falling: Option<i32>,
     pub shards: usize,
 }
 
@@ -247,9 +279,10 @@ impl Scrap {
         let kind = kind(id);
         let foes = (0..kind.count)
             .map(|_| {
-                let hp = kind.hp + rng.range(-1, 2) + (floor as i32 - 1) * 4;
+                let deeper = floor as i32 - 1;
+                let hp = kind.hp + rng.range(-1, 2) + deeper * 7 / kind.count as i32;
                 let step = rng.below(kind.plans.len());
-                Foe {
+                let mut foe = Foe {
                     name: kind.name,
                     sprite: kind.id,
                     hp,
@@ -258,10 +291,14 @@ impl Scrap {
                     plan: kind.plans[step],
                     traits: kind.traits,
                     pinned: 0,
+                    robbed: false,
                     plans: kind.plans,
                     step,
-                    grown: 0,
-                }
+                    // Deeper down, everything hits a bit harder.
+                    grown: if kind.count == 1 { deeper * 2 } else { deeper },
+                };
+                foe.plan = foe.planned();
+                foe
             })
             .collect();
         Self {
@@ -280,6 +317,7 @@ impl Scrap {
             used_this_turn: Vec::new(),
             free_rune_used: false,
             paid: 0,
+            falling: None,
             shards: kind.shards,
         }
     }
@@ -323,6 +361,8 @@ impl Scrap {
             Move::Blade | Move::Guard => 1,
             Move::Combo => !self.honed("fn") as i32,
             Move::Rune(id) if id == "for" => self.energy.max(1),
+            Move::Rune(id) if id == "move" || id == "clone" => 2 - self.honed(id) as i32,
+            Move::Rune(id) if id == "slice" => 2,
             Move::Rune(_) => 1,
         };
         if matches!(m, Move::Rune(_)) && self.has("cache") && !self.free_rune_used { 0 } else { cost }
@@ -333,7 +373,7 @@ impl Scrap {
         if self.cost(m) > self.energy {
             return Some("You're out of breath for that. Space ends your turn.");
         }
-        let once = matches!(m, Move::Combo) || *m == Move::Rune("if".into());
+        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope"].contains(&id.as_str()));
         if once && self.used_this_turn.contains(m) {
             return Some("That one works once a turn.");
         }
@@ -341,9 +381,26 @@ impl Scrap {
             Move::Rune(id) if id == "as" && self.guard == 0 => Some("You have no guard to pour out."),
             Move::Rune(id) if id == "fn" && self.packable().is_none() => Some("Make two moves first. Then you can pack them."),
             Move::Rune(id) if id == "let" && self.foes[foe].pinned > 0 => Some("Its plan is already in ink."),
+            Move::Rune(id) if id == "move" && self.foes[foe].robbed => Some("You took what it had. There's nothing more to take."),
+            Move::Rune(id) if ["move", "borrow"].contains(&id.as_str()) && self.foes[foe].plan == Plan::Rest && !self.in_the_dark(foe) => {
+                Some("It's resting. There's no plan to use.")
+            }
+            Move::Rune(id) if id == "clone" && self.copyable().is_none() => Some("Make a move first. Then you can copy it."),
             Move::Rune(id) if id == "for" && self.energy == 0 => Some("You need some energy to whirl."),
             _ => None,
         }
+    }
+
+    /// The last move of this turn, if it's one that can be made again.
+    fn copyable(&self) -> Option<Move> {
+        let last = self.used_this_turn.last()?;
+        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope"].contains(&id.as_str()));
+        fits.then(|| last.clone())
+    }
+
+    /// You can't see what this one plans.
+    fn in_the_dark(&self, foe: usize) -> bool {
+        self.foes[foe].traits.hidden && !self.has("lamp") && self.foes[foe].pinned == 0
     }
 
     fn packable(&self) -> Option<[Move; 2]> {
@@ -359,8 +416,8 @@ impl Scrap {
 
     /// What a move would do right now, with the numbers filled in.
     pub fn describe(&self, m: &Move, foe: usize) -> String {
+        let in_the_dark = self.in_the_dark(foe);
         let foe = &self.foes[foe];
-        let in_the_dark = foe.traits.hidden && !self.has("lamp") && foe.pinned == 0;
         match m {
             Move::Blade => format!("Hits for {}.", self.next_swing()),
             Move::Guard => "Stops 5 damage this turn.".into(),
@@ -399,9 +456,40 @@ impl Scrap {
                     let times = if hits.len() == 1 { "once" } else { "for each energy" };
                     format!("Uses all energy, hits {times}: {}.", hits.join(", "))
                 }
+                "move" => match foe.plan {
+                    _ if in_the_dark => "Whatever it plans: you do it, and it can't.".into(),
+                    Plan::Hit(n) => format!("Its plan is yours: {n} damage to it, none to you."),
+                    Plan::Guard(n) => format!("Its plan is yours: you guard {n}, and it doesn't."),
+                    Plan::WindUp => "Its run-up is yours: 1 more energy, and it stands still.".into(),
+                    Plan::Rest => "Takes its plan. Right now it has none.".into(),
+                },
+                "borrow" => {
+                    let more = self.honed("borrow") as i32 * 3;
+                    match foe.plan {
+                        _ if in_the_dark => "Do what it does, whatever that is.".into(),
+                        Plan::Hit(n) => format!("Do what it does: hit it for {}.", n + more),
+                        Plan::Guard(n) => format!("Do what it does: guard {}.", n + more),
+                        Plan::WindUp => "Do what it does: 1 more energy next.".into(),
+                        Plan::Rest => "Do what it does. Right now it does nothing.".into(),
+                    }
+                }
+                "lend" => format!("Only this one may act, for {} less.", if self.honed("lend") { 7 } else { 3 }),
+                "clone" => match self.copyable() {
+                    Some(last) => format!("Does {} once more.", name(&last)),
+                    None => "Repeats your last move of this turn.".into(),
+                },
+                "scope" => {
+                    let more = self.honed("scope") as i32 * 4;
+                    if more > 0 { format!("At the end, your guard + {more} drops on them.") } else { "At the end, the guard you have left drops on them.".into() }
+                }
+                "slice" => format!("Cuts {} off, right past its guard.", self.slice_of(foe.hp)),
                 _ => String::new(),
             },
         }
+    }
+
+    fn slice_of(&self, hp: i32) -> i32 {
+        (hp / if self.honed("slice") { 2 } else { 3 }).max(3)
     }
 
     /// Makes a move. `strong` doubles what a rune does: you get that for a right answer in a call.
@@ -412,8 +500,16 @@ impl Scrap {
         if matches!(m, Move::Rune(_)) {
             self.free_rune_used = true;
         }
+        let copied = self.copyable();
         self.used_this_turn.push(m.clone());
-        if let (Move::Combo, Some(pair)) = (m, self.combo.clone()) {
+        if let (Move::Rune(id), Some(last)) = (m, copied)
+            && id == "clone"
+        {
+            for _ in 0..if strong { 2 } else { 1 } {
+                self.act(&last, foe, false, &mut out);
+            }
+            self.history.push(last);
+        } else if let (Move::Combo, Some(pair)) = (m, self.combo.clone()) {
             for part in &pair {
                 self.act(part, foe, strong, &mut out);
             }
@@ -491,8 +587,48 @@ impl Scrap {
                         self.hit(at, n * step, out);
                     }
                 }
+                "move" => {
+                    let plan = std::mem::replace(&mut self.foes[foe].plan, Plan::Rest);
+                    self.foes[foe].robbed = true;
+                    self.foes[foe].pinned = 0;
+                    self.use_plan(plan, foe, 0, times, out);
+                }
+                "borrow" => {
+                    let more = self.honed("borrow") as i32 * 3;
+                    self.use_plan(self.foes[foe].plan, foe, more, times, out);
+                }
+                "lend" => {
+                    let less = if self.honed("lend") { 7 } else { 3 } * times;
+                    for i in 0..self.foes.len() {
+                        if i != foe && self.foes[i].hp > 0 {
+                            self.foes[i].plan = Plan::Rest;
+                            out.push(Happening::Waits { foe: i });
+                        }
+                    }
+                    if let Plan::Hit(n) | Plan::Guard(n) = &mut self.foes[foe].plan {
+                        *n = (*n - less).max(0);
+                    }
+                    out.push(Happening::Rewritten { foe });
+                }
+                "scope" => self.falling = Some(self.honed("scope") as i32 * 4 + (times - 1) * 6),
+                "slice" => {
+                    let cut = self.slice_of(self.foes[foe].hp) * times;
+                    let guard = std::mem::take(&mut self.foes[foe].guard);
+                    self.hit(foe, cut, out);
+                    self.foes[foe].guard = guard;
+                }
                 _ => {}
             },
+        }
+    }
+
+    /// You do what a foe had in mind.
+    fn use_plan(&mut self, plan: Plan, foe: usize, more: i32, times: i32, out: &mut Vec<Happening>) {
+        match plan {
+            Plan::Hit(n) => self.hit(foe, (n + more) * times, out),
+            Plan::Guard(n) => self.raise_guard((n + more) * times, out),
+            Plan::WindUp => self.energy += times,
+            Plan::Rest => {}
         }
     }
 
@@ -554,6 +690,15 @@ impl Scrap {
                 return out;
             }
         }
+        // Your guard goes out of scope here, and with `scope` it doesn't go quietly.
+        if let Some(more) = self.falling.take() {
+            let damage = self.guard + more;
+            for i in 0..self.foes.len() {
+                if damage > 0 {
+                    self.hit(i, damage, &mut out);
+                }
+            }
+        }
         if self.foes.iter().all(|f| f.hp <= 0) {
             out.push(Happening::Won);
             return out;
@@ -588,10 +733,14 @@ impl Foe {
         }
         self.step += 1;
         self.grown += self.traits.grows;
-        self.plan = match self.plans[self.step % self.plans.len()] {
+        self.plan = self.planned();
+    }
+
+    fn planned(&self) -> Plan {
+        match self.plans[self.step % self.plans.len()] {
             Plan::Hit(n) => Plan::Hit(n + self.grown),
             other => other,
-        };
+        }
     }
 }
 
@@ -697,9 +846,90 @@ mod tests {
         None
     }
 
+    /// How good a position is, for a player who thinks one turn ahead.
+    fn worth(s: &Scrap) -> i32 {
+        // Something that will split still has its twin's health to come.
+        let foes: i32 =
+            s.foes.iter().filter(|f| f.hp > 0).map(|f| f.hp + 6 + f.traits.splits as i32 * (f.max / 2 + 6)).sum();
+        s.hp * 2 - foes * 2 + s.combo.is_some() as i32 * 6 + s.foes.iter().map(|f| (f.pinned > 0 && f.plan == Plan::Rest) as i32 * 4).sum::<i32>()
+    }
+
+    /// Tries every order of moves this turn, and gives back the best one with its worth.
+    fn best_turn(s: &Scrap, depth: usize) -> (i32, Vec<(Move, usize)>) {
+        let mut after = s.clone();
+        after.end_turn();
+        let mut best = (if after.hp <= 0 { -1000 } else { worth(&after) }, Vec::new());
+        if depth == 0 {
+            return best;
+        }
+        for m in s.moves() {
+            for foe in 0..s.foes.len() {
+                if s.foes[foe].hp <= 0 || s.problem_with(&m, foe).is_some() {
+                    continue;
+                }
+                let mut next = s.clone();
+                if next.play(&m, foe, false).contains(&Happening::Won) {
+                    return (1000 + next.hp, vec![(m, foe)]);
+                }
+                let (value, mut moves) = best_turn(&next, depth - 1);
+                if value > best.0 {
+                    moves.insert(0, (m.clone(), foe));
+                    best = (value, moves);
+                }
+            }
+        }
+        best
+    }
+
+    /// (health left, turns), or `None` for a loss.
+    fn careful_player(id: &str, floor: usize, runes: &[&str], seed: u64) -> Option<(i32, usize)> {
+        let runes: Vec<(String, bool)> = runes.iter().map(|r| (r.to_string(), false)).collect();
+        let mut s = Scrap::new(id, floor, &mut Rng::new(seed)).with_hero(30, 30, &[4], &runes, &[]);
+        for _ in 0..30 {
+            for (m, foe) in best_turn(&s, 4).1 {
+                if s.play(&m, foe, false).contains(&Happening::Won) {
+                    return Some((s.hp, s.turn));
+                }
+            }
+            match s.end_turn().last() {
+                Some(Happening::Won) => return Some((s.hp, s.turn)),
+                Some(Happening::Lost) => return None,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// Thinking must pay. A careful player should win nearly always and lose only a little.
+    #[test]
+    fn thinking_pays() {
+        const EARLY: &[&str] = &["let", "mut"];
+        const LATE: &[&str] = &["let", "mut", "as", "fn", "if", "for"];
+        const SECOND: &[&str] = &["move", "borrow", "lend", "clone", "scope", "slice"];
+        const MIXED: &[&str] = &["mut", "as", "if", "move", "scope", "slice"];
+        let mut cases = Vec::new();
+        for id in mobs(1) {
+            cases.extend([(1, *id, EARLY), (1, *id, LATE)]);
+        }
+        for id in mobs(2) {
+            cases.extend([(2, *id, LATE), (2, *id, SECOND), (2, *id, MIXED)]);
+        }
+        for (floor, id, runes) in cases {
+            {
+                let results: Vec<_> = (0..8).map(|seed| careful_player(id, floor, runes, seed)).collect();
+                let wins: Vec<(i32, usize)> = results.into_iter().flatten().collect();
+                let lost = 30.0 - wins.iter().map(|w| w.0 as f32).sum::<f32>() / wins.len().max(1) as f32;
+                let turns = wins.iter().map(|w| w.1 as f32).sum::<f32>() / wins.len().max(1) as f32;
+                println!("floor {floor} {id:7} {} runes from {}: wins {:2} of 8, loses {lost:4.1} health, {turns:.1} turns", runes.len(), runes[0], wins.len());
+                assert!(wins.len() >= 7, "{id}: a careful player only wins {} of 8", wins.len());
+                assert!(lost <= 14.0, "{id} costs a careful player {lost} health");
+            }
+        }
+    }
+
     #[test]
     fn scraps_are_winnable_but_not_free() {
-        for id in ["rat", "bat", "beetle", "shade", "leech", "slime"] {
+        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram"] {
             for runes in [&["let"][..], &["let", "mut", "as", "fn", "if", "for"]] {
                 let results: Vec<Option<i32>> = (0..300).map(|seed| random_player(id, runes, seed)).collect();
                 let wins = results.iter().flatten().count();

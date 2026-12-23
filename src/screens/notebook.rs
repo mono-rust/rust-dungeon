@@ -172,9 +172,9 @@ impl Screen for Notebook {
             }
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
-        let mut keys = vec![("Tab", "next page"), ("↑ ↓", "choose")];
+        let mut keys = vec![("Tab", "page"), ("↑ ↓", "choose")];
         match self.tab {
-            0 => keys.extend([("Enter", "see it again"), ("m", "read more"), ("r", "reference")]),
+            0 => keys.extend([("Enter", "again"), ("m", "read more"), ("r", "reference")]),
             1 => keys.push(("r", "official page")),
             _ => keys.push(("Enter", "fight a guard again")),
         }

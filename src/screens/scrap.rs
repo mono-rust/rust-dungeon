@@ -42,7 +42,7 @@ struct Float {
 enum Phase {
     /// Your turn.
     Choose,
-    Asking(Question),
+    Asking(Box<Question>),
     /// Happenings are being shown. After the last one it's either your turn or the end.
     Showing,
     Won,
@@ -71,13 +71,14 @@ pub struct Scrap {
 
 impl Scrap {
     pub fn new(kind: &str, game: &mut Game) -> Self {
+        let runes = game.carried();
         let save = &game.save;
         let floor = save.dungeon.as_ref().map_or(1, |d| d.floor);
         let rules = scrap::Scrap::new(kind, floor, &mut game.rng).with_hero(
             save.hp,
             save.max_hp,
             &save.blade,
-            &save.runes,
+            &runes,
             &save.relics,
         );
         let count = rules.foes.len();
@@ -120,7 +121,7 @@ impl Scrap {
             if self.sparks >= SPARKS
                 && let Some(question) = self.ask(rune, m.clone(), game)
             {
-                self.phase = Phase::Asking(question);
+                self.phase = Phase::Asking(Box::new(question));
                 return;
             }
             self.sparks = (self.sparks + 1).min(SPARKS);
@@ -270,6 +271,10 @@ impl Scrap {
                 self.floats.push(Float { foe: Some(foe), text: "rewritten".into(), color: paint::PURPLE, age: 0.0 });
                 0.3
             }
+            Happening::Waits { foe } => {
+                self.floats.push(Float { foe: Some(foe), text: "waits".into(), color: paint::PURPLE, age: 0.0 });
+                0.12
+            }
             Happening::Packed(what) => {
                 self.line = format!("`combo()` is now {what}.");
                 0.3
@@ -418,9 +423,10 @@ impl Screen for Scrap {
         let low = 12;
         let stage = Rect::new(area.x, area.y, area.width, area.height - low - 1);
         backdrop(buf, stage, self.ouch);
-        let count = self.rules.foes.len() as u16;
+        let count = self.shown.len() as u16;
         let slot = (area.width - 26) / count;
-        for (i, foe) in self.rules.foes.iter().enumerate() {
+        // A slime that just split is two in the rules before the screen has shown it.
+        for (i, foe) in self.rules.foes.iter().enumerate().take(self.shown.len()) {
             let place = Rect::new(area.x + 24 + slot * i as u16, stage.y, slot, stage.height);
             self.draw_foe(game, buf, place, i, foe);
         }
@@ -470,8 +476,10 @@ impl Scrap {
             drop: breath,
             shift: -(self.lunge[i] * 7.0) as i32,
             dim: 0.0,
+            largest: 3,
         };
-        let floor = Rect { height: area.height - 1, y: area.y + 1, ..area };
+        // Leave room for the name, the bar and the plan above its head.
+        let floor = Rect { height: area.height - 3, y: area.y + 3, ..area };
         sprite.draw(buf, floor, effect);
         if self.crumble[i] >= 1.0 || foe.hp <= 0 && self.crumble[i] > 0.0 {
             return;
@@ -486,7 +494,7 @@ impl Scrap {
         let bar = Rect::new(area.x + (area.width - wide) / 2, area.y + 1, wide, 1);
         paint::bar(buf, bar, self.shown[i] / foe.max as f32, paint::EMBER);
         buf.set_string(bar.right() + 1, bar.y, format!("{}", self.shown[i] as i32), bold(paint::TEXT));
-        let plan = self.plan_text(foe);
+        let plan = self.plan_text(foe, area.width < 24);
         paint::center(buf, Rect::new(area.x, area.y + 2, area.width, 1), plan);
         for f in self.floats.iter().filter(|f| f.foe == Some(i)) {
             let y = (area.y + 6).saturating_sub((f.age * 5.0) as u16);
@@ -494,9 +502,9 @@ impl Scrap {
         }
     }
 
-    fn plan_text(&self, foe: &Foe) -> Line<'static> {
+    fn plan_text(&self, foe: &Foe, short: bool) -> Line<'static> {
         let hidden = foe.traits.hidden && !self.rules.has("lamp") && foe.pinned == 0;
-        let mut spans = vec![Span::styled("next: ", fg(paint::FAINT))];
+        let mut spans = if short { Vec::new() } else { vec![Span::styled("next: ", fg(paint::FAINT))] };
         spans.push(if hidden {
             Span::styled("? ? ?", bold(paint::PURPLE))
         } else {
@@ -508,7 +516,7 @@ impl Scrap {
             }
         });
         if foe.pinned > 0 {
-            spans.push(Span::styled(" (pinned)", fg(paint::PURPLE)));
+            spans.push(Span::styled(if short { " (ink)" } else { " (pinned)" }, fg(paint::PURPLE)));
         }
         if foe.guard > 0 {
             spans.push(Span::styled(format!("  guard {}", foe.guard), fg(paint::BLUE)));
@@ -577,11 +585,11 @@ impl Scrap {
             ];
             let used: usize = spans.iter().map(Span::width).sum();
             spans.push(Span::raw(" ".repeat(8usize.saturating_sub(used))));
-            spans.push(Span::styled(format!("{key:4}"), tone(paint::PURPLE)));
+            spans.push(Span::styled(format!("{key:6}"), tone(paint::PURPLE)));
             spans.push(Span::styled(format!("{title:10}"), tone(paint::TEXT)));
             buf.set_line(area.x, y, &Line::from(spans), area.width);
             let words = Line::from(paint::marked(&what, fg(if ready { paint::SOFT } else { paint::FAINT })));
-            buf.set_line(area.x + 22, y, &words, area.width - 22);
+            buf.set_line(area.x + 24, y, &words, area.width - 24);
         }
     }
 }

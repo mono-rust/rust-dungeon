@@ -28,6 +28,8 @@ pub struct Save {
     pub shards: usize,
     /// (lesson id, honed). Each one is a move in a scrap.
     pub runes: Vec<(String, bool)>,
+    /// The runes you carry into a scrap, at most `BAG` of them.
+    pub bag: Vec<String>,
     pub relics: Vec<String>,
     /// Damage of each swing, and the code that made it.
     pub blade: Vec<i32>,
@@ -47,6 +49,9 @@ pub struct Save {
     pub dungeon: Option<Dungeon>,
 }
 
+/// How many moves fit into your bag, next to the blade and the guard.
+pub const BAG: usize = 6;
+
 pub const FIRST_BLADE: [i32; 8] = [4; 8];
 
 impl Default for Save {
@@ -56,6 +61,7 @@ impl Default for Save {
             max_hp: 30,
             shards: 0,
             runes: Vec::new(),
+            bag: Vec::new(),
             relics: Vec::new(),
             blade: FIRST_BLADE.to_vec(),
             blade_code: String::new(),
@@ -161,6 +167,12 @@ impl Game {
         self.save.runes.iter().any(|(id, _)| id == rune)
     }
 
+    /// The runes in your bag, with whether they are honed.
+    pub fn carried(&self) -> Vec<(String, bool)> {
+        let honed = |id: &String| self.save.runes.iter().any(|(r, h)| r == id && *h);
+        self.save.bag.iter().map(|id| (id.clone(), honed(id))).collect()
+    }
+
     /// Counts the errors in your code. Gives back the codes you've never met before: each of
     /// those is a find, and worth a shard.
     pub fn meet_errors(&mut self, problems: &[Problem]) -> Vec<String> {
@@ -190,6 +202,11 @@ impl Game {
         self.save.beaten.insert(fight.id.clone(), stars);
         if !fight.lesson.is_empty() && !self.knows(&fight.lesson) {
             self.save.runes.push((fight.lesson.clone(), false));
+            if self.save.bag.len() < BAG {
+                self.save.bag.push(fight.lesson.clone());
+            } else {
+                self.tell("Your bag only holds six moves. Press `b` to swap the new one in.");
+            }
         }
         if let Some(d) = &mut self.save.dungeon {
             d.remove(&What::Fight(fight.id.clone()));

@@ -1,0 +1,32 @@
+# The rules for lessons
+
+Every new lesson, and every round of improvements, is checked against this list. The first part is the main
+design rules.
+
+## The main rules
+
+- [ ] **The idea comes before the monster.** First show it, with an example, then throw a monster at it.
+- [ ] **Nothing reads like documentation.** Show an example, the way you'd explain it to somebody who has
+      never seen it.
+- [ ] **One explanation and one example isn't enough.** Run into the problem, guess, watch it play out, see
+      it again somewhere else.
+- [ ] **Not every lesson has the same shape.** The same five beats each time get dull too.
+- [ ] **Three layers.** The short lesson, then "Read more" with a deeper explanation in plain words, then
+      "Reference" with the page of the official documentation. You can go on after the first.
+- [ ] **Everything can be traced back** to the official documentation. Every idea has its reference.
+- [ ] **Not boring.** What you learn becomes a new way to fight, not only another puzzle.
+- [ ] **Ideas come back** on later floors, so they stick.
+- [ ] **For a PC with a keyboard.** No phone version, and no tapping in place of typing.
+
+## How we check it
+
+- [ ] It starts with something you can picture: a sword, a jug, a dark room.
+- [ ] One idea at a time. If "and" joins two ideas, it's two lessons.
+- [ ] Every new word is explained in the same breath, in plain words.
+- [ ] There's a guess that most people get wrong. That's the one they'll remember.
+- [ ] At least one example comes from a game server or something else that's real.
+- [ ] The wrong answer is never made fun of.
+- [ ] The guard needs this idea, and nothing that hasn't been shown yet.
+- [ ] A person who already knows the idea is through it in two minutes.
+- [ ] Read aloud, it sounds like a person talking.
+- [ ] `cargo test` agrees with every claim.

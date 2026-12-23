@@ -1,0 +1,83 @@
+# 3. Floors are text files
+
+Lessons and monsters aren't in the program code. They're in `content/floor_1.toml` and so on, and you can
+change them without knowing how the rest works. TOML is a simple format: `name = value`, and `[[thing]]`
+starts the next thing in a list.
+
+## A monster
+
+```toml
+[[fight]]
+id = "nameless-blob"
+role = "guard"             # "guard", "elite" (on a treasure) or "boss"
+lesson = "let"             # the lesson it belongs to
+name = "Nameless Blob"
+sprite = "blob"            # a picture from content/sprites.txt
+enter = "It wobbles in the doorway, a little ashamed."
+goal = "Make a label `power` that is one more than `shell`."
+start = '''
+fn strike(shell: i32) -> i32 {
+
+    power
+}
+'''
+answer = '''
+fn strike(shell: i32) -> i32 {
+    let power = shell + 1;
+    power
+}
+'''
+error = "E0425"            # the starting code is broken on purpose, in this way
+turns = ["strike(4)", "strike({6..12})"]
+hints = ["Which word makes a label?", "`let power = shell + 1;`"]
+par = 19                   # this short earns the third star, counted in tokens
+win = "It has a name now. It's Gary."
+```
+
+`{6..12}` becomes a random number from 6 to 12 when the fight starts, so you can't win by writing down the
+answers.
+
+Notice what's missing: the results. Nobody writes that `strike(4)` should be 5. The game runs `answer` and
+compares.
+
+## A lesson
+
+A lesson is a list of **beats**. There are five kinds, and a good lesson mixes them:
+
+| Kind | What it does |
+| --- | --- |
+| `scene` | a little story with a picture |
+| `guess` | code, and "what do you think happens?" |
+| `watch` | code that plays line by line, with a picture that changes |
+| `point` | "which line is the trouble?" |
+| `try` | a few lines to change and run, with no monster around |
+
+Behind the beats come `more` (the deeper explanation) and `docs` (where the official documentation
+explains it). [CHECKLIST.md](CHECKLIST.md) says what makes a lesson good.
+
+## How text becomes structs
+
+`src/content.rs` describes with structs what may be in such a file. One line above each struct does the
+work:
+
+```rust
+#[derive(Deserialize)]
+pub struct Docs {
+    pub title: String,
+    pub page: String,
+}
+```
+
+`derive` means: "compiler, please write this code for me". Here it writes the code that turns TOML into a
+`Docs`. If the file has a word that no struct knows, the game refuses to start and says which line.
+
+The files are baked into the program with `include_str!`, while it's compiled. So the finished game is one
+file, and it can't lose its floors.
+
+## Add your own monster
+
+1. Copy a `[[fight]]` block, give it a new `id`, and make it an `"elite"` with `after = "let"` (the
+   lesson you need for it).
+2. Run `cargo test --test content`. It compiles your answer and your starting code and tells you what's
+   wrong with them.
+3. Run the game. Elites sit in the side rooms.

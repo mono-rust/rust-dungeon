@@ -105,15 +105,15 @@ impl Screen for Camp {
             let t = scrap::rune_text(&id);
             rows.push((format!("Hone {}", t.key), format!("{HONE_PRICE} shards. {}: {}", t.title, t.honed)));
         }
-        for (i, (what, more)) in rows.iter().enumerate() {
-            let y = inner.y + i as u16;
-            if y >= inner.bottom() {
-                break;
-            }
+        // Later on there are more moves than lines, so the list scrolls.
+        let high = inner.height as usize;
+        let first = (self.at + 1).saturating_sub(high);
+        for (i, (what, more)) in rows.iter().enumerate().skip(first).take(high) {
+            let y = inner.y + (i - first) as u16;
             let on = i == self.at;
             let style = if on { bold(paint::GOLD) } else { fg(paint::TEXT) };
             buf.set_string(inner.x + 1, y, format!("{} {what}", if on { "▶" } else { " " }), style);
-            buf.set_stringn(inner.x + 16, y, more, inner.width as usize - 17, fg(paint::SOFT));
+            buf.set_line(inner.x + 16, y, &Line::from(paint::marked(more, fg(paint::SOFT))), inner.width - 17);
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
         paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", "do it"), ("Esc", "walk on")]);

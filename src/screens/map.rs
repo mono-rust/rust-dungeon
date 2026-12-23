@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, camp::Camp, duel::Duel, go_on, lesson::Lesson, notebook::Notebook, scrap::Scrap};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, lesson::Lesson, notebook::Notebook, scrap::Scrap};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
@@ -211,6 +211,7 @@ impl Screen for Map {
                 Go::Stay
             }
             KeyCode::Char('n') => Go::Open(Box::new(Notebook::new())),
+            KeyCode::Char('b') => Go::Open(Box::new(Bag::new())),
             KeyCode::Char('?') => {
                 self.help = true;
                 Go::Stay
@@ -219,10 +220,7 @@ impl Screen for Map {
                 self.menu = true;
                 Go::Stay
             }
-            _ => {
-                let _ = go_on(&key);
-                Go::Stay
-            }
+            _ => Go::Stay,
         }
     }
 
@@ -277,7 +275,7 @@ impl Screen for Map {
         paint::keys(
             buf,
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
-            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notebook"), ("?", "help"), ("Esc", "menu")],
+            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notebook"), ("b", "bag"), ("?", "help"), ("Esc", "menu")],
         );
         if self.menu {
             let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);
@@ -429,12 +427,13 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
     if let Some((_, text)) = Map::goal(game) {
         put(buf, paint::wrap(&text, w, fg(paint::TEXT)), 1);
     }
-    if !save.runes.is_empty() {
-        put(buf, vec![Line::styled("Your moves", fg(paint::SOFT))], 0);
+    let carried = game.carried();
+    if !carried.is_empty() {
+        put(buf, vec![Line::styled("In your bag", fg(paint::SOFT))], 0);
         let mut spans = Vec::new();
         let mut lines = Vec::new();
         let mut used = 0;
-        for (id, honed) in &save.runes {
+        for (id, honed) in &carried {
             let text = format!(" {}{} ", scrap::rune_text(id).key, if *honed { "+" } else { "" });
             if used + text.len() + 1 > w as usize {
                 lines.push(Line::from(std::mem::take(&mut spans)));

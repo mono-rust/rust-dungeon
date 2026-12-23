@@ -1,0 +1,1536 @@
+# Floor 2: ownership. One sword, one owner.
+
+number = 2
+name = "The Hall of One Sword"
+tagline = "ownership and borrowing"
+arrive = [
+  "It's quiet here, and very tidy. Everything on the shelves has a name tag. One tag each.",
+  "\"Ah,\" says Lint, and flies a little lower. \"This is the floor people talk about. The one where Rust stops being like the others.\"",
+  "\"It has one rule. Every thing has one owner. That's it. The rest is just what happens when you try to cheat.\"",
+]
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "move"
+title = "Your only sword"
+remember = "Every value has one owner. `let b = a;` hands it over, and after that `a` is empty-handed."
+words = [
+  ["owner", "the one label that has the value. When it goes, the value goes with it"],
+  ["move", "handing a value over to a new owner"],
+  ["String", "a piece of text that belongs to somebody and can grow"],
+]
+docs = [
+  { title = "The Rust Book: What Is Ownership?", page = "book/ch04-01-what-is-ownership.html" },
+  { title = "Rust by Example: Ownership and moves", page = "rust-by-example/scope/move.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+You have one sword. A knight at the door holds out his hand, and because you're polite, you give it
+to him. Something growls behind you. You reach for your sword.
+"""
+art = '''
+      you                    knight
+      ╲o╱                      o╱
+       │     «───†───▶»        │
+      ╱ ╲                     ╱ ╲
+   ⟦(nothing)⟧                ⟨sword⟩
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "The same thing in Rust. `String::from(\"sword\")` makes a piece of text that belongs to somebody."
+code = '''
+fn main() {
+    let you = String::from("sword");
+    let knight = you;
+    println!("You swing your {you}");
+}
+'''
+options = ["Rust refuses it", "You swing your sword", "You swing your"]
+right = "Right. Line 3 gave the sword away, and line 4 reaches for it. Rust sees that before anything runs."
+wrong = "In most languages, both names would now point at the same sword. In Rust, line 3 gave it away. `you` has nothing left to swing."
+error = "E0382"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let you = String::from("sword");
+    let knight = you;
+    println!("The knight has a {knight}");
+}
+'''
+prints = "The knight has a sword"
+  [[lesson.beat.step]]
+  say = "One sword, and `you` own it."
+  lines = [2]
+  art = '''
+   «you» ───▶ ┌───────┐
+           │ sword │
+  ‹knight›    └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "This looks like copying, but it's handing over. There's still only one sword. It just has a new owner now."
+  lines = [3]
+  art = '''
+   ‹you›      ┌───────┐
+           │ sword │
+  «knight» ─▶ └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "Ask the new owner, and all is well."
+  lines = [4]
+  art = '''
+   ‹you›      ┌───────┐
+           │ sword │ ──▶ printed
+  «knight» ─▶ └───────┘
+'''
+
+[[lesson.beat]]
+kind = "point"
+say = "It isn't only `=` that takes things. Putting something into a function hands it over too. Which line reaches for something that's gone?"
+code = '''
+fn sharpen(item: String) {
+    println!("{item} is sharp now");
+}
+
+fn main() {
+    let axe = String::from("axe");
+    sharpen(axe);
+    sharpen(axe);
+}
+'''
+line = 8
+right = "Yes. The first call took the axe. It never came back, so there's nothing left for the second."
+wrong = "It's line 8. Line 7 put the axe into the machine, and nobody took it out again."
+error = "E0382"
+
+[[lesson.beat]]
+kind = "guess"
+say = "One more, because this one surprises people. Now it's a plain number."
+code = '''
+fn main() {
+    let gold = 5;
+    let bribe = gold;
+    println!("{gold} and {bribe}");
+}
+'''
+options = ["5 and 5", "Rust refuses it", "0 and 5"]
+right = "Yes. A number is so small that copying it costs nothing, so Rust copies it and both have one."
+wrong = "This one is fine! A number is so small that copying it costs nothing, so Rust simply copies it. Handing over is for bigger things, like text and lists."
+prints = "5 and 5"
+
+[[lesson.more]]
+say = """
+Why such a strict rule? Because somebody has to clean up. Text and lists live in a big shared store
+room, the *heap*, and at some point the space must be given back. In C you do that by hand, and
+people forget it or do it twice. JavaScript has a cleaner that walks around now and then and looks
+for things nobody uses any more.
+
+Rust does neither. Every value has one owner, and when the owner is gone, the value is cleaned up,
+right there. That only works if there is never any doubt about who the owner is. So: one.
+"""
+[[lesson.more]]
+say = """
+Handing over is cheap. The text itself stays where it is in the store room. Only the little note
+that says where it is changes hands.
+
+Numbers, `true` and `false`, and single letters don't live in the store room at all. They are
+copied instead, and Rust calls such types `Copy`. A function can also hand something back, and then
+you own it again.
+"""
+code = '''
+fn sharpen(item: String) -> String {
+    item + " (sharp)"
+}
+
+fn main() {
+    let axe = String::from("axe");
+    let axe = sharpen(axe);
+    println!("{axe}");
+}
+'''
+prints = "axe (sharp)"
+
+[[fight]]
+id = "politest-knight"
+role = "guard"
+lesson = "move"
+name = "The Politest Knight"
+sprite = "knight"
+enter = "He'd love to fight you, but he's already holding eleven swords, and he can't remember whose they are."
+goal = "`swing` takes your sword and hands it back with a notch in it. Swing three times. Right now you let go of the sword after the first swing and never catch it."
+given = '''
+fn swing(sword: String) -> String {
+    sword + "!"
+}
+'''
+start = '''
+fn strike(sword: String) -> String {
+    swing(sword);
+    swing(sword);
+    swing(sword)
+}
+'''
+answer = '''
+fn strike(sword: String) -> String {
+    let sword = swing(sword);
+    let sword = swing(sword);
+    swing(sword)
+}
+'''
+error = "E0382"
+turns = [
+  { show = "strike(\"axe\")", run = "strike(String::from(\"axe\"))" },
+  { show = "strike(\"spoon\")", run = "strike(String::from(\"spoon\"))" },
+]
+hints = [
+  "`swing(sword);` hands you the sword back, and you drop it on the floor. Catch it: give what comes out a label.",
+  "You may use the same name again: `let sword = swing(sword);`",
+  "`let sword = swing(sword);` twice, and then `swing(sword)` as the last line, left open.",
+]
+par = 31
+win = "\"Oh,\" he says, \"you can have it *back*?\" He looks at the other eleven. This will take him all day."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "borrow"
+title = "Look, don't take"
+remember = "`&thing` lets others look at it while you keep it. As many as you like can look at once."
+words = [
+  ["borrow", "to use something without owning it. You write `&`"],
+  ["reference", "what you hold when you've borrowed something: a string with the thing at the other end"],
+  ["Vec", "a list that can grow, such as `vec![3, 5, 8]`"],
+]
+docs = [
+  { title = "The Rust Book: References and Borrowing", page = "book/ch04-02-references-and-borrowing.html" },
+  { title = "Rust by Example: Borrowing", page = "rust-by-example/scope/borrow.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+An old smith wants to see your sword. You've learned something, so you don't let go. You hold it out
+by the handle. He squints at it, nods, and says "hm". You put it back in your belt.
+"""
+art = '''
+      you                 smith
+      ╲o                   ☉_☉
+       │╲──†──            ╱
+      ╱ ╲              "«hm»"
+   ⟨still yours⟩
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn look(item: &String) {
+    println!("Hm. A {item}.");
+}
+
+fn main() {
+    let axe = String::from("axe");
+    look(&axe);
+    look(&axe);
+    println!("I still have my {axe}");
+}
+'''
+prints = "Hm. A axe.\nHm. A axe.\nI still have my axe"
+  [[lesson.beat.step]]
+  say = "The `&` in the first line says: I only want to look. I promise I'm not taking it."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "And here you say it too: `&axe`. You hold it out, you don't hand it over. What goes into the function is only a string with your axe at the other end."
+  lines = [7]
+  art = '''
+  «axe» ──▶ ┌─────┐
+         │ axe │
+  «item» ┄▶ └─────┘
+   ‹just looking›
+'''
+  [[lesson.beat.step]]
+  say = "The look is over, the string is gone, and the axe never moved. So you can do it again."
+  lines = [8, 9]
+  art = '''
+  «axe» ──▶ ┌─────┐
+         │ axe │
+         └─────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "On a game server, three parts of the code want to see the same list of players, all at once."
+code = '''
+fn main() {
+    let players = vec!["Ana", "Bo", "Cy"];
+    let map = &players;
+    let chat = &players;
+    let score = &players;
+    println!("{} {} {}", map[0], chat[1], score[2]);
+}
+'''
+options = ["Ana Bo Cy", "Rust refuses it", "Ana Ana Ana"]
+right = "Yes. Looking does no harm, so everybody may look at the same time. A museum works the same way."
+wrong = "This is fine. Looking does no harm, so everybody may look at the same time, just like in a museum."
+prints = "Ana Bo Cy"
+
+[[lesson.beat]]
+kind = "guess"
+say = "But what if somebody in the museum has a pot of paint?"
+code = '''
+fn paint(item: &String) {
+    item.push_str(" (red)");
+}
+
+fn main() {
+    let shield = String::from("shield");
+    paint(&shield);
+    println!("{shield}");
+}
+'''
+options = ["Rust refuses it", "shield (red)", "shield"]
+right = "Right. `&` means look, not touch. `push_str` wants to write something at the end, and Rust stops it at the door."
+wrong = "`&` means look, not touch. `push_str` wants to write something at the end, so Rust stops it at the door. How to lend something out for painting: that's the next stone."
+error = "E0596"
+
+[[lesson.more]]
+say = """
+A reference is an address: a small number that says where the real thing is. That's why borrowing is
+cheap, even if the thing is a list with a million players in it.
+
+You will see `&` in two places, and they are two halves of one deal. In the first line of a function
+it's part of the type: "I take a borrowed `String`." Where you call it, it's something you do: "here,
+borrow this". Leave one of them out and the compiler tells you the types don't match.
+"""
+[[lesson.more]]
+say = """
+You can walk over a list you only borrowed. Each thing in it is then borrowed as well. If you leave
+out the `&` in the loop, the loop takes the whole list, and it's gone afterwards.
+"""
+code = '''
+fn main() {
+    let bag = vec![2, 5, 9];
+    let mut weight = 0;
+    for thing in &bag {
+        weight += thing;
+    }
+    println!("{weight} in {} things", bag.len());
+}
+'''
+prints = "16 in 3 things"
+
+[[fight]]
+id = "appraiser"
+role = "guard"
+lesson = "borrow"
+name = "The Appraiser"
+sprite = "appraiser"
+enter = "It puts a price on everything it sees. It has just written \"3\" on you."
+goal = "Every thing in the bag weighs as much as its name has letters. Add up the whole bag. You only get to look, because somebody else still needs that bag."
+start = '''
+// `item.len()` counts the letters in it.
+fn weigh(bag: &Vec<String>) -> usize {
+
+}
+'''
+answer = '''
+fn weigh(bag: &Vec<String>) -> usize {
+    let mut total = 0;
+    for item in bag {
+        total += item.len();
+    }
+    total
+}
+'''
+error = "E0308"
+turns = [
+  { show = "[\"axe\"]", run = "weigh(&vec![String::from(\"axe\")])" },
+  { show = "[\"rope\", \"torch\"]", run = "weigh(&vec![String::from(\"rope\"), String::from(\"torch\")])" },
+  { show = "[] (empty)", run = "weigh(&Vec::new())" },
+  { show = "{3..6} spoons", run = "let bag = vec![String::from(\"spoon\"); {3..6}]; let w = weigh(&bag); w + bag.len()" },
+]
+hints = [
+  "Start with `let mut total = 0;` and go around the bag with a `for`.",
+  "`bag` is borrowed already, so `for item in bag` only looks at each thing. `item.len()` is its weight.",
+  "`for item in bag { total += item.len(); }` and then `total`, left open.",
+]
+par = 36
+win = "It crosses out the 3 and writes \"7\". From an appraiser, that's a hug."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "lend"
+title = "One pen"
+remember = "`&mut thing` lends it out for changing. Only one at a time, and nobody looks meanwhile."
+words = [
+  ["&mut", "a borrow that may change the thing"],
+  ["*", "follows a borrow to the value itself: `*hp -= 1`"],
+]
+docs = [
+  { title = "The Rust Book: Mutable References", page = "book/ch04-02-references-and-borrowing.html#mutable-references" },
+  { title = "Rust by Example: Mutability of borrows", page = "rust-by-example/scope/borrow/mut.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Two scribes, one page, and each has a pen. One writes "attack at dawn". The other one, at the same
+moment, writes "bring cake". The army reads "atcake at drawn", and nobody comes.
+"""
+art = '''
+      scribe                 scribe
+        ╲                      ╱
+         ╲   ┌────────────┐   ╱
+          ✎─▶│ ⟦atcake at dr⟧│◀─✎
+             └────────────┘
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn heal(hp: &mut i32) {
+    *hp += 5;
+}
+
+fn main() {
+    let mut hp = 10;
+    heal(&mut hp);
+    heal(&mut hp);
+    println!("{hp}");
+}
+'''
+prints = "20"
+  [[lesson.beat.step]]
+  say = "So in Rust there's one pen per page. `&mut` is a borrow with the pen: you may change it."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "The value has to be in pencil to begin with, `let mut`. Then you lend it out, pen and all."
+  lines = [6, 7]
+  art = '''
+   «hp in main» ──▶ ┌────┐
+                 │ 10 │
+   «hp in heal» ✎─▶ └────┘
+'''
+  [[lesson.beat.step]]
+  say = "`hp` in here is a string, not a number. The star follows the string to the number at the other end, and changes that."
+  lines = [2]
+  art = '''
+   ‹hp in main› ──▶ ┌────┐
+                 │ ⟨15⟩ │
+   «*hp» ✎────────▶ └────┘
+'''
+  [[lesson.beat.step]]
+  say = "The function is done, so the pen comes back. Only now can it be lent out again."
+  lines = [8, 9]
+  art = '''
+   «hp» ──▶ ┌────┐
+         │ ⟨20⟩ │
+         └────┘
+'''
+
+[[lesson.beat]]
+kind = "point"
+say = "Two pens on one page. Which line does Rust stop?"
+code = '''
+fn main() {
+    let mut page = String::from("attack");
+    let first = &mut page;
+    let second = &mut page;
+    first.push_str(" at dawn");
+    second.push_str(" cake");
+}
+'''
+line = 4
+right = "That one. The first pen is still needed on line 5, so a second one can't be handed out."
+wrong = "It's line 4. The first pen is still in use, because line 5 writes with it. So a second one can't be handed out."
+error = "E0499"
+
+[[lesson.beat]]
+kind = "guess"
+say = "This is a real one, from many real servers: while going through a list, somebody adds to it."
+code = '''
+fn main() {
+    let mut queue = vec!["Ana", "Bo"];
+    for player in &queue {
+        println!("{player} joins");
+        queue.push("a friend");
+    }
+}
+'''
+options = ["Rust refuses it", "It never stops", "Ana joins, Bo joins"]
+right = "Yes. The loop is still looking, so nobody may write. In JavaScript, this one runs all night, until the server falls over."
+wrong = "Rust refuses it: the loop is still looking at the list, so nobody may write in it. In JavaScript this really does run forever, until the server falls over."
+error = "E0502"
+
+[[lesson.more]]
+say = """
+The whole rule fits on a stamp. At any moment, a thing has either any number of lookers, or one
+writer. Never both.
+
+It sounds strict, but it takes away a whole family of bugs: lists that change while you walk over
+them, and two threads that write to the same place. You'll be glad of it seven floors down.
+"""
+[[lesson.more]]
+say = """
+Rust looks at where a borrow is used for the last time, not at where its label ends. After its last
+use, the pen is free again. So this is fine, although `first` still exists on the last lines.
+"""
+code = '''
+fn main() {
+    let mut page = String::from("attack");
+    let first = &mut page;
+    first.push_str(" at dawn");
+    let second = &mut page;
+    second.push_str(", bring cake");
+    println!("{page}");
+}
+'''
+prints = "attack at dawn, bring cake"
+
+[[fight]]
+id = "leaky-imp"
+role = "guard"
+lesson = "lend"
+name = "Leaky Bucket"
+sprite = "bucket"
+enter = "A bucket with a hole and a grudge. You can't beat it. You can only empty it."
+goal = "`drain` gets the bucket's `water` on loan, with the pen. Take `by` out of it. But a bucket can't hold less than nothing: if there isn't enough, it ends at 0."
+start = '''
+fn drain(water: &mut i32, by: i32) {
+
+}
+'''
+answer = '''
+fn drain(water: &mut i32, by: i32) {
+    *water -= by;
+    if *water < 0 {
+        *water = 0;
+    }
+}
+'''
+turns = [
+  { show = "water 10, drain 3", run = "let mut w = 10; drain(&mut w, 3); w" },
+  { show = "water 5, drain 5", run = "let mut w = 5; drain(&mut w, 5); w" },
+  { show = "water 4, drain {6..20}", run = "let mut w = 4; drain(&mut w, {6..20}); w" },
+  { show = "water 50, {2..5} times 9", run = "let mut w = 50; for _ in 0..{2..5} { drain(&mut w, 9); } w" },
+]
+hints = [
+  "`water` is a string with the number at the other end. `*water` is the number itself.",
+  "First take `by` away from `*water`. Then look whether it fell below zero.",
+  "`*water -= by;` and then `if *water < 0 { *water = 0; }`",
+]
+par = 32
+win = "Glug. Glug. The last drop says something very rude."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "clone"
+title = "A second sword"
+remember = "`.clone()` makes a real second one. It costs time and room, so ask first whether a borrow would do."
+words = [["clone", "to make a full copy, with an owner of its own"]]
+docs = [
+  { title = "The Rust Book: Variables and Data Interacting with Clone", page = "book/ch04-01-what-is-ownership.html#variables-and-data-interacting-with-clone" },
+  { title = "The standard library: Clone", page = "std/clone/trait.Clone.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Sometimes looking isn't enough. The knight is going north with a sword, you're going south with a
+sword, and there is one sword. So you go to the smith, and you pay for a second one.
+"""
+art = '''
+              ┌──────────┐
+     †  ───▶  │ «.clone()» │  ───▶   †   †
+              └──────────┘
+    one      ‹fire, iron, time›     two
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Both swords leave the smith looking the same. Then you do something to yours."
+code = '''
+fn main() {
+    let mut yours = String::from("sword");
+    let knights = yours.clone();
+    yours.push_str(" of fire");
+    println!("{knights}");
+}
+'''
+options = ["sword", "sword of fire", "Rust refuses it"]
+right = "Yes. They were the same for a moment. From then on, each has a life of its own."
+wrong = "It prints `sword`. After the clone there are two swords, and what you do to yours doesn't happen to his."
+prints = "sword"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let you = String::from("sword");
+    let knight = you.clone();
+    println!("{you} and {knight}");
+}
+'''
+prints = "sword and sword"
+  [[lesson.beat.step]]
+  say = "This is the program from the first stone on this floor. Back then, handing the sword over left you with nothing."
+  lines = [2]
+  art = '''
+   «you» ───▶ ┌───────┐
+           │ sword │
+           └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "`.clone()` walks to the store room, makes room for a second sword, and copies every bit of it. Now there are two, with one owner each."
+  lines = [3]
+  art = '''
+   «you» ───▶ ┌───────┐
+           │ sword │
+           └───────┘
+  «knight» ─▶ ┌───────┐
+           │ ⟨sword⟩ │
+           └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "And nobody goes home empty-handed."
+  lines = [4]
+  art = '''
+   «you» ───▶ ┌───────┐
+           │ sword │
+           └───────┘
+  «knight» ─▶ ┌───────┐
+           │ sword │
+           └───────┘
+'''
+
+[[lesson.beat]]
+kind = "try"
+say = """
+When you're new, `.clone()` makes every ownership error go away, like a very expensive aspirin. This
+function clones a player's whole name just to count its letters. Make it borrow instead, without any
+`clone`. Ctrl+R runs it.
+"""
+code = '''
+fn letters(name: String) -> usize {
+    name.len()
+}
+
+fn main() {
+    let name = String::from("Ximena");
+    let n = letters(name.clone());
+    println!("{name}: {n}");
+}
+'''
+prints = "Ximena: 6"
+answer = '''
+fn letters(name: &String) -> usize {
+    name.len()
+}
+
+fn main() {
+    let name = String::from("Ximena");
+    let n = letters(&name);
+    println!("{name}: {n}");
+}
+'''
+done = "Same answer, no copying. On a server with 10,000 players, that's the difference you'd feel."
+
+[[lesson.more]]
+say = """
+So when is a clone right? When two owners really need their own: one goes into another thread, or
+one gets changed and the other must stay as it was. And also when you're trying something out and
+don't want to think about it yet. That's allowed. You can always come back and turn it into a
+borrow.
+
+Not everything can be cloned by itself. Text, numbers and lists can. For your own types you ask for
+it with one line, and you'll see that line on the next floor.
+"""
+
+[[fight]]
+id = "mirror"
+role = "guard"
+lesson = "clone"
+name = "Mirror Twin"
+sprite = "mirror"
+enter = "It looks exactly like you, but it has better hair."
+goal = "You only borrowed `sword`, and it has to stay as it is. Hand back a sword of your own that is the same, with \" of fire\" at the end."
+start = '''
+fn forge(sword: &String) -> String {
+    sword.push_str(" of fire");
+    sword
+}
+'''
+answer = '''
+fn forge(sword: &String) -> String {
+    let mut mine = sword.clone();
+    mine.push_str(" of fire");
+    mine
+}
+'''
+error = "E0308"
+turns = [
+  { show = "forge(\"axe\")", run = "let s = String::from(\"axe\"); let f = forge(&s); (s, f)" },
+  { show = "forge(\"spoon\")", run = "let s = String::from(\"spoon\"); let f = forge(&s); (s, f)" },
+  { show = "forge(\"\")", run = "forge(&String::new())" },
+]
+hints = [
+  "You can't write on something you only look at. So first make one that is yours.",
+  "`let mut mine = sword.clone();` Pencil, because you're going to change it.",
+  "Then `mine.push_str(\" of fire\");` and `mine` as the last line.",
+]
+par = 30
+win = "The mirror cracks. Seven years of bad luck, but for whom?"
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "scope"
+title = "When the lights go out"
+remember = "At the closing `}` everything made in that block is gone. You can't hand out a borrow of it."
+words = [
+  ["scope", "the part of the code where a label exists: from its `let` to the closing `}`"],
+  ["drop", "to clean a value up, because its owner is gone"],
+]
+docs = [
+  { title = "The Rust Book: Dangling References", page = "book/ch04-02-references-and-borrowing.html#dangling-references" },
+  { title = "Rust by Example: RAII", page = "rust-by-example/scope/raii.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+These rooms are strange. When you walk out, the light goes off, and everything that belongs to the
+room is gone. Not hidden. Gone. The knight left his map in here. He still has a string tied to it.
+"""
+art = '''
+   ┌────────────┐              ┌┄┄┄┄┄┄┄┄┄┄┄┄┐
+   │  «map»  ◀─────── knight    ┆            ┆
+   │            │              ┆  ⟦?⟧ ◀┄┄┄┄┄┄┄┄ knight
+   └────────────┘              └┄┄┄┄┄┄┄┄┄┄┄┄┘
+      light on                    light off
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "The curly brackets in the middle are the room. What happens?"
+code = '''
+fn main() {
+    let knight;
+    {
+        let map = String::from("map");
+        knight = &map;
+    }
+    println!("{knight}");
+}
+'''
+options = ["Rust refuses it", "map", "It crashes while running"]
+right = "Yes: \"`map` does not live long enough\". In C, this compiles, and the string leads to whatever is there now."
+wrong = "Rust sees that the string would lead into a dark room, and refuses. In C it compiles, and then the string leads to whatever happens to be there."
+error = "E0597"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn shout(word: &str) -> String {
+    let loud = word.to_uppercase();
+    loud
+}
+
+fn main() {
+    let cry = shout("run");
+    println!("{cry}!");
+}
+'''
+prints = "RUN!"
+  [[lesson.beat.step]]
+  say = "A function is a room too. `loud` is made in here, and it belongs to this room."
+  lines = [2]
+  art = '''
+  ┌── shout ──┐
+  │  «loud»     │
+  │  "RUN"    │
+  └───────────┘
+'''
+  [[lesson.beat.step]]
+  say = "If you handed out `&loud`, a string to it, the string would lead into the dark. So hand out the thing itself. It moves to whoever called, and the room can go dark."
+  lines = [3]
+  art = '''
+  ┌── shout ──┐
+  │           │   ⟨"RUN"⟩
+  │  ─────────────▶
+  └───────────┘
+'''
+  [[lesson.beat.step]]
+  say = "Now `cry` owns it, out here, where the light is still on."
+  lines = [7, 8]
+  art = '''
+  ┌┄┄ shout ┄┄┐
+  ┆           ┆   «cry»
+  ┆           ┆   "RUN"
+  └┄┄┄┄┄┄┄┄┄┄┄┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "And here's the good side of rooms that clean up after themselves. Can line 7 still write?"
+code = '''
+fn main() {
+    let mut log = String::from("start");
+    {
+        let pen = &mut log;
+        pen.push_str(", work");
+    }
+    log.push_str(", done");
+    println!("{log}");
+}
+'''
+options = ["start, work, done", "Rust refuses it", "start, done"]
+right = "Right. `pen` is gone at the bracket, so the pen comes back. Nobody can forget to return it."
+wrong = "It works. `pen` is gone at the closing bracket, and so the page is free again. Nobody can forget to return it."
+prints = "start, work, done"
+
+[[lesson.more]]
+say = """
+The moment an owner's scope ends, Rust runs `drop` on the value. For text that means giving the
+memory back. For a file, it's closed. For a network connection, it hangs up. For a lock, it's
+unlocked. You never write that down, and so you never forget it.
+
+If you want something gone earlier, `drop(thing)` does it now. There's no magic in it: it's a
+function that takes the thing, and does nothing. At its closing bracket the thing is gone.
+"""
+code = '''
+fn main() {
+    let torch = String::from("torch");
+    println!("{torch} is lit");
+    drop(torch);
+    println!("dark");
+}
+'''
+prints = "torch is lit\ndark"
+
+[[fight]]
+id = "dangler"
+role = "guard"
+lesson = "scope"
+name = "The Dangler"
+sprite = "dangler"
+enter = "It hangs from the ceiling on a string. The string goes up into a room that isn't there any more."
+goal = "Shout its name back at it: the name, and then an exclamation mark. The spell makes the right thing, and then hands out a string into the dark."
+start = '''
+fn shout(name: &str) -> &str {
+    let loud = format!("{name}!");
+    &loud
+}
+'''
+answer = '''
+fn shout(name: &str) -> String {
+    format!("{name}!")
+}
+'''
+error = "E0515"
+turns = ["shout(\"Bob\")", "shout(\"Dangler\")", "shout(\"\")"]
+hints = [
+  "`loud` belongs to this function, and is gone when it ends. Hand out the thing itself, not a borrow of it.",
+  "Two places have to change: what the first line promises, and what the last line hands out.",
+  "The promise becomes `-> String`, and the last line becomes `loud`, without the `&`.",
+]
+par = 16
+win = "You cut the string. It says \"finally\", all the way down."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "slice"
+title = "A window on it"
+remember = "`&text[2..5]` is a borrowed piece, not a copy. `&str` is such a window on text."
+words = [
+  ["slice", "a borrowed piece of a text or a list"],
+  ["&str", "a window on some text, wherever that text lives"],
+]
+docs = [
+  { title = "The Rust Book: The Slice Type", page = "book/ch04-03-slices.html" },
+  { title = "Rust by Example: Arrays and Slices", page = "rust-by-example/primitives/array.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+A banner hangs over the door, forty letters long, and you only need three of them. You could cut
+the banner up. You could copy out the letters. Or you hold up an empty picture frame, and look
+through that.
+"""
+art = '''
+                ┌─────┐
+    K E E P   O │«O U T»│ !   O R   E L S E
+                └─────┘
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let sign = String::from("beware of rats");
+    let first = &sign[0..6];
+    let last = &sign[10..];
+    println!("{first} {last}");
+}
+'''
+prints = "beware rats"
+  [[lesson.beat.step]]
+  say = "One owner, one text. Fourteen letters, and the first one has number 0."
+  lines = [2]
+  art = '''
+  b e w a r e   o f   r a t s
+  ‹0           6     9 10    14›
+'''
+  [[lesson.beat.step]]
+  say = "`&` with a range is a frame. It's the same range as in a loop: from 0 up to the wall at 6. Nothing is copied."
+  lines = [3]
+  art = '''
+  «b e w a r e»   o f   r a t s
+  ‹0           6     9 10    14›
+  └─ first ─┘
+'''
+  [[lesson.beat.step]]
+  say = "Leave out the end and it goes on to the end. Leave out the start and it begins at the start."
+  lines = [4]
+  art = '''
+  b e w a r e   o f   «r a t s»
+  ‹0           6     9 10    14›
+                      └─last┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Lists have frames as well. The leaderboard shows the top three, out of however many there are."
+code = '''
+fn total(scores: &[i32]) -> i32 {
+    let mut sum = 0;
+    for s in scores {
+        sum += s;
+    }
+    sum
+}
+
+fn main() {
+    let scores = vec![90, 70, 50, 20, 10];
+    println!("{}", total(&scores[..3]));
+}
+'''
+options = ["210", "240", "Rust refuses it"]
+right = "Yes: 90 + 70 + 50. `total` neither knows nor cares that it sees only a part."
+wrong = "It's 210: 90 + 70 + 50. The frame shows the places 0, 1 and 2, and `total` doesn't know there is more."
+prints = "210"
+
+[[lesson.beat]]
+kind = "guess"
+say = "You've written `\"text\"` in quotes all this time. Now you can know what it is. Does this function take both kinds?"
+code = '''
+fn greet(name: &str) {
+    println!("Hello {name}");
+}
+
+fn main() {
+    let owned = String::from("Ana");
+    greet(&owned);
+    greet("Bo");
+}
+'''
+options = ["Hello Ana, Hello Bo", "Rust refuses line 7", "Rust refuses line 8"]
+right = "Yes. `\"Bo\"` is a window on text inside your program, and `&owned` is a window on Ana's text. `&str` takes any window."
+wrong = "It takes both. `\"Bo\"` is a window on text inside your program itself, and `&owned` is a window on Ana's text. `&str` takes any window."
+prints = "Hello Ana\nHello Bo"
+
+[[lesson.more]]
+say = """
+That's why experienced people write `&str` for text they only read, and hardly ever `&String`. It
+takes both. For lists it's the same story: `&[i32]` takes a whole `Vec`, a part of one, or an array.
+"""
+[[lesson.more]]
+say = """
+A frame has to fit on the picture. If the range runs past the end, the program stops with a panic.
+Rust can't check that beforehand, because it doesn't know how long the text will be. Use `.get(..)`
+if you aren't sure: it hands back a box that may be empty, and those boxes have a floor of their own.
+
+And one more thing to know: the numbers count bytes, not letters. For plain English that's the same.
+For `é` or `日` it isn't, and cutting one of those in half is a panic too.
+"""
+code = '''
+fn main() {
+    let sign = "rats";
+    println!("{:?}", sign.get(0..2));
+    println!("{:?}", sign.get(0..9));
+}
+'''
+prints = "Some(\"ra\")\nNone"
+
+[[fight]]
+id = "mumbler"
+role = "guard"
+lesson = "slice"
+name = "Mumbler"
+sprite = "mumbler"
+enter = "\"Mhrmbl the password mhmm hrm,\" it says. Somewhere in there is a word you need."
+goal = "In `mumble`, the real word starts at place `from` and is `long` letters long. Hand back a window on exactly that. No copying: it's all about the frame."
+start = '''
+fn listen(
+    mumble: &str,
+    from: usize,
+    long: usize,
+) -> &str {
+
+}
+'''
+answer = '''
+fn listen(
+    mumble: &str,
+    from: usize,
+    long: usize,
+) -> &str {
+    &mumble[from..from + long]
+}
+'''
+error = "E0308"
+turns = [
+  "listen(\"mhrOPENmhm\", 3, 4)",
+  "listen(\"hmmmSESAMEh\", 4, 6)",
+  "listen(\"RUSTmbl\", 0, 4)",
+  "listen(\"mblmblPLEASE\", 6, 6)",
+]
+hints = [
+  "A frame is `&text[start..wall]`. You know the start. Where's the wall?",
+  "The wall is `long` steps after `from`.",
+  "`&mumble[from..from + long]`",
+]
+par = 31
+win = "\"Mhm,\" it says, and for once you know exactly what it means."
+
+# ---------------------------------------------------------------------------------------------
+# Side rooms.
+
+[[fight]]
+id = "scribe"
+role = "elite"
+after = "lend"
+name = "Two-Quilled Scribe"
+sprite = "scribe"
+enter = "It writes with both hands and reads with neither. The floor is covered in ink."
+goal = "Add 1 to every number on the page. Then put the first number, as it was in the beginning, at the end. Rust stops the spell below, and it has a point: somebody is reading while somebody writes."
+start = '''
+fn scribble(page: &mut Vec<i32>) {
+    let first = &page[0];
+    for n in page.iter_mut() {
+        *n += 1;
+    }
+    page.push(*first);
+}
+'''
+answer = '''
+fn scribble(page: &mut Vec<i32>) {
+    let first = page[0];
+    for n in page.iter_mut() {
+        *n += 1;
+    }
+    page.push(first);
+}
+'''
+error = "E0502"
+turns = [
+  { show = "[5, 8]", run = "let mut p = vec![5, 8]; scribble(&mut p); p" },
+  { show = "[{2..9}]", run = "let mut p = vec![{2..9}]; scribble(&mut p); p" },
+  { show = "[1, 2, 3], twice", run = "let mut p = vec![1, 2, 3]; scribble(&mut p); scribble(&mut p); p" },
+]
+hints = [
+  "`first` is a string to the page itself, and it's still needed on the last line. But the first number is only a number. You can copy it.",
+  "`let first = page[0];`, without the `&`, copies the number. Then nobody is reading while the loop writes.",
+  "At the end, `first` is a number and no longer a borrow, so the star goes: `page.push(first);`",
+]
+par = 44
+win = "It puts down one quill. You have never seen such relief."
+
+[[fight]]
+id = "hoarder"
+role = "elite"
+after = "clone"
+name = "The Hoarder"
+sprite = "hoarder"
+enter = "It has one of everything, and it's sitting on all of it. It would rather lose a leg than make a copy."
+goal = "The whole `pile` is yours. Pick out the thing with the longest name and hand it back; if two are equally long, the first one. You may not use `clone`: the Hoarder would notice."
+start = '''
+fn best(pile: Vec<String>) -> String {
+    let mut best = String::new();
+
+    best
+}
+'''
+answer = '''
+fn best(pile: Vec<String>) -> String {
+    let mut best = String::new();
+    for item in pile {
+        if item.len() > best.len() {
+            best = item;
+        }
+    }
+    best
+}
+'''
+ban = ["clone", "to_string", "to_owned"]
+turns = [
+  { show = "[\"axe\", \"lantern\"]", run = "best(vec![String::from(\"axe\"), String::from(\"lantern\")])" },
+  { show = "[\"rope\", \"cork\", \"nail\"]", run = "best(vec![String::from(\"rope\"), String::from(\"cork\"), String::from(\"nail\")])" },
+  { show = "[\"spoon\"]", run = "best(vec![String::from(\"spoon\")])" },
+  { show = "[\"a\", \"bbbb\", \"cc\", \"bbb\"]", run = "best(vec![String::from(\"a\"), String::from(\"bbbb\"), String::from(\"cc\"), String::from(\"bbb\")])" },
+]
+hints = [
+  "`for item in pile`, without a `&`, takes the pile apart. Each `item` is then really yours.",
+  "Compare `item.len()` with `best.len()`. If it's longer, the item becomes the new `best`.",
+  "`if item.len() > best.len() { best = item; }` moves it. No copy needed.",
+]
+par = 49
+win = "It watches you carry off the lantern, and it doesn't even blink. You left everything else, after all."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[fight]]
+id = "mineotaur-gate"
+role = "boss"
+name = "The Mineotaur"
+sprite = "mineotaur"
+enter = "Half man, half bull, sitting on a mountain of things with tags on them. All the tags say the same. \"MINE,\" it says."
+goal = "It took your packing list apart. `pack` puts `item` in the bag and reports how many things are in it now and what went in: \"3: rope\". Mend it. The bag is only on loan."
+start = '''
+fn pack(
+    bag: &Vec<String>,
+    item: String,
+) -> String {
+    bag.push(item);
+    let count = bag.len();
+    format!("{count}: {item}")
+}
+'''
+answer = '''
+fn pack(
+    bag: &mut Vec<String>,
+    item: String,
+) -> String {
+    let count = bag.len() + 1;
+    let line = format!("{count}: {item}");
+    bag.push(item);
+    line
+}
+'''
+error = "E0382"
+turns = [
+  { show = "[], \"rope\"", run = "let mut b = Vec::new(); let s = pack(&mut b, String::from(\"rope\")); (s, b)" },
+  { show = "[\"axe\"], \"torch\"", run = "let mut b = vec![String::from(\"axe\")]; let s = pack(&mut b, String::from(\"torch\")); (s, b)" },
+  { show = "[\"a\", \"b\"], \"cork\"", run = "let mut b = vec![String::from(\"a\"), String::from(\"b\")]; let s = pack(&mut b, String::from(\"cork\")); (s, b)" },
+]
+hints = [
+  "Two troubles: the bag was only lent out for looking, and `item` is used after it went into the bag.",
+  "`bag: &mut Vec<String>`. And write the line first, while `item` is still yours.",
+  "Before the push there's one thing fewer in the bag, so the number is `bag.len() + 1`.",
+]
+par = 48
+win = "Your bag is packed. It snorts, gets up, and a small avalanche of spoons comes down behind it."
+
+[[fight]]
+id = "mineotaur"
+role = "boss"
+name = "The Mineotaur"
+sprite = "mineotaur"
+enter = "\"ALL OF IT,\" it says. \"MINE.\" It has three skins, and it changes them faster than you can look."
+goal = """
+Each round, `throw` says what you throw. A torch works on ice, a bucket on fire, a hammer on stone.
+Take it out of the `bag`: what's thrown is gone, so don't waste anything. If nothing fits, hand back
+a "fist". Its `skin` is "ice", "fire" or "stone". You have 6 rounds and 5 good things.
+"""
+start = '''
+// `bag[i]` looks at the thing at place i.
+// `bag.remove(i)` takes it out, for you.
+fn throw(
+    bag: &mut Vec<String>,
+    skin: &str,
+) -> String {
+    bag.remove(0)
+}
+'''
+answer = '''
+fn throw(
+    bag: &mut Vec<String>,
+    skin: &str,
+) -> String {
+    let wanted = if skin == "ice" {
+        "torch"
+    } else if skin == "fire" {
+        "bucket"
+    } else {
+        "hammer"
+    };
+    for i in 0..bag.len() {
+        if bag[i] == wanted {
+            return bag.remove(i);
+        }
+    }
+    String::from("fist")
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss) = (20, 60);
+    begin(me, boss);
+    let mut bag: Vec<String> = Vec::new();
+    for item in ["rope", "hammer", "torch", "cork", "bucket", "torch", "hammer"] {
+        bag.push(item.to_string());
+    }
+    let skins = match {0..2} {
+        0 => ["ice", "stone", "fire", "fire", "ice", "stone"],
+        1 => ["fire", "ice", "fire", "stone", "stone", "ice"],
+        _ => ["stone", "fire", "ice", "stone", "fire", "ice"],
+    };
+    for (i, skin) in skins.into_iter().enumerate() {
+        round(format!("Round {}. Its skin turns to {skin}.", i + 1));
+        let before = bag.clone();
+        let thrown = throw(&mut bag, skin);
+        called(format!("throw({skin:?}), {} in the bag", before.len()), format!("{thrown:?}"));
+        if thrown != "fist" {
+            let mut expected = before.clone();
+            match expected.iter().position(|x| *x == thrown) {
+                Some(at) => { expected.remove(at); }
+                None => {
+                    lose(format!("There was no {thrown:?} in your bag. It throws back its head and laughs."));
+                    return;
+                }
+            }
+            if bag != expected {
+                lose(format!("You threw the {thrown}, but the bag doesn't add up. What's thrown must be gone, and the rest must stay."));
+                return;
+            }
+        }
+        let good = matches!((thrown.as_str(), skin), ("torch", "ice") | ("bucket", "fire") | ("hammer", "stone"));
+        if good {
+            boss -= 12;
+            hurt_foe(12, boss.max(0), format!("The {thrown} goes right through the {skin}."));
+        } else if thrown == "fist" {
+            hurt_foe(1, boss - 1, "You hit it with your fist. It hurts you more.");
+            boss -= 1;
+        } else {
+            say(format!("The {thrown} bounces off the {skin} and rolls away."));
+        }
+        if boss <= 0 {
+            win("It sits down. It looks at its hands. They're empty, and it seems to like that.");
+            return;
+        }
+        me -= 3;
+        hurt_hero(3, me.max(0), "It charges. You nearly get away.");
+    }
+    lose(format!("It takes your boots, and puts a tag on them. It still had {boss} health. Every good throw counts."));
+}
+'''
+hints = [
+  "First work out which word you want: an `if` with `else if` can hand back \"torch\", \"bucket\" or \"hammer\".",
+  "Then go through the places with `for i in 0..bag.len()` and compare `bag[i] == wanted`. When it fits: `return bag.remove(i);`",
+  "After the loop, nothing did fit. The last line is `String::from(\"fist\")`.",
+]
+par = 80
+win = "On the way out you find your boots, with a new tag on them. It says \"yours\"."
+
+# ---------------------------------------------------------------------------------------------
+# Quick calls.
+
+[[call]]
+lesson = "move"
+code = '''
+let a = String::from("key");
+let b = a;
+println!("{b}");
+'''
+prints = "key"
+decoys = ["a", "b"]
+why = "`b` is the new owner, and only `b` is asked."
+
+[[call]]
+lesson = "move"
+code = '''
+let a = String::from("key");
+let b = a;
+println!("{a}");
+'''
+error = "E0382"
+decoys = ["key"]
+why = "The key was handed to `b`. `a` has nothing left to show."
+
+[[call]]
+lesson = "move"
+code = '''
+fn eat(food: String) {}
+
+let pie = String::from("pie");
+eat(pie);
+eat(pie);
+'''
+error = "E0382"
+decoys = ["It prints nothing"]
+why = "You can't eat your pie twice. The first call took it."
+
+[[call]]
+lesson = "move"
+code = '''
+let a = 7;
+let b = a;
+println!("{}", a + b);
+'''
+prints = "14"
+decoys = ["7"]
+why = "Numbers are copied, not handed over. Both still have a 7."
+
+[[call]]
+lesson = "move"
+code = '''
+let bag = vec![1, 2, 3];
+for n in bag { print!("{n}"); }
+println!("{}", bag.len());
+'''
+error = "E0382"
+decoys = ["1233", "1230"]
+why = "`for n in bag` takes the whole bag. `for n in &bag` would only look."
+
+[[call]]
+lesson = "borrow"
+code = '''
+let a = String::from("map");
+let b = &a;
+let c = &a;
+println!("{a} {b} {c}");
+'''
+prints = "map map map"
+decoys = ["map"]
+why = "Any number of lookers, and the owner may look too."
+
+[[call]]
+lesson = "borrow"
+code = '''
+fn size(s: &String) -> usize { s.len() }
+
+let a = String::from("rope");
+println!("{} {}", size(&a), a);
+'''
+prints = "4 rope"
+decoys = ["4"]
+why = "`size` only looked at it, so `a` still has the rope."
+
+[[call]]
+lesson = "borrow"
+code = '''
+fn size(s: &String) -> usize { s.len() }
+
+let a = String::from("rope");
+println!("{}", size(a));
+'''
+error = "E0308"
+decoys = ["4"]
+why = "The function wants a borrow, and gets the rope itself. It should be `size(&a)`."
+
+[[call]]
+lesson = "borrow"
+code = '''
+let a = String::from("map");
+let b = &a;
+let c = a;
+println!("{b}");
+'''
+error = "E0505"
+decoys = ["map"]
+why = "`a` is given away while `b` still holds a string to it."
+
+[[call]]
+lesson = "lend"
+code = '''
+let mut n = 3;
+let p = &mut n;
+*p += 4;
+println!("{n}");
+'''
+prints = "7"
+decoys = ["3", "4"]
+why = "The star follows the string to `n` itself. After its last use, `n` is free again."
+
+[[call]]
+lesson = "lend"
+code = '''
+let mut a = String::from("x");
+let p = &mut a;
+let q = &mut a;
+p.push('y');
+q.push('z');
+'''
+error = "E0499"
+decoys = ["It prints nothing"]
+why = "Two pens on one page. The first is still needed when the second is handed out."
+
+[[call]]
+lesson = "lend"
+code = '''
+let mut v = vec![1, 2];
+let first = &v[0];
+v.push(3);
+println!("{first}");
+'''
+error = "E0502"
+decoys = ["1"]
+why = "`first` is still looking when `push` wants to write. The list might even move to a bigger place."
+
+[[call]]
+lesson = "lend"
+code = '''
+fn add(n: &mut i32) { *n += 1; }
+
+let n = 1;
+add(&mut n);
+println!("{n}");
+'''
+error = "E0596"
+decoys = ["2", "1"]
+why = "`n` is in ink. You can't lend out a pen for something that can't change."
+
+[[call]]
+lesson = "clone"
+code = '''
+let a = String::from("ox");
+let b = a.clone();
+println!("{a}{b}");
+'''
+prints = "oxox"
+decoys = ["ox"]
+why = "Two oxen, two owners."
+
+[[call]]
+lesson = "clone"
+code = '''
+let a = vec![1, 2];
+let mut b = a.clone();
+b.push(3);
+println!("{} {}", a.len(), b.len());
+'''
+prints = "2 3"
+decoys = ["3 3", "2 2"]
+why = "The clone is a list of its own. `a` never hears about the 3."
+
+[[call]]
+lesson = "clone"
+code = '''
+let a = String::from("ox");
+let b = a.clone();
+let c = a;
+println!("{b} {c}");
+'''
+prints = "ox ox"
+decoys = ["ox"]
+why = "`a` is given away only after the clone was made, and nobody asks `a` again."
+
+[[call]]
+lesson = "clone"
+code = '''
+let a = String::from("ox");
+let b = a;
+let c = a.clone();
+'''
+error = "E0382"
+decoys = ["It prints nothing"]
+why = "Too late. `a` was already empty-handed, and you can't copy nothing."
+
+[[call]]
+lesson = "scope"
+code = '''
+let r;
+{
+    let x = 5;
+    r = &x;
+}
+println!("{r}");
+'''
+error = "E0597"
+decoys = ["5"]
+why = "`x` is gone at the bracket, and `r` would lead into the dark. That goes for numbers too."
+
+[[call]]
+lesson = "scope"
+code = '''
+let x = 5;
+{
+    let x = 9;
+    print!("{x}");
+}
+println!("{x}");
+'''
+prints = "95"
+decoys = ["99", "55"]
+why = "The inner `x` is only there inside the brackets. After that you see the outer one again."
+
+[[call]]
+lesson = "scope"
+code = '''
+let a = String::from("lamp");
+drop(a);
+println!("{a}");
+'''
+error = "E0382"
+decoys = ["lamp"]
+why = "`drop` takes it, like any function that takes its input. And then it's gone."
+
+[[call]]
+lesson = "scope"
+code = '''
+let word;
+{
+    let x = String::from("out");
+    word = x;
+}
+println!("{word}");
+'''
+prints = "out"
+decoys = ["x"]
+why = "This hands over the text itself, not a string to it. So it gets out of the room in time."
+
+[[call]]
+lesson = "slice"
+code = '''
+let s = "dragon";
+println!("{}", &s[0..4]);
+'''
+prints = "drag"
+decoys = ["drago", "dra"]
+why = "Places 0, 1, 2 and 3. The 4 is the wall."
+
+[[call]]
+lesson = "slice"
+code = '''
+let v = vec![1, 2, 3, 4];
+let part = &v[1..];
+println!("{}", part[0]);
+'''
+prints = "2"
+decoys = ["1", "3"]
+why = "In the frame, counting starts again at 0, and the first thing it shows is the 2."
+
+[[call]]
+lesson = "slice"
+code = '''
+let s = String::from("cat");
+let part = &s[..2];
+drop(s);
+println!("{part}");
+'''
+error = "E0505"
+decoys = ["ca"]
+why = "A window needs something behind it. `s` can't go while `part` is still used."
+
+[[call]]
+lesson = "slice"
+code = '''
+let v = vec![4, 5, 6];
+println!("{}", v[1..].len());
+'''
+prints = "2"
+decoys = ["3", "5"]
+why = "From place 1 to the end: 5 and 6. That's two."
