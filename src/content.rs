@@ -162,6 +162,9 @@ pub struct Fight {
     /// The lesson this fight belongs to. Empty for elites and bosses, which mix ideas.
     #[serde(default)]
     pub lesson: String,
+    /// For elites: the lesson you must have had before you can reach the room.
+    #[serde(default)]
+    pub after: String,
     pub name: String,
     pub sprite: String,
     /// What the monster does or says when you meet it.

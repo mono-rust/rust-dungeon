@@ -98,7 +98,8 @@ fn boil_down(m: Message) -> Problem {
         .iter()
         .filter(|c| c.level == "help")
         .map(|c| match c.spans.first().and_then(|s| s.suggested_replacement.as_deref()) {
-            Some(new) if !new.trim().is_empty() && c.spans.len() == 1 => {
+            // "add `;` here" already says it all. "consider importing this" does not.
+            Some(new) if !new.trim().is_empty() && c.spans.len() == 1 && !c.message.contains(new.trim()) => {
                 format!("{}: `{}`", c.message.trim_end_matches(':'), new.trim())
             }
             _ => c.message.clone(),

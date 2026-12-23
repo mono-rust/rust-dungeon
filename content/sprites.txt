@@ -1,0 +1,367 @@
+# Pixel pictures. Each letter is one pixel, see the palette at the top.
+# A line may be the left half only: then the game mirrors it.
+# Two pixels, one above the other, share one character on the screen.
+
+palette
+k 1c1526
+w f4efe2
+g b8b2c4
+G 625b78
+r e0524d
+R 8c2a3e
+o f2913d
+y f8d65a
+Y b8862c
+e 74cf52
+E 2f7f50
+b 5596ee
+B 2c4892
+c 7be4e4
+p a76bdb
+P 583382
+n a2714a
+N 5c3b2c
+i f5a9ba
+s 43384f
+m 8fb04a
+M 566f2e
+
+blob half
+........
+........
+........
+......ee
+....eeee
+...eeeee
+..eeewwe
+..eeewke
+.eeeewke
+.eeeeeee
+.eeeeeee
+.eeeeekk
+eeeeeeee
+eEeeeeee
+EEEeEEee
+.EEEEEEE
+
+ink half
+.....k..
+....sk..
+...ssk.s
+...sskss
+..ssssss
+..sssrss
+.ssssrys
+.sssssss
+.sssssss
+.sssswks
+ssssswkw
+ssssssss
+sskssssk
+sk.ssk.s
+k..sk..s
+...k....
+
+mole half
+........
+........
+....NNNN
+...NnnnN
+..Nnnnnn
+..Nnkwnn
+..Nnkknn
+.NNnnnii
+.NnnnniR
+iNnnnnnw
+iiNnnnnw
+iiNnnnnn
+i.NNnnnn
+...NNnnn
+...iiNNN
+........
+
+corker half
+......NN
+......nn
+.....Nnn
+....eeee
+....eEEe
+...eeeee
+..eeewwe
+..eeekwe
+..eeeeee
+.eeeeeee
+.eeeeekk
+.eeeeeee
+.EeeeyYy
+.EEeeeYY
+..EEEeee
+....EEEE
+
+flincher half
+........
+...GGGGG
+..GggggG
+.GgggggG
+.GggGGGG
+.GgGkkkk
+.GgGkwyk
+.GgGkkkk
+.GggGGGG
+GGGggggg
+GgGGgggg
+GgGrGggg
+GGGrGGGG
+..Grrrrr
+..GGGrrr
+..GG..GG
+
+worm full
+................
+..n.n.n.........
+.rrrrrrr........
+roooooorn.......
+rowkowkor.......
+rowkowkorn......
+roookkoor.......
+.roooooorrrrr...
+..rrrrrooroorr..
+...n.n.roorooorn
+.......rrrrroor.
+..n.n.n.nn.roorn
+.rrrrrrrrrrroor.
+roorooroorooorn.
+.rrrrrrrrrrrrr..
+..n.n.n.n.n.n...
+
+chanter half
+......pp
+.....ppp
+....pppP
+....ppPP
+...ppPkk
+...pPkyk
+...pPkkk
+...pPPkk
+..pppPPr
+..ppppPP
+.ppppppp
+.pppPppy
+.ppPPppY
+ppPPpppp
+ppPPpppp
+pPPPPppp
+
+mould full
+................
+......mm........
+...mm.mMm..mm...
+..mMMm.m..mMMm..
+..mMMmmmmmmMMm..
+...mmmmmmmmmmm..
+..mmmwwmmwwmmmm.
+.mmmmwkmmwkmmmm.
+.mMmmmmmmmmmmMm.
+mmmmmmkkkmmmmmmm
+mmMmmmmmmmmMmmmm
+mmmmmMmmmmmmmmMm
+.mmMmmmmMmmmmmm.
+.MmmmmMmmmmmMMm.
+..MMMmmmMMMmmM..
+....MMMM...MMM..
+
+semicolossus half
+......GGGG
+.....Ggggg
+....Gggggg
+....GgGGGg
+....Ggkyyk
+....Gggkkk
+.....Ggggg
+..GGGGgGGG
+.GggggGggg
+GggggggGgg
+GggGgggggk
+GggGgggggk
+GgggGggggg
+.GggGggggk
+.GggGgggkk
+.GGGGggggk
+.GggGGgggg
+.GggGGGGgg
+..GGGggGG.
+...GGggGG.
+
+rat full
+................
+................
+................
+............gg..
+...........gGGg.
+...ggggg...gGig.
+..ggggggggg.gg..
+.gggggggggggggg.
+.ggggggggggggkgg
+.ggggggggggggggi
+.GggggggggggGgg.
+i.GgggGggggGGG..
+i..Gg..GgG.Gg...
+.i.i....i...i...
+..iiii..........
+................
+
+bat half
+........
+........
+P.....P.
+PP....pP
+pPP...pp
+ppPP.ppp
+pppPPprp
+ppppPppp
+Pp.pppww
+P...ppkw
+.....ppp
+......Pp
+......P.
+........
+........
+........
+
+beetle half
+........
+......G.
+.....G..
+....BB..
+...BBkBB
+...BBwkB
+..kbbbbb
+.kbbbcbb
+k.bbbbcb
+..bbBbbb
+kkbbBbbb
+..bbbbBb
+.kBbbbBb
+k.BBbbbb
+...BBBBB
+..k..k..
+
+shade half
+........
+......ss
+....ssss
+...sssss
+...ssPPP
+...sPPcc
+...sPPcw
+...ssPPP
+..ssssPP
+..ssssss
+.sssssss
+.ss.ssss
+.s..ssss
+....ss.s
+....s..s
+........
+
+leech full
+................
+.....RRRR.......
+...RRrrrrRR.....
+..RrrrrrrrrR....
+..RrwkrrwkrR....
+..RrkkrrkkrR....
+..RrrrrrrrrrR...
+...RrwkwkwrrR...
+...RRkkkkkrrrR..
+.....RRRRrrrrR..
+.........RrrrrR.
+....RRRRRrrrrrR.
+..RRrrrrrrrrrR..
+..RrrrrrrrrRR...
+...RRRRRRRR.....
+................
+
+slime half
+........
+........
+........
+........
+........
+......cc
+.....ccc
+....cccb
+...ccwkc
+...ccwkc
+..cccccc
+..ccccck
+.bcccccc
+.bbccccc
+.bbbbbcc
+..bbbbbb
+
+lint full
+..k......k..
+...k....k...
+....yyyy....
+www.ykky.www
+wgwwyyyywwgw
+wwgwwnnwwgww
+.wwwgnngwww.
+..wwwnnwww..
+...ww.nww...
+............
+
+anvil full
+................
+......oo........
+.....oyyo..o....
+......yy..oy....
+.......o........
+................
+gggggggggggggg..
+gwwwwwwwwwwwwggg
+.GGggggggggggGG.
+...GGggggggGG...
+.....GGggGG.....
+.....GGggGG.....
+.....GGggGG.....
+...GGggggggGG...
+..GggggggggggG..
+..GGGGGGGGGGGG..
+
+chest full
+................
+................
+................
+...NNNNNNNNNN...
+..NnnnnnnnnnnN..
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NNNNNNyyNNNNNN.
+.YYYYYYkkYYYYYY.
+.NnnnnnyynnnnnN.
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NNNNNNNNNNNNNN.
+................
+................
+
+fire full
+................
+.......r........
+.......ro.......
+......roo.r.....
+.....roooor.....
+....rooyoor.....
+....royyyoor....
+...rooyyyyoo....
+...royywwyyor...
+...royywwyyor...
+....ryywwyyr....
+.....ryyyyr.....
+..NNnnNNNNnnNN..
+.NnnNNnnnnNNnnN.
+...NNNnnnnNNN...
+................

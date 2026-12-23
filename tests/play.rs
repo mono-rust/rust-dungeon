@@ -1,0 +1,300 @@
+//! A robot plays the whole game, through the same keys and screens as you.
+//!
+//! It walks, reads every lesson, types every answer into the editor and fights everything in its
+//! way. If a door doesn't open, a screen gets stuck or something crashes, this test finds it.
+
+use ratatui::{
+    buffer::Buffer,
+    crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
+    layout::Rect,
+};
+use rust_dungeon::{
+    content::{Beat, Fight},
+    dungeon::What,
+    game::Game,
+    rng::Rng,
+    screens::{Pile, Title},
+};
+use std::time::{Duration, Instant};
+
+struct Robot {
+    game: Game,
+    pile: Pile,
+    buf: Buffer,
+    rng: Rng,
+}
+
+impl Robot {
+    fn new(seed: u64, width: u16, height: u16) -> Self {
+        let game = Game::new(None, Rng::new(seed)).unwrap();
+        let mut robot = Self {
+            game,
+            pile: Pile::new(Box::new(Title::default())),
+            buf: Buffer::empty(Rect::new(0, 0, width, height)),
+            rng: Rng::new(seed + 1),
+        };
+        robot.tick(0.1);
+        robot
+    }
+
+    fn tick(&mut self, dt: f32) {
+        self.pile.tick(&mut self.game, dt);
+        self.pile.draw(&self.game, &mut self.buf);
+    }
+
+    fn press(&mut self, code: KeyCode) {
+        self.pile.key(KeyEvent::new(code, KeyModifiers::NONE), &mut self.game);
+        self.tick(0.05);
+    }
+
+    fn ctrl(&mut self, letter: char) {
+        self.pile.key(KeyEvent::new(KeyCode::Char(letter), KeyModifiers::CONTROL), &mut self.game);
+        self.tick(0.05);
+    }
+
+    fn rows(&self) -> Vec<String> {
+        let area = self.buf.area;
+        (0..area.height).map(|y| (0..area.width).map(|x| self.buf[(x, y)].symbol()).collect()).collect()
+    }
+
+    /// The row of keys at the bottom says which screen this is.
+    fn footer(&self) -> String {
+        self.rows().pop().unwrap()
+    }
+
+    /// Everything on the screen as one line, with single spaces.
+    fn words(&self) -> String {
+        let text: String = self.rows().join(" ").replace(['│', '╭', '╮', '╰', '╯', '─'], " ");
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// Lets time pass until the footer says this. The compiler needs real time, so we really wait.
+    fn wait_for(&mut self, what: &str) {
+        let started = Instant::now();
+        while !self.footer().contains(what) {
+            assert!(started.elapsed() < Duration::from_secs(40), "waited for {what:?} in vain:\n{}", self.rows().join("\n"));
+            self.tick(0.1);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    fn write_code(&mut self, code: &str) {
+        for _ in 0..60 {
+            self.ctrl('k');
+        }
+        self.pile.paste(code.trim());
+        self.tick(0.05);
+    }
+
+    /// The code fight on the screen, found by its name and by what is still unbeaten.
+    fn fight_on_screen(&self) -> Fight {
+        let title = self.rows()[0].clone();
+        let all: Vec<&Fight> = self.game.floors.iter().flat_map(|f| &f.fights).filter(|f| title.contains(&f.name)).collect();
+        let part = title.split("part ").nth(1).and_then(|p| p[..1].parse::<usize>().ok()).unwrap_or(1);
+        (*all.get(part - 1).unwrap_or_else(|| panic!("no fight for {title}"))).clone()
+    }
+
+    /// Looks at the screen and does the next sensible thing.
+    fn act(&mut self) {
+        let footer = self.footer();
+        let has = |s: &str| footer.contains(s);
+        if has("to the next thing") {
+            let before = self.game.save.dungeon.as_ref().unwrap().hero;
+            self.press(KeyCode::Tab);
+            for _ in 0..60 {
+                self.tick(0.1);
+                if !self.footer().contains("to the next thing") {
+                    return;
+                }
+            }
+            if self.game.save.dungeon.as_ref().unwrap().hero == before {
+                // Something is in the way. Shuffle about.
+                let way = *self.rng.pick(&[KeyCode::Left, KeyCode::Right, KeyCode::Up, KeyCode::Down]);
+                self.press(way);
+            }
+        } else if has("cast") {
+            let fight = self.fight_on_screen();
+            self.write_code(&fight.answer);
+            self.ctrl('r');
+            self.wait_for("go on");
+            self.press(KeyCode::Enter);
+        } else if has("show me") {
+            self.ctrl('t');
+            self.ctrl('r');
+            self.wait_for("go on");
+            self.press(KeyCode::Enter);
+        } else if has("run away") {
+            let moves = 2 + self.game.save.runes.len();
+            let pick = (b'1' + self.rng.below(moves.min(9)) as u8) as char;
+            let pass = self.rng.chance(15);
+            self.press(KeyCode::Char(if pass { ' ' } else { pick }));
+            self.settle();
+        } else if has("guess") || has("answer") {
+            let pick = (b'1' + self.rng.below(2) as u8) as char;
+            self.press(KeyCode::Char(pick));
+        } else if has("read more") {
+            self.press(KeyCode::Char('m'));
+            self.press(KeyCode::Char('r'));
+            assert!(self.words().contains("https://doc.rust-lang.org/stable/"));
+            self.press(KeyCode::Esc);
+            self.press(KeyCode::Enter);
+        } else {
+            self.press(KeyCode::Enter);
+            self.settle();
+        }
+    }
+
+    /// Waits while a scrap shows what happened.
+    fn settle(&mut self) {
+        for _ in 0..200 {
+            if !self.footer().trim().is_empty() {
+                return;
+            }
+            self.tick(0.2);
+        }
+        panic!("the screen never settles:\n{}", self.rows().join("\n"));
+    }
+}
+
+fn play_through(seed: u64, width: u16, height: u16) {
+    let mut robot = Robot::new(seed, width, height);
+    robot.press(KeyCode::Enter);
+    let floors = robot.game.floors.len();
+    for number in 1..=floors {
+        for step in 0.. {
+            assert!(step < 1500, "floor {number} takes forever:\n{}", robot.rows().join("\n"));
+            let d = robot.game.save.dungeon.as_ref().unwrap();
+            if d.floor == number && d.find(&What::Stairs).is_some() {
+                break;
+            }
+            robot.act();
+        }
+        let floor = &robot.game.floors[number - 1];
+        let known: Vec<&str> = robot.game.save.runes.iter().map(|(r, _)| r.as_str()).collect();
+        assert!(floor.lessons.iter().all(|l| known.contains(&l.id.as_str())), "missing runes: {known:?}");
+        // Down the stairs, if there is a next floor.
+        for _ in 0..200 {
+            if number == floors || robot.game.save.dungeon.as_ref().unwrap().floor > number {
+                break;
+            }
+            robot.act();
+        }
+    }
+}
+
+impl Drop for Robot {
+    fn drop(&mut self) {
+        let s = &self.game.save;
+        println!(
+            "beaten {}, scraps {}, faints {}, relics {:?}, errors {:?}, sparks {:?}",
+            s.beaten.len(), s.scraps_won, s.faints, s.relics, s.errors, s.calls
+        );
+    }
+}
+
+#[test]
+fn a_robot_finishes_the_game_in_a_small_window() {
+    play_through(1, 80, 24);
+}
+
+#[test]
+fn a_robot_finishes_the_game_in_a_big_window() {
+    play_through(2, 140, 45);
+}
+
+fn without_marks(text: &str) -> String {
+    let plain: String = text.chars().filter(|c| !"`«»‹›⟦⟧⟨⟩".contains(*c)).collect();
+    plain.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Every word of every lesson and task must fit on the smallest screen.
+#[test]
+fn nothing_is_cut_off_in_the_smallest_window() {
+    let mut robot = Robot::new(3, 80, 24);
+    let mut missing = Vec::new();
+    let floors = robot.game.floors.clone();
+    for floor in &floors {
+        for lesson in &floor.lessons {
+            robot.game.save.read = vec![lesson.id.clone()];
+            robot.game.enter_floor(floor.number);
+            robot.pile = Pile::new(robot_notebook(&mut robot.game));
+            robot.press(KeyCode::Enter);
+            for (i, beat) in lesson.beats.iter().enumerate() {
+                robot.tick(30.0);
+                let mut expect = |robot: &Robot, text: &str| {
+                    if !robot.words().contains(&without_marks(text)) {
+                        missing.push(format!("floor {} {} beat {}: {text:?}\n{}", floor.number, lesson.id, i + 1, robot.rows().join("\n")));
+                    }
+                };
+                match beat {
+                    Beat::Scene { say, .. } => expect(&robot, say),
+                    Beat::Watch { steps, .. } => {
+                        for (n, step) in steps.iter().enumerate() {
+                            robot.tick(30.0);
+                            expect(&robot, &step.say);
+                            if n + 1 < steps.len() {
+                                robot.press(KeyCode::Enter);
+                            }
+                        }
+                    }
+                    Beat::Guess { say, right, wrong, options, .. } => {
+                        expect(&robot, say);
+                        for option in options {
+                            expect(&robot, option);
+                        }
+                        robot.press(KeyCode::Char('1'));
+                        wait_for_truth(&mut robot);
+                        if !robot.words().contains(&without_marks(right)) {
+                            expect(&robot, wrong);
+                        }
+                    }
+                    Beat::Point { say, right, wrong, .. } => {
+                        expect(&robot, say);
+                        robot.press(KeyCode::Enter);
+                        wait_for_truth(&mut robot);
+                        if !robot.words().contains(&without_marks(right)) {
+                            expect(&robot, wrong);
+                        }
+                    }
+                    Beat::Try { say, done, .. } => {
+                        expect(&robot, say);
+                        robot.ctrl('t');
+                        robot.ctrl('r');
+                        robot.wait_for("go on");
+                        expect(&robot, done);
+                    }
+                }
+                robot.press(KeyCode::Enter);
+            }
+            assert!(robot.footer().contains("read more"), "{}", robot.rows().join("\n"));
+            let words = robot.words();
+            assert!(words.contains(&without_marks(&lesson.remember)), "{}: remember\n{}", lesson.id, robot.rows().join("\n"));
+        }
+        for fight in &floor.fights {
+            let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
+            robot.pile = Pile::new(screen);
+            robot.tick(0.1);
+            if !robot.words().contains(&without_marks(&fight.goal)) {
+                missing.push(format!("{}: the task doesn't fit\n{}", fight.id, robot.rows().join("\n")));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{} texts don't fit:\n{}", missing.len(), missing.join("\n\n"));
+}
+
+/// The compiler's own answer appears a moment after the guess, and pushes the text down.
+fn wait_for_truth(robot: &mut Robot) {
+    for _ in 0..4000 {
+        let words = robot.words();
+        if words.contains("It prints:") || words.contains("error[") || words.contains("error on line") {
+            break;
+        }
+        robot.tick(0.1);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    robot.tick(30.0);
+}
+
+fn robot_notebook(_game: &mut Game) -> Box<dyn rust_dungeon::screens::Screen> {
+    rust_dungeon::screens::notebook()
+}

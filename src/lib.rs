@@ -8,7 +8,15 @@
 //! - `spell`    turns a monster from the files into a job for the judge, and scores the result
 
 pub mod content;
+pub mod dungeon;
+pub mod editor;
+pub mod game;
 pub mod judge;
+pub mod lint;
+pub mod paint;
+pub mod pixels;
 pub mod rng;
+pub mod scrap;
+pub mod screens;
 pub mod spell;
 pub mod tokens;

@@ -1,0 +1,562 @@
+//! A lesson at a glowing stone, told in beats.
+//!
+//! First something you can picture, then a guess, then the code playing out line by line, then
+//! the same idea somewhere else. The guesses are checked by the real compiler while you think.
+
+use super::{Go, Screen, Voice, ctrl, duel::editor_key, go_on, reader::Reader};
+use crate::content::{self, Beat, Step};
+use crate::editor::Editor;
+use crate::game::Game;
+use crate::judge::{Event, Job, Verdict};
+use crate::lint;
+use crate::paint::{self, bold, fg};
+use crate::pixels::Effect;
+use ratatui::{
+    buffer::Buffer,
+    crossterm::event::{KeyCode, KeyEvent},
+    layout::Rect,
+    style::Style,
+    text::{Line, Span},
+};
+use std::sync::mpsc::Receiver;
+
+pub struct Lesson {
+    lesson: content::Lesson,
+    beat: usize,
+    voice: Voice,
+    /// What the player did in this beat.
+    state: State,
+    /// The real compiler's answer to the code of this beat.
+    running: Option<Receiver<Verdict>>,
+    truth: Option<Verdict>,
+    /// Practice: a lesson you read before, or opened from the notebook.
+    again: bool,
+}
+
+enum State {
+    /// Nothing to do but read.
+    Reading,
+    /// Options in shuffled order: (text, is it the right one).
+    Guessing { options: Vec<(String, bool)>, at: usize, picked: Option<usize> },
+    Pointing { at: usize, picked: bool },
+    Watching { step: usize },
+    Trying { editor: Box<Editor>, note: Note, solved: bool },
+    /// The page at the end with the one line to remember.
+    End,
+}
+
+enum Note {
+    None,
+    Lines(Vec<Line<'static>>),
+}
+
+fn whole(code: &str) -> &str {
+    code.trim_matches('\n')
+}
+
+impl Lesson {
+    pub fn new(lesson: content::Lesson, game: &mut Game) -> Self {
+        let again = game.save.read.contains(&lesson.id);
+        let mut screen =
+            Self { lesson, beat: 0, voice: Voice::default(), state: State::Reading, running: None, truth: None, again };
+        screen.start_beat(game);
+        screen
+    }
+
+    fn start_beat(&mut self, game: &mut Game) {
+        self.voice = Voice::default();
+        self.truth = None;
+        self.running = None;
+        let Some(beat) = self.lesson.beats.get(self.beat) else {
+            self.state = State::End;
+            return;
+        };
+        let mut check = None;
+        self.state = match beat {
+            Beat::Scene { .. } => State::Reading,
+            Beat::Guess { options, code, .. } => {
+                check = Some(code.clone());
+                let mut options: Vec<(String, bool)> =
+                    options.iter().enumerate().map(|(i, o)| (o.clone(), i == 0)).collect();
+                game.rng.shuffle(&mut options);
+                State::Guessing { options, at: 0, picked: None }
+            }
+            Beat::Point { code, .. } => {
+                check = Some(code.clone());
+                State::Pointing { at: 1, picked: false }
+            }
+            Beat::Watch { code, .. } => {
+                check = Some(code.clone());
+                State::Watching { step: 0 }
+            }
+            Beat::Try { code, .. } => {
+                State::Trying { editor: Box::new(Editor::new(code)), note: Note::None, solved: false }
+            }
+        };
+        if let Some(code) = check.filter(|_| game.compiler.is_ok()) {
+            self.running = Some(game.shop.start(Job::Program(code)));
+        }
+    }
+
+    fn next(&mut self, game: &mut Game) -> Go {
+        if self.beat >= self.lesson.beats.len() {
+            return self.finish(game);
+        }
+        self.beat += 1;
+        self.start_beat(game);
+        if matches!(self.state, State::End) && !game.save.read.contains(&self.lesson.id) {
+            game.save.read.push(self.lesson.id.clone());
+            game.store();
+        }
+        Go::Stay
+    }
+
+    fn finish(&mut self, game: &mut Game) -> Go {
+        if !self.again {
+            let guard = game.floor().guard_of(&self.lesson.id).map(|g| g.name.clone());
+            if let Some(name) = guard {
+                game.tell(format!("The stone goes quiet. In the doorway, {name} looks up."));
+            }
+        }
+        Go::Close
+    }
+
+    fn back(&mut self, game: &mut Game) {
+        if let State::Watching { step } = &mut self.state
+            && *step > 0
+        {
+            *step -= 1;
+            self.voice.hurry();
+            return;
+        }
+        if self.beat > 0 {
+            self.beat -= 1;
+            self.start_beat(game);
+            self.voice.hurry();
+        }
+    }
+
+    fn run_try(&mut self, game: &mut Game) {
+        if let State::Trying { editor, .. } = &mut self.state
+            && self.running.is_none()
+        {
+            editor.problems.clear();
+            self.running = Some(game.shop.start(Job::Program(editor.text())));
+        }
+    }
+
+    /// The verdict on code you typed yourself in a "try" beat.
+    fn tried(&mut self, verdict: Verdict, game: &mut Game) {
+        let Some(Beat::Try { prints, done, .. }) = self.lesson.beats.get(self.beat) else { return };
+        let State::Trying { editor, note, solved } = &mut self.state else { return };
+        let mut lines = Vec::new();
+        match verdict {
+            Verdict::Refused(problems) => {
+                let new = game.meet_errors(&problems);
+                let first = &problems[0];
+                lines.push(problem_line(first));
+                lines.extend(paint::wrap(&format!("Lint: {}", lint::explain(first)), 74, fg(paint::TEXT)));
+                if let Some(code) = new.first() {
+                    lines.push(found_line(code));
+                }
+                editor.problems = problems;
+            }
+            Verdict::Ran(run) => {
+                let got = printed(&run.events);
+                if got == *prints {
+                    *solved = true;
+                    lines.extend(paint::wrap(&format!("⟨It prints: {}⟩", got.replace('\n', ", ")), 74, fg(paint::TEXT)));
+                    lines.extend(paint::wrap(done, 74, fg(paint::TEXT)));
+                } else {
+                    let got = if got.is_empty() { "nothing".into() } else { got.replace('\n', ", ") };
+                    lines.extend(paint::wrap(
+                        &format!("It prints ⟦{got}⟧, and it should print «{}».", prints.replace('\n', ", ")),
+                        74,
+                        fg(paint::TEXT),
+                    ));
+                }
+            }
+            Verdict::Broken(why) => lines.extend(paint::wrap(&why, 74, fg(paint::RED))),
+        }
+        *note = Note::Lines(lines);
+    }
+}
+
+pub(super) fn problem_line(p: &crate::judge::Problem) -> Line<'static> {
+    let code = p.code.as_ref().map(|c| format!("[{c}]")).unwrap_or_default();
+    let place = if p.yours { format!(" on line {}", p.line) } else { String::new() };
+    Line::from(vec![Span::styled(format!("error{code}{place}: "), bold(paint::RED)), Span::styled(p.text.clone(), fg(paint::TEXT))])
+}
+
+pub(super) fn found_line(code: &str) -> Line<'static> {
+    let name = lint::meaning(code).map_or("a new one", |(name, _)| name);
+    Line::styled(format!("◆ New in your book of errors: {code}, \"{name}\". It's worth a shard."), bold(paint::CYAN))
+}
+
+/// Everything a program printed, and the panic that stopped it if there was one.
+fn printed(events: &[Event]) -> String {
+    let lines: Vec<String> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Printed(s) => Some(s.trim_end().to_string()),
+            Event::Panic { text, .. } => Some(format!("panic: {text}")),
+            _ => None,
+        })
+        .collect();
+    lines.join("\n")
+}
+
+impl Screen for Lesson {
+    fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
+        if let State::Trying { editor, solved, .. } = &mut self.state {
+            // Here the keys belong to the editor, so everything else needs Ctrl.
+            if ctrl(&key, 'r') || key.code == KeyCode::F(5) {
+                if game.compiler.is_err() {
+                    return Go::Stay;
+                }
+                self.run_try(game);
+            } else if ctrl(&key, 't') || key.code == KeyCode::F(1) {
+                if let Some(Beat::Try { answer, .. }) = self.lesson.beats.get(self.beat) {
+                    editor.set_text(answer);
+                }
+            } else if *solved && key.code == KeyCode::Enter || ctrl(&key, 'n') {
+                return self.next(game);
+            } else if key.code == KeyCode::Esc {
+                return Go::Close;
+            } else {
+                editor_key(editor, &key);
+            }
+            return Go::Stay;
+        }
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('q') => return Go::Close,
+            KeyCode::Left | KeyCode::Backspace | KeyCode::Char('h') => {
+                self.back(game);
+                return Go::Stay;
+            }
+            _ => {}
+        }
+        let steps = match self.lesson.beats.get(self.beat) {
+            Some(Beat::Watch { steps, .. }) => steps.len(),
+            _ => 0,
+        };
+        let forward = go_on(&key) || matches!(key.code, KeyCode::Right | KeyCode::Char('l'));
+        match &mut self.state {
+            State::Guessing { options, at, picked: picked @ None } => {
+                match key.code {
+                    KeyCode::Up | KeyCode::Char('k') => *at = (*at + options.len() - 1) % options.len(),
+                    KeyCode::Down | KeyCode::Char('j') => *at = (*at + 1) % options.len(),
+                    KeyCode::Char(c @ '1'..='4') if (c as usize - '1' as usize) < options.len() => {
+                        *at = c as usize - '1' as usize;
+                        *picked = Some(*at);
+                        self.voice = Voice::default();
+                    }
+                    _ if go_on(&key) => {
+                        *picked = Some(*at);
+                        self.voice = Voice::default();
+                    }
+                    _ => {}
+                }
+                Go::Stay
+            }
+            State::Pointing { at, picked: picked @ false } => {
+                let count = match self.lesson.beats.get(self.beat) {
+                    Some(Beat::Point { code, .. }) => whole(code).lines().count(),
+                    _ => 1,
+                };
+                match key.code {
+                    KeyCode::Up | KeyCode::Char('k') => *at = at.saturating_sub(1).max(1),
+                    KeyCode::Down | KeyCode::Char('j') => *at = (*at + 1).min(count),
+                    _ if go_on(&key) => {
+                        *picked = true;
+                        self.voice = Voice::default();
+                    }
+                    _ => {}
+                }
+                Go::Stay
+            }
+            State::Watching { step } if forward && *step + 1 < steps => {
+                *step += 1;
+                self.voice = Voice::default();
+                Go::Stay
+            }
+            State::End => match key.code {
+                KeyCode::Char('m') => Go::Open(Box::new(Reader::more(&self.lesson))),
+                KeyCode::Char('r') => Go::Open(Box::new(Reader::reference(&self.lesson))),
+                _ if forward => self.finish(game),
+                _ => Go::Stay,
+            },
+            _ if forward => self.next(game),
+            _ => Go::Stay,
+        }
+    }
+
+    fn paste(&mut self, text: &str) {
+        if let State::Trying { editor, .. } = &mut self.state {
+            editor.paste(text);
+        }
+    }
+
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        self.voice.tick(dt);
+        if let Some(verdict) = self.running.as_ref().and_then(|r| r.try_recv().ok()) {
+            self.running = None;
+            if matches!(self.state, State::Trying { .. }) {
+                self.tried(verdict, game);
+            } else {
+                self.truth = Some(verdict);
+            }
+        }
+        Go::Stay
+    }
+
+    fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
+        self.draw_header(buf, area);
+        let body = Rect::new(area.x + 2, area.y + 2, area.width - 4, area.height - 3);
+        let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
+        let clock = game.clock;
+        let truth = self.truth_lines();
+        let Some(beat) = self.lesson.beats.get(self.beat) else {
+            self.draw_end(game, buf, body);
+            paint::keys(buf, footer, &[("Enter", "done"), ("m", "read more"), ("r", "reference"), ("←", "back")]);
+            return;
+        };
+        match (beat, &mut self.state) {
+            (Beat::Scene { say, art }, _) => {
+                let art = paint::picture(art);
+                let words = self.voice.cut(paint::wrap(say, body.width.min(70), fg(paint::TEXT)));
+                let high = art.len() as u16 + 2 + words.len() as u16;
+                let mut y = body.y + body.height.saturating_sub(high) / 2;
+                put_picture(buf, Rect::new(body.x, y, body.width, art.len() as u16), art.clone());
+                y += art.len() as u16 + 2;
+                let left = body.x + (body.width - body.width.min(70)) / 2;
+                paint::write(buf, Rect::new(left, y, body.width.min(70), body.bottom().saturating_sub(y)), words);
+                paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
+            }
+            (Beat::Watch { code, steps, prints, .. }, State::Watching { step }) => {
+                draw_watch(buf, body, code, steps, *step, prints.as_deref(), &self.voice, clock);
+                paint::keys(buf, footer, &[("Enter", "next line"), ("←", "back"), ("Esc", "leave")]);
+            }
+            (Beat::Guess { say, code, right, wrong, .. }, State::Guessing { options, at, picked }) => {
+                let mut y = body.y;
+                y += paint::write(buf, body, paint::wrap(say, body.width, fg(paint::TEXT))) + 1;
+                y = draw_code(buf, Rect::new(body.x, y, code_width(code), 0), code, &[], None) + 1;
+                for (i, (text, good)) in options.iter().enumerate() {
+                    let (mark, style) = match picked {
+                        None if i == *at => ("▶", bold(paint::GOLD)),
+                        None => (" ", fg(paint::TEXT)),
+                        Some(_) if *good => ("✓", bold(paint::GREEN)),
+                        Some(p) if *p == i => ("✗", bold(paint::RED)),
+                        Some(_) => (" ", fg(paint::FAINT)),
+                    };
+                    buf.set_string(body.x + 1, y, format!("{mark} {}  {text}", i + 1), style);
+                    y += 1;
+                }
+                let Some(picked) = picked else {
+                    paint::keys(buf, footer, &[("1 2 3", "guess"), ("Esc", "leave")]);
+                    return;
+                };
+                let answer = if options[*picked].1 { right } else { wrong };
+                let mut lines = truth;
+                lines.extend(self.voice.cut(paint::wrap(answer, body.width, fg(paint::TEXT))));
+                y += 1;
+                paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), lines);
+                paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
+            }
+            (Beat::Point { say, code, line, right, wrong, .. }, State::Pointing { at, picked }) => {
+                let mut y = body.y;
+                y += paint::write(buf, body, paint::wrap(say, body.width, fg(paint::TEXT))) + 1;
+                let lit = if *picked { vec![*line] } else { vec![*at] };
+                let bad = picked.then_some(*line);
+                y = draw_code(buf, Rect::new(body.x, y, code_width(code), 0), code, &lit, bad) + 1;
+                if *picked {
+                    let mut lines = truth;
+                    let answer = if at == line { right } else { wrong };
+                    lines.extend(self.voice.cut(paint::wrap(answer, body.width, fg(paint::TEXT))));
+                    paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), lines);
+                    paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
+                } else {
+                    paint::keys(buf, footer, &[("↑ ↓", "point"), ("Enter", "that one"), ("Esc", "leave")]);
+                }
+            }
+            (Beat::Try { say, .. }, State::Trying { editor, note, solved }) => {
+                let said = paint::write(buf, body, paint::wrap(say, body.width, fg(paint::TEXT)));
+                let below = 6;
+                let high = (body.height - said - below - 1).min(editor.line_count() as u16 + 4);
+                let inner = paint::panel(
+                    buf,
+                    Rect::new(body.x, body.y + said + 1, body.width, high),
+                    "yours to change",
+                    if *solved { paint::GREEN } else { paint::GOLD },
+                );
+                editor.draw(buf, inner, true);
+                let y = body.y + said + 1 + high;
+                let place = Rect::new(body.x + 1, y, body.width - 2, body.bottom().saturating_sub(y));
+                if self.running.is_some() {
+                    let dots = ".".repeat((clock * 6.0) as usize % 4);
+                    paint::write(buf, place, vec![Line::styled(format!("The judge reads your code{dots}"), fg(paint::SOFT))]);
+                } else if let Note::Lines(lines) = note {
+                    paint::write(buf, place, lines.clone());
+                }
+                if *solved {
+                    paint::keys(buf, footer, &[("Enter", "go on"), ("Ctrl+R", "run again"), ("Esc", "leave")]);
+                } else {
+                    paint::keys(
+                        buf,
+                        footer,
+                        &[("Ctrl+R", "run"), ("Ctrl+T", "show me"), ("Ctrl+N", "skip"), ("Esc", "leave")],
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Lesson {
+    /// What really came out of the compiler, once the guess is made.
+    fn truth_lines(&self) -> Vec<Line<'static>> {
+        match &self.truth {
+            Some(Verdict::Refused(problems)) => {
+                let p = &problems[0];
+                vec![problem_line(p), Line::default()]
+            }
+            Some(Verdict::Ran(run)) => {
+                let text = printed(&run.events).replace('\n', "  ");
+                vec![
+                    Line::from(vec![Span::styled("It prints: ", fg(paint::SOFT)), Span::styled(text, bold(paint::GREEN))]),
+                    Line::default(),
+                ]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn draw_header(&self, buf: &mut Buffer, area: Rect) {
+        for x in area.left()..area.right() {
+            buf[(x, area.y)].set_bg(paint::PANEL);
+        }
+        let title = Line::from(vec![
+            Span::styled(" ▟▙ ", bold(paint::CYAN)),
+            Span::styled(self.lesson.title.clone(), bold(paint::TEXT)),
+        ]);
+        buf.set_line(area.x, area.y, &title, area.width);
+        let dots: Vec<Span> = (0..=self.lesson.beats.len())
+            .map(|i| {
+                let style = if i == self.beat { bold(paint::GOLD) } else { fg(if i < self.beat { paint::SOFT } else { paint::EDGE }) };
+                Span::styled("● ", style)
+            })
+            .collect();
+        let dots = Line::from(dots);
+        buf.set_line(area.right().saturating_sub(dots.width() as u16 + 1), area.y, &dots, area.width);
+    }
+
+    fn draw_end(&self, game: &Game, buf: &mut Buffer, body: Rect) {
+        let width = body.width.min(64);
+        let left = body.x + (body.width - width) / 2;
+        let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
+        game.sprite("lint").draw(buf, Rect::new(left, body.y, width, 6), Effect { drop: bob, ..Effect::default() });
+        let mut lines = vec![Line::styled("Keep this one", fg(paint::SOFT)), Line::default()];
+        lines.extend(paint::wrap(&self.lesson.remember, width - 4, bold(paint::TEXT)));
+        let high = lines.len() as u16 + 2;
+        let inner = paint::panel(buf, Rect::new(left, body.y + 7, width, high), "", paint::GOLD);
+        paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), lines);
+        let mut y = body.y + 7 + high + 1;
+        for [word, meaning] in &self.lesson.words {
+            let text = format!("«{word}»  {meaning}");
+            let lines = paint::wrap(&text, width - 2, fg(paint::SOFT));
+            y += paint::write(buf, Rect::new(left + 1, y, width - 2, body.bottom().saturating_sub(y)), lines);
+        }
+    }
+}
+
+fn code_width(code: &str) -> u16 {
+    whole(code).lines().map(|l| l.chars().count()).max().unwrap_or(0) as u16 + 8
+}
+
+/// Draws a box with code in it. Returns the row below the box.
+fn draw_code(buf: &mut Buffer, at: Rect, code: &str, lit: &[usize], bad: Option<usize>) -> u16 {
+    let lines = paint::code(whole(code));
+    let area = Rect::new(at.x, at.y, at.width, lines.len() as u16 + 2).intersection(buf.area);
+    let inner = paint::panel(buf, area, "", paint::EDGE);
+    for (i, line) in lines.iter().enumerate() {
+        let y = inner.y + i as u16;
+        if y >= inner.bottom() {
+            break;
+        }
+        let on = lit.contains(&(i + 1));
+        let is_bad = bad == Some(i + 1);
+        if on {
+            for x in inner.left()..inner.right() {
+                buf[(x, y)].set_bg(paint::RAISED);
+            }
+        }
+        let (mark, style) = if is_bad { ("✗", bold(paint::RED)) } else if on { ("▶", bold(paint::GOLD)) } else { (" ", Style::new()) };
+        buf.set_string(inner.x, y, mark, style);
+        buf.set_string(inner.x + 1, y, format!("{:>2} ", i + 1), fg(if on { paint::SOFT } else { paint::FAINT }));
+        buf.set_line(inner.x + 5, y, line, inner.width - 5);
+    }
+    area.bottom()
+}
+
+/// Draws a picture in the middle, keeping its lines under each other.
+fn put_picture(buf: &mut Buffer, area: Rect, art: Vec<Line<'static>>) {
+    let width = art.iter().map(Line::width).max().unwrap_or(0) as u16;
+    let left = area.x + area.width.saturating_sub(width) / 2;
+    paint::write(buf, Rect::new(left, area.y, area.width, area.height), art);
+}
+
+/// Where the code, the picture and the words go in a "watch" beat.
+/// Next to each other if the picture fits there, otherwise the picture goes under the code.
+struct WatchPlan {
+    beside: bool,
+    art_width: u16,
+    art_height: u16,
+}
+
+fn plan_watch(body: Rect, code: &str, steps: &[Step]) -> WatchPlan {
+    let arts: Vec<Vec<Line>> = steps.iter().map(|s| paint::picture(&s.art)).collect();
+    let art_width = arts.iter().flatten().map(Line::width).max().unwrap_or(0) as u16;
+    let art_height = arts.iter().map(Vec::len).max().unwrap_or(0) as u16;
+    WatchPlan { beside: code_width(code) + 2 + art_width <= body.width, art_width, art_height }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_watch(
+    buf: &mut Buffer,
+    body: Rect,
+    code: &str,
+    steps: &[Step],
+    step: usize,
+    prints: Option<&str>,
+    voice: &Voice,
+    clock: f32,
+) {
+    let plan = plan_watch(body, code, steps);
+    let now = &steps[step];
+    let wide = code_width(code);
+    let below = draw_code(buf, Rect::new(body.x, body.y, wide, 0), code, &now.lines, None);
+    let art = paint::picture(&now.art);
+    let mut y = if plan.beside {
+        let room = Rect::new(body.x + wide + 2, body.y + 1, body.width - wide - 2, plan.art_height);
+        let left = room.x + (room.width.saturating_sub(plan.art_width)) / 2;
+        paint::write(buf, Rect::new(left, room.y, room.width, room.height), art);
+        below.max(room.bottom()) + 1
+    } else {
+        paint::write(buf, Rect::new(body.x + 4, below, body.width - 4, plan.art_height), art);
+        below + plan.art_height + 1
+    };
+    let words = voice.cut(paint::wrap(&now.say, body.width, fg(paint::TEXT)));
+    y += paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), words) + 1;
+    if let Some(prints) = prints.filter(|_| step + 1 == steps.len()) {
+        let line = Line::from(vec![
+            Span::styled("It prints: ", fg(paint::SOFT)),
+            Span::styled(prints.trim_end().replace('\n', "  "), bold(paint::GREEN)),
+        ]);
+        paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), vec![line]);
+    }
+    // Small steps at the bottom: where you are in this piece of code.
+    let marks: String = (0..steps.len()).map(|i| if i == step { "◆ " } else { "◇ " }).collect();
+    let glow = if (clock * 2.0).sin() > 0.0 { paint::SOFT } else { paint::FAINT };
+    buf.set_string(body.right().saturating_sub(marks.chars().count() as u16), body.bottom() - 1, marks, fg(glow));
+}

@@ -1,0 +1,271 @@
+//! Everything the screens share: the floors, the pictures, and your saved adventure.
+
+use crate::content::{self, Fight, Floor, Lesson};
+use crate::dungeon::{Dungeon, What};
+use crate::judge::{self, Problem, Workshop};
+use crate::pixels::{self, Sprite};
+use crate::rng::Rng;
+use crate::scrap;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::path::PathBuf;
+
+/// What a won code fight is worth.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Stars {
+    /// Won without asking for a hint.
+    pub alone: bool,
+    /// Won with an answer as short as the best one known.
+    pub sharp: bool,
+}
+
+/// Your adventure. This is what goes into the save file.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Save {
+    pub hp: i32,
+    pub max_hp: i32,
+    pub shards: usize,
+    /// (lesson id, honed). Each one is a move in a scrap.
+    pub runes: Vec<(String, bool)>,
+    pub relics: Vec<String>,
+    /// Damage of each swing, and the code that made it.
+    pub blade: Vec<i32>,
+    pub blade_code: String,
+    pub read: Vec<String>,
+    pub beaten: BTreeMap<String, Stars>,
+    /// Your code for each fight, also when you walked away halfway.
+    pub spells: BTreeMap<String, String>,
+    /// Compiler errors you have met, and how often.
+    pub errors: BTreeMap<String, usize>,
+    /// Quick calls you got right and wrong, by lesson. Weak spots come back more often.
+    pub calls: BTreeMap<String, (usize, usize)>,
+    pub scraps_won: usize,
+    pub faints: usize,
+    /// Floors whose boss is beaten.
+    pub cleared: Vec<usize>,
+    pub dungeon: Option<Dungeon>,
+}
+
+pub const FIRST_BLADE: [i32; 8] = [4; 8];
+
+impl Default for Save {
+    fn default() -> Self {
+        Self {
+            hp: 30,
+            max_hp: 30,
+            shards: 0,
+            runes: Vec::new(),
+            relics: Vec::new(),
+            blade: FIRST_BLADE.to_vec(),
+            blade_code: String::new(),
+            read: Vec::new(),
+            beaten: BTreeMap::new(),
+            spells: BTreeMap::new(),
+            errors: BTreeMap::new(),
+            calls: BTreeMap::new(),
+            scraps_won: 0,
+            faints: 0,
+            cleared: Vec::new(),
+            dungeon: None,
+        }
+    }
+}
+
+pub struct Game {
+    pub floors: Vec<Floor>,
+    pub sprites: HashMap<String, Sprite>,
+    pub shop: Workshop,
+    /// The compiler's version, or what is wrong with it.
+    pub compiler: Result<String, String>,
+    pub rng: Rng,
+    pub save: Save,
+    /// Where the save file is. `None` in tests, so they leave your adventure alone.
+    pub path: Option<PathBuf>,
+    /// Seconds since the game started. Drives everything that flickers or breathes.
+    pub clock: f32,
+    /// Lines at the bottom of the map, newest last.
+    pub news: Vec<String>,
+    /// The last questions in scraps, so the same one doesn't come back at once.
+    pub recent_calls: VecDeque<String>,
+}
+
+impl Game {
+    pub fn new(path: Option<PathBuf>, rng: Rng) -> Result<Self, String> {
+        let save = path
+            .as_ref()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default();
+        Ok(Self {
+            floors: content::load()?,
+            sprites: pixels::load(),
+            shop: Workshop::open().map_err(|e| format!("Can't make a folder for your spells: {e}"))?,
+            compiler: judge::find_compiler(),
+            rng,
+            save,
+            path,
+            clock: 0.0,
+            news: Vec::new(),
+            recent_calls: VecDeque::new(),
+        })
+    }
+
+    /// Writes the save file: first to a new file, then into place, so that a crash halfway can't
+    /// leave you with half an adventure.
+    pub fn store(&self) {
+        let Some(path) = &self.path else { return };
+        let Ok(text) = serde_json::to_string(&self.save) else { return };
+        if let Some(folder) = path.parent() {
+            let _ = std::fs::create_dir_all(folder);
+        }
+        let fresh = path.with_extension("new");
+        if std::fs::write(&fresh, text).is_ok() {
+            let _ = std::fs::rename(&fresh, path);
+        }
+    }
+
+    pub fn tell(&mut self, line: impl Into<String>) {
+        self.news.push(line.into());
+        if self.news.len() > 50 {
+            self.news.remove(0);
+        }
+    }
+
+    pub fn floor(&self) -> &Floor {
+        let number = self.save.dungeon.as_ref().map_or(1, |d| d.floor);
+        &self.floors[number.clamp(1, self.floors.len()) - 1]
+    }
+
+    pub fn lesson(&self, id: &str) -> Option<&Lesson> {
+        self.floors.iter().find_map(|f| f.lesson(id))
+    }
+
+    pub fn fight(&self, id: &str) -> Option<&Fight> {
+        self.floors.iter().find_map(|f| f.fight(id))
+    }
+
+    pub fn sprite(&self, name: &str) -> &Sprite {
+        self.sprites.get(name).unwrap_or(&self.sprites["blob"])
+    }
+
+    pub fn enter_floor(&mut self, number: usize) {
+        let floor = &self.floors[number - 1];
+        let dungeon = Dungeon::new(floor, scrap::mobs(number), &mut self.rng);
+        self.save.dungeon = Some(dungeon);
+        self.news.clear();
+        self.store();
+    }
+
+    pub fn knows(&self, rune: &str) -> bool {
+        self.save.runes.iter().any(|(id, _)| id == rune)
+    }
+
+    /// Counts the errors in your code. Gives back the codes you've never met before: each of
+    /// those is a find, and worth a shard.
+    pub fn meet_errors(&mut self, problems: &[Problem]) -> Vec<String> {
+        let mut new = Vec::new();
+        let mut codes: Vec<&String> = problems.iter().filter_map(|p| p.code.as_ref()).collect();
+        codes.sort();
+        codes.dedup();
+        for code in codes {
+            let count = self.save.errors.entry(code.clone()).or_insert(0);
+            *count += 1;
+            if *count == 1 {
+                new.push(code.clone());
+            }
+        }
+        self.save.shards += new.len();
+        if !new.is_empty() {
+            self.store();
+        }
+        new
+    }
+
+    /// A code fight is won: note the stars, hand out the rune, clear the doorway.
+    pub fn win_fight(&mut self, fight: &Fight, stars: Stars) {
+        let before = self.save.beaten.get(&fight.id).copied();
+        let best = before.unwrap_or_default();
+        let stars = Stars { alone: stars.alone || best.alone, sharp: stars.sharp || best.sharp };
+        self.save.beaten.insert(fight.id.clone(), stars);
+        if !fight.lesson.is_empty() && !self.knows(&fight.lesson) {
+            self.save.runes.push((fight.lesson.clone(), false));
+        }
+        if let Some(d) = &mut self.save.dungeon {
+            d.remove(&What::Fight(fight.id.clone()));
+        }
+        self.store();
+    }
+
+    /// Your health is gone. Lint drags you back to where the floor starts.
+    pub fn faint(&mut self) {
+        self.save.faints += 1;
+        self.save.hp = self.save.max_hp;
+        if let Some(d) = &mut self.save.dungeon {
+            d.hero = d.start;
+            d.look();
+        }
+        self.tell("Everything goes dark. You wake up where the floor starts. Lint has dragged you there by the collar, and it took all night.");
+        self.store();
+    }
+
+    pub fn heal(&mut self, amount: i32) {
+        self.save.hp = (self.save.hp + amount).min(self.save.max_hp);
+    }
+}
+
+/// Where the save file goes: the usual place for each system, or `RUST_DUNGEON_HOME`.
+pub fn save_path() -> Option<PathBuf> {
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let folder = var("RUST_DUNGEON_HOME").or_else(|| {
+        let base = if cfg!(windows) {
+            var("APPDATA")
+        } else if cfg!(target_os = "macos") {
+            var("HOME").map(|h| h.join("Library/Application Support"))
+        } else {
+            var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share")))
+        };
+        base.map(|b| b.join("rust-dungeon"))
+    })?;
+    Some(folder.join("save.json"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_adventure_survives_a_restart() {
+        let folder = std::env::temp_dir().join(format!("rust-dungeon-save-{}", std::process::id()));
+        let path = folder.join("save.json");
+        let mut game = Game::new(Some(path.clone()), Rng::new(1)).unwrap();
+        game.enter_floor(1);
+        let fight = game.floors[0].fights[0].clone();
+        game.win_fight(&fight, Stars { alone: true, sharp: false });
+        let again = Game::new(Some(path), Rng::new(2)).unwrap();
+        assert!(again.knows("let"));
+        assert!(again.save.beaten["nameless-blob"].alone);
+        assert_eq!(again.save.dungeon.unwrap().things, game.save.dungeon.as_ref().unwrap().things);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_new_error_is_worth_a_shard_once() {
+        let mut game = Game::new(None, Rng::new(1)).unwrap();
+        let problem = Problem {
+            is_error: true,
+            code: Some("E0384".into()),
+            text: String::new(),
+            label: String::new(),
+            yours: true,
+            line: 1,
+            column: 1,
+            end_column: 2,
+            help: vec![],
+            full: String::new(),
+        };
+        assert_eq!(game.meet_errors(&[problem.clone(), problem.clone()]), ["E0384"]);
+        assert!(game.meet_errors(&[problem]).is_empty());
+        assert_eq!((game.save.shards, game.save.errors["E0384"]), (1, 2));
+    }
+}

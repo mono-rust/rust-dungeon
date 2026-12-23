@@ -1,0 +1,184 @@
+//! Your notebook: the ideas you've read about, the errors you've met, and the spells you wrote.
+
+use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, reader::Reader};
+use crate::content::{DOCS_HOME, Role};
+use crate::game::Game;
+use crate::lint;
+use crate::paint::{self, bold, fg};
+use ratatui::{
+    buffer::Buffer,
+    crossterm::event::{KeyCode, KeyEvent},
+    layout::Rect,
+    text::{Line, Span},
+};
+
+const TABS: [&str; 3] = ["Ideas", "Errors", "Spells"];
+
+pub struct Notebook {
+    tab: usize,
+    at: usize,
+    scroll: usize,
+}
+
+impl Notebook {
+    pub fn new() -> Self {
+        Self { tab: 0, at: 0, scroll: 0 }
+    }
+
+    /// The names on the left side of the open tab: (id, what to show).
+    fn rows(&self, game: &Game) -> Vec<(String, String)> {
+        match self.tab {
+            0 => game
+                .floors
+                .iter()
+                .flat_map(|f| &f.lessons)
+                .filter(|l| game.save.read.contains(&l.id))
+                .map(|l| (l.id.clone(), l.title.clone()))
+                .collect(),
+            1 => game
+                .save
+                .errors
+                .keys()
+                .map(|code| (code.clone(), format!("{code}  {}", lint::meaning(code).map_or("?", |(n, _)| n))))
+                .collect(),
+            _ => game
+                .floors
+                .iter()
+                .flat_map(|f| &f.fights)
+                .filter_map(|f| {
+                    let stars = game.save.beaten.get(&f.id)?;
+                    let count = 1 + stars.alone as usize + stars.sharp as usize;
+                    let part = if f.role == Role::Boss && f.id.contains('-') { " (cry)" } else { "" };
+                    Some((f.id.clone(), format!("{}{} {}{part}", "★".repeat(count), "☆".repeat(3 - count), f.name)))
+                })
+                .collect(),
+        }
+    }
+
+    fn page(&self, game: &Game, id: &str, width: u16) -> Vec<Line<'static>> {
+        match self.tab {
+            0 => {
+                let Some(lesson) = game.lesson(id) else { return Vec::new() };
+                let mut lines = paint::wrap(&lesson.remember, width, bold(paint::TEXT));
+                lines.push(Line::default());
+                for [word, meaning] in &lesson.words {
+                    lines.extend(paint::wrap(&format!("«{word}»  {meaning}"), width, fg(paint::SOFT)));
+                }
+                let (right, wrong) = game.save.calls.get(id).copied().unwrap_or_default();
+                if right + wrong > 0 {
+                    lines.push(Line::default());
+                    lines.push(Line::styled(format!("In scraps you got {right} of {} sparks about this.", right + wrong), fg(paint::SOFT)));
+                }
+                lines
+            }
+            1 => {
+                let count = game.save.errors.get(id).copied().unwrap_or(0);
+                let what = lint::meaning(id).map_or("Lint has no words for this one yet.", |(_, w)| w);
+                let mut lines = paint::wrap(what, width, fg(paint::TEXT));
+                lines.push(Line::default());
+                let times = if count == 1 { "once".to_string() } else { format!("{count} times") };
+                lines.push(Line::styled(format!("You've met it {times}."), fg(paint::SOFT)));
+                lines
+            }
+            _ => {
+                let Some(fight) = game.fight(id) else { return Vec::new() };
+                let mut lines = paint::wrap(&fight.goal, width, fg(paint::SOFT));
+                lines.push(Line::default());
+                if let Some(code) = game.save.spells.get(id) {
+                    lines.extend(paint::code(code.trim_end()));
+                }
+                lines
+            }
+        }
+    }
+}
+
+impl Screen for Notebook {
+    fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
+        let rows = self.rows(game);
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('q' | 'n') => return Go::Close,
+            KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
+                self.tab = (self.tab + 1) % TABS.len();
+                (self.at, self.scroll) = (0, 0);
+            }
+            KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
+                self.tab = (self.tab + TABS.len() - 1) % TABS.len();
+                (self.at, self.scroll) = (0, 0);
+            }
+            KeyCode::Up | KeyCode::Char('k') if !rows.is_empty() => self.at = (self.at + rows.len() - 1) % rows.len(),
+            KeyCode::Down | KeyCode::Char('j') if !rows.is_empty() => self.at = (self.at + 1) % rows.len(),
+            _ => {}
+        }
+        let Some((id, _)) = rows.get(self.at) else { return Go::Stay };
+        match self.tab {
+            0 => {
+                let Some(idea) = game.lesson(id).cloned() else { return Go::Stay };
+                match key.code {
+                    KeyCode::Char('m') => return Go::Open(Box::new(Reader::more(&idea))),
+                    KeyCode::Char('r') => return Go::Open(Box::new(Reader::reference(&idea))),
+                    _ if go_on(&key) => return Go::Open(Box::new(lesson::Lesson::new(idea, game))),
+                    _ => {}
+                }
+            }
+            1 if key.code == KeyCode::Char('r') || key.code == KeyCode::Enter => {
+                open_page(&format!("{DOCS_HOME}error_codes/{id}.html"));
+            }
+            2 if go_on(&key) => {
+                let Some(fight) = game.fight(id).cloned() else { return Go::Stay };
+                // Only the monsters that need no more than practice: a boss would give its prize twice.
+                if fight.role == Role::Guard {
+                    return Go::Open(Box::new(Duel::new(fight, game)));
+                }
+            }
+            _ => {}
+        }
+        Go::Stay
+    }
+
+    fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
+        let mut spans = vec![Span::styled("  Notebook   ", bold(paint::GOLD))];
+        for (i, tab) in TABS.iter().enumerate() {
+            let style = if i == self.tab { bold(paint::NIGHT).bg(paint::GOLD) } else { fg(paint::SOFT) };
+            spans.push(Span::styled(format!(" {tab} "), style));
+            spans.push(Span::raw(" "));
+        }
+        buf.set_line(area.x, area.y, &Line::from(spans), area.width);
+        let rows = self.rows(game);
+        let body = Rect::new(area.x, area.y + 1, area.width, area.height - 2);
+        let list = paint::panel(buf, Rect { width: 32, ..body }, "", paint::EDGE);
+        let page = paint::panel(buf, Rect { x: body.x + 32, width: body.width - 32, ..body }, "", paint::EDGE);
+        let page = Rect::new(page.x + 1, page.y + 1, page.width - 2, page.height - 1);
+        let high = list.height as usize;
+        self.scroll = self.scroll.clamp((self.at + 1).saturating_sub(high), self.at);
+        for (i, (_, text)) in rows.iter().enumerate().skip(self.scroll).take(high) {
+            let on = i == self.at;
+            let style = if on { bold(paint::GOLD) } else { fg(paint::TEXT) };
+            let y = list.y + (i - self.scroll) as u16;
+            buf.set_stringn(list.x, y, format!("{} {text}", if on { "▶" } else { " " }), list.width as usize, style);
+        }
+        match rows.get(self.at) {
+            Some((id, _)) => {
+                let lines = self.page(game, id, page.width);
+                paint::write(buf, page, lines);
+            }
+            None => {
+                let text = [
+                    "Nothing here yet. Glowing stones fill this page.",
+                    "No errors yet! Don't worry, they're coming. Each new one is worth a shard, so go and break something.",
+                    "No spells yet. The first monster is waiting.",
+                ][self.tab];
+                paint::write(buf, page, paint::wrap(text, page.width, fg(paint::SOFT)));
+            }
+        }
+        let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
+        let mut keys = vec![("Tab", "next page"), ("↑ ↓", "choose")];
+        match self.tab {
+            0 => keys.extend([("Enter", "see it again"), ("m", "read more"), ("r", "reference")]),
+            1 => keys.push(("r", "official page")),
+            _ => keys.push(("Enter", "fight a guard again")),
+        }
+        keys.push(("Esc", "close"));
+        paint::keys(buf, footer, &keys);
+    }
+}

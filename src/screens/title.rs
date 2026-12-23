@@ -1,0 +1,140 @@
+//! The first screen.
+
+use super::{Go, Screen, arrive::Arrive, go_on, map::Map};
+use crate::game::{Game, Save};
+use crate::paint::{self, bold, fg};
+use crate::pixels::{self, Effect, Sprite};
+use ratatui::{
+    buffer::Buffer,
+    crossterm::event::{KeyCode, KeyEvent},
+    layout::Rect,
+    text::Line,
+};
+
+/// The name of the game, drawn with pixels. `#` is a lit pixel.
+const NAME: [&str; 5] = [
+    "###  #  #  ###  ###    ###  #  #  #  #   ###  ####   ##   #  #",
+    "#  # #  # #      #     #  # #  #  ## #  #     #     #  #  ## #",
+    "###  #  #  ##    #     #  # #  #  # ##  # ##  ###   #  #  # ##",
+    "# #  #  #    #   #     #  # #  #  #  #  #  #  #     #  #  #  #",
+    "#  #  ##  ###    #     ###   ##   #  #   ###  ####   ##   #  #",
+];
+
+#[derive(Default)]
+pub struct Title {
+    choice: usize,
+    /// Asking whether to really throw the old adventure away.
+    sure: bool,
+}
+
+impl Title {
+    fn options(game: &Game) -> Vec<&'static str> {
+        if game.save.dungeon.is_some() {
+            vec!["Go on", "Start again from nothing", "Leave"]
+        } else {
+            vec!["Fall in", "Leave"]
+        }
+    }
+
+    fn pick(&mut self, game: &mut Game) -> Go {
+        match Self::options(game)[self.choice] {
+            "Go on" => Go::Open(Box::new(Map::new())),
+            "Fall in" => {
+                game.enter_floor(1);
+                Go::Open(Box::new(Arrive::new(game)))
+            }
+            "Start again from nothing" => {
+                self.sure = true;
+                Go::Stay
+            }
+            _ => Go::Quit,
+        }
+    }
+}
+
+impl Screen for Title {
+    fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
+        if self.sure {
+            self.sure = false;
+            if key.code == KeyCode::Char('y') {
+                game.save = Save::default();
+                game.enter_floor(1);
+                self.choice = 0;
+                return Go::Open(Box::new(Arrive::new(game)));
+            }
+            return Go::Stay;
+        }
+        let count = Self::options(game).len();
+        match key.code {
+            KeyCode::Up | KeyCode::Char('k') => self.choice = (self.choice + count - 1) % count,
+            KeyCode::Down | KeyCode::Char('j') => self.choice = (self.choice + 1) % count,
+            KeyCode::Esc | KeyCode::Char('q') => return Go::Quit,
+            _ if go_on(&key) => return self.pick(game),
+            _ => {}
+        }
+        Go::Stay
+    }
+
+    fn resume(&mut self, _game: &mut Game) -> Go {
+        self.choice = 0;
+        Go::Stay
+    }
+
+    fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
+        let middle = area.x + area.width / 2;
+        let top = area.y + area.height.saturating_sub(20) / 3;
+        draw_name(buf, middle, top + 1, game.clock);
+        let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
+        let lint: &Sprite = game.sprite("lint");
+        lint.draw(buf, Rect::new(middle - 10, top + 5, 20, 7), Effect { drop: bob, ..Effect::default() });
+        paint::center(
+            buf,
+            Rect::new(area.x, top + 13, area.width, 1),
+            Line::styled("Every monster is a small piece of Rust. So is every sword.", fg(paint::SOFT)),
+        );
+        for (i, option) in Self::options(game).iter().enumerate() {
+            let line = if i == self.choice {
+                Line::styled(format!("▶ {option} ◀"), bold(paint::GOLD))
+            } else {
+                Line::styled(option.to_string(), fg(paint::SOFT))
+            };
+            paint::center(buf, Rect::new(area.x, top + 15 + i as u16, area.width, 1), line);
+        }
+        let (text, color) = match &game.compiler {
+            Ok(version) => (format!("The judge is awake: {version}"), paint::FAINT),
+            Err(e) => (e.clone(), paint::RED),
+        };
+        paint::center(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), Line::styled(text, fg(color)));
+        if self.sure {
+            let inner = paint::popup(buf, area, 56, 6, "Really?", paint::RED);
+            let text = "This throws away your runes, your spells and your book of errors. Press `y` to do it, or any other key to keep them.";
+            paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
+        }
+    }
+}
+
+fn draw_name(buf: &mut Buffer, middle: u16, top: u16, clock: f32) {
+    let width = NAME[0].len() as u16;
+    let left = middle.saturating_sub(width / 2);
+    for x in 0..width {
+        for y in 0..5u16 {
+            if NAME[y as usize].as_bytes().get(x as usize) != Some(&b'#') {
+                continue;
+            }
+            // A warm light wanders over the letters, a little restless, like a flame.
+            let glow = ((x as f32 * 0.13 - clock * 1.1).sin() * 0.5 + 0.5) * 0.7
+                + ((clock * 9.0 + x as f32).sin() * 0.5 + 0.5) * 0.1
+                + (4 - y) as f32 * 0.05;
+            let color = pixels::mix((150, 62, 40), (255, 206, 110), glow);
+            // Two pixels per cell: rows 0 and 1 share a line, and so on.
+            let cell = &mut buf[(left + x, top + y / 2)];
+            if y % 2 == 0 {
+                cell.set_symbol("▀").set_fg(pixels::color(color));
+            } else if cell.symbol() == "▀" {
+                cell.set_bg(pixels::color(color));
+            } else {
+                cell.set_symbol("▄").set_fg(pixels::color(color));
+            }
+        }
+    }
+}

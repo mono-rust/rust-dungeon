@@ -1,0 +1,455 @@
+//! Walking around with a lantern.
+
+use super::{Go, Screen, arrive::Arrive, camp::Camp, duel::Duel, go_on, lesson::Lesson, notebook::Notebook, scrap::Scrap};
+use crate::content::Role;
+use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
+use crate::game::Game;
+use crate::paint::{self, bold, fg};
+use crate::pixels::{color, mix};
+use crate::scrap;
+use ratatui::{
+    buffer::Buffer,
+    crossterm::event::{KeyCode, KeyEvent},
+    layout::Rect,
+    text::{Line, Span},
+};
+use std::collections::VecDeque;
+
+const SIDE: u16 = 27;
+
+/// Lines left behind by others. Some of them are even true.
+const SCRIBBLES: &[&str] = &[
+    "Scratched in the floor: \"The compiler is not angry. It's worried about you.\"",
+    "A note: \"Dear diary. Fought the borrow checker again today. It was right again today.\"",
+    "Somebody has written `unwrap()` on the wall, and under it, in another hand: \"famous last words\".",
+    "A sign: MIND THE GAP BETWEEN 1..4 AND 1..=4.",
+    "Chalk marks, in groups of five. The last group has six. \"off by one\", says a small voice.",
+    "\"If you can read this, your lantern implements Read.\"",
+    "A wanted poster for a semicolon. Last seen at the end of a function.",
+    "\"I came down here with a null pointer. They wouldn't let me in with it.\"",
+    "A child's drawing of a crab. It's quite good.",
+    "\"Rule 1 of the dungeon: one owner. Rule 2: see rule 1.\"",
+    "Neatly carved: \"It compiles on my floor.\"",
+    "\"Wanted: brave hero, 10 years of experience with this dungeon. (The dungeon is 2 years old.)\"",
+    "A half-eaten sandwich. The other half has been moved.",
+    "\"println! was here\"",
+    "Someone counted the rats here: 255. Then, crossed out, 0.",
+    "\"To whoever finds my sword: it's yours now. That's how it works.\"",
+    "A mousetrap with a `todo!()` in it.",
+    "\"Rustaceans do it with explicit lifetimes.\" Under it: \"please keep the walls tidy\".",
+];
+
+pub struct Map {
+    /// Steps still to take when walking by itself.
+    way: VecDeque<Pos>,
+    pause: f32,
+    /// A doorway whose stone you skipped. Bump again and the fight starts anyway.
+    warned: Option<String>,
+    menu: bool,
+    help: bool,
+    /// The mob you're fighting, to take it off the map if you win.
+    mob: Option<Pos>,
+    scraps_before: usize,
+    /// Fades the lantern in when you arrive.
+    light: f32,
+}
+
+impl Map {
+    pub fn new() -> Self {
+        Self {
+            way: VecDeque::new(),
+            pause: 0.0,
+            warned: None,
+            menu: false,
+            help: false,
+            mob: None,
+            scraps_before: 0,
+            light: 0.0,
+        }
+    }
+
+    fn step(&mut self, game: &mut Game, dx: i32, dy: i32) -> Go {
+        let Some(dungeon) = &game.save.dungeon else { return Go::Close };
+        let to = (dungeon.hero.0 + dx, dungeon.hero.1 + dy);
+        if dungeon.tile(to) != Tile::Floor {
+            return Go::Stay;
+        }
+        if let Some(i) = dungeon.thing_at(to) {
+            let thing = dungeon.things[i].clone();
+            return self.touch(game, thing);
+        }
+        self.warned = None;
+        self.move_to(game, to)
+    }
+
+    fn move_to(&mut self, game: &mut Game, to: Pos) -> Go {
+        let Some(dungeon) = &mut game.save.dungeon else { return Go::Close };
+        dungeon.hero = to;
+        dungeon.look();
+        if let Some(i) = dungeon.move_mobs(&mut game.rng) {
+            let mob = dungeon.things[i].clone();
+            return self.touch(game, mob);
+        }
+        Go::Stay
+    }
+
+    /// You walked into something, or it walked into you.
+    fn touch(&mut self, game: &mut Game, thing: Thing) -> Go {
+        self.way.clear();
+        match &thing.what {
+            What::Stone(id) => match game.lesson(id) {
+                Some(lesson) => Go::Open(Box::new(Lesson::new(lesson.clone(), game))),
+                None => Go::Stay,
+            },
+            What::Fight(id) => {
+                let Some(fight) = game.fight(id).cloned() else { return Go::Stay };
+                let skipped = fight.role == Role::Guard && !game.save.read.contains(&fight.lesson);
+                if skipped && self.warned.as_ref() != Some(id) {
+                    self.warned = Some(id.clone());
+                    game.tell("Lint tugs at your sleeve. \"There's a glowing stone in this room, and it's about this one. Walk into it again if you'd rather just fight.\"");
+                    return Go::Stay;
+                }
+                Go::Open(Box::new(Duel::new(fight, game)))
+            }
+            What::Boss => {
+                let stages: Vec<_> = game.floor().with_role(Role::Boss).cloned().collect();
+                Go::Open(Box::new(Duel::boss(stages, game)))
+            }
+            What::Mob(kind) => {
+                self.mob = Some(thing.at);
+                self.scraps_before = game.save.scraps_won;
+                Go::Open(Box::new(Scrap::new(kind, game)))
+            }
+            What::Camp => Go::Open(Box::new(Camp::new())),
+            What::Forge => Go::Open(Box::new(Duel::forge(game))),
+            What::Scribble(n) => {
+                let text = SCRIBBLES[n % SCRIBBLES.len()];
+                if let Some(d) = &mut game.save.dungeon {
+                    d.things.retain(|t| t.at != thing.at);
+                }
+                game.tell(text);
+                self.move_to(game, thing.at)
+            }
+            What::Stairs => {
+                let next = game.save.dungeon.as_ref().map_or(1, |d| d.floor) + 1;
+                if next <= game.floors.len() {
+                    game.enter_floor(next);
+                    return Go::Swap(Box::new(Arrive::new(game)));
+                }
+                game.tell("Lint listens at the stairs. \"It's dark down there. They're still digging. Come back when there's a floor.\"");
+                Go::Stay
+            }
+        }
+    }
+
+    /// Where to go next, and how to say it.
+    fn goal(game: &Game) -> Option<(Pos, String)> {
+        let dungeon = game.save.dungeon.as_ref()?;
+        if let Some(stairs) = dungeon.find(&What::Stairs) {
+            return Some((stairs.at, "Take the stairs down.".into()));
+        }
+        let floor = game.floor();
+        for lesson in &floor.lessons {
+            let Some(guard) = floor.guard_of(&lesson.id) else { continue };
+            let Some(door) = dungeon.find(&What::Fight(guard.id.clone())) else { continue };
+            if !game.save.read.contains(&lesson.id) {
+                let stone = dungeon.find(&What::Stone(lesson.id.clone()))?;
+                return Some((stone.at, "Find the glowing stone and see what it says.".into()));
+            }
+            return Some((door.at, format!("{} is in the doorway. You know what it fears.", guard.name)));
+        }
+        let boss = floor.with_role(Role::Boss).next()?;
+        Some((dungeon.find(&What::Boss)?.at, format!("{} waits behind the last door.", boss.name)))
+    }
+
+    /// Tab: walk there by yourself, no arrow keys needed.
+    fn walk_to_goal(&mut self, game: &mut Game) {
+        let Some((goal, _)) = Self::goal(game) else { return };
+        let Some(dungeon) = &game.save.dungeon else { return };
+        match dungeon.way_to(goal, false) {
+            Some(way) => self.way = way.into(),
+            None => game.tell("Something small is standing in the way."),
+        }
+    }
+
+    fn mobs_in_sight(dungeon: &Dungeon) -> usize {
+        dungeon.things.iter().filter(|t| matches!(t.what, What::Mob(_)) && dungeon.lit(t.at)).count()
+    }
+}
+
+impl Screen for Map {
+    fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
+        if self.help {
+            self.help = false;
+            return Go::Stay;
+        }
+        if self.menu {
+            self.menu = false;
+            return match key.code {
+                KeyCode::Char('q') => {
+                    game.store();
+                    Go::Quit
+                }
+                KeyCode::Char('t') => {
+                    game.store();
+                    Go::Close
+                }
+                _ => Go::Stay,
+            };
+        }
+        let walking = !self.way.is_empty();
+        self.way.clear();
+        match key.code {
+            KeyCode::Left | KeyCode::Char('a' | 'h') => self.step(game, -1, 0),
+            KeyCode::Right | KeyCode::Char('d' | 'l') => self.step(game, 1, 0),
+            KeyCode::Up | KeyCode::Char('w' | 'k') => self.step(game, 0, -1),
+            KeyCode::Down | KeyCode::Char('s' | 'j') => self.step(game, 0, 1),
+            KeyCode::Tab => {
+                if !walking {
+                    self.walk_to_goal(game);
+                }
+                Go::Stay
+            }
+            KeyCode::Char('n') => Go::Open(Box::new(Notebook::new())),
+            KeyCode::Char('?') => {
+                self.help = true;
+                Go::Stay
+            }
+            KeyCode::Esc => {
+                self.menu = true;
+                Go::Stay
+            }
+            _ => {
+                let _ = go_on(&key);
+                Go::Stay
+            }
+        }
+    }
+
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        self.light = (self.light + dt * 1.6).min(1.0);
+        self.pause -= dt;
+        if self.pause > 0.0 || self.way.is_empty() {
+            return Go::Stay;
+        }
+        self.pause = 0.035;
+        let Some(dungeon) = &game.save.dungeon else { return Go::Close };
+        let before = Self::mobs_in_sight(dungeon);
+        let hero = dungeon.hero;
+        let Some(to) = self.way.pop_front() else { return Go::Stay };
+        let go = self.step(game, to.0 - hero.0, to.1 - hero.1);
+        // Stop walking when a monster comes into the light. You may want to go around it.
+        if game.save.dungeon.as_ref().is_some_and(|d| Self::mobs_in_sight(d) > before) {
+            self.way.clear();
+        }
+        go
+    }
+
+    fn resume(&mut self, game: &mut Game) -> Go {
+        if let Some(at) = self.mob.take()
+            && game.save.scraps_won > self.scraps_before
+            && let Some(d) = &mut game.save.dungeon
+        {
+            d.things.retain(|t| t.at != at || !matches!(t.what, What::Mob(_)));
+        }
+        game.store();
+        Go::Stay
+    }
+
+    fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
+        let Some(dungeon) = &game.save.dungeon else { return };
+        let news = 4;
+        let world = Rect::new(area.x, area.y, area.width - SIDE, area.height - news - 1);
+        draw_world(game, dungeon, buf, world, self.light);
+        draw_side(game, buf, Rect::new(world.right(), area.y, SIDE, area.height - 1));
+        let below = Rect::new(area.x + 1, world.bottom(), world.width - 2, news);
+        let mut lines = Vec::new();
+        for (i, text) in game.news.iter().enumerate().rev() {
+            let newest = i + 1 == game.news.len();
+            let mut wrapped = paint::wrap(text, below.width, fg(if newest { paint::TEXT } else { paint::FAINT }));
+            if lines.len() + wrapped.len() > news as usize && !lines.is_empty() {
+                break;
+            }
+            wrapped.append(&mut lines);
+            lines = wrapped;
+        }
+        paint::write(buf, below, lines);
+        paint::keys(
+            buf,
+            Rect::new(area.x, area.bottom() - 1, area.width, 1),
+            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notebook"), ("?", "help"), ("Esc", "menu")],
+        );
+        if self.menu {
+            let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);
+            let text = "Your adventure is saved.\n\n`q`  leave the game\n\n`t`  back to the title";
+            paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
+        }
+        if self.help {
+            draw_help(buf, area);
+        }
+    }
+}
+
+fn draw_help(buf: &mut Buffer, area: Rect) {
+    let inner = paint::popup(buf, area, 66, 19, "What's what", paint::GOLD);
+    let rows: &[(&str, ratatui::style::Color, &str)] = &[
+        ("@†", paint::GOLD, "you"),
+        ("▟▙", paint::CYAN, "a glowing stone: a new idea, with a story and a try-out"),
+        ("òó", paint::EMBER, "a guard: beat it with code to open the door"),
+        ("ÒÓ", paint::PURPLE, "sits on a treasure: harder, and you may walk past it"),
+        ("••", paint::RED, "something small: a quick scrap with the moves you know"),
+        ("◢◣", paint::EMBER, "a fire: rest, or make a move stronger"),
+        ("▀┳", paint::SOFT, "the forge: write the code for your own blade"),
+        ("~~", paint::FAINT, "something scratched in the floor"),
+        ("▚▚", paint::GREEN, "the stairs down"),
+    ];
+    let mut lines = vec![Line::default()];
+    for (sign, c, what) in rows {
+        lines.push(Line::from(vec![Span::styled(format!("  {sign}   "), bold(*c)), Span::styled(what.to_string(), fg(paint::TEXT))]));
+    }
+    lines.push(Line::default());
+    lines.extend(paint::wrap(
+        "Walk into things to use them. `Tab` walks to the next important thing by itself. Shards are for the fire: three of them make one of your moves stronger. You find them in scraps, and every compiler error you meet for the first time is worth one too.",
+        inner.width,
+        fg(paint::SOFT),
+    ));
+    paint::write(buf, inner, lines);
+}
+
+/// The sign for a thing, two letters wide, and its colour.
+fn sign(game: &Game, thing: &Thing) -> (&'static str, (u8, u8, u8)) {
+    match &thing.what {
+        What::Stone(id) if game.save.read.contains(id) => ("▟▙", (86, 104, 120)),
+        What::Stone(_) => {
+            let glow = (game.clock * 3.0).sin() * 0.5 + 0.5;
+            ("▟▙", mix((70, 170, 180), (170, 250, 246), glow))
+        }
+        What::Fight(id) => match game.fight(id).map(|f| f.role) {
+            Some(Role::Elite) => (blink(game, thing, "ÒÓ", "──"), (188, 138, 236)),
+            _ => (blink(game, thing, "òó", "──"), (242, 158, 80)),
+        },
+        What::Boss => (blink(game, thing, "◣◢", "▂▂"), (250, 80, 70)),
+        What::Mob(_) => (blink(game, thing, "••", "··"), (238, 98, 92)),
+        What::Camp => {
+            let flame = (game.clock * 7.0).sin() * 0.5 + 0.5;
+            ("◢◣", mix((226, 96, 40), (255, 214, 110), flame))
+        }
+        What::Forge => ("▀┳", (170, 176, 196)),
+        What::Scribble(_) => ("~~", (120, 106, 120)),
+        What::Stairs => ("▚▚", (130, 214, 112)),
+    }
+}
+
+/// Eyes blink now and then, and not all at the same time.
+fn blink(game: &Game, thing: &Thing, open: &'static str, shut: &'static str) -> &'static str {
+    let own = (thing.at.0 * 7 + thing.at.1 * 13) as f32;
+    if (game.clock + own) % 4.3 < 0.14 { shut } else { open }
+}
+
+fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade: f32) {
+    let (cols, rows) = (area.width as i32 / 2, area.height as i32);
+    let hero = dungeon.hero;
+    let flicker = (game.clock * 6.1).sin() * 0.03 + (game.clock * 13.7).sin() * 0.02;
+    for row in 0..rows {
+        for col in 0..cols {
+            let at = (hero.0 - cols / 2 + col, hero.1 - rows / 2 + row);
+            if !dungeon.seen(at) {
+                continue;
+            }
+            let tile = dungeon.tile(at);
+            let near = 1.0 - distance(hero, at) / (LIGHT as f32 + 1.5) + flicker;
+            let light = if dungeon.lit(at) { near.clamp(0.12, 1.0) * fade } else { 0.0 };
+            let (sx, sy) = (area.x + col as u16 * 2, area.y + row as u16);
+            // A little unevenness, so that a floor isn't one flat colour.
+            let grain = ((at.0 * 31 + at.1 * 17) & 7) as f32 / 7.0;
+            let (text, front, back) = match tile {
+                Tile::Rock => continue,
+                Tile::Wall => {
+                    let top = mix(mix((30, 25, 40), (44, 36, 54), grain), (146, 108, 90), light * 0.8);
+                    let face = mix(mix((22, 18, 30), (28, 23, 36), grain), (104, 70, 62), light * 0.9);
+                    // A wall with floor below it shows its front.
+                    if dungeon.tile((at.0, at.1 + 1)) == Tile::Floor { ("▀▀", top, face) } else { ("  ", top, top) }
+                }
+                Tile::Pillar => {
+                    let stone = mix((38, 33, 50), (176, 146, 124), light);
+                    ("▐▌", stone, mix((18, 14, 24), (66, 46, 42), light))
+                }
+                Tile::Floor => {
+                    let ground = mix(mix((19, 15, 25), (23, 18, 29), grain), mix((66, 45, 42), (76, 52, 44), grain), light);
+                    let dot = mix((34, 29, 42), (120, 86, 66), light);
+                    (if grain > 0.8 { "· " } else if grain < 0.15 { " ," } else { "  " }, dot, ground)
+                }
+            };
+            for (i, letter) in text.chars().enumerate() {
+                buf[(sx + i as u16, sy)].set_char(letter).set_fg(color(front)).set_bg(color(back));
+            }
+            if at == hero {
+                buf.set_string(sx, sy, "@", bold(paint::GOLD));
+                buf.set_string(sx + 1, sy, "†", bold(paint::TEXT));
+                continue;
+            }
+            if let Some(i) = dungeon.thing_at(at) {
+                let thing = &dungeon.things[i];
+                let moves = matches!(thing.what, What::Mob(_));
+                // Things that walk are only shown where you can see them right now.
+                if light > 0.0 || !moves {
+                    let (text, own) = sign(game, thing);
+                    let shade = if light > 0.0 { own } else { mix(own, (30, 25, 40), 0.55) };
+                    for (i, letter) in text.chars().enumerate() {
+                        buf[(sx + i as u16, sy)].set_char(letter).set_style(bold(color(shade)));
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
+    let floor = game.floor();
+    let inner = paint::panel(buf, area, &format!("Floor {}", floor.number), paint::EDGE);
+    let (x, w) = (inner.x + 1, inner.width - 2);
+    let mut y = inner.y;
+    let bottom = inner.bottom();
+    let mut put = |buf: &mut Buffer, lines: Vec<Line>, gap: u16| {
+        let room = bottom.saturating_sub(y);
+        y += paint::write(buf, Rect::new(x, y, w, room), lines) + gap;
+        y
+    };
+    put(buf, paint::wrap(&floor.name, w, bold(paint::GOLD)), 1);
+    let save = &game.save;
+    let health = Line::from(vec![
+        Span::styled("♥ ", bold(paint::RED)),
+        Span::styled(format!("{}", save.hp), bold(paint::TEXT)),
+        Span::styled(format!(" of {}", save.max_hp), fg(paint::SOFT)),
+        Span::styled(format!("   ◆ {}", save.shards), bold(paint::CYAN)),
+    ]);
+    let at = put(buf, vec![health], 0);
+    paint::bar(buf, Rect::new(x, at, w, 1), save.hp as f32 / save.max_hp as f32, paint::RED);
+    put(buf, vec![Line::default()], 1);
+    if let Some((_, text)) = Map::goal(game) {
+        put(buf, paint::wrap(&text, w, fg(paint::TEXT)), 1);
+    }
+    if !save.runes.is_empty() {
+        put(buf, vec![Line::styled("Your moves", fg(paint::SOFT))], 0);
+        let mut spans = Vec::new();
+        let mut lines = Vec::new();
+        let mut used = 0;
+        for (id, honed) in &save.runes {
+            let text = format!(" {}{} ", scrap::rune_text(id).key, if *honed { "+" } else { "" });
+            if used + text.len() + 1 > w as usize {
+                lines.push(Line::from(std::mem::take(&mut spans)));
+                used = 0;
+            }
+            used += text.len() + 1;
+            spans.push(Span::styled(text, bold(paint::NIGHT).bg(if *honed { paint::GOLD } else { paint::PURPLE })));
+            spans.push(Span::raw(" "));
+        }
+        lines.push(Line::from(spans));
+        put(buf, lines, 1);
+    }
+    if !save.relics.is_empty() {
+        let names: Vec<Line> =
+            save.relics.iter().map(|r| Line::styled(format!("· {}", scrap::relic(r).name), fg(paint::SOFT))).collect();
+        put(buf, names, 0);
+    }
+}
