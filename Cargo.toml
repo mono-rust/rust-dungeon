@@ -1,0 +1,21 @@
+[package]
+name = "rust-dungeon"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A terminal dungeon where you beat monsters by writing real Rust"
+publish = false
+
+[dependencies]
+# Draws the screen: boxes, colours, text. Crossterm (keys and terminal control) comes with it.
+ratatui = "0.30"
+# Turns text files into Rust structs and back.
+serde = { version = "1", features = ["derive"] }
+# Reads the floor files in content/.
+toml = "0.9"
+# Reads the compiler's answers, which come as JSON, and stores your save file.
+serde_json = "1"
+
+[profile.dev]
+# The game draws many small coloured cells. A little optimising keeps `cargo run` smooth.
+opt-level = 1

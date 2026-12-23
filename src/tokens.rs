@@ -1,0 +1,219 @@
+//! Cuts Rust code into small pieces: words, numbers, text in quotes, comments, signs.
+//!
+//! Such a piece is called a *token*. The game uses tokens for three things: to colour the code
+//! in the editor, to count how long your answer is, and to see whether you used a word that a
+//! monster forbids. It only has to be good enough for that. The real compiler has the last word.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Keyword,
+    Type,
+    Function,
+    Macro,
+    Name,
+    Number,
+    Text,
+    Lifetime,
+    Comment,
+    Sign,
+    Space,
+}
+
+/// One piece of code. `start` and `end` are byte positions in the source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Token {
+    pub kind: Kind,
+    pub start: usize,
+    pub end: usize,
+}
+
+const KEYWORDS: &[&str] = &[
+    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
+    "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub",
+    "ref", "return", "self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use",
+    "where", "while",
+];
+
+const PLAIN_TYPES: &[&str] = &[
+    "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32",
+    "f64", "bool", "char", "str",
+];
+
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+pub fn tokenize(src: &str) -> Vec<Token> {
+    let chars: Vec<(usize, char)> = src.char_indices().collect();
+    let at = |i: usize| chars.get(i).map(|&(_, c)| c);
+    let byte = |i: usize| chars.get(i).map_or(src.len(), |&(b, _)| b);
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(c) = at(i) {
+        let first = i;
+        let kind = if c.is_whitespace() {
+            while at(i).is_some_and(char::is_whitespace) {
+                i += 1;
+            }
+            Kind::Space
+        } else if c == '/' && at(i + 1) == Some('/') {
+            while at(i).is_some_and(|c| c != '\n') {
+                i += 1;
+            }
+            Kind::Comment
+        } else if c == '/' && at(i + 1) == Some('*') {
+            i += 2;
+            while at(i).is_some() && !(at(i) == Some('*') && at(i + 1) == Some('/')) {
+                i += 1;
+            }
+            i = (i + 2).min(chars.len());
+            Kind::Comment
+        } else if c == '"' {
+            i = end_of_text(&chars, i);
+            Kind::Text
+        } else if c == '\'' {
+            // 'a' is a letter, but 'a without a closing quote is a lifetime name.
+            if at(i + 1) == Some('\\') {
+                i += 3;
+                while at(i).is_some_and(|c| c != '\'' && c != '\n') {
+                    i += 1;
+                }
+                i = (i + 1).min(chars.len());
+                Kind::Text
+            } else if at(i + 2) == Some('\'') {
+                i += 3;
+                Kind::Text
+            } else {
+                i += 1;
+                while at(i).is_some_and(is_word) {
+                    i += 1;
+                }
+                Kind::Lifetime
+            }
+        } else if c.is_ascii_digit() {
+            while at(i).is_some_and(is_word)
+                || (at(i) == Some('.') && at(i + 1).is_some_and(|c| c.is_ascii_digit()))
+            {
+                i += 1;
+            }
+            Kind::Number
+        } else if is_word(c) {
+            while at(i).is_some_and(is_word) {
+                i += 1;
+            }
+            let word = &src[byte(first)..byte(i)];
+            if at(i) == Some('!') && at(i + 1) != Some('=') {
+                i += 1;
+                Kind::Macro
+            } else if KEYWORDS.contains(&word) {
+                Kind::Keyword
+            } else if PLAIN_TYPES.contains(&word) || c.is_uppercase() {
+                Kind::Type
+            } else if at(i) == Some('(') {
+                Kind::Function
+            } else {
+                Kind::Name
+            }
+        } else {
+            i += 1;
+            let pair: String = [Some(c), at(i)].into_iter().flatten().collect();
+            const PAIRS: &[&str] = &[
+                "->", "=>", "==", "!=", "<=", ">=", "&&", "||", "::", "..", "+=", "-=", "*=", "/=",
+                "%=",
+            ];
+            if PAIRS.contains(&pair.as_str()) {
+                i += 1;
+            }
+            Kind::Sign
+        };
+        out.push(Token { kind, start: byte(first), end: byte(i) });
+    }
+    out
+}
+
+fn end_of_text(chars: &[(usize, char)], open: usize) -> usize {
+    let mut i = open + 1;
+    while i < chars.len() {
+        match chars[i].1 {
+            '\\' => i += 2,
+            '"' => return i + 1,
+            _ => i += 1,
+        }
+    }
+    chars.len()
+}
+
+/// How many pieces the code has, without spaces and comments. This is the "length" of an answer:
+/// long names and nice formatting cost nothing.
+pub fn length(src: &str) -> usize {
+    tokenize(src).iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).count()
+}
+
+/// Does the code use this word (or sign) outside comments and quotes?
+pub fn uses(src: &str, word: &str) -> bool {
+    let word = word.trim_end_matches('!');
+    tokenize(src).iter().any(|t| {
+        !matches!(t.kind, Kind::Space | Kind::Comment | Kind::Text)
+            && src[t.start..t.end].trim_end_matches('!') == word
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kinds(src: &str) -> Vec<(Kind, &str)> {
+        tokenize(src)
+            .into_iter()
+            .filter(|t| t.kind != Kind::Space)
+            .map(|t| (t.kind, &src[t.start..t.end]))
+            .collect()
+    }
+
+    #[test]
+    fn cuts_a_line_into_its_pieces() {
+        assert_eq!(
+            kinds("let x = hit(4); // go"),
+            [
+                (Kind::Keyword, "let"),
+                (Kind::Name, "x"),
+                (Kind::Sign, "="),
+                (Kind::Function, "hit"),
+                (Kind::Sign, "("),
+                (Kind::Number, "4"),
+                (Kind::Sign, ")"),
+                (Kind::Sign, ";"),
+                (Kind::Comment, "// go"),
+            ]
+        );
+    }
+
+    #[test]
+    fn tells_letters_from_lifetimes() {
+        assert_eq!(kinds("'a'"), [(Kind::Text, "'a'")]);
+        assert_eq!(kinds("&'a str")[1], (Kind::Lifetime, "'a"));
+        assert_eq!(kinds("'\\n'"), [(Kind::Text, "'\\n'")]);
+    }
+
+    #[test]
+    fn ranges_are_not_decimals() {
+        assert_eq!(kinds("0..5")[1], (Kind::Sign, ".."));
+        assert_eq!(kinds("1.5"), [(Kind::Number, "1.5")]);
+    }
+
+    #[test]
+    fn never_loses_a_letter() {
+        for src in ["\"open", "'", "/* open", "é + 'é'", "a\\", "'\\"] {
+            let joined: String = tokenize(src).iter().map(|t| &src[t.start..t.end]).collect();
+            assert_eq!(joined, src);
+        }
+    }
+
+    #[test]
+    fn words_in_comments_do_not_count() {
+        assert!(!uses("// clone\nlet a = \"clone\";", "clone"));
+        assert!(uses("a.clone()", "clone"));
+        assert!(uses("println!(\"\")", "println"));
+        assert_eq!(length("a + b // sum"), 3);
+    }
+}

@@ -1,0 +1,1396 @@
+# Floor 1: names, numbers and small machines.
+#
+# In texts, `this` is shown as code. In pictures, «gold», ⟦red⟧, ⟨green⟩ and ‹faded› colour the
+# words between them. One line break is a space, an empty line starts a new paragraph.
+
+number = 1
+name = "The Named Halls"
+tagline = "variables and functions"
+arrive = [
+  "You fall for a while. You land on something soft. It says sorry.",
+  "A moth crawls out of your lantern. \"I'm Lint. I read what the walls say. Mostly they complain about code.\"",
+  "\"Monsters down here only fear one thing: Rust that compiles. Find a glowing stone, and I'll show you what I mean.\"",
+]
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "let"
+title = "A label for a number"
+remember = "`let name = value;` puts a label on a value. The label must exist before you use it."
+words = [["variable", "a name stuck on a value, so you can use the value again by saying the name"]]
+docs = [
+  { title = "The Rust Book: Variables and Mutability", page = "book/ch03-01-variables-and-mutability.html" },
+  { title = "Rust by Example: Variable Bindings", page = "rust-by-example/variable_bindings.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+A locked door. On the far wall somebody scratched the code: 471. You walk back to the door,
+reach for the dial, and the number is gone from your head.
+"""
+art = '''
+  ┌───────┐
+  │ ‹? ? ?› │      "four... seven...
+  │   ◉   │       something?"
+  │       │
+  └───────┘
+'''
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+So you do what everybody does. You write a word on a sticky label and put it on the number.
+From now on you only have to remember the word.
+"""
+art = '''
+    «code»
+  ┌───────┐
+  │  471  │
+  └───────┘
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let code = 471;
+    println!("Turn the dial to {code}");
+}
+'''
+prints = "Turn the dial to 471"
+  [[lesson.beat.step]]
+  say = "A Rust program starts at `fn main()`. Everything between the curly brackets runs from top to bottom."
+  lines = [1, 4]
+  [[lesson.beat.step]]
+  say = "`let` makes a label. The word after it, `code`, is what you write on the label. The `=` sticks it on 471."
+  lines = [2]
+  art = '''
+    «code»
+  ┌───────┐
+  │  471  │
+  └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "`println!` prints a line. Where it sees `{code}`, it looks for that label and prints what it sticks to."
+  lines = [3]
+  art = '''
+    «code»
+  ┌───────┐
+  │  471  │ ──▶ Turn the dial to 471
+  └───────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Now you're in a hurry, and two lines got swapped. What happens?"
+code = '''
+fn main() {
+    println!("I drink {potions} potions");
+    let potions = 5;
+}
+'''
+options = ["Nothing runs. Rust refuses it", "I drink 5 potions", "I drink undefined potions"]
+right = "Yes. Rust reads top to bottom, finds a word without a label, and refuses to start at all."
+wrong = "Not here. Rust checks the whole program before running any of it. Line 2 uses a label that doesn't exist yet, so nothing runs."
+error = "E0425"
+
+[[lesson.more]]
+say = """
+The thing that did the checking is the compiler, a program called `rustc`. It reads all your code
+first and turns it into a program your computer can run. If something doesn't add up, you get a
+message and no program.
+
+That is a big part of how Rust feels. In a language like JavaScript, a wrong name is found when
+that line runs, perhaps at night, perhaps by a customer. In Rust it's found while you're still
+typing.
+"""
+[[lesson.more]]
+say = """
+You didn't say what kind of value `code` is, but Rust worked it out: a whole number. You can also
+write the kind down yourself, after a colon. Both lines below mean the same.
+"""
+code = '''
+fn main() {
+    let guessed = 471;
+    let written: i32 = 471;
+    println!("{guessed} {written}");
+}
+'''
+prints = "471 471"
+
+[[fight]]
+id = "nameless-blob"
+role = "guard"
+lesson = "let"
+name = "Nameless Blob"
+sprite = "blob"
+enter = "It has no name, so nothing sticks to it. It wobbles in the doorway, a little ashamed."
+goal = "`shell` is how thick its shell is this turn. Make a label `power` that is one more than `shell`, and the hit goes through."
+start = '''
+fn strike(shell: i32) -> i32 {
+    // Make the label `power` here.
+
+    power
+}
+'''
+answer = '''
+fn strike(shell: i32) -> i32 {
+    let power = shell + 1;
+    power
+}
+'''
+error = "E0425"
+turns = ["strike(4)", "strike({6..12})", "strike({20..40})"]
+hints = [
+  "The last line already says `power`, but nobody made that label yet. Which word makes a label?",
+  "It starts with `let power =`. What comes after the `=` is one more than `shell`.",
+  "`let power = shell + 1;`",
+]
+par = 19
+win = "It has a name now. It's Gary. Gary lets you through."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "mut"
+title = "Ink and pencil"
+remember = "Plain `let` is ink. `let mut` is pencil: only then may the value change."
+words = [["mutable", "allowed to change. Rust shortens it to `mut`"]]
+docs = [
+  { title = "The Rust Book: Variables and Mutability", page = "book/ch03-01-variables-and-mutability.html" },
+  { title = "Rust by Example: Mutability", page = "rust-by-example/variable_bindings/mut.html" },
+]
+
+[[lesson.beat]]
+kind = "guess"
+say = "It's pitch dark, so you count your steps. Before I say anything: what does this do?"
+code = '''
+fn main() {
+    let steps = 1;
+    steps = steps + 1;
+    println!("{steps} steps");
+}
+'''
+options = ["Rust refuses it", "2 steps", "1 steps"]
+right = "You've been here before, haven't you? A plain `let` never changes again."
+wrong = "Almost everybody says 2. In almost every other language it would be 2."
+error = "E0384"
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Think of a plain `let` as a label written in ink. You can read it as often as you like. You can't
+rub it out and write something else.
+"""
+art = '''
+   «steps»
+  ┌───────┐
+  │   1   │     ⟦✗ no rubbing out⟧
+  └───────┘
+     ink
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let mut steps = 1;
+    steps = steps + 1;
+    steps += 10;
+    println!("{steps} steps");
+}
+'''
+prints = "12 steps"
+  [[lesson.beat.step]]
+  say = "One extra word, `mut`, and it's written in pencil. You're telling Rust, and whoever reads this later: watch this one, it will change."
+  lines = [2]
+  art = '''
+   «steps»
+  ┌───────┐
+  │   1   │   pencil
+  └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "Rub out, write again. No `let` this time: the label is already there."
+  lines = [3]
+  art = '''
+   «steps»
+  ┌───────┐
+  │ ‹1› ⟨2⟩   │   pencil
+  └───────┘
+'''
+  [[lesson.beat.step]]
+  say = "`+=` is the short way to say \"add this to what's there\"."
+  lines = [4]
+  art = '''
+   «steps»
+  ┌───────┐
+  │ ‹1 2› ⟨12⟩│   pencil
+  └───────┘
+'''
+
+[[lesson.beat]]
+kind = "point"
+say = "Why would anybody want ink? Look at this game lobby. Someone slipped, and Rust stops one line. Which one?"
+code = '''
+fn main() {
+    let max_players = 4;
+    let mut online = 0;
+    online += 1;
+    online += 1;
+    max_players += 1;
+    println!("{online} of {max_players}");
+}
+'''
+line = 6
+right = "That one. Somebody meant to count a player and changed the size of the room instead. In ink, that slip never leaves your desk."
+wrong = "`online` is in pencil, so it may change. Line 6 tries to change `max_players`, and that one is in ink."
+error = "E0384"
+
+[[lesson.more]]
+say = """
+Rust picks ink unless you ask for pencil, because most values never need to change. When you read
+code and see no `mut`, you can stop worrying about that value. When you do see `mut`, you know
+where to look first if a number comes out wrong.
+
+It works the other way round too. If you write `mut` and then never change the value, the compiler
+gives you a friendly warning, not an error.
+"""
+[[lesson.more]]
+say = """
+There's one trick that looks like changing ink. You may put a *new* label with the same name over
+the old one, with a second `let`. It's called shadowing. The old value didn't change. You just
+can't see it any more. The new one may even be a different kind of value.
+"""
+code = '''
+fn main() {
+    let key = "   ";
+    let key = key.len();
+    println!("{key}");
+}
+'''
+prints = "3"
+
+[[fight]]
+id = "inkfiend"
+role = "guard"
+lesson = "mut"
+name = "Inkfiend"
+sprite = "ink"
+enter = "Everything it touches is final. It has already written your name on its list. In capitals."
+goal = "Start at `power`, add 3, then double the result. The spell below has the right idea, but Rust won't have it."
+start = '''
+fn strike(power: i32) -> i32 {
+    let hit = power;
+    hit += 3;
+    hit *= 2;
+    hit
+}
+'''
+answer = '''
+fn strike(power: i32) -> i32 {
+    let mut hit = power;
+    hit += 3;
+    hit *= 2;
+    hit
+}
+'''
+error = "E0384"
+turns = ["strike(1)", "strike({4..9})", "strike({10..30})"]
+hints = [
+  "`hit` is in ink. It wants to change twice.",
+  "One word is missing on the first line, between `let` and `hit`.",
+  "`let mut hit = power;`",
+]
+par = 26
+win = "You rub it out. It didn't know that was allowed."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "as"
+title = "Coins and water"
+remember = "Whole numbers and numbers with a point don't mix. `x as f64` or `x as i32` turns one into the other."
+words = [
+  ["type", "what kind of thing a value is"],
+  ["i32", "a whole number, such as 12 or -3"],
+  ["f64", "a number with a point, such as 1.25"],
+]
+docs = [
+  { title = "The Rust Book: Data Types", page = "book/ch03-02-data-types.html" },
+  { title = "Rust by Example: Casting", page = "rust-by-example/types/cast.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+A merchant puts two things on the table: a pile of coins and a jug of water. "How much is that
+together?" You can count coins. You can measure water. But coins plus water?
+"""
+art = '''
+    ◎◎◎            ╲~~~~╱
+   ◎◎◎◎      +      │1.25│     =  ⟦?⟧
+   10 coins         ╰────╯
+   «i32»              «f64»
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Rust has the same trouble. Your sword hits for 10, a potion makes you 1.25 times as strong."
+code = '''
+fn main() {
+    let power = 10;
+    let boost = 1.25;
+    println!("{}", power * boost);
+}
+'''
+options = ["Rust refuses it", "12.5", "12"]
+right = "Right. `10` is a whole number, `1.25` has a point, and Rust won't guess how you'd like them mixed."
+wrong = "JavaScript has one kind of number, so it would say 12.5. Rust has several, and it won't mix them behind your back."
+error = "E0277"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let power = 10;
+    let boost = 1.25;
+    let hit = power as f64 * boost;
+    println!("{hit}");
+    println!("{}", hit as i32);
+}
+'''
+prints = "12.5\n12"
+  [[lesson.beat.step]]
+  say = "Rust calls whole numbers `i32` and numbers with a point `f64`. It looked at how you wrote them and picked those by itself."
+  lines = [2, 3]
+  art = '''
+   «power»       «boost»
+  ┌──────┐    ┌──────┐
+  │  10  │    │ 1.25 │
+  └──────┘    └──────┘
+    i32         f64
+'''
+  [[lesson.beat.step]]
+  say = "`as` pours one kind into the other. `power as f64` is 10.0, and now both have a point."
+  lines = [4]
+  art = '''
+   «power»       «boost»       «hit»
+  ┌──────┐    ┌──────┐    ┌──────┐
+  │ ⟨10.0⟩ │  × │ 1.25 │  = │ 12.5 │
+  └──────┘    └──────┘    └──────┘
+    f64         f64         f64
+'''
+  [[lesson.beat.step]]
+  say = "Back to a whole number. Look closely: it doesn't round. It throws away everything after the point."
+  lines = [6]
+  art = '''
+   «hit»
+  ┌──────┐
+  │ 12‹.5› │ ──▶ 12
+  └──────┘
+    i32
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`u8` is a small box for whole numbers: it holds 0 to 255 and nothing more. A dragon hits for 300, and an old game server saves it in a `u8`."
+code = '''
+fn main() {
+    let damage: i32 = 300;
+    let saved = damage as u8;
+    println!("{saved}");
+}
+'''
+options = ["44", "300", "255"]
+right = "Ouch, yes. Past 255 it starts again from 0, like a clock past twelve. 300 comes out as 44."
+wrong = "It prints 44. Past 255 the box starts again from 0, like a clock past twelve. `as` doesn't warn you, so mind the size of the box."
+prints = "44"
+
+[[lesson.more]]
+say = """
+The name tells you two things. The letter: `i` may go below zero, `u` may not, `f` has a point.
+The number: how many bits it takes up. More bits, bigger numbers. So `u8` is 0 to 255, and `i32`
+goes to a bit over two billion. If you say nothing, Rust picks `i32` or `f64`, and those are fine
+for almost everything.
+"""
+[[lesson.more]]
+say = """
+`as` never fails, and that's its danger: a number that doesn't fit is quietly cut. When you care,
+use `try_from` instead. It hands you either the number or an error, and you'll meet that pair again
+a few floors down.
+"""
+code = '''
+fn main() {
+    let damage: i32 = 300;
+    let fits = u8::try_from(200);
+    let too_big = u8::try_from(damage);
+    println!("{fits:?} {}", too_big.is_err());
+}
+'''
+prints = "Ok(200) true"
+
+[[fight]]
+id = "decimole"
+role = "guard"
+lesson = "as"
+name = "Decimole"
+sprite = "mole"
+enter = "It digs exactly half a tunnel, stops, and looks at you as if that's your fault."
+goal = "Hit for `power` times `boost`. The Decimole only feels whole numbers, so cut off whatever is behind the point."
+start = '''
+fn strike(power: i32, boost: f64) -> i32 {
+    power * boost
+}
+'''
+answer = '''
+fn strike(power: i32, boost: f64) -> i32 {
+    (power as f64 * boost) as i32
+}
+'''
+error = "E0277"
+turns = ["strike(10, 1.5)", "strike({3..9}, 1.25)", "strike({11..19}, 0.5)", "strike({20..40}, 2.75)"]
+hints = [
+  "Two pours: first `power` has to get a point, and at the end the point has to go again.",
+  "`power as f64 * boost` gives a number with a point. Put brackets around all of it before you pour it back.",
+  "`(power as f64 * boost) as i32`",
+]
+par = 24
+win = "It rounds itself down and leaves through a hole that is, at last, a whole one."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "fn"
+title = "A machine with a chute"
+remember = "`fn name(what: Type) -> Type { ... }`. The last line without a `;` is what falls out."
+words = [
+  ["function", "a small machine: things go in at the top, one thing comes out at the bottom"],
+  ["parameter", "a thing you put in"],
+]
+docs = [
+  { title = "The Rust Book: Functions", page = "book/ch03-03-how-functions-work.html" },
+  { title = "Rust by Example: Functions", page = "rust-by-example/fn.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+You sharpen a sword. You sharpen another sword. You sharpen a third sword, and your arm hurts.
+Then you see it in the corner: a machine. Blunt sword in at the top, sharp sword out at the bottom.
+"""
+art = '''
+     4                 9
+     ▼                 ▼
+  ╔═╧═════╗         ╔═╧═════╗
+  ║«sharpen»║         ║«sharpen»║
+  ╚═══╤═══╝         ╚═══╤═══╝
+      ▼                 ▼
+      ⟨8⟩                ⟨18⟩
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn sharpen(sword: i32) -> i32 {
+    sword * 2
+}
+
+fn main() {
+    println!("{}", sharpen(4));
+    println!("{}", sharpen(9));
+}
+'''
+prints = "8\n18"
+  [[lesson.beat.step]]
+  say = "`fn` builds a machine and names it. In the round brackets: what goes in, here one whole number that we call `sword`."
+  lines = [1]
+  art = '''
+     «sword: i32»
+         ▼
+  ╔══════╧══════╗
+  ║   sharpen   ║
+  ╚══════╤══════╝
+         ▼
+'''
+  [[lesson.beat.step]]
+  say = "The arrow says what kind of thing falls out at the bottom. Another whole number."
+  lines = [1]
+  art = '''
+     sword: i32
+         ▼
+  ╔══════╧══════╗
+  ║   sharpen   ║
+  ╚══════╤══════╝
+         ▼
+       «-> i32»
+'''
+  [[lesson.beat.step]]
+  say = "And this is the odd bit: no `return`, and no `;` at the end. The last line of a machine, left open, simply falls out."
+  lines = [2]
+  art = '''
+        «4»
+         ▼
+  ╔══════╧══════╗
+  ║  sword * 2  ║
+  ╚══════╤══════╝
+         ▼
+         ⟨8⟩
+'''
+  [[lesson.beat.step]]
+  say = "Build it once, use it as often as you like."
+  lines = [6, 7]
+
+[[lesson.beat]]
+kind = "guess"
+say = "Old habits: a careful smith ends every line with a semicolon."
+code = '''
+fn sharpen(sword: i32) -> i32 {
+    sword * 2;
+}
+
+fn main() {
+    println!("{}", sharpen(4));
+}
+'''
+options = ["Rust refuses it", "8", "It prints an empty line"]
+right = "Yes! The semicolon is a cork in the chute. The 8 is made, and then it's stuck in there."
+wrong = "The semicolon is a cork in the chute. The 8 is made and then thrown away, so nothing comes out, and the machine promised a number."
+error = "E0308"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Your turn, no monster yet. On a game server, armour soaks up part of a hit. Make this machine give
+back `damage` minus `armour`, and press Ctrl+R to run it.
+"""
+code = '''
+fn soak(damage: i32, armour: i32) -> i32 {
+    damage
+}
+
+fn main() {
+    println!("{}", soak(10, 3));
+    println!("{}", soak(8, 8));
+}
+'''
+prints = "7\n0"
+answer = '''
+fn soak(damage: i32, armour: i32) -> i32 {
+    damage - armour
+}
+
+fn main() {
+    println!("{}", soak(10, 3));
+    println!("{}", soak(8, 8));
+}
+'''
+done = "7 and 0. That's a real compiler you just used, by the way. There's no pretend one in here."
+
+[[lesson.more]]
+say = """
+Rust splits code into two sorts. A *statement* does something and hands nothing back: `let x = 5;`
+is one. An *expression* is worth something: `5`, `x + 1`, `sharpen(4)`. A semicolon turns an
+expression into a statement: "do it, and forget what came out".
+
+A function is worth whatever its last expression is worth. If there isn't one, it's worth `()`,
+which is Rust's way of writing "nothing". That is why the error says it expected `i32` and found
+`()`.
+"""
+[[lesson.more]]
+say = """
+There is a `return` too. Use it when you want to leave early, from the middle of a function.
+"""
+code = '''
+fn soak(damage: i32, armour: i32) -> i32 {
+    if armour > damage {
+        return 0;
+    }
+    damage - armour
+}
+
+fn main() {
+    println!("{} {}", soak(3, 10), soak(10, 3));
+}
+'''
+prints = "0 7"
+
+[[fight]]
+id = "corker"
+role = "guard"
+lesson = "fn"
+name = "Corker"
+sprite = "corker"
+enter = "It puts a cork in everything. Bottles, chimneys, a very quiet dog. Now it's eyeing you."
+goal = "Build a machine called `strike`. In go `sword` and `arm`, both whole numbers. Out comes the sword plus twice the arm."
+start = '''
+// Build `strike` here, from nothing.
+
+'''
+answer = '''
+fn strike(sword: i32, arm: i32) -> i32 {
+    sword + arm * 2
+}
+'''
+turns = ["strike(5, 1)", "strike({2..9}, {3..6})", "strike(0, {7..12})", "strike({10..30}, 4)"]
+hints = [
+  "Look at `sharpen` from the lesson, and give it two things to put in, with a comma between them.",
+  "The first line is `fn strike(sword: i32, arm: i32) -> i32 {`. Then one line, without a cork.",
+  "`sword + arm * 2`, and a closing `}` under it.",
+]
+par = 20
+win = "POP. You've never heard a cork sound so sorry."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "if"
+title = "Two tunnels, one door"
+remember = "`if` hands back a value: `let x = if test { a } else { b };`. The test must be true or false."
+words = [["bool", "a value that is either `true` or `false`"]]
+docs = [
+  { title = "The Rust Book: Control Flow", page = "book/ch03-05-control-flow.html" },
+  { title = "Rust by Example: if/else", page = "rust-by-example/flow_control/if_else.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+The tunnel splits. Left if you're hurt, right if you're fine. But both tunnels come out at the
+same door, and whatever you picked up on the way, you carry through it.
+"""
+art = '''
+              hurt?
+            ╱       ╲
+      «potion»         «sword»
+            ╲       ╱
+           ╔═════════╗
+           ║ ‹you + ?› ║
+           ╚═════════╝
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "So an `if` can hand something back. What does this print?"
+code = '''
+fn main() {
+    let hp = 3;
+    let plan = if hp < 5 { "run" } else { "fight" };
+    println!("{plan}");
+}
+'''
+options = ["run", "fight", "Rust refuses it"]
+right = "Yes. The whole `if` is worth \"run\", and `let` sticks the label on that."
+wrong = "3 is less than 5, so the left tunnel it is: the whole `if` is worth \"run\", and `let` puts the label `plan` on it."
+prints = "run"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn hit(armour: i32) -> i32 {
+    if armour > 10 {
+        20
+    } else {
+        5
+    }
+}
+
+fn main() {
+    println!("{} {}", hit(12), hit(3));
+}
+'''
+prints = "20 5"
+  [[lesson.beat.step]]
+  say = "A test goes after `if`, without round brackets. It has to be a yes or a no."
+  lines = [2]
+  art = '''
+     12 > 10 ?   ⟨yes⟩
+'''
+  [[lesson.beat.step]]
+  say = "No semicolon after `20` or `5`. Same rule as before: left open, it falls out. First out of the `if`, then out of the function."
+  lines = [3, 5]
+  art = '''
+     12 > 10 ?   ⟨yes⟩ ──▶ 20
+      3 > 10 ?   ⟦no⟧  ──▶ 5
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "You keep a count of your arrows. As long as you have some, you shoot."
+code = '''
+fn main() {
+    let arrows = 7;
+    if arrows {
+        println!("shoot");
+    }
+}
+'''
+options = ["Rust refuses it", "shoot", "It prints nothing"]
+right = "Right. `7` is a number, not a yes or a no. Rust wants the question written out: `if arrows > 0`."
+wrong = "In JavaScript, 7 counts as a yes. In Rust a number is never a yes or a no. You write the question out: `if arrows > 0`."
+error = "E0308"
+
+[[lesson.more]]
+say = """
+Both tunnels must bring back the same kind of thing. If one side gives a number and the other gives
+text, Rust can't tell what the label is stuck to, so it refuses. The same happens when you hand
+back a value and leave out the `else`: then there's a way through with nothing in your hands.
+
+You can chain questions with `else if`. Rust takes the first one that is true and skips the rest,
+so put the most special case first.
+"""
+code = '''
+fn mood(hp: i32) -> i32 {
+    if hp > 20 {
+        3
+    } else if hp > 5 {
+        2
+    } else {
+        1
+    }
+}
+
+fn main() {
+    println!("{}{}{}", mood(30), mood(9), mood(2));
+}
+'''
+prints = "321"
+
+[[fight]]
+id = "flincher"
+role = "guard"
+lesson = "if"
+name = "Flincher"
+sprite = "flincher"
+enter = "Hit it hard and it hides in its armour. Hit it softly and it laughs. It's hard to be the Flincher."
+goal = "If `armour` is more than 10, hit with 25. If it isn't, 6 is plenty."
+start = '''
+fn strike(armour: i32) -> i32 {
+
+}
+'''
+answer = '''
+fn strike(armour: i32) -> i32 {
+    if armour > 10 { 25 } else { 6 }
+}
+'''
+error = "E0308"
+turns = ["strike(3)", "strike(15)", "strike(10)", "strike(11)", "strike({12..40})"]
+hints = [
+  "The whole body can be one `if` with an `else`. Leave both numbers open, with no `;`.",
+  "The test is `armour > 10`. At exactly 10 it isn't more than 10, so that's a soft one.",
+  "`if armour > 10 { 25 } else { 6 }`",
+]
+par = 22
+win = "It flinches so hard that it's in another room now."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "for"
+title = "Around the pillars"
+remember = "`for n in 1..4` gives 1, 2, 3. `1..=4` also gives the 4."
+words = [
+  ["loop", "a piece of code that runs again and again"],
+  ["range", "all the numbers from one to another, written `1..4`"],
+]
+docs = [
+  { title = "The Rust Book: Repetition with Loops", page = "book/ch03-05-control-flow.html#repetition-with-loops" },
+  { title = "Rust by Example: for and range", page = "rust-by-example/flow_control/for.html" },
+]
+
+[[lesson.beat]]
+kind = "guess"
+say = "A corridor with pillars. You tap each one as you pass. Which ones do you tap?"
+code = '''
+fn main() {
+    for pillar in 1..4 {
+        print!("{pillar} ");
+    }
+}
+'''
+options = ["1 2 3", "1 2 3 4", "4 4 4 4"]
+right = "Yes, three taps. The number at the end is a wall, not a pillar: you stop in front of it."
+wrong = "You tap 1, 2 and 3. The number at the end is a wall, not a pillar: you stop in front of it."
+prints = "1 2 3 "
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let mut gold = 0;
+    for chest in 1..=3 {
+        gold += chest * 10;
+    }
+    println!("{gold}");
+}
+'''
+prints = "60"
+  [[lesson.beat.step]]
+  say = "Start with nothing. In pencil, because it will grow."
+  lines = [2]
+  art = '''
+  «gold» 0
+'''
+  [[lesson.beat.step]]
+  say = "With `=` the last number counts too: `1..=3` is 1, 2 and 3. Each time around, `chest` is the next one."
+  lines = [3]
+  art = '''
+  «gold» 0      ▣ 1   ▣ 2   ▣ 3
+'''
+  [[lesson.beat.step]]
+  say = "First time around: `chest` is 1, so 10 gold."
+  lines = [4]
+  art = '''
+  «gold» ⟨10⟩     «▣ 1»  ▣ 2   ▣ 3
+'''
+  [[lesson.beat.step]]
+  say = "Second time: `chest` is 2, and 20 more."
+  lines = [4]
+  art = '''
+  «gold» ⟨30⟩     ‹▣ 1›  «▣ 2»  ▣ 3
+'''
+  [[lesson.beat.step]]
+  say = "Third time, 30 more. Then the range is used up and Rust walks on to the next line."
+  lines = [4, 6]
+  art = '''
+  «gold» ⟨60⟩     ‹▣ 1   ▣ 2›  «▣ 3»
+'''
+
+[[lesson.beat]]
+kind = "try"
+say = """
+A fire on a game server burns for some seconds and does 4 damage in each of them. Fill in the loop,
+so that `total` grows by 4 every second. Ctrl+R runs it.
+"""
+code = '''
+fn burn(seconds: i32) -> i32 {
+    let mut total = 0;
+
+    total
+}
+
+fn main() {
+    println!("{} {}", burn(3), burn(10));
+}
+'''
+prints = "12 40"
+answer = '''
+fn burn(seconds: i32) -> i32 {
+    let mut total = 0;
+    for _ in 0..seconds {
+        total += 4;
+    }
+    total
+}
+
+fn main() {
+    println!("{} {}", burn(3), burn(10));
+}
+'''
+done = "Toasty. If you called the loop's number `_`, even better: that's how you say \"I don't need this one\"."
+
+[[lesson.more]]
+say = """
+Rust has two more ways to go around. `while` goes on as long as its question is true. `loop` goes on
+forever, until you say `break`. And like `if`, a `loop` can hand something back: whatever you write
+after `break`.
+"""
+code = '''
+fn main() {
+    let mut door = 10;
+    while door > 4 {
+        door -= 3;
+    }
+    let mut tries = 0;
+    let lucky = loop {
+        tries += 1;
+        if tries * tries > 50 {
+            break tries;
+        }
+    };
+    println!("{door} {lucky}");
+}
+'''
+prints = "4 8"
+[[lesson.more]]
+say = """
+You'll see `for` most. It can't run past the end and it can't forget to count up, and those are the
+two classic ways for a loop to go wrong. If you do write one that never ends, the dungeon stops it
+after three seconds, so don't be shy.
+"""
+
+[[fight]]
+id = "hundredfoot"
+role = "guard"
+lesson = "for"
+name = "Hundredfoot"
+sprite = "worm"
+enter = "Each leg kicks harder than the one before. It has brought all of its legs."
+goal = "Leg 1 kicks for 1, leg 2 for 2, and so on, up to and including `legs`. Add all the kicks up and hit back with exactly that."
+start = '''
+fn strike(legs: i32) -> i32 {
+    let mut total = 0;
+
+    total
+}
+'''
+answer = '''
+fn strike(legs: i32) -> i32 {
+    let mut total = 0;
+    for leg in 1..=legs {
+        total += leg;
+    }
+    total
+}
+'''
+turns = ["strike(3)", "strike(1)", "strike({5..9})", "strike(100)"]
+hints = [
+  "You need a `for` between the two lines. The last leg counts too, so mind the end of the range.",
+  "`for leg in 1..=legs { ... }`, and inside, `total` grows by `leg`.",
+  "`for leg in 1..=legs { total += leg; }`",
+]
+par = 31
+win = "It trips over leg 38 and takes the other 62 with it."
+
+# ---------------------------------------------------------------------------------------------
+# Side rooms. Harder, and you may walk past them.
+
+[[fight]]
+id = "chanter"
+role = "elite"
+name = "The Chanter"
+sprite = "chanter"
+enter = "It hums a counting song and never misses. If you miss one, it starts again from the top. It has been at this since 1987."
+goal = "Sing along. Multiples of 3 are \"clap\", multiples of 5 are \"stomp\", multiples of both are \"boom\", and everything else is \"hush\"."
+start = '''
+// `&'static str` just means: text that is
+// written right here in the code.
+fn sing(n: i32) -> &'static str {
+
+}
+'''
+answer = '''
+fn sing(n: i32) -> &'static str {
+    if n % 15 == 0 {
+        "boom"
+    } else if n % 5 == 0 {
+        "stomp"
+    } else if n % 3 == 0 {
+        "clap"
+    } else {
+        "hush"
+    }
+}
+'''
+error = "E0308"
+turns = ["sing(1)", "sing(3)", "sing(5)", "sing(9)", "sing(15)", "sing(22)", "sing(30)"]
+hints = [
+  "`n % 3` is what's left over when you divide by 3. If nothing is left, it's a multiple.",
+  "Ask about both first. Once an `else if` has said yes, the rest is skipped.",
+  "Start with `if n % 15 == 0 { \"boom\" } else if n % 5 == 0 { \"stomp\" } ...`",
+]
+par = 46
+win = "Boom. It bows. You think it may have been lonely."
+
+[[fight]]
+id = "mould"
+role = "elite"
+name = "Patient Mould"
+sprite = "mould"
+enter = "It isn't fast. It's twice as big every day, and it has cleared its calendar."
+goal = "The mould starts at `size` and doubles every day, for `days` days. But the cave only has room for 500: it never gets bigger than that. How big is it in the end?"
+start = '''
+fn strike(size: i32, days: i32) -> i32 {
+
+}
+'''
+answer = '''
+fn strike(size: i32, days: i32) -> i32 {
+    let mut now = size;
+    for _ in 0..days {
+        now *= 2;
+        if now > 500 {
+            now = 500;
+        }
+    }
+    now
+}
+'''
+error = "E0308"
+turns = ["strike(3, 2)", "strike({2..9}, 0)", "strike(5, {3..6})", "strike(7, 40)", "strike(1, 1000)"]
+hints = [
+  "`size` is in ink. Copy it into something in pencil first, then go around `days` times.",
+  "1000 days of doubling doesn't fit in an `i32`, and Rust stops the program when a number bursts its box. So check the 500 inside the loop, not after it.",
+  "In the loop: `now *= 2;` and then `if now > 500 { now = 500; }`",
+]
+par = 44
+win = "You explain how big it will get. It thinks about the rent, and shrinks."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[fight]]
+id = "semicolossus-seal"
+role = "boss"
+name = "Semicolossus"
+sprite = "semicolossus"
+enter = "The hall is full of a very large person made of stone and full stops. \"EVERYTHING ENDS,\" it says, and puts a semicolon after you;"
+goal = "It broke your battle cry in three places. `cry` should start at `breath`, grow by 2 in each of `rounds` rounds, and come out one and a half times as loud, as a whole number. Mend it."
+start = '''
+fn cry(breath: i32, rounds: i32) -> i32 {
+    let loud = breath;
+    for _ in 0..rounds {
+        loud += 2;
+    }
+    (loud * 1.5) as i32;
+}
+'''
+answer = '''
+fn cry(breath: i32, rounds: i32) -> i32 {
+    let mut loud = breath;
+    for _ in 0..rounds {
+        loud += 2;
+    }
+    (loud as f64 * 1.5) as i32
+}
+'''
+error = "E0277"
+turns = ["cry(4, 1)", "cry({3..9}, 3)", "cry(1, {4..8})", "cry({10..20}, 0)"]
+hints = [
+  "Three things: something in ink that wants to change, coins times water, and a cork.",
+  "`let mut loud`, then `loud as f64 * 1.5`, then look very hard at the end of that line.",
+  "The last line is `(loud as f64 * 1.5) as i32`, with no semicolon.",
+]
+par = 42
+win = "Your cry rings through the hall. Dust falls from its shoulders. It stands up; it hadn't been standing;"
+
+[[fight]]
+id = "semicolossus"
+role = "boss"
+name = "Semicolossus"
+sprite = "semicolossus"
+enter = "Now it swings. You can't be quick enough by hand, so you'll write how you fight, once, and then your code does the fighting."
+goal = """
+Each round you have 10 strength. `turn` says how much goes into your shield (0 to 10). The rest is
+your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
+
+Every third round (3, 6, 9) it swings wild and drops its guard: your punch counts three times.
+You have 20 health, it has 80, and after round 9 the roof comes down.
+"""
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    5
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    if round % 3 == 0 { 0 } else { incoming }
+}
+'''
+arena = '''
+const SWINGS: [i32; 9] = [{4..7}, {3..6}, 9, {3..7}, {4..6}, 9, {3..7}, {4..7}, 9];
+
+pub fn fight() {
+    let (mut me, mut boss) = (20, 80);
+    begin(me, boss);
+    for (i, incoming) in SWINGS.into_iter().enumerate() {
+        let n = i as i32 + 1;
+        let open = n % 3 == 0;
+        round(if open { format!("Round {n}. A wild swing for {incoming}, and its guard is down.") }
+              else { format!("Round {n}. It swings for {incoming}.") });
+        let shield = turn(n, incoming);
+        called(format!("turn({n}, {incoming})"), shield.to_string());
+        if !(0..=10).contains(&shield) {
+            lose(format!("You only have 10 strength, and {shield} isn't between 0 and 10. Your arms get tangled."));
+            return;
+        }
+        let punch = (10 - shield) * if open { 3 } else { 1 };
+        if punch > 0 {
+            boss -= punch;
+            hurt_foe(punch, boss.max(0), if open { "Right in the open guard." } else { "Your punch lands." });
+        }
+        if boss <= 0 {
+            win("It looks down at itself, for the first time without a semicolon at the end");
+            return;
+        }
+        let hurt = incoming - shield;
+        if hurt > 0 {
+            me -= hurt;
+            hurt_hero(hurt, me.max(0), "Your shield didn't cover that.");
+        } else {
+            say("Your shield holds.");
+        }
+        if me <= 0 {
+            lose(format!("You go down in round {n}. It still had {boss} health."));
+            return;
+        }
+    }
+    lose(format!("The roof comes down. It still had {boss} health."));
+}
+'''
+hints = [
+  "Run it as it is, and watch. In which rounds do you lose too much? In which rounds do you punch too softly?",
+  "In a normal round, a shield of exactly `incoming` stops everything and wastes nothing. In a wild round, a punch counts three times, so what should the shield be?",
+  "`if round % 3 == 0 { 0 } else { incoming }`",
+]
+par = 28
+win = "It kneels, and the hall gets a second door. \"nobody ever left the end open before\" it says"
+
+# ---------------------------------------------------------------------------------------------
+# Quick calls. They pop up in the middle of a scrap, here and on later floors.
+
+[[call]]
+lesson = "let"
+code = '''
+let torch = 3;
+let oil = torch * 2;
+println!("{oil}");
+'''
+prints = "6"
+decoys = ["3", "torch * 2"]
+why = "`oil` is stuck on what `torch * 2` came to: 6."
+
+[[call]]
+lesson = "let"
+code = '''
+let rats = 4;
+println!("rats");
+'''
+prints = "rats"
+decoys = ["4", "rats 4"]
+why = "Without curly brackets it's just the word. `{rats}` would have printed 4."
+
+[[call]]
+lesson = "let"
+code = '''
+{
+    let key = 7;
+}
+println!("{key}");
+'''
+error = "E0425"
+why = "A label lives until the closing bracket of the block it was made in. After that nobody knows it."
+
+[[call]]
+lesson = "let"
+code = '''
+let a = 1;
+let b = a;
+let a = 9;
+println!("{b}");
+'''
+prints = "1"
+decoys = ["9", "a"]
+why = "`b` got the value 1. The second `a` is a new label and doesn't touch `b`."
+
+[[call]]
+lesson = "mut"
+code = '''
+let hp = 10;
+hp -= 3;
+println!("{hp}");
+'''
+error = "E0384"
+why = "`hp` is in ink. It needs `let mut hp`."
+
+[[call]]
+lesson = "mut"
+code = '''
+let mut hp = 10;
+hp -= 3;
+hp *= 2;
+println!("{hp}");
+'''
+prints = "14"
+decoys = ["4", "7"]
+why = "10 minus 3 is 7, and twice 7 is 14."
+
+[[call]]
+lesson = "mut"
+code = '''
+let key = 5;
+let key = key + 1;
+println!("{key}");
+'''
+prints = "6"
+decoys = ["5"]
+why = "A second `let` is a new label over the old one. Nothing in ink was changed, so it's fine."
+
+[[call]]
+lesson = "mut"
+code = '''
+let mut n = 1;
+{
+    n += 1;
+    let n = 50;
+}
+println!("{n}");
+'''
+prints = "2"
+decoys = ["50", "1"]
+why = "`n += 1` changes the outer one. The 50 has its own label, and that ends with the inner block."
+
+[[call]]
+lesson = "as"
+code = '''
+let x = 7.9;
+println!("{}", x as i32);
+'''
+prints = "7"
+decoys = ["8", "7.9"]
+why = "`as i32` cuts. It never rounds."
+
+[[call]]
+lesson = "as"
+code = '''
+let hits = 3;
+let power: f64 = 1.5;
+println!("{}", hits as f64 * power);
+'''
+prints = "4.5"
+decoys = ["4", "5"]
+why = "`hits as f64` is 3.0, and 3.0 times 1.5 is 4.5."
+
+[[call]]
+lesson = "as"
+code = '''
+println!("{}", 7 / 2);
+'''
+prints = "3"
+decoys = ["3.5", "4"]
+why = "Two whole numbers make a whole number. The half is thrown away."
+
+[[call]]
+lesson = "as"
+code = '''
+let a: i32 = 5;
+let b: i64 = 5;
+println!("{}", a + b);
+'''
+error = "E0308"
+why = "Even two whole numbers don't mix if the boxes have different sizes. Pour one over with `as i64`."
+
+[[call]]
+lesson = "fn"
+code = '''
+fn grow(n: i32) -> i32 { n + 1 }
+
+println!("{}", grow(grow(3)));
+'''
+prints = "5"
+decoys = ["4", "33"]
+why = "3 goes in, 4 comes out, 4 goes in, 5 comes out."
+
+[[call]]
+lesson = "fn"
+code = '''
+fn grow(n: i32) -> i32 { n + 1; }
+
+println!("{}", grow(3));
+'''
+error = "E0308"
+why = "The semicolon is a cork. The machine promised an `i32`, and nothing falls out."
+
+[[call]]
+lesson = "fn"
+code = '''
+fn mix(a: i32, b: i32) -> i32 { a * 10 + b }
+
+println!("{}", mix(2, 5));
+'''
+prints = "25"
+decoys = ["52", "70"]
+why = "2 goes into `a` and 5 into `b`, in the order you write them."
+
+[[call]]
+lesson = "fn"
+code = '''
+fn grow(n: i32) { n + 1 }
+
+println!("{}", grow(3));
+'''
+error = "E0308"
+why = "No arrow, no chute. Without `-> i32` the machine promises to give nothing back."
+
+[[call]]
+lesson = "if"
+code = '''
+let hp = 5;
+let word = if hp > 5 { "fine" } else { "hurt" };
+println!("{word}");
+'''
+prints = "hurt"
+decoys = ["fine"]
+why = "5 isn't more than 5. For \"5 or more\" you'd write `>=`."
+
+[[call]]
+lesson = "if"
+code = '''
+let key = 1;
+if key { println!("open"); }
+'''
+error = "E0308"
+why = "A number is never a yes or a no in Rust. Ask a real question: `key == 1`."
+
+[[call]]
+lesson = "if"
+code = '''
+let loot = if true { 5 } else { "none" };
+println!("{loot}");
+'''
+error = "E0308"
+why = "Both tunnels must bring back the same kind of thing. A number and a text don't."
+
+[[call]]
+lesson = "if"
+code = '''
+let n = 15;
+if n > 5 {
+    print!("big");
+} else if n > 10 {
+    print!("huge");
+}
+'''
+prints = "big"
+decoys = ["huge", "bighuge"]
+why = "The first yes wins, and the rest is skipped."
+
+[[call]]
+lesson = "for"
+code = '''
+let mut sum = 0;
+for n in 0..3 { sum += n; }
+println!("{sum}");
+'''
+prints = "3"
+decoys = ["6", "2"]
+why = "0 + 1 + 2 is 3. The 3 at the end is the wall."
+
+[[call]]
+lesson = "for"
+code = '''
+let mut taps = 0;
+for _ in 1..=5 { taps += 1; }
+println!("{taps}");
+'''
+prints = "5"
+decoys = ["4", "15"]
+why = "With `=` the last one counts, so that's five times around."
+
+[[call]]
+lesson = "for"
+code = '''
+for n in 5..5 { print!("hit "); }
+print!("done");
+'''
+prints = "done"
+decoys = ["hit done", "hit hit hit hit hit done"]
+why = "From 5 up to a wall at 5: there's nothing in between, so the loop never runs."
+
+[[call]]
+lesson = "for"
+code = '''
+let mut n = 100;
+while n > 10 { n /= 3; }
+println!("{n}");
+'''
+prints = "3"
+decoys = ["11", "10"]
+why = "100, 33, 11, 3. At 11 the question is still a yes, so it goes around once more."

@@ -1,0 +1,275 @@
+//! Checks every floor with the real compiler.
+//!
+//! A game that teaches must not teach something false. So nothing in `content/` is taken on
+//! trust: every example is compiled and run, every "Rust refuses it" must be refused with the
+//! error the file names, every monster must lose to its own answer and win against its own start.
+
+use rust_dungeon::content::{self, Beat, Fight, Floor, Role};
+use rust_dungeon::judge::{End, Event, Job, Verdict, Workshop};
+use rust_dungeon::rng::Rng;
+use rust_dungeon::spell::{self, Prepared};
+use rust_dungeon::tokens;
+use std::sync::Mutex;
+
+/// Code has to fit next to the monster on a screen that is 80 wide.
+const WIDEST: usize = 47;
+
+fn floors() -> Vec<Floor> {
+    content::load().unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// Runs many checks side by side and reports all the failures at once.
+fn check_all<T: Send>(items: Vec<T>, check: impl Fn(&Workshop, &T) -> Result<(), String> + Sync) {
+    let queue = Mutex::new(items);
+    let failures = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            scope.spawn(|| {
+                let shop = Workshop::open().unwrap();
+                loop {
+                    let item = queue.lock().unwrap().pop();
+                    let Some(item) = item else { break };
+                    if let Err(e) = check(&shop, &item) {
+                        failures.lock().unwrap().push(e);
+                    }
+                }
+            });
+        }
+    });
+    let failures = failures.into_inner().unwrap();
+    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+struct Claim {
+    place: String,
+    code: String,
+    prints: Option<String>,
+    error: Option<String>,
+}
+
+/// Every piece of code that comes with a claim about what it does.
+fn claims() -> Vec<Claim> {
+    let mut out = Vec::new();
+    for floor in floors() {
+        for lesson in &floor.lessons {
+            let mut add = |what: &str, code: &str, prints: &Option<String>, error: &Option<String>| {
+                out.push(Claim {
+                    place: format!("floor {} lesson {} {what}", floor.number, lesson.id),
+                    code: code.into(),
+                    prints: prints.clone(),
+                    error: error.clone(),
+                });
+            };
+            for (i, beat) in lesson.beats.iter().enumerate() {
+                let n = i + 1;
+                match beat {
+                    Beat::Scene { .. } => {}
+                    Beat::Guess { code, prints, error, .. } => add(&format!("beat {n} (guess)"), code, prints, error),
+                    Beat::Watch { code, prints, error, .. } => add(&format!("beat {n} (watch)"), code, prints, error),
+                    Beat::Point { code, prints, error, .. } => add(&format!("beat {n} (point)"), code, prints, error),
+                    Beat::Try { answer, prints, .. } => {
+                        add(&format!("beat {n} (try, answer)"), answer, &Some(prints.clone()), &None)
+                    }
+                }
+            }
+            for block in &lesson.more {
+                if let Some(code) = &block.code {
+                    add("read more", code, &block.prints, &block.error);
+                }
+            }
+        }
+        for (i, call) in floor.calls.iter().enumerate() {
+            out.push(Claim {
+                place: format!("floor {} call {} ({})", floor.number, i + 1, call.lesson),
+                code: rust_dungeon::spell::whole_program(&call.code),
+                prints: call.prints.clone(),
+                error: call.error.clone(),
+            });
+        }
+    }
+    out
+}
+
+/// What a program printed, as one text. A panic shows up as "panic: ...".
+fn output(events: &[Event]) -> String {
+    let lines: Vec<String> = events
+        .iter()
+        .map(|e| match e {
+            Event::Printed(s) => s.clone(),
+            Event::Panic { text, .. } => format!("panic: {text}"),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    lines.join("\n")
+}
+
+#[test]
+fn every_example_does_what_the_text_says() {
+    check_all(claims(), |shop, claim| {
+        let verdict = shop.judge(&Job::Program(claim.code.clone()));
+        let fail = |e: String| Err(format!("{}: {e}\n{}", claim.place, claim.code));
+        match (&claim.prints, &claim.error, verdict) {
+            (Some(_), Some(_), _) | (None, None, _) => fail("needs either `prints` or `error`".into()),
+            (Some(want), None, Verdict::Ran(run)) => {
+                let got = output(&run.events);
+                if got == *want && run.end == End::Finished {
+                    Ok(())
+                } else {
+                    fail(format!("prints {got:?} ({:?}), the file says {want:?}", run.end))
+                }
+            }
+            (None, Some(want), Verdict::Refused(errors)) => {
+                if errors.iter().any(|e| e.code.as_ref() == Some(want)) {
+                    Ok(())
+                } else {
+                    fail(format!("refused with {errors:?}, the file says {want}"))
+                }
+            }
+            (_, _, other) => fail(format!("unexpected: {other:?}")),
+        }
+    });
+}
+
+fn fights() -> Vec<Fight> {
+    floors().into_iter().flat_map(|f| f.fights).collect()
+}
+
+fn judge(shop: &Workshop, fight: &Fight, code: &str, seed: u64) -> (Verdict, Prepared) {
+    let prepared = Prepared::new(fight, &mut Rng::new(seed));
+    (shop.judge(&prepared.job(code)), prepared)
+}
+
+#[test]
+fn every_answer_wins_and_keeps_the_rules() {
+    let jobs = fights().into_iter().flat_map(|f| (0..4).map(move |seed| (f.clone(), seed))).collect();
+    check_all(jobs, |shop, (fight, seed)| {
+        let (verdict, prepared) = judge(shop, fight, &fight.answer, *seed);
+        if let Some(rule) = prepared.broken_rule(&fight.answer) {
+            return Err(format!("{}: the answer breaks a rule: {rule}", fight.id));
+        }
+        match &verdict {
+            Verdict::Ran(run) if spell::score(&prepared, run).won => {
+                let noise: Vec<_> = run.warnings.iter().filter(|w| w.yours).map(|w| &w.text).collect();
+                if noise.is_empty() { Ok(()) } else { Err(format!("{}: the answer gets warnings: {noise:?}", fight.id)) }
+            }
+            other => Err(format!("{} (seed {seed}): the answer does not win: {other:#?}", fight.id)),
+        }
+    });
+}
+
+#[test]
+fn no_monster_loses_to_its_starting_code() {
+    check_all(fights(), |shop, fight| {
+        let (verdict, prepared) = judge(shop, fight, &fight.start, 1);
+        match (&fight.error, verdict) {
+            (Some(code), Verdict::Refused(errors)) => {
+                if errors.iter().any(|e| e.code.as_ref() == Some(code)) {
+                    Ok(())
+                } else {
+                    Err(format!("{}: starts with {errors:?}, the file says {code}", fight.id))
+                }
+            }
+            (Some(code), other) => Err(format!("{}: should start with {code}, but: {other:?}", fight.id)),
+            (None, Verdict::Ran(run)) if spell::score(&prepared, &run).won => {
+                Err(format!("{}: you win without doing anything", fight.id))
+            }
+            _ => Ok(()),
+        }
+    });
+}
+
+#[test]
+fn par_can_be_reached() {
+    for fight in fights() {
+        let length = tokens::length(&fight.answer);
+        assert!(length <= fight.par, "{}: the answer is {length} long, par is {}", fight.id, fight.par);
+        assert!(fight.par <= length + 12, "{}: par {} is far too easy ({length})", fight.id, fight.par);
+    }
+}
+
+#[test]
+fn everything_fits_and_nothing_is_missing() {
+    let mut ids = Vec::new();
+    for floor in floors() {
+        let mut code: Vec<(&str, &str)> = Vec::new();
+        for lesson in &floor.lessons {
+            assert!(floor.guard_of(&lesson.id).is_some(), "lesson {} has no guard", lesson.id);
+            assert!(!lesson.docs.is_empty(), "lesson {} has no reference", lesson.id);
+            assert!(!lesson.more.is_empty(), "lesson {} has no read more", lesson.id);
+            assert!(lesson.beats.len() >= 3, "lesson {} is one explanation and one example", lesson.id);
+            assert!(
+                floor.calls.iter().filter(|c| c.lesson == lesson.id).count() >= 4,
+                "lesson {} needs at least 4 calls",
+                lesson.id
+            );
+            for beat in &lesson.beats {
+                match beat {
+                    Beat::Scene { .. } => {}
+                    Beat::Guess { code: c, options, .. } => {
+                        assert!((2..=4).contains(&options.len()), "{}: options", lesson.id);
+                        code.push((&lesson.id, c));
+                    }
+                    Beat::Watch { code: c, steps, .. } => {
+                        let lines = c.trim_matches('\n').lines().count();
+                        assert!(steps.iter().flat_map(|s| &s.lines).all(|l| (1..=lines).contains(l)), "{}: step lines", lesson.id);
+                        code.push((&lesson.id, c));
+                    }
+                    Beat::Point { code: c, line, .. } => {
+                        assert!((1..=c.trim_matches('\n').lines().count()).contains(line), "{}: line", lesson.id);
+                        code.push((&lesson.id, c));
+                    }
+                    Beat::Try { code: c, answer, .. } => {
+                        code.push((&lesson.id, c));
+                        code.push((&lesson.id, answer));
+                    }
+                }
+            }
+            code.extend(lesson.more.iter().filter_map(|b| Some((lesson.id.as_str(), b.code.as_deref()?))));
+        }
+        for fight in &floor.fights {
+            assert!(!ids.contains(&fight.id), "two fights are called {}", fight.id);
+            ids.push(fight.id.clone());
+            assert!(fight.hints.len() >= 2, "{} needs hints", fight.id);
+            assert!(fight.turns.is_empty() != fight.arena.is_empty(), "{}: turns or arena", fight.id);
+            code.extend([(fight.id.as_str(), fight.start.as_str()), (&fight.id, &fight.answer), (&fight.id, &fight.given)]);
+        }
+        for call in &floor.calls {
+            assert!(floor.lesson(&call.lesson).is_some(), "a call belongs to no lesson: {}", call.lesson);
+            assert!(call.prints.is_none() || !call.decoys.is_empty(), "a call has no wrong answers:\n{}", call.code);
+            assert!(!call.decoys.iter().any(|d| Some(d) == call.prints.as_ref()), "a decoy is right:\n{}", call.code);
+            code.push((&call.lesson, &call.code));
+        }
+        for (place, text) in code {
+            for line in text.lines() {
+                assert!(line.chars().count() <= WIDEST, "{place}: too wide ({}): {line}", line.chars().count());
+            }
+        }
+        assert!(floor.with_role(Role::Boss).count() >= 1, "floor {} has no boss", floor.number);
+    }
+}
+
+/// The reference links. With `rustup component add rust-docs` the official documentation is on
+/// your disk, and this test opens every page (and the heading in it) that a lesson points to.
+#[test]
+fn every_reference_opens_a_real_page() {
+    let root = std::process::Command::new("rustc").args(["--print", "sysroot"]).output().unwrap();
+    let root = std::path::PathBuf::from(String::from_utf8(root.stdout).unwrap().trim()).join("share/doc/rust/html");
+    if !root.exists() {
+        eprintln!("skipped: the official docs are not installed (rustup component add rust-docs)");
+        return;
+    }
+    for floor in floors() {
+        for lesson in &floor.lessons {
+            for docs in &lesson.docs {
+                let (page, heading) = docs.page.split_once('#').unwrap_or((&docs.page, ""));
+                let text = std::fs::read_to_string(root.join(page))
+                    .unwrap_or_else(|_| panic!("lesson {}: there is no page {page}", lesson.id));
+                assert!(
+                    heading.is_empty() || text.contains(&format!("id=\"{heading}\"")),
+                    "lesson {}: {page} has no heading {heading}",
+                    lesson.id
+                );
+            }
+        }
+    }
+}
