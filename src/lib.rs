@@ -10,6 +10,7 @@
 pub mod again;
 pub mod arrival;
 pub mod campfire;
+pub mod charm;
 pub mod closeup;
 pub mod company;
 pub mod content;

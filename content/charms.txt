@@ -1,0 +1,435 @@
+# What you see when you play a move that Rust has a word for: one small picture for each lesson, in the same format as
+# sprites.txt. `charm-` and then the id of the lesson. Where it flies is in src/charm.rs. A lesson without a picture gets a
+# star, so nothing breaks if you add one and forget this file.
+
+# A nail: this stays as it is.
+charm-let full
+..rrrrr..
+.riirrrr.
+.rrrrrrR.
+..rrrRR..
+...gG....
+...gG....
+...gG....
+....G....
+
+# A pencil with an eraser on it.
+charm-mut full
+.......ii
+......iii
+.....ggi.
+....yyg..
+...yyY...
+..yyY....
+.fyY.....
+.kf......
+
+# A jug, and the last drops.
+charm-as full
+.bbbbb...
+b.ccc.b..
+bbbbbbbb.
+.bbbbb.b.
+.bbBbb.c.
+.bbBbb...
+.bbbbb.c.
+..bbb....
+
+# Two things in one parcel.
+charm-fn full
+..yy.yy..
+...yyy...
+ppppyPPPP
+ppppyPPPP
+yyyyyyyyy
+ppppyPPPP
+ppppyPPPP
+PPPPyPPPP
+
+# Where the way splits.
+charm-if full
+ee.....gg
+eee...ggg
+.eee.ggg.
+..eewgg..
+...www...
+....w....
+....w....
+....w....
+
+charm-for full
+..cccc..c
+.cc..cccc
+cc....ccc
+cc...cccc
+cc.......
+cc.....cc
+.cc...cc.
+..ccccc..
+
+# The plan, torn off.
+charm-move full
+wwwwwww..
+wkkkkkw..
+wwwwwww..
+wkkkkww..
+wwwwwwwy.
+wkkkwwyyy
+wwwwwwwy.
+.w.w.ww..
+
+charm-borrow full
+..ccc....
+.cc.cc...
+.cc.cc...
+..ccc....
+.cccc.cc.
+cc..ccc..
+cc...cc..
+.cccc.cc.
+
+# The only pen in the house.
+charm-lend full
+......www
+.....bbww
+....bbbb.
+...bbbB..
+..bbbB...
+.ygB.....
+.ky......
+k........
+
+charm-clone full
+cccccc...
+cBBBBc...
+cBwwwwww.
+cBwccccw.
+cBwccccw.
+ccwccccw.
+..wccccw.
+..wwwwww.
+
+charm-scope full
+..pp.pp..
+.pp...pp.
+.pp...pp.
+pp..y..pp
+.pp...pp.
+.pp...pp.
+..pp.pp..
+
+charm-slice full
+g.......g
+gg.....gg
+.ggg.ggg.
+...ggg...
+..rrgrr..
+.r..r..r.
+.r.r.r.r.
+..r...r..
+
+# One form, two boxes.
+charm-struct full
+wwwwwwwww
+wyyywbbbw
+wyyywbbbw
+wyyywbbbw
+wwwwwwwww
+wkkkwkkkw
+wwwwwwwww
+
+charm-impl full
+.www.www.
+wwwwRwwww
+wkkwRwkkw
+wwwwRwwww
+wkkwRwkkw
+wwwwRwwww
+RRRRRRRRR
+
+charm-enum full
+rrr.....eee
+rwr.bbb.ewe
+rrr.bwb.eee
+rwr.bbb.ewe
+rrr.bwb.eee
+....bbb....
+
+# A sign with an arm for every way.
+charm-match full
+....n....
+.yyyyyyy.
+yyyyyyyy.
+....n....
+.ccccccc.
+.cccccccc
+....n....
+....n....
+...nnn...
+
+# A shell, and what was in it.
+charm-inside full
+.oooooo.
+oFooooFo
+ooFooFoo
+........
+...yy...
+o..yy..o
+oooooooo
+.oooooo.
+
+charm-iflet full
+..ggggg..
+.gg...gg.
+.gg...gg.
+yyyyyyyyy
+yyyykyyyy
+yyyykyyyy
+yyyyyyyyY
+YYYYYYYYY
+
+charm-option full
+....y....
+..y.w.y..
+...yyy...
+n..yyy..n
+nn.....nn
+nnnnnnnnn
+nNNNNNNNn
+nnnnnnnnn
+
+# In case it rains.
+charm-planb full
+....p....
+..ppppp..
+.pppPppp.
+pppPpPppp
+p.p.g.p.p
+....g....
+..g.g....
+..ggg....
+
+charm-letelse full
+nnnnnnn..
+nyyyyyn..
+nyyyyyn..
+nyyyyyn..
+nyyyygn..
+nyyyyyn..
+nyyyyyn..
+nyyyyyyyy
+
+charm-result full
+........e
+.......ee
+......ee.
+ee...ee..
+.ee.ee...
+..eee....
+...e.....
+
+charm-question full
+.yyyyy.
+yy...yy
+.....yy
+....yy.
+...yy..
+.......
+...yy..
+...yy..
+
+charm-oops full
+rrrrrrrrr
+rRrrrrrRr
+rrRrrrRrr
+rrrRrRrrr
+rrrrRrrrr
+rrrrrrrrr
+RRRRRRRRR
+
+# Plates.
+charm-vec full
+.wwwwwww.
+..ggggg..
+.wwwwwww.
+..ggggg..
+.wwwwwww.
+..ggggg..
+wwwwwwwww
+.ggggggg.
+
+charm-hashmap full
+w.w.w.w.r
+w.w.w.wr.
+w.w.w.r..
+w.w.wrw..
+w.w.r.w..
+w.wrw.w..
+w.r.w.w..
+.r.......
+
+charm-closure full
+yyyyyyyy
+ykkkkkyy
+yyyyyyyy
+ykkkkyyy
+yyyyyyyy
+ykkkyyYY
+yyyyyyY.
+yyyyyy..
+
+charm-belt full
+..r....e....b..
+.rrr..eee..bbb.
+ggggggggggggggg
+g9g9g9g9g9g9g9g
+.GGGGGGGGGGGGG.
+
+charm-lazy full
+....c....
+...cc....
+...ccc...
+..cwccc..
+..wcccc..
+..ccccc..
+...ccc...
+
+charm-ends full
+yyyyyyy
+yy...yy
+.yy....
+..yy...
+.yy....
+yy...yy
+yyyyyyy
+
+# Signed and sealed.
+charm-trait full
+..rrrrr..
+.rryyyrr.
+rryyyyyrr
+.rryyyrr.
+..rrrrr..
+..bb.bb..
+.bbb.bbb.
+.b.....b.
+
+# Somebody behind a curtain.
+charm-default full
+...AAA...
+...AAA...
+...AAA...
+....A....
+..AAAAA..
+.AAAAAAA.
+.AAAAAAA.
+
+# It fits everybody.
+charm-generic full
+cc.....cc
+cccc.cccc
+ccccccccc
+cc.cccccc
+...ccccc.
+..ccccc..
+..ccccc..
+..ccccc..
+
+charm-bound full
+.w99w99w9
+w99w99w99
+999999999
+9wwwwwww9
+999999999
+9wwww9999
+999999999
+
+charm-dyn full
+.yyyyyyy.
+yyyyyyyyy
+ykkyyykky
+yyyyyyyyy
+yykyyykyy
+.yykkkyy.
+..yyyyy..
+
+charm-tag full
+.......w.
+......w.w
+..yyyywy.
+.yyyyykyy
+yyyyyyyyy
+yyRRRRyyy
+yyyyyyyyy
+.YYYYYYY.
+
+# Time's nearly up.
+charm-stay full
+YYYYYYYYY
+.w.....w.
+.wyyyyyw.
+..wyyyw..
+...wyw...
+..w.y.w..
+.w.yyy.w.
+.wyyyyyw.
+YYYYYYYYY
+
+# A knot that isn't one any more.
+charm-only full
+oo.....oo
+o.oo.oo.o
+.oo...oo.
+.........
+...o.o...
+.oo...oo.
+oo.....oo
+
+charm-silent full
+.wwwwwwwww.
+wwwwwwwwwww
+wwkwwkwwkww
+wwwwwwwwwww
+.wwwwwwwww.
+..www......
+.ww........
+
+# A pocket, and a key that looks out of it.
+charm-holds full
+...yyy...
+...y.y...
+...yyy...
+bbbbybbbb
+bBBByBBBb
+bbbbbbbbb
+bbbbbbbbb
+.bbbbbbb.
+
+charm-forever full
+.ccc...ccc.
+cc.cc.cc.cc
+c...ccc...c
+c...ccc...c
+cc.cc.cc.cc
+.ccc...ccc.
+
+# Three, two...
+charm-next full
+.......oy
+......g..
+...ggg...
+..GGGGG..
+.GGwGGGG.
+.GwGGGGG.
+.GGGGGGG.
+..GGGGG..
+
+# For whatever has no picture yet.
+charm-star full
+....y....
+...yyy...
+yyyywyyyy
+.yywwwyy.
+..yyyyy..
+.yyy.yyy.
+.y.....y.

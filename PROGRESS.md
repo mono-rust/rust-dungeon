@@ -379,6 +379,12 @@ them are mended:
 - **Every floor has its own lamps:** torches, candles, green office lamps, a storm lantern, lamps with white shades, a stage light, and cloth shades in the hotel.
 - **Over 60 monsters sound like what they are,** before they say a word: ringing, squeaking, barking, bubbling.
 
+## Polish: every Rust word has a picture (25 December 2026)
+
+- **In a scrap, you see what a word means:** `let` nails it down, `mut` comes with an eraser, `clone` puts a second you next to you. All 42
+  moves have a picture of their own, and the word stands next to it. When a move sparks, it's twice as big.
+- **In your bag you can watch each move** before you take it along. You try it on a knight made of straw.
+
 ## The plan
 
 | Floor | About | Where it stands |

@@ -328,8 +328,8 @@ pub fn color(c: Rgb) -> Color {
 
 /// Reads `content/sprites.txt`, and the small pictures for the map, which use the same colours.
 pub fn load() -> HashMap<String, Sprite> {
-    let text = concat!(include_str!("../content/sprites.txt"), "\n\n", include_str!("../content/map.txt"), "\n\n", include_str!("../content/camp.txt"), "\n\n", include_str!("../content/finds.txt"));
-    let mut sprites = read(text).unwrap_or_else(|e| panic!("sprites.txt, map.txt, camp.txt or finds.txt in content: {e}"));
+    let text = concat!(include_str!("../content/sprites.txt"), "\n\n", include_str!("../content/map.txt"), "\n\n", include_str!("../content/camp.txt"), "\n\n", include_str!("../content/finds.txt"), "\n\n", include_str!("../content/charms.txt"));
+    let mut sprites = read(text).unwrap_or_else(|e| panic!("sprites.txt, map.txt, camp.txt, finds.txt or charms.txt in content: {e}"));
     for (name, eyes) in marked_eyes(&sprites) {
         if let Some(sprite) = sprites.get_mut(&name) {
             sprite.eyes = eyes;
