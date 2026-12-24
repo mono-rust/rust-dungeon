@@ -45,6 +45,26 @@ Done next to the work on new floors: better graphics, and sound effects.
 - You turn red when you're hit and monsters turn white, so it's clear who it was.
 - **Decided:** a monster still needs only one picture.
 
+### The map (24 December 2026)
+
+- You walk through a picture now, not through letters: slabs, boards and tiles, walls with fronts, pillars,
+  torches, and light from your lantern that fades in and out. It fits every window from 80 by 24, and in a big
+  one you see the monsters as they are in a fight.
+- Each kind of floor has its own ground and walls: columns with banners, shelves full of books, coats on hooks,
+  kitchen tiles. A new kind of wall needs a few lines in `ground` and `wall`, and the compiler asks for them.
+- Go close to something and it shows its name.
+- Lint flies along behind you, on the map too.
+- `z` shows the whole floor with the signs from before, and there's a small overview at the side.
+- **Decided:** the rules of the map haven't changed at all. `src/dungeon.rs` is the same as before.
+
+### The first screen, and the way from one to the next (24 December 2026)
+
+- On the first screen monsters chase you through the hall of your floor, and then you chase them back. It's always
+  others, but only ones from floors you've been to.
+- A circle closes around you when a fight starts. The old floor flies up past you when you go down.
+- Every floor shows its own wall when you arrive.
+- **Decided:** none of this ever makes you wait. The keys go to the new screen from the first moment.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

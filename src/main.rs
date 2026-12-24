@@ -69,6 +69,7 @@ fn play(terminal: &mut ratatui::DefaultTerminal, game: &mut Game) -> std::io::Re
         terminal.draw(|f| {
             let buf = f.buffer_mut();
             pile.draw(game, buf);
+            pile.cover(buf);
             if !all_colors {
                 paint::fewer_colors(buf);
             }

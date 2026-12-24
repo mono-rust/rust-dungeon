@@ -8,6 +8,7 @@
 //! - `spell`    turns a monster from the files into a job for the judge, and scores the result
 
 pub mod again;
+pub mod closeup;
 pub mod content;
 pub mod dungeon;
 pub mod dust;
@@ -18,6 +19,7 @@ pub mod judge;
 pub mod lint;
 pub mod moves;
 pub mod paint;
+pub mod parade;
 pub mod pixels;
 pub mod rank;
 pub mod rng;
@@ -31,6 +33,7 @@ pub mod stage;
 pub mod submit;
 pub mod tokens;
 pub mod trace;
+pub mod veil;
 
 /// For the slow tests: does the same with many things, several of them at the same time.
 #[cfg(test)]

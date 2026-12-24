@@ -27,6 +27,7 @@ pub use title::Title;
 
 use crate::game::Game;
 use crate::sound::Noise;
+use crate::veil::Veil;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
@@ -68,12 +69,28 @@ pub trait Screen {
         Go::Stay
     }
 
+    /// How this screen comes and goes.
+    fn veil(&self) -> Veil {
+        Veil::Fade
+    }
+
+    /// The place on it where you look first.
+    fn heart(&self, area: Rect) -> (u16, u16) {
+        (area.width / 2, area.height / 2)
+    }
+
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect);
 }
 
 /// The whole pile. `main.rs` feeds it keys and time.
 pub struct Pile {
     screens: Vec<Box<dyn Screen>>,
+    /// One screen is turning into another: how, and for how long already.
+    veil: Option<(Veil, f32)>,
+    /// Where you were looking when it began.
+    from: (u16, u16),
+    /// The last picture before that began.
+    before: Buffer,
 }
 
 /// The smallest window everything fits in.
@@ -81,7 +98,7 @@ pub const SMALLEST: (u16, u16) = (80, 24);
 
 impl Pile {
     pub fn new(first: Box<dyn Screen>) -> Self {
-        Self { screens: vec![first] }
+        Self { screens: vec![first], veil: None, from: (0, 0), before: Buffer::default() }
     }
 
     /// False when the game is over and the program should end.
@@ -90,15 +107,22 @@ impl Pile {
     }
 
     fn follow(&mut self, go: Go, game: &mut Game) {
+        if let (false, Some(top)) = (matches!(go, Go::Stay), self.screens.last()) {
+            self.from = top.heart(self.before.area);
+        }
         match go {
             Go::Stay => {}
-            Go::Open(screen) => self.screens.push(screen),
+            Go::Open(screen) => {
+                self.veil = Some((screen.veil(), 0.0));
+                self.screens.push(screen);
+            }
             Go::Swap(screen) => {
+                self.veil = Some((screen.veil(), 0.0));
                 self.screens.pop();
                 self.screens.push(screen);
             }
             Go::Close => {
-                self.screens.pop();
+                self.veil = self.screens.pop().map(|closed| (closed.veil(), 0.0));
                 if let Some(below) = self.screens.last_mut() {
                     let go = below.resume(game);
                     self.follow(go, game);
@@ -143,9 +167,27 @@ impl Pile {
     pub fn tick(&mut self, game: &mut Game, dt: f32) {
         game.clock += dt;
         game.sound.tick(dt);
+        if let Some((veil, age)) = &mut self.veil {
+            *age += dt;
+            if *age >= veil.lasts() {
+                self.veil = None;
+            }
+        }
         if let Some(top) = self.screens.last_mut() {
             let go = top.tick(game, dt);
             self.follow(go, game);
+        }
+    }
+
+    /// Lies over the picture while one screen turns into another. It's apart from `draw`, so that the tests
+    /// always see the screen itself.
+    pub fn cover(&mut self, buf: &mut Buffer) {
+        match self.veil {
+            Some((veil, age)) => {
+                let to = self.screens.last().map_or((0, 0), |top| top.heart(buf.area));
+                veil.draw(age / veil.lasts(), &self.before, buf, self.from, to);
+            }
+            None => self.before.clone_from(buf),
         }
     }
 

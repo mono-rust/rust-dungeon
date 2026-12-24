@@ -1,8 +1,9 @@
 //! Walking around with a lantern.
 
 use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
+use crate::closeup::{Closeup, flicker, overview};
 use crate::content::Role;
-use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
+use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels::{color, mix};
@@ -63,6 +64,9 @@ pub struct Map {
     steps: u8,
     /// How many monsters lay beaten when you walked into this one.
     beaten: usize,
+    /// The picture from close by, and whether you look at the whole map instead.
+    near: Closeup,
+    far: bool,
     /// Fades the lantern in when you arrive.
     light: f32,
 }
@@ -80,6 +84,8 @@ impl Map {
             bumped: 0.0,
             steps: 0,
             beaten: 0,
+            near: Closeup::default(),
+            far: false,
             light: 0.0,
         }
     }
@@ -301,6 +307,11 @@ impl Screen for Map {
                 game.sound.toggle();
                 Go::Stay
             }
+            KeyCode::Char('z') => {
+                self.far = !self.far;
+                game.sound.play(Noise::Paper);
+                Go::Stay
+            }
             KeyCode::Char('?') => Go::Open(Box::new(Guide::signs())),
             KeyCode::Esc => {
                 self.menu = true;
@@ -312,11 +323,14 @@ impl Screen for Map {
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         self.light = (self.light + dt * 1.6).min(1.0);
+        if let Some(dungeon) = &game.save.dungeon {
+            self.near.tick(dungeon, dt);
+        }
         self.pause -= dt;
         if self.pause > 0.0 || self.way.is_empty() {
             return Go::Stay;
         }
-        self.pause = 0.035;
+        self.pause = 0.06;
         let Some(dungeon) = &game.save.dungeon else { return Go::Close };
         let before = Self::mobs_in_sight(dungeon);
         let hero = dungeon.hero;
@@ -344,12 +358,21 @@ impl Screen for Map {
         promotion::due(game)
     }
 
+    /// You, in the middle of the world, which has the panel to its right and the news below it.
+    fn heart(&self, area: Rect) -> (u16, u16) {
+        (area.width.saturating_sub(SIDE) / 2, area.height.saturating_sub(5) / 2)
+    }
+
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let Some(dungeon) = &game.save.dungeon else { return };
         let news = 4;
         let world = Rect::new(area.x, area.y, area.width - SIDE, area.height - news - 1);
-        draw_world(game, dungeon, buf, world, self.light);
-        draw_side(game, buf, Rect::new(world.right(), area.y, SIDE, area.height - 1));
+        if self.far {
+            draw_world(game, dungeon, buf, world, self.light);
+        } else {
+            self.near.draw(game, dungeon, buf, world, self.light);
+        }
+        draw_side(game, buf, Rect::new(world.right(), area.y, SIDE, area.height - 1), self.far);
         let below = Rect::new(area.x + 1, world.bottom(), world.width - 2, news);
         let mut lines = Vec::new();
         for (i, text) in game.news.iter().enumerate().rev() {
@@ -430,12 +453,14 @@ fn litter(wall: Wall) -> (&'static str, &'static str) {
     }
 }
 
+/// The whole floor from far above: every tile is two letters.
 fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade: f32) {
     let (cols, rows) = (area.width as i32 / 2, area.height as i32);
     let hero = dungeon.hero;
     let scenery = game.floor().scenery;
     let (stone, ground) = (scenery.stone, scenery.ground);
-    let flicker = (game.clock * 6.1).sin() * 0.03 + (game.clock * 13.7).sin() * 0.02;
+    let clock = flicker(game.clock);
+    let restless = (clock * 6.1).sin() * 0.03 + (clock * 13.7).sin() * 0.02;
     for row in 0..rows {
         for col in 0..cols {
             let at = (hero.0 - cols / 2 + col, hero.1 - rows / 2 + row);
@@ -443,7 +468,7 @@ fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade
                 continue;
             }
             let tile = dungeon.tile(at);
-            let near = 1.0 - distance(hero, at) / (LIGHT as f32 + 1.5) + flicker;
+            let near = 1.0 - distance(hero, at) / (LIGHT as f32 + 1.5) + restless;
             let light = if dungeon.lit(at) { near.clamp(0.12, 1.0) * fade } else { 0.0 };
             let (sx, sy) = (area.x + col as u16 * 2, area.y + row as u16);
             // A little unevenness, so that a floor isn't one flat colour.
@@ -493,7 +518,7 @@ fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade
     }
 }
 
-fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
+fn draw_side(game: &Game, buf: &mut Buffer, area: Rect, far: bool) {
     let floor = game.floor();
     let inner = paint::panel(buf, area, &format!("Floor {}", floor.number), paint::EDGE);
     let (x, w) = (inner.x + 1, inner.width - 2);
@@ -553,5 +578,15 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
         .map(|g| Line::styled(format!("· {}", g.name), fg(paint::SOFT)))
         .collect();
     put(buf, vec![Line::styled(game.title(), fg(paint::GOLD))], 0);
-    put(buf, worn, 0);
+    let used = put(buf, worn, 1);
+    // What's left of the panel shows the whole floor, if it's enough to see something.
+    let high = (bottom.saturating_sub(used + 1)).min(HEIGHT as u16 / 4 + 1);
+    if let Some(dungeon) = &save.dungeon
+        && high >= 6
+    {
+        let at = bottom - high;
+        let head = Line::from(vec![Span::styled(" z ", bold(paint::NIGHT).bg(paint::SOFT)), Span::styled(if far { " come closer" } else { " the whole map" }, fg(paint::SOFT))]);
+        buf.set_line(x, at - 1, &head, w);
+        overview(game, dungeon, buf, Rect::new(x, at, w, high));
+    }
 }

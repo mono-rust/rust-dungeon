@@ -4,7 +4,8 @@ use super::{Go, Screen, go_on, guide::Guide, map::Map, pick::Pick};
 use crate::again::Meeting;
 use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
-use crate::pixels::{self, Effect, Sprite};
+use crate::parade;
+use crate::pixels::{self, Effect};
 use crate::rank;
 use crate::sound::Noise;
 use ratatui::{
@@ -97,14 +98,27 @@ impl Screen for Title {
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let middle = area.x + area.width / 2;
-        let top = area.y + area.height.saturating_sub(20) / 3;
+        let count = Self::options(game).len() as u16;
+        // The name, a line of text, what you can do, and where you are: that's the text. What's left at the
+        // bottom is for the chase. With even more room, Lint gets some.
+        let text = 9 + count;
+        let left = area.height - 1 - text;
+        let high = left.min(if left >= 23 { 22 } else { 11 });
+        let spare = left - high;
+        let lint = spare >= 9;
+        let top = area.y + (spare - if lint { 7 } else { 0 }) / 2;
+        parade::draw_chase(game, buf, Rect::new(area.x, area.bottom() - 1 - high, area.width, high));
         draw_name(buf, middle, top + 1, game.clock);
-        let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
-        let lint: &Sprite = game.sprite("lint");
-        lint.draw(buf, Rect::new(middle - 10, top + 5, 20, 7), Effect { drop: bob, ..Effect::default() });
+        let top = if lint {
+            let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
+            game.sprite("lint").draw(buf, Rect::new(middle - 10, top + 5, 20, 7), Effect { drop: bob, ..Effect::default() });
+            top + 7
+        } else {
+            top
+        };
         paint::center(
             buf,
-            Rect::new(area.x, top + 13, area.width, 1),
+            Rect::new(area.x, top + 5, area.width, 1),
             Line::styled("Every monster is a small piece of Rust. So is every sword.", fg(paint::SOFT)),
         );
         for (i, option) in Self::options(game).iter().enumerate() {
@@ -113,11 +127,11 @@ impl Screen for Title {
             } else {
                 Line::styled(option.to_string(), fg(paint::SOFT))
             };
-            paint::center(buf, Rect::new(area.x, top + 15 + i as u16, area.width, 1), line);
+            paint::center(buf, Rect::new(area.x, top + 7 + i as u16, area.width, 1), line);
         }
         if let Some(dungeon) = &game.save.dungeon {
             let text = format!("Floor {}  ·  {}  ·  {} played", dungeon.floor, game.title(), rank::time(game.save.played));
-            let below = top + 16 + Self::options(game).len() as u16;
+            let below = top + 8 + count;
             paint::center(buf, Rect::new(area.x, below, area.width, 1), Line::styled(text, fg(paint::SOFT)));
         }
         let (text, color) = match (&game.compiler, &game.lost_save) {

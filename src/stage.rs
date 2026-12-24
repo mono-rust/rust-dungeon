@@ -38,7 +38,7 @@ impl Look {
         Self { head: head.into(), weapon: "sword".into(), shield: "shield".into(), hat: None, colors: Vec::new(), scenery: Scenery::default() }
     }
 
-    fn repaint(&self, color: Rgb) -> Rgb {
+    pub fn repaint(&self, color: Rgb) -> Rgb {
         self.colors.iter().find(|(from, _)| *from == color).map_or(color, |(_, to)| *to)
     }
 }

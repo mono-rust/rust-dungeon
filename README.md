@@ -17,6 +17,8 @@ judges your code, and then your code does the fighting.
 
 ![A fight with the first boss](docs/images/fight.png)
 
+![Walking up to it, on the map](docs/images/map.png)
+
 ## Play
 
 You need [Rust](https://rustup.rs), version 1.88 or newer, and a terminal window of at least 80 by 24.
@@ -32,7 +34,7 @@ tenth of a second on a normal PC. It works without internet.
 
 | Where | Keys |
 | --- | --- |
-| On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `i` gear, `p` scratch pad, `?` how it all works |
+| On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `i` gear, `p` scratch pad, `z` the whole map, `?` how it all works |
 | Writing code | `Ctrl+R` cast, `Ctrl+N` the next tab, `Ctrl+T` hint, `Ctrl+O` the compiler's full message, `Ctrl+Z` undo, `Esc` leave (your code is kept) |
 | In a scrap | `1` to `9` moves, `Space` ends your turn |
 | Everywhere | `F4` turns the sound off and on. On the map, `m` does too, and `Esc` has the volume |
