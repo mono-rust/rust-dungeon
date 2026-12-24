@@ -357,12 +357,15 @@ fn nothing_is_cut_off(pick: usize) {
                 };
                 match beat {
                     Beat::Scene { say, .. } => expect(&robot, say),
-                    Beat::Watch { steps, .. } => {
+                    Beat::Watch { steps, prints, .. } => {
                         for (n, step) in steps.iter().enumerate() {
                             robot.tick(30.0);
                             expect(&robot, &step.say);
                             if n + 1 < steps.len() {
                                 robot.press(KeyCode::Enter);
+                            } else if let Some(last) = prints.as_ref().and_then(|p| p.trim_end().lines().last()) {
+                                expect(&robot, "It prints:");
+                                expect(&robot, last);
                             }
                         }
                     }

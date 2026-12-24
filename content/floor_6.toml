@@ -79,7 +79,7 @@ prints = "Quack!\nAchoo! Achoo! Achoo! "
   say = "Now they learn their part, each in its own way. `impl Actor for Duck`, and in there the function that the part asks for."
   lines = [5, 6, 8, 9]
   [[lesson.beat.step]]
-  say = "And they've got it. In TypeScript this would be an `interface`. There it's enough to look like an actor. Here somebody has to say it: `impl Actor for Duck`."
+  say = "And they've got it. In TypeScript this is an `interface`. There it's enough to look like an actor, here somebody has to say it."
   lines = [12, 13]
 
 [[lesson.beat]]

@@ -144,9 +144,68 @@ fn end_of_text(chars: &[(usize, char)], open: usize) -> usize {
 }
 
 /// How many pieces the code has, without spaces and comments. This is the "length" of an answer:
-/// long names and nice formatting cost nothing.
+/// long names and nice formatting cost nothing. A comma behind the last thing in a list is
+/// formatting too.
 pub fn length(src: &str) -> usize {
-    tokenize(src).iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).count()
+    let pieces: Vec<&str> = tokenize(src).iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).map(|t| &src[t.start..t.end]).collect();
+    let last_commas = pieces.windows(2).filter(|two| two[0] == "," && matches!(two[1], "}" | ")" | "]")).count();
+    pieces.len() - last_commas
+}
+
+/// The pieces that carry the meaning: no spaces, no comments, and none of the signs that a program
+/// such as `rustfmt` puts in or takes out when it tidies up. Two pieces of code that only look
+/// different give the same list here.
+pub fn bare(src: &str) -> Vec<&str> {
+    tokenize(src)
+        .iter()
+        .filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment))
+        .map(|t| &src[t.start..t.end])
+        .filter(|t| !matches!(*t, "," | ";" | "{" | "}" | "(" | ")"))
+        .collect()
+}
+
+/// For each piece that `bare` gives: is there a `;` between it and the next one?
+pub fn ends(src: &str) -> Vec<bool> {
+    let mut out: Vec<bool> = Vec::new();
+    for t in tokenize(src).iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)) {
+        match &src[t.start..t.end] {
+            ";" => out.iter_mut().last().into_iter().for_each(|e| *e = true),
+            "," | "{" | "}" | "(" | ")" => {}
+            _ => out.push(false),
+        }
+    }
+    out
+}
+
+/// Where the things at the top of a file begin and end: each `fn`, `struct`, `impl` or `use`, with
+/// the `#[...]` that belongs to it.
+pub fn items(src: &str) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut from = None;
+    let mut first = "";
+    let tokens = tokenize(src);
+    for (i, t) in tokens.iter().enumerate().filter(|(_, t)| !matches!(t.kind, Kind::Space | Kind::Comment)) {
+        let text = &src[t.start..t.end];
+        let start = *from.get_or_insert(t.start);
+        // The first real word, behind `#[...]` and `pub`.
+        if depth == 0 && first.is_empty() && t.kind == Kind::Keyword && text != "pub" {
+            first = text;
+        }
+        match text {
+            "{" | "(" | "[" => depth += 1,
+            "}" | ")" | "]" => depth -= 1,
+            _ => {}
+        }
+        // `use a::{b, c};` goes on behind the bracket.
+        let inner = text == "]" && src[start..].starts_with("#!");
+        let ends = depth <= 0 && (inner || text == ";" || (text == "}" && !matches!(first, "use" | "const" | "static" | "type")));
+        if ends || i + 1 == tokens.len() {
+            out.push(start..t.end);
+            (from, first, depth) = (None, "", 0);
+        }
+    }
+    out
 }
 
 /// Does the code use this word (or sign) outside comments and quotes?
@@ -186,6 +245,21 @@ mod tests {
                 (Kind::Comment, "// go"),
             ]
         );
+    }
+
+    #[test]
+    fn a_tidy_file_counts_the_same() {
+        let (rough, tidy) = ("struct Hen { eggs: i32 }\nfn a() { b(1, 2) }", "struct Hen {\n    eggs: i32,\n}\n\nfn a() {\n    b(1, 2)\n}\n");
+        assert_eq!(length(rough), length(tidy));
+        assert_eq!(bare(rough), bare(tidy));
+    }
+
+    #[test]
+    fn finds_the_things_at_the_top() {
+        let src = "// hi\n#![allow(dead_code)]\nuse a::{b, c};\n#[derive(Debug)]\nstruct Key(char);\npub struct Hen { eggs: i32 }\nconst X: Hen = Hen { eggs: 3 };\nimpl Hen {\n    fn lay(&self) {}\n}\nfn main() { let x = [1; 3]; }\n";
+        let all: Vec<&str> = items(src).into_iter().map(|r| &src[r]).collect();
+        assert_eq!(all.len(), 7, "{all:#?}");
+        assert_eq!((all[2], all[4]), ("#[derive(Debug)]\nstruct Key(char);", "const X: Hen = Hen { eggs: 3 };"));
     }
 
     #[test]

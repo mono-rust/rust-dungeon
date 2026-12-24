@@ -567,6 +567,23 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
     all.into_iter().flat_map(|a| if a.contains("KK") { (1..=12).map(|n| a.replace("KK", &n.to_string())).collect() } else { vec![a] }).collect()
 }
 
+/// One thing in the odd rounds and another one in the even ones: that's no plan, so it shouldn't win.
+/// The Gate and the Mime are about finding such a rhythm, so there it's fine.
+#[test]
+fn nobody_in_the_ring_falls_for_a_blind_rhythm() {
+    const SEEDS: u64 = 24;
+    const MOVES: &[&str] = &["0", "5", "10", "parry()", "dig_in()", "shout()", "incoming", "incoming.min(10)"];
+    let mut jobs = Vec::new();
+    for fight in fights().into_iter().filter(|f| f.role == Role::Ring && !["ring-straw", "ring-gate", "ring-mime"].contains(&f.id.as_str())) {
+        let pairs: Vec<String> = MOVES.iter().flat_map(|a| MOVES.iter().map(move |b| format!("if round % 2 == 1 {{ {a} }} else {{ {b} }}"))).collect();
+        jobs.extend(pairs.chunks(4).map(|some| (fight.clone(), some.to_vec())));
+    }
+    check_all(jobs, |shop, (fight, answers)| {
+        let bad = who_wins(shop, fight, answers, SEEDS)?;
+        if bad.is_empty() { Ok(()) } else { Err(format!("{}:\n{}", place(fight), bad.join("\n"))) }
+    });
+}
+
 /// Two bubbles that burst in the same round: it doesn't matter which one you take first.
 #[test]
 fn the_soup_takes_every_right_answer() {
@@ -646,42 +663,48 @@ fn a_lazy_answer_beats_nobody() {
         jobs.extend(answers.chunks(many).map(|some| (fight.clone(), some.to_vec())));
     }
     check_all(jobs, |shop, (fight, answers)| {
-        // All of them in one program: many battles with other numbers each, one after the other.
-        // Everything up to where the function begins. Some want you to write its first line yourself.
-        let code = if fight.start.contains("fn ") { &fight.start } else { &fight.answer };
-        let open = code.rfind("fn ").and_then(|at| Some(at + code[at..].find("{\n")?)).unwrap();
-        let inner = code[..open].lines().rfind(|l| l.contains("fn ")).unwrap().starts_with(' ');
-        let arms: String = answers.iter().enumerate().map(|(i, a)| format!("{i} => {{ {a} }}\n")).collect();
-        let lazy = format!(
-            "{}{{ match LAZY.load(std::sync::atomic::Ordering::Relaxed) {{ {arms} _ => unreachable!() }} }}{}\nstatic LAZY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);",
-            &code[..open],
-            if inner { "}" } else { "" },
-        );
-        let mut arena = String::new();
-        let mut calls = String::new();
-        for seed in 0..SEEDS {
-            arena += &format!("mod s{seed} {{ use super::*;\n{}\n}}\n", Prepared::new(fight, &mut Rng::new(seed)).arena);
-            calls += &format!("s{seed}::fight();");
-        }
-        arena += &format!("pub fn fight() {{ for n in 0..{} {{ LAZY.store(n, std::sync::atomic::Ordering::Relaxed); say(format!(\"lazy {{n}}\")); {calls} }} }}", answers.len());
-        let given = format!("{}\n{}", fight.given, fight.hidden);
-        match shop.judge(&Job::Arena { given, code: lazy, files: Vec::new(), arena }) {
-            Verdict::Ran(run) => {
-                let (mut now, mut wins) = (0, vec![0; answers.len()]);
-                for event in &run.events {
-                    match event {
-                        Event::Say(text) if text.starts_with("lazy ") => now = text[5..].parse().unwrap(),
-                        Event::Win(_) => wins[now] += 1,
-                        _ => {}
-                    }
-                }
-                if run.end != End::Finished || now + 1 != answers.len() {
-                    return Err(format!("{}: only came to {now}: {:?}", place(fight), run.end));
-                }
-                let bad: Vec<String> = wins.iter().zip(answers).filter(|(w, _)| **w > 0).map(|(w, a)| format!("  `{a}` wins {w} of {SEEDS}")).collect();
-                if bad.is_empty() { Ok(()) } else { Err(format!("{}:\n{}", place(fight), bad.join("\n"))) }
-            }
-            other => Err(format!("{}: {other:?}", place(fight))),
-        }
+        let bad = who_wins(shop, fight, answers, SEEDS)?;
+        if bad.is_empty() { Ok(()) } else { Err(format!("{}:\n{}", place(fight), bad.join("\n"))) }
     });
+}
+
+/// Which of these answers win against it, and how often. Each of them is only the inside of the function.
+fn who_wins(shop: &Workshop, fight: &Fight, answers: &[String], seeds: u64) -> Result<Vec<String>, String> {
+    // All of them in one program: many battles with other numbers each, one after the other.
+    // Everything up to where the function begins. Some want you to write its first line yourself.
+    let code = if fight.start.contains("fn ") { &fight.start } else { &fight.answer };
+    let open = code.rfind("fn ").and_then(|at| Some(at + code[at..].find("{\n")?)).unwrap();
+    let inner = code[..open].lines().rfind(|l| l.contains("fn ")).unwrap().starts_with(' ');
+    let arms: String = answers.iter().enumerate().map(|(i, a)| format!("{i} => {{ {a} }}\n")).collect();
+    let lazy = format!(
+        "{}{{ match LAZY.load(std::sync::atomic::Ordering::Relaxed) {{ {arms} _ => unreachable!() }} }}{}\nstatic LAZY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);",
+        &code[..open],
+        if inner { "}" } else { "" },
+    );
+    let mut arena = String::new();
+    let mut calls = String::new();
+    for seed in 0..seeds {
+        arena += &format!("mod s{seed} {{ use super::*;\n{}\n}}\n", Prepared::new(fight, &mut Rng::new(seed)).arena);
+        calls += &format!("s{seed}::fight();");
+    }
+    arena += &format!("pub fn fight() {{ for n in 0..{} {{ LAZY.store(n, std::sync::atomic::Ordering::Relaxed); say(format!(\"lazy {{n}}\")); {calls} }} }}", answers.len());
+    let given = format!("{}\n{}", fight.given, fight.hidden);
+    match shop.judge(&Job::Arena { given, code: lazy, files: Vec::new(), arena }) {
+        Verdict::Ran(run) => {
+            let (mut now, mut wins) = (0, vec![0; answers.len()]);
+            for event in &run.events {
+                match event {
+                    Event::Say(text) if text.starts_with("lazy ") => now = text[5..].parse().unwrap(),
+                    Event::Win(_) => wins[now] += 1,
+                    _ => {}
+                }
+            }
+            if run.end != End::Finished || now + 1 != answers.len() {
+                return Err(format!("{}: only came to {now}: {:?}", place(fight), run.end));
+            }
+            let bad: Vec<String> = wins.iter().zip(answers).filter(|(w, _)| **w > 0).map(|(w, a)| format!("  `{a}` wins {w} of {seeds}")).collect();
+            Ok(bad)
+        }
+        other => Err(format!("{}: {other:?}", place(fight))),
+    }
 }

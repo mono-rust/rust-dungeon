@@ -77,7 +77,6 @@ code = '''
 fn coat(hook: i32) -> Option<i32> {
     if hook == 4 { Some(20) } else { None }
 }
-
 fn main() {
     for hook in [4, 5] {
         match coat(hook) {
@@ -96,10 +95,10 @@ prints = "20 coins\nan empty hook"
   lines = [2]
   [[lesson.beat.step]]
   say = "To open it, you use what you know. An enum gets a `match`."
-  lines = [7]
+  lines = [6]
   [[lesson.beat.step]]
   say = "Hook 4: there's something in it. `coins` is the plain number now, and you can do sums with it."
-  lines = [8]
+  lines = [7]
   art = '''
     ┌─────────┐
     │ «Some» ⟨20⟩ │──▶ coins = ⟨20⟩
@@ -107,7 +106,7 @@ prints = "20 coins\nan empty hook"
 '''
   [[lesson.beat.step]]
   say = "Hook 5: empty. You can't forget this arm, because Rust checks that every kind has one."
-  lines = [9]
+  lines = [8]
   art = '''
     ┌─────────┐
     │  «None»   │
@@ -972,7 +971,6 @@ prints = "give up"
 kind = "watch"
 code = '''
 enum Oops { NoKey, Rusty(i32) }
-
 fn open(key: i32, rust: i32) -> Result<i32, Oops> {
     if key == 0 { return Err(Oops::NoKey); }
     if rust > 5 { return Err(Oops::Rusty(rust)); }
@@ -993,13 +991,13 @@ prints = "9 drops of oil"
   lines = [1]
   [[lesson.beat.step]]
   say = "The note in the box isn't a text any more. It's an `Oops`."
-  lines = [3]
+  lines = [2]
   [[lesson.beat.step]]
   say = "And each kind can bring along what you need to know. How rusty is it? Nine."
-  lines = [4, 5]
+  lines = [3, 4]
   [[lesson.beat.step]]
   say = "Now there's something you can do about each of them. Write `Nokey` by mistake, and Rust tells you before anybody stands in front of the door."
-  lines = [12, 13]
+  lines = [11, 12]
 
 [[lesson.beat]]
 kind = "try"
