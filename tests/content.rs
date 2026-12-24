@@ -412,6 +412,12 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "semicolossus" if fight.number == 1 => ["KK", "blows", "2 * blows", "(3 * blows).min(10)", "(blows * blows).min(10)", "3 * blows - 2", "if blows > KK { 10 } else { 0 }", "if blows > KK { 10 } else { blows }", "let mut shield = 0; for hard in 1..blows { shield += hard; } shield"]
+            .map(String::from)
+            .into(),
+        "semicolossus" if fight.number == 2 => ["KK", "incoming as i32", "if round % 3 == 0 { 0 } else { incoming as i32 }", "if round > KK { 0 } else { 10 }", "if round > 6 { 0 } else { 7 }", "if incoming > 7.0 { 10 } else { 0 }", "if round >= 7 { 0 } else { incoming as i32 - 2 }"]
+            .map(String::from)
+            .into(),
         "concierge" if fight.number == 1 => [
             "self.night",
             "\"duck\"",

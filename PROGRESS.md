@@ -343,6 +343,9 @@ them are mended:
     tries every right answer with the lowest and the highest numbers now.
   - In your own file you may put `#[derive(Debug)]` in front of the game's struct, and your `main` may be full of mistakes.
   - A mistake inside `format!` or `vec!` points at your line, and not at the inside of Rust.
+  - Semicolossus, the first boss, was a riddle about tactics: the Rust in it was the same `if` three times (row 69). The task
+    says the plan now, and each of its problems needs something else from floor one: `%` with an `if` that gives back a value,
+    a loop that adds up, and a decimal number that becomes a whole one. In one of the Hound's problems you write a method (71).
 - 214 tests, with what came in from the other branch.
 
 ## Polish: made, found, and dragged home (24 December 2026)
