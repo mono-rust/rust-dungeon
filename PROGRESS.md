@@ -89,6 +89,12 @@ The aim: quiet background music, relaxing music where you rest, and more animati
 - **Decided:** the melodies for the first screen and the fire are written by hand, because you hear them most.
 - Measured, and compared with the notes it should be. Not heard on a real speaker.
 
+### Golem rooms with room, and clearer words (24 December 2026)
+
+- While you write, a golem room gets as much of the window as your code can do without. You have to count its tiles.
+- Notes on the floor are written in real letters, so nobody has to guess what a few dots mean.
+- Buttons say what they do: New game, Continue, Quit. Starting again says that everything goes.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

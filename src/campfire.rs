@@ -142,7 +142,7 @@ impl Evening {
         }));
         guests.retain(|(sprite, _)| fits(sprite));
         let guest = guests.swap_remove(count * 5 % guests.len());
-        let end = if tired { "Nothing hurts any more." } else { "You weren't tired. But it was nice." };
+        let end = if tired { "You have all your health back." } else { "You weren't tired. But it was nice." };
         Self { rest: Rest::tonight(count), t: 0.0, guest, end }
     }
 

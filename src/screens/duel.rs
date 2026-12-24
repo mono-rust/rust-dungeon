@@ -939,7 +939,12 @@ impl Duel {
         } else {
             self.draw_message(buf, below, true);
         }
-        let wide = if area.width >= 104 { 38 } else { 31 };
+        let mut wide = if area.width >= 104 { 38 } else { 31 };
+        if !self.room.is_empty() {
+            // You have to count its tiles, so it gets as much as your code can do without.
+            let most = area.width.saturating_sub(64).min(area.width * 9 / 20).max(wide);
+            wide = self.room.width(most, body.height).max(wide);
+        }
         let left = Rect { width: wide, ..body };
         let right = Rect { x: body.x + wide, width: body.width - wide, ..body };
         self.draw_foe(game, buf, left);

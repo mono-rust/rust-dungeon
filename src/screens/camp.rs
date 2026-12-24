@@ -58,7 +58,7 @@ impl Camp {
                 // Not tired. Then it's only for the fun of it, and costs nothing.
                 self.sit_down(game, false);
             } else if game.save.shards < price {
-                self.line = "The fire has burned low. A shard would wake it up, but you have none.".into();
+                self.line = "A rest costs a shard now, and you have none.".into();
             } else {
                 game.save.shards -= price;
                 game.save.hp = game.save.max_hp;
@@ -77,7 +77,7 @@ impl Camp {
                 rune.1 = true;
             }
             self.at = 0;
-            self.line = format!("{} glows brighter now.", scrap::rune_text(&id).title);
+            self.line = format!("{} is stronger now.", scrap::rune_text(&id).title);
             self.honed = Some(0.0);
             game.sound.play(Noise::Hone);
         }
@@ -149,20 +149,31 @@ impl Screen for Camp {
             0 => "All your health back. Free, the first time on each floor".to_string(),
             n => format!("All your health back, for {n} shard"),
         };
-        let mut rows = vec![("Rest".to_string(), rest)];
-        for id in Self::plain_runes(game) {
-            let t = scrap::rune_text(&id);
-            rows.push((format!("Hone {}", t.key), format!("{HONE_PRICE} shards. {}: {}", t.title, t.honed)));
-        }
-        // Later on there are more moves than lines, so the list scrolls.
-        let high = inner.height as usize;
-        let first = (self.at + 1).saturating_sub(high);
-        for (i, (what, more)) in rows.iter().enumerate().skip(first).take(high) {
-            let y = inner.y + (i - first) as u16;
+        let mut row = |y: u16, i: usize, what: &str, more: &str| {
             let on = i == self.at;
             let style = if on { bold(paint::GOLD) } else { fg(paint::TEXT) };
             buf.set_string(inner.x + 1, y, format!("{} {what}", if on { "▶" } else { " " }), style);
-            buf.set_line(inner.x + 16, y, &Line::from(paint::marked(more, fg(paint::SOFT))), inner.width - 17);
+            buf.set_line(inner.x + 12, y, &Line::from(paint::marked(more, fg(paint::SOFT))), inner.width - 13);
+        };
+        row(inner.y, 0, "Rest", &rest);
+        let moves = Self::plain_runes(game);
+        if !moves.is_empty() {
+            // Later on there are more moves than lines, so the list scrolls.
+            let list = Rect { y: inner.y + 3, height: inner.height - 3, ..inner };
+            let high = list.height as usize;
+            let first = self.at.saturating_sub(high).min(moves.len().saturating_sub(high));
+            for (i, id) in moves.iter().enumerate().skip(first).take(high) {
+                let t = scrap::rune_text(id);
+                row(list.y + (i - first) as u16, i + 1, t.key, &format!("{}: {}", t.title, t.honed));
+            }
+            let text = format!("Make a move stronger, {HONE_PRICE} shards each:");
+            buf.set_string(inner.x + 1, inner.y + 2, text, fg(paint::CYAN));
+            if first > 0 {
+                buf.set_string(inner.right() - 9, inner.y + 2, " ↑ more ", bold(paint::CYAN));
+            }
+            if first + high < moves.len() {
+                buf.set_string(inner.right() - 9, inner.bottom(), " ↓ more ", bold(paint::CYAN));
+            }
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
         paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", if self.evening.is_some() { "get up" } else { "do it" }), ("Esc", "walk on")]);
@@ -213,6 +224,6 @@ mod tests {
             camp.tick(&mut game, 0.1);
         }
         assert!(camp.evening.is_none());
-        assert!(camp.line.ends_with("Nothing hurts any more."), "{}", camp.line);
+        assert!(camp.line.ends_with("You have all your health back."), "{}", camp.line);
     }
 }

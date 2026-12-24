@@ -397,10 +397,10 @@ impl Screen for Map {
             KEYS,
         );
         if self.menu {
-            let inner = paint::popup(buf, area, 52, 18, "A quiet moment", paint::GOLD);
+            let inner = paint::popup(buf, area, 52, 18, "Paused", paint::GOLD);
             let played = time(game.save.played);
             let text = format!(
-                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the title\n\n`m`  sound: {}\n\n`-` `+`  softer, louder\n\n`F5`  music: {}\n\n`←` `→`  softer, louder",
+                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the first screen\n\n`m`  sound: {}\n\n`-` `+`  softer, louder\n\n`F5`  music: {}\n\n`←` `→`  softer, louder",
                 game.sound.status(),
                 game.sound.music_status()
             );
@@ -592,7 +592,7 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect, far: bool) {
         && high >= 6
     {
         let at = bottom - high;
-        let head = Line::from(vec![Span::styled(" z ", bold(paint::NIGHT).bg(paint::SOFT)), Span::styled(if far { " come closer" } else { " the whole map" }, fg(paint::SOFT))]);
+        let head = Line::from(vec![Span::styled(" z ", bold(paint::NIGHT).bg(paint::SOFT)), Span::styled(if far { " zoom in" } else { " the whole map" }, fg(paint::SOFT))]);
         buf.set_line(x, at - 1, &head, w);
         overview(game, dungeon, buf, Rect::new(x, at, w, high));
     }

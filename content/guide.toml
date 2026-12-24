@@ -239,8 +239,8 @@ show = """
 [[entry]]
 title = "Saving, time and sound"
 say = """
-The game saves by itself: after every fight and every stone, a moment after you stop typing, and when you leave. "Go
-on" brings you back to where you stood.
+The game saves by itself: after every fight and every stone, a moment after you stop typing, and when you quit.
+"Continue" on the first screen brings you back to where you stood.
 
 The time you've played is on the first screen, behind `Esc` on the map, and in the notebook. If you don't press a key
 for ten minutes, it stops.
