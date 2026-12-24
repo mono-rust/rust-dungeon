@@ -2337,15 +2337,15 @@ fn hammer(times: u32) -> u32 {
 '''
 start = '''
 fn dents(a: u32, b: u32) -> u32 {
-    let one = spawn(move || hammer(a));
-    one.join().unwrap()
+    let x = spawn(move || hammer(a));
+    x.join().unwrap()
 }
 '''
 answer = '''
 fn dents(a: u32, b: u32) -> u32 {
-    let one = spawn(move || hammer(a));
-    let two = spawn(move || hammer(b));
-    one.join().unwrap() + two.join().unwrap()
+    let x = spawn(move || hammer(a));
+    let y = spawn(move || hammer(b));
+    x.join().unwrap() + y.join().unwrap()
 }
 '''
 turns = [
@@ -2356,7 +2356,7 @@ turns = [
 hints = [
   "A second line like the first one, with `b` in it. It needs a name of its own.",
   "Then two `join`s, with a `+` between them.",
-  "`one.join().unwrap() + two.join().unwrap()`",
+  "`x.join().unwrap() + y.join().unwrap()`",
 ]
 par = 60
 win = "Ding-dong-ding-dong. It's full of dents, and that's exactly how a thimble should look."

@@ -329,7 +329,7 @@ const KINDS: &[Kind] = &[
         plans: &[Plan::Hit(6), Plan::Rest, Plan::Hit(8), Plan::Guard(7)],
         traits: Traits { pops: 7, ..PLAIN },
         shards: 3,
-        hello: "Every third hit makes it go BANG: 7 damage for you. Better a few hard hits.",
+        hello: "Every third hit makes it go BANG: 7 damage. Better a few hard hits.",
     },
     Kind {
         id: "mitten",
@@ -355,11 +355,11 @@ const KINDS: &[Kind] = &[
         id: "pincushion",
         name: "Pincushion",
         count: 1,
-        hp: 36,
-        plans: &[Plan::Hit(5), Plan::Rest, Plan::Hit(7), Plan::Hit(4)],
-        traits: Traits { pricks: 3, ..PLAIN },
+        hp: 18,
+        plans: &[Plan::Hit(3), Plan::Rest, Plan::Hit(5), Plan::Hit(2)],
+        traits: Traits { pricks: 2, ..PLAIN },
         shards: 3,
-        hello: "Every hit of yours pricks you for 3. Guard helps, if it comes first.",
+        hello: "Every hit of yours pricks you for 2. Guard helps, if it comes first.",
     },
     Kind {
         id: "yarn-ball",
@@ -1044,7 +1044,7 @@ impl Scrap {
                     _ => format!("Turns its number down by {}.", self.turn_down()),
                 },
                 "shared" => {
-                    let (damage, health) = self.jar();
+                    let (damage, health) = self.out_of_the_jar();
                     format!("{damage} damage, and {health} health for you.")
                 }
                 "spawn" => format!("After they've had their turn: {} for the weakest.", if self.honed("spawn") { 16 } else { 12 }),
@@ -1113,7 +1113,7 @@ impl Scrap {
     }
 
     /// `shared`: damage for it, and health for you.
-    fn jar(&self) -> (i32, i32) {
+    fn out_of_the_jar(&self) -> (i32, i32) {
         if self.honed("shared") { (9, 5) } else { (7, 3) }
     }
 
@@ -1422,7 +1422,7 @@ impl Scrap {
                     out.push(Happening::Rewritten { foe });
                 }
                 "shared" => {
-                    let (damage, health) = self.jar();
+                    let (damage, health) = self.out_of_the_jar();
                     self.hit(foe, damage * times, out);
                     let health = (health * times).min(self.max_hp - self.hp);
                     if health > 0 {
@@ -2144,10 +2144,10 @@ mod tests {
     fn a_pincushion_some_yarn_and_a_button() {
         let mut s = Scrap::new("pincushion", 9, &mut Rng::new(4)).with_hero(90, 90, &[7], &[]);
         s.play(&Move::Blade, 0, false);
-        assert_eq!(s.hp, 87);
+        assert_eq!(s.hp, 88);
         s.play(&Move::Guard, 0, false);
         s.play(&Move::Blade, 0, false);
-        assert_eq!(s.hp, 87, "the guard took it");
+        assert_eq!(s.hp, 88, "the guard took it");
 
         let mut s = Scrap::new("yarn-ball", 9, &mut Rng::new(4)).with_hero(90, 90, &[7], &[]);
         let before = s.foes[0].hp;

@@ -15,7 +15,7 @@ use ratatui::{buffer::Buffer, layout::Rect};
 use std::f32::consts::PI;
 
 /// A monster that stands somewhere: `hop` lifts it up, and `dim` puts it further back into the dark.
-fn stands(scene: &mut Scene, name: &str, (x, floor): (f32, f32), hop: f32, dim: f32, gaze: Gaze) {
+pub(crate) fn stands(scene: &mut Scene, name: &str, (x, floor): (f32, f32), hop: f32, dim: f32, gaze: Gaze) {
     let Some(sprite) = scene.game.sprites.get(name) else { return };
     // Everybody has a rhythm of their own, or it looks like a dance.
     let clock = scene.clock + x * 0.37;
@@ -50,7 +50,7 @@ pub fn portrait(game: &Game, buf: &mut Buffer, area: Rect, name: &str, scenery: 
 }
 
 /// Who you've beaten: the last ones first, each of them once.
-fn beaten(game: &Game) -> Vec<&str> {
+pub(crate) fn beaten(game: &Game) -> Vec<&str> {
     let mut all: Vec<&str> = Vec::new();
     for fight in game.floors.iter().rev().flat_map(|f| f.fights.iter().rev()) {
         if game.save.beaten.contains_key(&fight.id) && !all.contains(&fight.sprite.as_str()) {

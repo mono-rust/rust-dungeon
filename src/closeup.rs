@@ -6,6 +6,7 @@
 //! then everybody who stands around is drawn on top, from the back to the front.
 
 use crate::content::Role;
+use crate::critters::{Critter, Critters};
 use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, WIDTH, What, distance};
 use crate::game::Game;
 use crate::lamps;
@@ -15,6 +16,7 @@ use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scenery::{Scenery, Wall};
 use crate::scrap;
 use crate::shade::Gaze;
+use crate::sound::Play;
 use ratatui::{buffer::Buffer, layout::Rect, text::Line};
 
 /// The darkness, and how a place looks that you only remember.
@@ -37,6 +39,15 @@ pub struct Closeup {
     lint: (f32, f32),
     /// How bright each tile is, 0 to 1. A room you enter lights up quickly, and one you leave fades.
     light: Vec<f32>,
+    /// Mice and the like, and the floor they live on.
+    critters: Option<Critters>,
+}
+
+/// Somebody who stands around, for sorting them from the back to the front.
+enum Who {
+    You,
+    Thing(usize),
+    Small(usize),
 }
 
 /// How many dots wide a tile is: as big as possible, as long as you still see far enough.
@@ -117,6 +128,11 @@ impl Closeup {
         }
     }
 
+    /// Lets the mice run. Gives back what there is to hear.
+    pub fn stir(&mut self, dungeon: &Dungeon, wall: Wall, dt: f32) -> Vec<Play> {
+        self.critters.get_or_insert_with(|| Critters::new(dungeon, wall)).tick(dungeon, wall, self.hero, dt)
+    }
+
     pub fn draw(&self, game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade: f32) {
         let size = tile_size(area);
         let mut canvas = Canvas::new(area);
@@ -144,17 +160,23 @@ impl Closeup {
 
     /// From the back to the front, so that whoever stands further down covers the others.
     fn draw_everybody(&self, view: &View, canvas: &mut Canvas) {
-        let mut all: Vec<(f32, Option<usize>)> = vec![(self.hero.1, None)];
+        let mut all: Vec<(f32, Who)> = vec![(self.hero.1, Who::You)];
+        let critters = self.critters.as_ref().map_or(&[][..], |c| &c.all);
+        for (i, one) in critters.iter().enumerate() {
+            // Whoever's in the air is in front of everybody.
+            all.push((one.at.1 + if one.up > 0.0 { 50.0 } else { 0.0 }, Who::Small(i)));
+        }
         for (i, at) in self.things.iter().enumerate().take(view.dungeon.things.len()) {
             // What lies flat on the ground is never in front of anybody.
             let flat = matches!(view.dungeon.things[i].what, What::Scribble(_) | What::Page(_) | What::Hole | What::Stairs);
-            all.push((if flat { at.1 - 100.0 } else { at.1 }, Some(i)));
+            all.push((if flat { at.1 - 100.0 } else { at.1 }, Who::Thing(i)));
         }
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, who) in all {
             match who {
-                None => self.draw_hero(view, canvas),
-                Some(i) => view.draw_thing(canvas, &view.dungeon.things[i], self.things[i]),
+                Who::You => self.draw_hero(view, canvas),
+                Who::Thing(i) => view.draw_thing(canvas, &view.dungeon.things[i], self.things[i]),
+                Who::Small(i) => view.draw_critter(canvas, &critters[i]),
             }
         }
     }
@@ -452,6 +474,9 @@ impl View<'_> {
                 let far = cx.abs() + cy.abs();
                 let own = bright(ground, speck(5) as f32 * 0.012);
                 match () {
+                    _ if py == 1 && (px == size / 2 - 1 || px == size / 2 + 1) && self.has_shoes(at) => {
+                        [(226, 214, 196), (70, 52, 60), (176, 92, 70)][dice(at.0, at.1, 17) as usize % 3]
+                    }
                     _ if (at.0 + at.1).rem_euclid(2) == 0 && far == size / 2 - 1 => mix(own, (214, 164, 96), 0.42),
                     _ if (at.0 + at.1).rem_euclid(2) == 0 && far < size / 2 - 1 => dark(own, 0.2),
                     _ if (at.0 + at.1).rem_euclid(2) == 1 && far == 0 => mix(own, (214, 164, 96), 0.3),
@@ -507,13 +532,18 @@ impl View<'_> {
         let front = dark(stone, 0.2 + 0.25 * down as f32 / high as f32);
         let foot = py == size - 1;
         let odd = |salt: u32, n: u32| dice(at.0, at.1, salt) % n;
+        let clock = flicker(self.game.clock);
         match self.scenery.wall {
             Wall::Columns => {
                 // Every third one is a column, and between them it's plain and dark.
                 let column = at.0.rem_euclid(3) == 0;
                 let banner = at.0.rem_euclid(6) == 1 && !column && px > 0 && px < size - 1 && down < high - 1;
                 match () {
-                    _ if banner => mix((132, 44, 66), (14, 8, 20), 0.2 + 0.2 * down as f32 / high as f32),
+                    // There's a draught down here, and the banners feel it.
+                    _ if banner => {
+                        let wave = (px as f32 * 1.3 - clock * 1.6 + at.0 as f32).sin() * 0.09 * down as f32 / high as f32;
+                        mix((132, 44, 66), (14, 8, 20), 0.2 + 0.2 * down as f32 / high as f32 + wave)
+                    }
                     _ if column && px == size / 3 => bright(front, 0.25),
                     _ if column && (px == 0 || px == size - 1) => dark(front, 0.45),
                     _ if column => bright(front, 0.08),
@@ -538,13 +568,24 @@ impl View<'_> {
                     return bright(front, 0.16);
                 }
                 let color = [(150, 74, 74), (78, 110, 158), (156, 130, 72), (108, 80, 138), (82, 132, 106)][odd(3, 5) as usize];
-                let hangs = odd(2, 5) < 2 && (px - size / 2).abs() <= (size / 8).max(1) + (down > high / 3) as i32 && !foot;
+                // The lower half swings a bit, as if somebody had just walked past.
+                let swing = if down > high / 3 { ((clock * 1.3 + odd(8, 7) as f32).sin() * 0.7).round() as i32 } else { 0 };
+                let hangs = odd(2, 5) < 2 && (px - size / 2 - swing).abs() <= (size / 8).max(1) + (down > high / 3) as i32 && !foot;
                 if hangs { dark(color, 0.3) } else if px == 0 { dark(front, 0.35) } else { front }
             }
             Wall::Tiles => {
                 let seam = px % (size / 2).max(2) == 0 || down % 3 == 2;
                 let stripe = down == high / 2;
                 let own = if stripe { mix(front, (50, 130, 136), 0.5) } else { bright(front, 0.05) };
+                // The belt from the fights runs along here too, with a plate on it now and then.
+                let along = (at.0 * size + px) as f32 + (clock * 3.0).floor();
+                let (plate, across) = ((along / 13.0).floor() as i32, along.rem_euclid(13.0) as i32);
+                if stripe && across < 4 {
+                    return dark((226, 220, 214), 0.25);
+                }
+                if down == high / 2 - 1 && (1..3).contains(&across) && !dice(plate, 0, 7).is_multiple_of(5) {
+                    return dark([(222, 120, 70), (130, 176, 84), (236, 186, 90), (210, 84, 88)][dice(plate, 1, 7) as usize % 4], 0.2);
+                }
                 if seam && !stripe { dark(own, 0.22) } else { own }
             }
             Wall::Curtains => {
@@ -565,7 +606,7 @@ impl View<'_> {
                 let side = (px - size / 2).abs();
                 match () {
                     _ if foot => dark(front, 0.45),
-                    _ if down == 0 || down >= high - 2 => if side <= size / 2 - 1 { dark((160, 116, 78), 0.2) } else { dark(front, 0.35) },
+                    _ if down == 0 || down >= high - 2 => if side < size / 2 { dark((160, 116, 78), 0.2) } else { dark(front, 0.35) },
                     _ if side > size / 2 - 2 => dark(front, 0.42),
                     _ if down % 2 == 0 => dark(own, 0.16),
                     _ if px == size / 3 => bright(own, 0.18),
@@ -586,6 +627,9 @@ impl View<'_> {
                 }
             }
             Wall::Wallpaper => {
+                if self.is_door(at) && (px > 0 || size < 7) && px < size - 1 {
+                    return self.door(at, px, down, high);
+                }
                 // Stripes on top, wood below, and a rail between the two.
                 let stripe = (at.0 * size + px).div_euclid((size / 4).max(1)) % 2 == 0;
                 match () {
@@ -600,6 +644,11 @@ impl View<'_> {
                 // Bricks, two dots high.
                 let row = down / 2;
                 let seam = down % 2 == 1 && size > 5 || (px + row * size / 2) % size == size / 4;
+                // Here and there it's damp, and a drop runs down.
+                let drop = odd(11, 8) == 0 && px == 1 + odd(12, size as u32 - 2) as i32 && down == ((clock * 0.4 + odd(13, 5) as f32 * 0.7) % 3.0 * high as f32) as i32;
+                if drop {
+                    return bright((120, 156, 190), 0.1);
+                }
                 let moss = odd(5, 6) == 0 && down < 2 && px % 3 == odd(7, 3) as i32;
                 match () {
                     _ if moss => mix(front, (96, 130, 70), 0.55),
@@ -608,6 +657,34 @@ impl View<'_> {
                 }
             }
         }
+    }
+
+    /// In the hotel, every fourth piece of wall is a door, if there's nothing else on it.
+    fn is_door(&self, at: Pos) -> bool {
+        self.scenery.is_hotel() && (at.0 + at.1 * 2).rem_euclid(4) == 1 && self.has_front(at) && !self.has_torch(at) && self.dungeon.tile((at.0, at.1 + 1)) == Tile::Floor
+    }
+
+    /// Doors with a line of light below, where somebody's still awake.
+    fn door(&self, at: Pos, px: i32, down: i32, high: i32) -> Rgb {
+        let size = self.size;
+        let wood = (104, 64, 50);
+        let awake = !dice(at.0, at.1, 14).is_multiple_of(3);
+        let steps = ((flicker(self.game.clock) * 0.7 + (dice(at.0, at.1, 15) % 9) as f32).sin() * size as f32 * 0.6) as i32;
+        match () {
+            // In a small window there's no room for a frame around it.
+            _ if down == 0 || size > 6 && (px == 1 || px == size - 2) => mix(wood, (255, 220, 180), 0.2),
+            _ if down == high - 1 && awake && px - size / 2 != steps => (214, 160, 82),
+            _ if down == high - 1 => mix(wood, (8, 4, 12), 0.6),
+            _ if px == size - if size > 6 { 3 } else { 2 } && down == high * 6 / 10 => (226, 180, 90),
+            _ if size > 8 && down == 2 && (px - size / 2).abs() < 1 => (226, 180, 90),
+            _ if size < 7 => mix(wood, (8, 4, 12), 0.35),
+            _ => wood,
+        }
+    }
+
+    /// Shoes in front of a door, to be polished by the morning.
+    fn has_shoes(&self, at: Pos) -> bool {
+        self.is_door((at.0, at.1 - 1)) && dice(at.0, at.1, 16).is_multiple_of(2)
     }
 
     fn pillar(&self, at: Pos, px: i32, py: i32) -> Rgb {
@@ -797,6 +874,28 @@ impl View<'_> {
             }
             What::Mob(kind) => self.creature(canvas, scrap::sprite_and_name(kind).0, (x, y), clock * 1.5, tint, 1.2),
         }
+    }
+
+    /// Somebody small. You only see it in your own light, like everything that moves.
+    fn draw_critter(&self, canvas: &mut Canvas, one: &Critter) {
+        let tile = (one.at.0.floor() as i32, one.at.1.floor() as i32);
+        let (x, y) = self.place(one.at);
+        if x < -8.0 || y < -8.0 || x > canvas.w as f32 + 8.0 || y > canvas.h as f32 + 16.0 || !self.dungeon.lit(tile) {
+            return;
+        }
+        let clock = self.game.clock;
+        let which = match () {
+            _ if one.third_picture(clock) => "-down",
+            _ if one.second_picture(clock) => "-step",
+            _ => "",
+        };
+        let Some(sprite) = self.game.sprites.get(&format!("{}-{}{which}", self.set(), one.kind.picture())) else { return };
+        let sprite = if one.left { sprite.flipped() } else { sprite.clone() };
+        let away = distance((self.hero.0 as i32, self.hero.1 as i32), tile);
+        self.shadow(canvas, (x, y), sprite.width as f32 * 0.4, 0.35);
+        let mut place = Place::new(x, y - (one.up * self.size as f32).round(), 1.0);
+        place.tint = (MEMORY, (away / LIGHT as f32 * 0.5).min(0.5) * self.fade.max(0.4));
+        canvas.sprite(&sprite, place, &|c| one.kind.repaint(c));
     }
 
     /// A monster. With room enough it's the picture from the fight, made smaller. Without, it's a

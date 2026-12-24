@@ -16,6 +16,8 @@ doorway a «guard» that you can only beat with that idea. Behind the last door 
 the stairs.
 
 You don't have to know any Rust. Walk into things to use them, and `Tab` walks to the next important thing by itself.
+
+Mice, pigeons and other small animals just live here. They can't hurt you, and there's nothing to win from them.
 """
 
 [[entry]]
@@ -221,10 +223,10 @@ You can leave all of these alone. But all of them bring you something.
 [[entry]]
 title = "Your rank"
 say = """
-After every third idea that you prove, they call you something new. A rank is a title and nothing else. It doesn't make
+After every third idea that you prove, they call you something new. A rank is a title and a medal, and nothing else. It doesn't make
 you stronger, because what wins your fights is the Rust you know.
 
-You see it on the side of the map, and all of them are in the notebook, under «You».
+You see it on the side of the map, and all of them are in the notebook, under «You», each with its medal.
 """
 
 [[entry]]

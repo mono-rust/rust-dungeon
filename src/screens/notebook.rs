@@ -1,6 +1,7 @@
 //! Your notebook: the ideas you've read about, the errors you've met, and the spells you wrote.
 
 use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, promotion::what_is_next, reader::Reader};
+use crate::charm;
 use crate::content::{DOCS_HOME, Role};
 use crate::friends;
 use crate::game::Game;
@@ -8,6 +9,7 @@ use crate::lint;
 use crate::sound::{Mood, Noise, Throat, things};
 use crate::paint::{self, bold, fg};
 use crate::rank;
+use crate::rewards;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -79,6 +81,7 @@ impl Notebook {
         let free = page.height.saturating_sub(words + 1);
         let area = |high: u16| Rect::new(page.x, page.bottom() - high, page.width, high);
         match self.tab {
+            0 if free >= 7 => charm::portrait(game, buf, area(free.min(16)), id),
             2 => {
                 let Some((floor, fight)) = game.floors.iter().find_map(|f| f.fights.iter().find(|x| x.id == id).map(|x| (f, x))) else { return };
                 let least = game.sprites.get(&fight.sprite).map_or(11, |s| s.rows() + 3);
@@ -87,6 +90,11 @@ impl Notebook {
                 }
             }
             4 if id == "now" && free >= 14 => friends::photo(game, buf, area(free.min(28))),
+            // The first name you had down here was free, so there's no medal for it.
+            4 if free >= 12 => match id.parse() {
+                Ok(rank) if rank > 0 => rewards::draw_medal(game, buf, area(free.min(24)), rank),
+                _ => {}
+            },
             _ => {}
         }
     }

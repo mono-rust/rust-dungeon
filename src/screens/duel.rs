@@ -11,7 +11,8 @@ use crate::golem::Walk;
 use crate::judge::{End, Event, Problem, Run, Verdict};
 use crate::lint;
 use crate::paint::{self, bold, fg};
-use crate::pixels;
+use crate::pixels::{self, Canvas, Place};
+use crate::rewards;
 use crate::scrap;
 use crate::sound::{Air, Noise, Tune};
 use crate::spell::{self, Prepared};
@@ -789,7 +790,10 @@ impl Screen for Duel {
         self.room.tick(dt);
         self.room.sing(&mut game.sound);
         self.lit.1 += dt;
-        if matches!(self.phase, Phase::Won { .. }) {
+        if let Phase::Won { stars, theirs, .. } = self.phase {
+            if !theirs && !self.is_forge && let Some(play) = rewards::chimes([true, stars.alone, stars.sharp], self.won_for - CHEER, self.won_for - CHEER + dt) {
+                game.sound.play(play);
+            }
             self.won_for += dt;
         }
         self.pad.tick(game);
@@ -872,7 +876,7 @@ impl Screen for Duel {
             Phase::Won { .. } if self.won_for < CHEER => paint::keys(buf, footer, &[]),
             Phase::Won { stars, length, theirs } => {
                 let (stars, length, theirs) = (*stars, *length, *theirs);
-                self.draw_win(buf, area, stars, length, theirs);
+                self.draw_win(game, buf, area, stars, length, theirs);
                 if self.is_forge {
                     paint::keys(buf, footer, &[("Enter", "take it")]);
                 } else {
@@ -1250,7 +1254,7 @@ impl Duel {
         }
     }
 
-    fn draw_win(&self, buf: &mut Buffer, area: Rect, stars: Stars, length: usize, theirs: bool) {
+    fn draw_win(&self, game: &Game, buf: &mut Buffer, area: Rect, stars: Stars, length: usize, theirs: bool) {
         let fight = self.fight();
         if theirs {
             let code = paint::code(fight.answer.trim_matches('\n'));
@@ -1280,6 +1284,9 @@ impl Duel {
             format!("Yours is {length} pieces long. Lint's is {}", fight.par)
         };
         lines.push(star(stars.sharp, short));
+        // The new move, with its picture next to it if there's room.
+        let charm = game.sprites.get(&format!("charm-{}", fight.lesson)).filter(|_| area.height > 27);
+        let mut picture = None;
         if !fight.lesson.is_empty() && !self.rematch {
             let rune = scrap::rune_text(&fight.lesson);
             lines.push(Line::default());
@@ -1288,7 +1295,14 @@ impl Duel {
                 Span::styled(format!(" {} ", rune.key), bold(paint::NIGHT).bg(paint::PURPLE)),
                 Span::styled(format!(" {}", rune.title), bold(paint::TEXT)),
             ]));
-            lines.extend(paint::wrap(rune.what, 58, fg(paint::TEXT)));
+            let beside = if charm.is_some() { 19 } else { 0 };
+            let mut says = paint::wrap(rune.what, 58 - beside, fg(paint::TEXT));
+            if let Some(charm) = charm {
+                picture = Some((charm, lines.len() as u16));
+                says.resize(says.len().max(5), Line::default());
+                says.iter_mut().for_each(|line| line.spans.insert(0, Span::raw(" ".repeat(beside as usize))));
+            }
+            lines.extend(says);
         }
         let last = self.part + 1 == self.stages.len();
         if last && fight.problems() > 1 {
@@ -1297,8 +1311,23 @@ impl Duel {
             lines.extend(paint::wrap(text, 58, fg(paint::SOFT)));
         }
         let title = if last { "You win" } else { "That worked" };
-        let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4, title, paint::GOLD);
-        paint::write(buf, Rect::new(inner.x + 2, inner.y + 1, inner.width - 4, inner.height - 1), lines);
+        // Three big stars on top, if the window is high enough for them.
+        let since = self.won_for - CHEER;
+        let above = if area.height > lines.len() as u16 + 4 + rewards::STARS_HIGH { rewards::STARS_HIGH + 1 } else { 0 };
+        let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4 + above, title, paint::GOLD);
+        if above > 0 {
+            let place = Rect::new(inner.x + (inner.width - rewards::STARS_WIDE) / 2, inner.y + 1, rewards::STARS_WIDE, rewards::STARS_HIGH);
+            rewards::stars(buf, place, [true, stars.alone, stars.sharp], since, game.clock);
+        }
+        let text = Rect::new(inner.x + 2, inner.y + 1 + above, inner.width - 4, inner.height - 1 - above);
+        if let Some((charm, row)) = picture {
+            let place = Rect::new(text.x, text.y + row, 17, 5);
+            let mut canvas = Canvas::on(place, rewards::BOX);
+            let at = Place::new(if charm.width % 2 == 0 { 8.0 } else { 8.5 }, (5.0 + charm.height as f32 / 2.0).floor(), 1.0);
+            canvas.sprite(charm, at, &|c| c);
+            canvas.show(buf, place);
+        }
+        paint::write(buf, text, lines);
     }
 }
 

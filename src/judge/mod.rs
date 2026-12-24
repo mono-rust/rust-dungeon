@@ -174,9 +174,24 @@ fn judge(base: &Path, job: &Job) -> Verdict {
     }
 }
 
-/// The program that goes around your code. Your code stays in its own file, so that the line
-/// numbers in the compiler's messages are the line numbers you see in the editor.
+/// A small runtime for `async`. Rust itself brings none along.
+const STATION: &str = include_str!("../../content/station.rs");
+
+/// The program that goes around your code, and the station, if somebody wants to go there.
 fn wrap(job: &Job) -> (String, String) {
+    let (spell, mut main) = go_around(job);
+    let says = |what: &str| spell.contains(what) || main.contains(what);
+    if says("station::") && !says("mod station") {
+        // The first lines are about the file itself, and they may only stand at the very top of one.
+        let station: String = STATION.lines().filter(|l| !l.starts_with("//!")).map(|l| format!("{l}\n")).collect();
+        main += &format!("#[allow(warnings)] mod station {{\n{station}}}\n");
+    }
+    (spell, main)
+}
+
+/// Your code stays in its own file, so that the line
+/// numbers in the compiler's messages are the line numbers you see in the editor.
+fn go_around(job: &Job) -> (String, String) {
     let top = "#![allow(dead_code, unused_imports, unused_macros)]\n";
     match job {
         Job::Program(code) => (code.clone(), format!("{top}include!(\"spell.rs\");\n{HARNESS}")),

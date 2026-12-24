@@ -253,3 +253,381 @@ mini-chest full
 nnn
 yYy
 NNN
+
+# The small ones, see critters.rs. They all look to the right, and each has a second picture for walking. Those with wings
+# have two for flying: wings up is `-step`, and wings down is `-down`.
+
+map-mouse full
+.....g.
+..ggggi
+iggggkg
+..i..i.
+
+map-mouse-step full
+i....g.
+.iggggi
+..gggkg
+.i....i
+
+mini-mouse full
+..gi
+iggk
+
+mini-mouse-step full
+i.gi
+.ggk
+
+map-pigeon full
+...88.
+...8ky
+98888.
+.9888.
+...i..
+
+map-pigeon-step full
+.w..w.
+.99.98
+..98ky
+.8888.
+
+map-pigeon-down full
+....88
+.988ky
+98899.
+.w..w.
+
+mini-pigeon full
+..8y
+988.
+
+mini-pigeon-step full
+9.9.
+.88y
+
+mini-pigeon-down full
+..8y
+988.
+9.9.
+
+map-sheet full
+.wwww
+wGGww
+wwGGw
+wwww.
+
+map-sheet-step full
+...ww
+.wwGw
+wGGww
+www..
+
+mini-sheet full
+.ww
+wGw
+ww.
+
+mini-sheet-step full
+..w
+wGw
+ww.
+
+map-worm full
+.....ee.
+.....eke
+eeeeeeee
+
+map-worm-step full
+.....ee.
+.ee..eke
+eeEeeee.
+
+mini-worm full
+...e
+eeek
+
+mini-worm-step full
+.e.e
+e.ek
+
+map-toy full
+..Y.Y..
+...Y...
+.bbbbc.
+bbbbbkb
+.8...8.
+
+map-toy-step full
+...Y...
+...Y...
+.bbbbc.
+bbbbbkb
+.8...8.
+
+mini-toy full
+.Y..
+.bbc
+bbbk
+
+mini-toy-step full
+..Y.
+.bbc
+bbbk
+
+map-button full
+.cc.
+ckcc
+cckc
+.cc.
+
+map-button-step full
+.cc.
+cckc
+ckcc
+.cc.
+
+mini-button full
+cc
+ck
+
+mini-button-step full
+cc
+kc
+
+map-tomato full
+..e..
+.rEr.
+rwrrr
+rrrrR
+.rRR.
+
+map-tomato-step full
+.rrr.
+rrrrR
+erwrR
+rErrR
+.rRR.
+
+mini-tomato full
+.e.
+rrr
+rrR
+
+mini-tomato-step full
+.rr
+err
+.rR
+
+map-snail full
+.oooo...k
+oy77yo.f.
+o7oo7o.kf
+oo77oofff
+.fffffff.
+
+map-snail-step full
+.oooo..k.
+oy77yo.f.
+o7oo7o.kf
+oo77oofff
+ffffffff.
+
+mini-snail full
+.oo.
+o7of
+ffff
+
+mini-snail-step full
+.oo.
+o7of
+.fff
+
+map-rabbit full
+...w.w.
+...wiw.
+...wwww
+.wwwwkw
+wwwwwi.
+.wwA.A.
+
+map-rabbit-step full
+..w.w..
+...wiw.
+...wwww
+wwwwwkw
+.wwwwi.
+AA...AA
+
+mini-rabbit full
+..ww
+..wk
+www.
+
+mini-rabbit-step full
+.ww.
+..wk
+wwww
+
+map-slippers full
+.....w.
+...iiii
+.w.nnnn
+iiii...
+nnnn...
+
+map-slippers-step full
+.w.....
+iiii...
+nnnn.w.
+...iiii
+...nnnn
+
+mini-slippers full
+..ii
+ii..
+
+mini-slippers-step full
+ii..
+..ii
+
+map-cat full
+..........
+..wwww....
+.wwoowoww.
+owoowwkwwk
+oowwwwwww.
+
+map-cat-step full
+....w..w..
+....owww..
+....wkwk..
+o...wwiw..
+o..wwww...
+.owwowww..
+.owwwwAw..
+
+mini-cat full
+.ww..
+owwkk
+
+mini-cat-step full
+..w.w
+..wkk
+o.www
+.owww
+
+map-glove full
+.i.ii.
+.i.ii.
+.iiiii
+iiiii.
+i.i.i.
+
+map-glove-step full
+..i.ii
+.ii.ii
+.iiiii
+iiiii.
+.i.i.i
+
+mini-glove full
+i.ii
+iiii
+i.i.
+
+mini-glove-step full
+.iii
+iiii
+.i.i
+
+map-crate full
+.......
+.......
+nnnnnnn
+nfffffn
+nfwfwfn
+nnnnnnn
+
+map-crate-step full
+nnnnnnn
+nfffffn
+nwkfwkn
+nfffffn
+nnnnnnn
+.k...k.
+
+mini-crate full
+....
+nnnn
+nffn
+nnnn
+
+mini-crate-step full
+nnnn
+nwwn
+nnnn
+k..k
+
+# What falls off the shelves when a fight on floor eight gets loud, see shelves.rs.
+
+fall-boot full
+.nnn...
+.nNn...
+.nnn...
+.nnnnn.
+nnnnnnn
+NNNNNNN
+
+fall-ball full
+..rrr..
+.rwwrr.
+rrwrrrr
+wwwwwww
+bbbbbbb
+.bbbbb.
+..bbb..
+
+fall-hat full
+...ppp...
+..ppppp..
+..ppppp..
+..yyyyy..
+ppppppppp
+
+fall-duck full
+...yy...
+..yykyoo
+...yyy..
+y.yyyy..
+yyyyyyy.
+.yyyyy..
+
+fall-book full
+eeeeeeee
+ewwwwwwE
+eeeeeeeE
+EEEEEEEE
+
+# Somebody has dropped it.
+map-yarn full
+.rrr..
+rRrRr.
+rrRrr.
+rRrRr.
+.rrr.r
+
+map-yarn-step full
+.rrr..
+rrRrr.
+rRrRr.
+rrRrr.
+.rrrr.
+
+mini-yarn full
+.r.
+rRr
+.rr
+
+mini-yarn-step full
+.r.
+rrR
+rr.

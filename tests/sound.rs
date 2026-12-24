@@ -6,6 +6,7 @@ use ratatui::{
     layout::Rect,
 };
 use rust_dungeon::{
+    endings::{ending, noises},
     game::Game,
     rng::Rng,
     screens::{self, Pile, Screen, Title},
@@ -75,7 +76,9 @@ fn a_fight_sounds_like_a_fight() {
     ear.until(Noise::Fizzle);
     assert!(!ear.heard(Noise::Win));
     ear.cast(&fight.answer);
-    ear.until(Noise::Crumble);
+    // How it ends depends on who it is, so the test asks the same table as the game.
+    let (_, last) = *noises(ending(&fight.sprite)).last().unwrap();
+    ear.until(last.noise);
     for noise in [Noise::Cast, Noise::Right(0), Noise::Right(1), Noise::Spin, Noise::Win] {
         assert!(ear.heard(noise), "{noise:?} is missing in {:?}", ear.game.sound.heard());
     }
@@ -113,7 +116,8 @@ fn a_scrap_is_heard_to_its_end() {
             break;
         }
     }
-    for noise in [Noise::Hit, Noise::Spark, Noise::Crumble, Noise::Win] {
+    let (_, gives_up) = noises(ending("shade"))[0];
+    for noise in [Noise::Hit, Noise::Spark, gives_up.noise, Noise::Win] {
         assert!(ear.heard(noise), "{noise:?} is missing");
     }
     assert!(ear.voices(Mood::Attack) > 0);

@@ -388,6 +388,28 @@ them are mended:
   moves have a picture of their own, and the word stands next to it. When a move sparks, it's twice as big.
 - **In your bag you can watch each move** before you take it along. You try it on a knight made of straw.
 
+## Polish: small life on the map (25 December 2026)
+
+- **Somebody lives there:** mice in the cellar, pigeons in the palace, loose sheets and a bookworm in the archive, a wind-up
+  mouse among the lost things, tomatoes and a snail in the kitchen, a rabbit and a dove on the stage, and slippers and a cat
+  in the hotel. They run, fly, roll or walk, and the cat only looks at you.
+- **The walls move a little:** plates ride along in the kitchen, banners sway, drops run down in the cellar, and the hotel has
+  doors with a light below them and shoes in front.
+- **You hear the place:** a drop, a cough, a creak, from the left or the right. And the boss, who snores louder the closer you get.
+
+## Polish: rewards that feel like rewards (25 December 2026)
+
+- **Stars land one by one** after a fight with code, each with a higher note, and your new move for scraps shows its picture.
+- **A new rank is a small ceremony:** the monsters you've beaten come to watch, Lint carries in a medal, and everybody jumps.
+- **Every rank has a medal of its own,** made by code, and it hangs in your notebook under "You".
+- **Every idea in the notebook has its picture,** the same one that flies through the scraps.
+
+## Polish: everybody gives up in their own way (25 December 2026)
+
+- **Eight endings instead of one:** a slime melts, a fridge falls over backwards, popcorn pops, the bathrobe whizzes away like a
+  balloon, a star spins until it bursts, letters fold themselves and sail off, and Nope waves a white flag and leaves.
+- Each has its own sounds, and a monster that nobody has thought about yet gets one from its name.
+
 ## Round 15: floor eight, The Big Storeroom, and a folder for everything you have (25 December 2026)
 
 - Six lessons on smart pointers: `Box` (a ticket for something in the store room), types in types and functions that call
@@ -406,6 +428,14 @@ them are mended:
 - Saves from the days with two, four, six and seven floors are in `tests/saves`, written by the game as it was back then. A test opens
   all four and compares every field.
 - Found by the checkers: rows 72 to 74 (three problems that a wrong or lazy answer could win) and 209 to 218 (words).
+
+## Polish: the storeroom (25 December 2026)
+
+- **The dragon breathes fire.** Duck, and it goes over your head. Turn the stove down first, and only a little cloud comes out.
+- **Things fall off the shelves** when a fight gets loud: boots, hats, a ball that bounces, a rubber duck. They stay there.
+- **Its own light and music:** bare bulbs on wires, and a slow waltz for a harp and a cello, which is a new instrument.
+- On the map, left gloves walk about on their fingers, and some boxes get up and leave when you come too close.
+- Floors nine and ten already have a tune each, waiting for them.
 
 ## Round 16: floor nine, The Thread Mill (25 December 2026)
 

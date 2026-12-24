@@ -55,16 +55,42 @@ pub enum Style {
     Stomp,
     /// Stays where it is and spits.
     Spit,
+    /// Fire, and a lot of it.
+    Breathe,
+    /// It wanted to breathe fire. Only a little cloud comes out.
+    Puff,
+}
+
+/// When it reaches you, in seconds.
+pub fn lands(style: Style) -> f32 {
+    if style == Style::Breathe { 0.52 } else { LANDS }
+}
+
+/// When it's over.
+pub fn over(style: Style) -> f32 {
+    match style {
+        Style::Breathe => 1.15,
+        Style::Puff => 0.9,
+        _ => OVER,
+    }
 }
 
 /// Those that would look wrong with their feet on the ground.
 const FLYING: [&str; 6] = ["bat", "boo", "shade", "moody", "hush", "bathrobe"];
 /// Those that are too heavy, or too full, to go head over heels.
-const NEVER_ROLL: [&str; 23] =
-    ["concierge", "lift", "minibar", "room-service", "bathrobe", "slippers", "regular", "coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
+const NEVER_ROLL: [&str; 30] =
+    ["dragon", "jukebox", "umbrella-crowd", "caterpillar", "melting-cone", "clerk", "last-light", "concierge", "lift", "minibar", "room-service", "bathrobe", "slippers", "regular", "coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
 
 /// For some there's only one right way to stand about.
-const OWN_WAY: [(&str, Habit); 27] = [
+const OWN_WAY: [(&str, Habit); 35] = [
+    ("dolly", Habit::Sway),
+    ("yo-yo", Habit::Hop),
+    ("left-glove", Habit::Sway),
+    ("umbrella-crowd", Habit::Sway),
+    ("caterpillar", Habit::Hop),
+    ("jukebox", Habit::Sway),
+    ("snow-globe", Habit::Breathe),
+    ("dragon", Habit::Breathe),
     ("popcorn", Habit::Hop),
     ("horse", Habit::Hop),
     ("drumroll", Habit::Hop),
@@ -99,7 +125,7 @@ const OWN_WAY: [(&str, Habit); 27] = [
 ];
 
 /// A number that belongs to a name.
-fn number(name: &str) -> u32 {
+pub(crate) fn number(name: &str) -> u32 {
     let n = name.bytes().fold(17_u32, |n, b| n.wrapping_mul(31).wrapping_add(b as u32));
     n ^ (n >> 9)
 }
@@ -194,6 +220,15 @@ pub fn attacking(style: Style, t: f32) -> Pose {
                 Pose { tall: 1.0 - 0.26 * flat, wide: 1.0 + 0.2 * flat, ..hop_home }
             }
         },
+        Style::Breathe | Style::Puff => {
+            // It leans back as far as it can, and then it leans on you.
+            let end = over(style);
+            let ready = smooth(t / 0.24);
+            let out = smooth((t - 0.24) / 0.12);
+            let rest = smooth((t - end + 0.3) / 0.3);
+            let shakes = if style == Style::Breathe { (t * 60.0).sin() * 0.012 * out * (1.0 - rest) } else { 0.0 };
+            Pose { tall: 1.0 + (0.07 * ready - 0.11 * out) * (1.0 - rest), wide: 1.0 + 0.05 * ready * (1.0 - rest), lean: (0.13 * ready - 0.27 * out) * (1.0 - rest) + shakes, ..still }
+        }
         Style::Spit => match t {
             // Takes a deep breath, and out it comes.
             t if t < 0.2 => Pose { tall: 1.0 + 0.08 * ready, wide: 1.0 + 0.14 * ready, lean: 0.14 * ready, ..still },
@@ -215,14 +250,15 @@ pub fn smooth(t: f32) -> f32 {
 mod tests {
     use super::*;
 
-    const ALL: [Style; 5] = [Style::Leap, Style::Charge, Style::Roll, Style::Stomp, Style::Spit];
+    const ALL: [Style; 7] = [Style::Leap, Style::Charge, Style::Roll, Style::Stomp, Style::Spit, Style::Breathe, Style::Puff];
 
     #[test]
     fn whoever_attacks_is_there_when_it_lands_and_home_when_its_over() {
         for style in ALL {
             let there = attacking(style, LANDS - 0.001);
-            assert!(style == Style::Spit || (there.way > 0.95 && there.lift < 1.0), "{style:?}: {there:?}");
-            let home = attacking(style, OVER);
+            assert!(matches!(style, Style::Spit | Style::Breathe | Style::Puff) || (there.way > 0.95 && there.lift < 1.0), "{style:?}: {there:?}");
+            let home = attacking(style, over(style));
+            assert!(home.lean.abs() < 0.03, "{style:?}: {home:?}");
             assert!(home.way.abs() < 0.01 && home.lift.abs() < 0.01 && home.turn == 0.0, "{style:?}: {home:?}");
         }
     }
@@ -231,7 +267,7 @@ mod tests {
     #[test]
     fn every_movement_is_one_movement() {
         for style in ALL {
-            for i in 0..(OVER * 200.0) as usize {
+            for i in 0..(over(style) * 200.0) as usize {
                 let (a, b) = (attacking(style, i as f32 / 200.0), attacking(style, (i + 1) as f32 / 200.0));
                 assert!((a.way - b.way).abs() < 0.2 && (a.lift - b.lift).abs() < 2.0, "{style:?} at {}: {a:?} {b:?}", i as f32 / 200.0);
             }

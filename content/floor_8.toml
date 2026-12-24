@@ -1738,6 +1738,9 @@ pub fn fight() {
         called("turn()", format!("{}{}", if matches!(act, Act::Throw) { "Throw" } else { "Duck" }, if now == heat { String::new() } else { format!(", heat = {now}") }));
         match (fire, act) {
             (true, Act::Duck) => {
+                if now == 0 {
+                    stage::looks("dragon");
+                }
                 dodge("over you", if now == 0 { "Only a little cloud comes out, and it looks surprised." } else { "The flame goes over your head. But the stove isn't quite off, and it flares up again." });
                 if now != 0 {
                     stove.borrow_mut().heat = heat;

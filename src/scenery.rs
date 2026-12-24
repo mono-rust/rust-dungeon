@@ -79,6 +79,11 @@ impl Scenery {
         self.wall == Wall::Wallpaper
     }
 
+    /// Everything in here stands on a shelf, and not very safely.
+    pub fn is_storeroom(&self) -> bool {
+        self.wall == Wall::Boxes
+    }
+
     /// Where a lamp can hang that should be about `x` dots from the left. Nobody screws one onto a door or a flag.
     pub fn lamp_near(&self, x: f32) -> f32 {
         match self.wall {

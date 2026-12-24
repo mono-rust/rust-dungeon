@@ -98,6 +98,14 @@ pub enum Noise {
     Chirp,
     /// Somebody wants to sleep.
     Hush,
+    /// Two wings.
+    Flutter,
+    /// One drop, in a big empty room.
+    Drip,
+    /// Somebody in the back row.
+    Cough,
+    /// A cat has decided that you're all right.
+    Purr,
 
     // How things end.
     Win,
@@ -118,7 +126,7 @@ impl Noise {
         let mut all = vec![
             Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Snore, Munch, Clink, Sizzle, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
             Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Applause, Down, Treasure, FloorDone,
-            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush,
+            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush, Flutter, Drip, Cough, Purr,
         ];
         all.extend((0..3).map(Lint));
         all.extend((0..3).map(Step));
@@ -135,7 +143,7 @@ impl Noise {
             Step(_) => 0.13,
             Page | Paper | Back => 0.2,
             Snore | Sizzle => 0.14,
-            Static | Whistle | Chirp | Hush => 0.2,
+            Static | Whistle | Chirp | Hush | Flutter | Drip | Cough | Purr => 0.2,
             Ring | Ding | Squeak | Bubbles | Creak | Rattle => 0.26,
             Bark | Honk | Croak | Baa | DrumRoll => 0.32,
             Pick | Bump | Nope | Munch | Clink => 0.26,
@@ -516,6 +524,33 @@ impl Noise {
                 }
                 sheet
             }
+            Noise::Flutter => {
+                let mut sheet = Sheet::new(&[]);
+                for i in 0..7 {
+                    let (at, loud) = (i as f32 * 0.068, 1.0 - i as f32 * 0.12);
+                    sheet.add(Layer { rise: 0.012, fall: 2.4, dull: 2300.0, ..l(Hiss, at, 0.06, 900.0, 1900.0, loud) });
+                }
+                sheet
+            }
+            Noise::Drip => Sheet::new(&[
+                Layer { rise: 0.002, fall: 3.0, ..l(Sine, 0.0, 0.1, 620.0, 1480.0, 1.0) },
+                Layer { rise: 0.004, fall: 3.0, ..l(Sine, 0.13, 0.12, 940.0, 1720.0, 0.35) },
+                Layer { rise: 0.004, fall: 3.0, ..l(Sine, 0.29, 0.12, 940.0, 1720.0, 0.12) },
+            ]),
+            Noise::Cough => Sheet::new(&[
+                Layer { rise: 0.01, fall: 2.0, dull: 1500.0, ..l(Hiss, 0.0, 0.13, 900.0, 500.0, 1.0) },
+                Layer { rise: 0.01, fall: 2.0, dull: 700.0, ..l(Saw, 0.0, 0.12, 190.0, 120.0, 0.5) },
+                Layer { rise: 0.01, fall: 1.8, dull: 1300.0, ..l(Hiss, 0.24, 0.17, 800.0, 420.0, 0.8) },
+                Layer { rise: 0.01, fall: 1.8, dull: 600.0, ..l(Saw, 0.24, 0.15, 170.0, 100.0, 0.4) },
+            ]),
+            Noise::Purr => {
+                let mut sheet = Sheet::new(&[]);
+                for (at, long, pitch) in [(0.0, 0.62, 27.0), (0.7, 0.75, 24.0)] {
+                    sheet.add(Layer { rise: 0.18, fall: 0.6, wobble: (pitch, 0.5), dull: 420.0, ..l(Saw, at, long, 58.0, 54.0, 1.0) });
+                    sheet.add(Layer { rise: 0.18, fall: 0.6, wobble: (pitch, 0.5), dull: 900.0, ..l(Hiss, at, long, 400.0, 500.0, 0.3) });
+                }
+                sheet
+            }
             Noise::Honk => Sheet::new(&[
                 Layer { rise: 0.015, fall: 0.7, wobble: (31.0, 0.03), dull: 1900.0, ..l(Saw, 0.0, 0.13, 392.0, 330.0, 1.0) },
                 Layer { rise: 0.015, fall: 0.8, wobble: (31.0, 0.03), dull: 1900.0, ..l(Saw, 0.17, 0.2, 440.0, 311.0, 1.0) },
@@ -626,7 +661,7 @@ impl Noise {
     /// Sounds of things vary a little each time. Notes and voices don't.
     pub(super) fn varies(self) -> bool {
         use Noise::*;
-        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil | Snore | Munch | Clink | Sizzle | Rattle | Creak | Squeak | Bubbles)
+        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil | Snore | Munch | Clink | Sizzle | Rattle | Creak | Squeak | Bubbles | Flutter | Drip | Cough | Purr)
     }
 }
 

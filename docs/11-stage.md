@@ -46,6 +46,33 @@ Pose { way: going * going, lift: (going * PI).sin() * 5.0, tall: 1.12, wide: 0.9
 makes a jump look like a jump. There are five ways to attack: leap, charge, roll, stomp and spit. Which two a
 monster has, and whether it hops or sways while it waits, follows from its name.
 
+The dragon on floor eight has a sixth one, and it needs no picture at all:
+
+![The dragon breathes fire, and you duck](images/dragon.png)
+
+There are 150 flames, and nobody remembers where they are. Each one has a number, and `draw_breath` in `src/stage.rs` works out
+from it when it was born, how long it lives and how far to the side it goes. From that and the time follows where it is right
+now, and which colour it has: white at first, then yellow, orange, red, and in the end it's smoke.
+
+## Nobody dies down here
+
+![Some of the ways to give up](images/endings.png)
+
+A slime melts, a fridge falls over, a star spins until it bursts, and Nope waves a white flag and leaves. `src/endings.rs` has
+eight such endings. Each is a `match` arm that turns a moment, from 0 to 1, into a `Pose`, just like the attacks above. This is
+all there is to a balloon that somebody let go of:
+
+```rust
+Ending::Flies => {
+    let up = t * t;
+    let round = t * PI * 5.0;
+    ..
+}
+```
+
+`t * t` starts slowly and gets faster, and `round` lets it go left and right on the way. `ending(name)` says who does
+what. If a new monster isn't in the list, its name decides, so it has an ending before anybody has thought about one.
+
 ## Light and eyes
 
 The pictures in `content/sprites.txt` have flat colours. When the game starts, `src/shade.rs` looks at the

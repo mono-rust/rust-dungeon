@@ -1,15 +1,15 @@
 # Your rank and your time
 
-Files: `src/rank.rs`, `src/screens/promotion.rs`
+Files: `src/rank.rs`, `src/rewards.rs`, `src/screens/promotion.rs`
 
 Two things in the game are only there to look at. Neither of them makes you stronger, and no fight ever asks for them.
 
 ## A title that grows
 
-You start as "Somebody Who Fell In". After every third idea they call you something new, and Lint comes to tell you,
-with paper falling from the ceiling.
+You start as "Somebody Who Fell In". After every third idea they call you something new. The monsters you've beaten come to
+watch, and Lint brings you a medal that's heavier than Lint.
 
-![A new title, with falling paper](images/rank.png)
+![A new title, a medal, and everybody who came to watch](images/rank.png)
 
 What counts is an idea you've **proven**: you beat the monster that stood for it. Reading the stone alone isn't enough.
 Otherwise you could collect titles by pressing Enter.
@@ -28,6 +28,17 @@ compute, unless computing it is slow.)
 
 One small number is saved, `rank_seen`. It says which ranks you've been told about, so that Lint doesn't tell you
 twice.
+
+## Medals that nobody has drawn
+
+There's no picture of a medal in the game. `medal` in `src/rewards.rs` makes each one from the rank's number: the floor
+gives the metal and the colour of the ribbon, and there's one dot on it for the floor's first rank, two for the second, and so
+on. `disc` then says what colour each dot of the round part has. If somebody builds floor eight tomorrow, its medals are
+already there. A test makes sure that no two look the same.
+
+The stars after a fight are in the same file. They could simply be there. Instead they land one after the other, and each one
+sounds a bit higher than the one before. It costs one second, and it feels like getting something. A star you didn't get stays
+dark, so you see that there's more to have.
 
 ## A clock that knows when you've left
 

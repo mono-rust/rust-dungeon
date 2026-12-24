@@ -217,8 +217,8 @@ fn main() {
 }
 '''
 options = ["3 4 5", "Every time in another order", "Rust refuses it"]
-right = "Right. Who's done first? Nobody knows. But you ask for them in the order of your list. If the second one is quicker, it waits with its 4 in its hand until you ask. So here the order is always the same."
-wrong = "Who's done first? Nobody knows. But you ask for them in the order of your list. If the second one is quicker, it waits with its 4 in its hand until you ask."
+right = "Right, always. Nobody knows who's done first. But you ask them in the order of your list, and whoever's quicker waits with the number until you do."
+wrong = "It's always `3 4 5`. Nobody knows who's done first. But you ask them in the order of your list, and whoever's quicker waits until you do."
 prints = "3 4 5 "
 
 [[lesson.beat]]
@@ -1906,7 +1906,7 @@ pub fn fight() {
             throw_at_foe("yarn", 7, lock.max(0), "It gets out of step, and a ball of yarn hits it right between the heads.");
         }
         if lock <= 0 {
-            win("Click. Click. \"After you,\" says the red one, and the blue one really goes. The room behind them is empty. On the table there's a note: \"Took the last train. W.\"");
+            win("Click. \"After you,\" says the red one, and the blue one really goes. The room behind them is empty, apart from a note: \"Took the last train. W.\"");
             return;
         }
         if me <= 0 {
@@ -1923,7 +1923,7 @@ hints = [
   "With `to_blue` it's `*red -= n; *blue += n;`, and otherwise the other way round.",
 ]
 par = 79
-win = "Click. Click. \"After you,\" says the red one, and the blue one really goes. The room behind them is empty. On the table there's a note: \"Took the last train. W.\""
+win = "Click. \"After you,\" says the red one, and the blue one really goes. The room behind them is empty, apart from a note: \"Took the last train. W.\""
 
 # ---------------------------------------------------------------------------------------------
 # Quick calls.
