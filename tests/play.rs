@@ -93,6 +93,15 @@ impl Robot {
     }
 
     /// The words to the right of the box with the code, as one line.
+    /// The left half of the window first, then the right one: that's how you read two panels side by side.
+    fn words_in_halves(&self) -> String {
+        let half = self.buf.area.width as usize / 2;
+        let rows = self.rows();
+        let left = rows.iter().map(|r| r.chars().take(half).collect::<String>());
+        let right = rows.iter().map(|r| r.chars().skip(half).collect::<String>());
+        let text: String = left.chain(right).collect::<Vec<_>>().join(" ").replace(['│', '╭', '╮', '╰', '╯', '─'], " ");
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
     fn words_beside(&self) -> String {
         let beside = |r: String| r.rfind(['│', '╮', '╯']).map(|at| r[at + 3..].to_string()).unwrap_or(r);
         let text: String = self.rows().into_iter().map(beside).collect::<Vec<_>>().join(" ");
@@ -287,6 +296,37 @@ fn nothing_is_cut_off_for_whoever_picks_the_third_answer() {
     nothing_is_cut_off(3);
 }
 
+/// The task and every hint, in a small window, in the ones that open by themselves on Windows and
+/// on a Mac, and in bigger ones.
+#[test]
+fn every_task_and_every_hint_can_be_read_to_the_end() {
+    let mut missing = Vec::new();
+    for (width, height) in [(80, 24), (100, 30), (115, 30), (116, 24), (120, 30), (149, 40), (200, 60), (90, 50)] {
+        let mut robot = Robot::new(3, width, height);
+        let wardrobe = robot.game.wardrobe.clone();
+        robot.game.save.gear = wardrobe.gear.iter().map(|g| g.id.clone()).collect();
+        let floors = robot.game.floors.clone();
+        let problems = floors.iter().flat_map(|f| &f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n)));
+        for fight in problems.chain(wardrobe.fights().cloned()) {
+            let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
+            robot.pile = Pile::new(screen);
+            robot.tick(0.1);
+            let mut expect = |robot: &Robot, text: &str| {
+                let text = &without_marks(text);
+                if !robot.words().contains(text) && !robot.words_in_halves().contains(text) {
+                    missing.push(format!("{} {} at {width}x{height}: {text:?}\n{}", fight.id, fight.number + 1, robot.rows().join("\n")));
+                }
+            };
+            expect(&robot, &fight.goal);
+            for hint in &fight.hints {
+                robot.ctrl('t');
+                expect(&robot, hint);
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{} texts don't fit:\n{}", missing.len(), missing.iter().take(5).cloned().collect::<Vec<_>>().join("\n\n"));
+}
+
 fn nothing_is_cut_off(pick: usize) {
     let mut robot = Robot::new(3, 80, 24);
     let mut missing = Vec::new();
@@ -352,17 +392,6 @@ fn nothing_is_cut_off(pick: usize) {
             assert!(robot.footer().contains("read more"), "{}", robot.rows().join("\n"));
             let words = robot.words();
             assert!(words.contains(&without_marks(&lesson.remember)), "{}: remember\n{}", lesson.id, robot.rows().join("\n"));
-        }
-        let wardrobe = robot.game.wardrobe.clone();
-        robot.game.save.gear = wardrobe.gear.iter().map(|g| g.id.clone()).collect();
-        let problems = floor.fights.iter().flat_map(|f| (0..f.problems()).map(|n| f.problem(n)));
-        for fight in problems.chain(wardrobe.fights().cloned()) {
-            let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
-            robot.pile = Pile::new(screen);
-            robot.tick(0.1);
-            if !robot.words().contains(&without_marks(&fight.goal)) {
-                missing.push(format!("{} {}: the task doesn't fit\n{}", fight.id, fight.number + 1, robot.rows().join("\n")));
-            }
         }
     }
     assert!(missing.is_empty(), "{} texts don't fit:\n{}", missing.len(), missing.join("\n\n"));

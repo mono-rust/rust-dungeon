@@ -211,7 +211,8 @@ All of this was asked for.
 - The tests check every problem of every monster, and they aren't slower for it: the moves of four runs go into one
   program.
 - 120 tests.
-- Floors two and three followed the same day, with 32 new ones each. The golem has new rooms: holes to jump over, and carpets.
+- Floors two, three and four followed the same day, with 32 new ones each. The golem has new rooms: holes to jump over,
+  carpets, and notes with numbers on them.
 
 ## Round 11: what a careful check turned up (24 December 2026)
 
@@ -229,6 +230,16 @@ them are mended:
 - The Hound never had to walk up, the Appraiser counted wrong, and in one exercise you could press Ctrl+R without having
   done anything. The rest is words: things that were used before they were explained, or numbers that weren't quite right.
 - 128 tests.
+
+## Round 12: the same careful eyes, twice more (24 December 2026)
+
+- **In a window 116 to 149 letters wide, the end of long tasks was cut off**, and 120 by 30 is what Windows opens. Tests
+  only looked at 80 by 24. The panels grow now with what they have to say, and a test reads every task and every hint in
+  eight sizes.
+- **Bosses are tried with every fixed number now**, and with answers that are right except for one thing. That found four
+  more that could be fooled. Their patterns come from small simulations: only the real answer is left standing.
+- A monster doesn't bring code along any more that belongs to another one of its problems.
+- **Decided:** what you can't guess, such as `rev()` or `insert`, is named in the task and not only in a hint.
 
 ## Ideas for later
 

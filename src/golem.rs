@@ -39,12 +39,29 @@ const SMALL: [(char, [&str; 3]); 7] = [
     ('o', ["ddd", "ddd", "ddd"]),
 ];
 
+/// What's written on a note, 3 dots wide and 5 high.
+const NUMBERS: [[&str; 5]; 10] = [
+    ["kkk", "k.k", "k.k", "k.k", "kkk"],
+    [".k.", "kk.", ".k.", ".k.", "kkk"],
+    ["kkk", "..k", "kkk", "k..", "kkk"],
+    ["kkk", "..k", ".kk", "..k", "kkk"],
+    ["k.k", "k.k", "kkk", "..k", "..k"],
+    ["kkk", "k..", "kkk", "..k", "kkk"],
+    ["kkk", "k..", "kkk", "k.k", "kkk"],
+    ["kkk", "..k", "..k", ".k.", ".k."],
+    ["kkk", "k.k", "kkk", "k.k", "kkk"],
+    ["kkk", "k.k", "kkk", "..k", "kkk"],
+];
+/// The same as letters, where there's no room for dots.
+const NUMBER_SIGNS: [&str; 10] = ["0 ", "1 ", "2 ", "3 ", "4 ", "5 ", "6 ", "7 ", "8 ", "9 "];
+const PAPER: Rgb = (226, 218, 200);
+
 fn ink(letter: char) -> Option<Rgb> {
     Some(match letter {
         'y' => (255, 218, 104),
         'b' => (116, 170, 250),
         'r' => (238, 98, 92),
-        'w' => (226, 218, 200),
+        'w' => PAPER,
         'k' => (60, 44, 54),
         'd' => (10, 7, 14),
         _ => return None,
@@ -194,6 +211,15 @@ impl Walk {
             }
         }
         canvas.show(buf, area);
+        if size < 5 {
+            for (y, row) in self.room.iter().enumerate() {
+                for (x, number) in row.iter().enumerate().filter(|(_, c)| c.is_ascii_digit()) {
+                    let (cx, cy) = middle(x as f32, y as f32);
+                    let cell = &mut buf[(area.x + cx as u16, area.y + cy as u16 / 2)];
+                    cell.set_char(*number).set_style(paint::bold(paint::NIGHT)).set_bg(crate::pixels::color(PAPER));
+                }
+            }
+        }
     }
 
     /// One dot of the ground, the walls, or what lies on the ground. Nothing outside of the room.
@@ -240,6 +266,14 @@ impl Walk {
                 let frame = px == 0 || py == 0 || px == size - 1 || py == size - 1;
                 let lock = px == middle && (py == middle || (size > 4 && py == middle + 1));
                 return Some(if lock { (20, 14, 26) } else if frame { dark(own, 0.4) } else { own });
+            }
+            '0'..='9' => {
+                let rows = NUMBERS[here as usize - '0' as usize];
+                let scale = (size / 6).max(1);
+                // The number itself needs five dots. Below that, `draw` writes a letter on the paper.
+                let (sx, sy) = (px - (size - 3 * scale) / 2, py - (size - 5 * scale) / 2);
+                let dot = (size >= 5 && sx >= 0 && sy >= 0).then(|| rows.get((sy / scale) as usize)?.chars().nth((sx / scale) as usize)).flatten();
+                return Some(dot.and_then(ink).unwrap_or(PAPER));
             }
             _ => {}
         }
@@ -303,6 +337,7 @@ impl Walk {
                     'l' => ("le", paint::NIGHT, (226, 218, 200)),
                     'r' => ("ri", paint::NIGHT, (226, 218, 200)),
                     'x' => ("~~", paint::NIGHT, (196, 186, 170)),
+                    '0'..='9' => (NUMBER_SIGNS[*tile as usize - '0' as usize], paint::NIGHT, PAPER),
                     // A hole in the floor, and a carpet.
                     'o' => ("◖◗", paint::EDGE, (14, 10, 18)),
                     'c' => ("░░", paint::RED, (128, 44, 58)),
@@ -385,7 +420,7 @@ mod tests {
     #[test]
     fn everything_in_every_room_can_be_seen() {
         let sprites = crate::pixels::load();
-        for tile in ['*', 'a', 'b', 'l', 'r', 'x', 'o', 'c', 'A', 'B'] {
+        for tile in ['*', 'a', 'b', 'l', 'r', 'x', 'o', 'c', 'A', 'B', '0', '5', '9'] {
             for (width, height) in [(10, 3), (15, 5), (31, 12), (38, 21), (110, 18), (200, 40)] {
                 let area = Rect::new(0, 0, width, height);
                 let picture = |text: &str| {
@@ -395,6 +430,19 @@ mod tests {
                 };
                 let with = picture(&format!("#####\n#>.{tile}#\n#####\n"));
                 assert_ne!(with, picture("#####\n#>..#\n#####\n"), "{tile} looks like nothing at {width} by {height}");
+            }
+        }
+    }
+
+    /// A new kind of tile in a puzzle needs a picture here too, or it would look like bare ground.
+    #[test]
+    fn every_tile_in_the_floor_files_has_a_picture() {
+        let known = |c: char| "#.> <^v*ablrxocAB".contains(c) || c.is_ascii_digit();
+        let game = crate::game::Game::new(None, crate::rng::Rng::new(1)).unwrap();
+        for fight in game.floors.iter().flat_map(|f| &f.fights) {
+            let maps = std::iter::once(&fight.map).chain(fight.again.iter().filter_map(|a| a.map.as_ref()));
+            for tile in maps.flat_map(|m| m.chars()).filter(|c| !c.is_whitespace()) {
+                assert!(known(tile), "{}: nobody has drawn a {tile}", fight.name);
             }
         }
     }

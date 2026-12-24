@@ -1574,7 +1574,7 @@ fn act(lid: Option<&str>) -> Act {
 '''
 arena = '''
 pub fn fight() {
-    let (mut me, mut boss) = (18, 34);
+    let (mut me, mut boss) = (18, 37);
     begin(me, boss);
     let lids: [Option<&str>; 12] = match {0..2} {
         0 => [None, Some("2x3"), Some("yawn"), Some("?!"), None, Some("yawn"), Some("3x{2..4}"), Some("4xx"), Some("yawn"), Some("2x5"), Some("yawn"), Some("yawn")],

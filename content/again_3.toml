@@ -334,7 +334,7 @@ fn roll(die: i32) -> Jump {
 }
 '''
 error = "E0004"
-turns = ["roll(1)", "roll(2)", "roll(3)", "roll(5)", "roll(6)", "roll({7..20})", "roll(0)"]
+turns = ["roll(1)", "roll(2)", "roll(3)", "roll(4)", "roll(5)", "roll(6)", "roll({7..20})", "roll(0)"]
 hints = [
   "An `i32` can be many things, so there has to be an arm for all the rest.",
   "Between the numbers of an arm there's a `|`. It means \"or\".",
@@ -675,7 +675,7 @@ fn opens(a: i32, b: i32, c: i32) -> bool {
     }
 }
 '''
-turns = ["opens(4, {1..9}, 1)", "opens(4, {0..9}, 3)", "opens(4, 0, 4)", "opens(0, 0, 0)", "opens(0, {1..9}, 0)", "opens(5, 0, 2)", "opens(4, 5, 0)"]
+turns = ["opens(4, {1..9}, 1)", "opens(4, {0..9}, 2)", "opens(4, {0..9}, 3)", "opens(4, 0, 4)", "opens(0, 0, 0)", "opens(0, {1..9}, 0)", "opens(5, 0, 2)", "opens(4, 5, 0)"]
 hints = [
   "The wheel in the middle doesn't matter, so there's an `_` in its place.",
   "`(4, _, 1..=3)` is the first setting. The second one needs an arm of its own.",
@@ -1532,9 +1532,9 @@ pub fn fight() {
     begin(me, boss);
     // A 0 is a nap.
     let plans: [i32; 12] = match {0..2} {
-        0 => [7, 3, 9, 0, 3, 4, 3, 6, 0, 6, 0, 0],
-        1 => [3, 8, 5, 0, 5, 8, 8, 7, 0, 0, 0, 0],
-        _ => [7, 8, 0, 0, 6, 0, 7, 3, 4, 7, 0, 0],
+        0 => [8, 0, 0, 7, 0, 7, 9, 8, 4, 9, 0, 0],
+        1 => [8, 0, 9, 4, 8, 0, 4, 7, 6, 0, 0, 0],
+        _ => [9, 8, 9, 0, 5, 7, 6, 6, 0, 0, 0, 0],
     };
     let mut you = You { shield: 20 };
     for (i, n) in plans.into_iter().enumerate() {
@@ -1655,12 +1655,12 @@ enum Plan { Slap(i32), Ink, Nap, Again }
 
 pub fn fight() {
     use Plan::*;
-    let (mut me, mut boss) = (14, 24);
+    let (mut me, mut boss) = (14, 26);
     begin(me, boss);
     let plans = match {0..2} {
-        0 => [Slap(4), Again, Again, Again, Nap, Ink, Slap(7), Ink, Slap(8), Slap(4), Nap, Ink],
-        1 => [Ink, Ink, Nap, Slap(7), Again, Again, Again, Slap(8), Slap(6), Slap(7), Nap, Slap(7)],
-        _ => [Ink, Again, Slap(6), Slap(3), Ink, Nap, Nap, Slap(7), Again, Again, Again, Again],
+        0 => [Ink, Again, Slap(8), Nap, Again, Again, Slap(7), Slap(7), Slap(3), Again, Again, Again],
+        1 => [Ink, Again, Nap, Again, Slap(4), Slap(8), Again, Again, Slap(5), Slap(5), Again, Again],
+        _ => [Ink, Again, Slap(8), Nap, Again, Again, Slap(8), Again, Again, Ink, Slap(4), Slap(7)],
     };
     let mut you = You { last: Arm::Ink };
     let mut now = Ink;

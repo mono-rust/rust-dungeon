@@ -25,6 +25,8 @@ design rules.
       halfway loses nothing.
 - [ ] **No lazy answer beats a boss** or anybody in the ring: not the same number every time, and not one that only
       looks at half of what's going on. The list of lazy answers is in `tests/content.rs`.
+- [ ] **Every task and every hint can be read to the end** in every window size, also at 120 by 30. There's a test.
+- [ ] **A function that you can't guess is named in the task**, not only in a hint.
 - [ ] **You can fight everybody again**, and the game says so.
 - [ ] **What isn't self-explanatory is explained in the game**, in `content/guide.toml`: easy to find, short, and with
       an example where it helps. A new feature brings its own entry.

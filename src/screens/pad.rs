@@ -92,7 +92,7 @@ impl Pad {
                 let first = &problems[0];
                 self.out.push(problem_line(first));
                 let says = match lint::missing_move(first) {
-                    Some(skill) if game.skills().iter().any(|(s, _)| *s == skill) => format!("You know `{skill}()`, but there's nobody on this pad to use it on. Try it in your answer. Losing there costs nothing."),
+                    Some(skill) if game.skills().iter().any(|(s, _)| *s == skill) => format!("You know `{skill}()`, but there's nobody on this pad to use it on. Try it in your answer."),
                     _ => lint::explain(first),
                 };
                 self.out.extend(paint::wrap(&format!("Lint: {says}"), 74, fg(paint::TEXT)));

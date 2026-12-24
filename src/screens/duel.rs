@@ -901,8 +901,18 @@ impl Duel {
     /// Where you write: the monster on the left, your code on the right, the task below.
     fn draw_desk(&mut self, game: &Game, buf: &mut Buffer, area: Rect, two: bool) {
         let side_by_side = area.width >= 116;
-        let one = 8u16;
-        let bottom = if two && !side_by_side { one * 2 - 1 } else { one };
+        // Usually eight lines are enough for a panel. It grows when there's more to say, but the
+        // code above keeps some room too.
+        let wide = if side_by_side { area.width / 2 } else { area.width };
+        let task = (paint::wrap(&self.fight().goal, wide - 4, fg(paint::TEXT)).len() as u16 + 2).max(8);
+        let says = self.message_lines(wide - 4).2.len() as u16 + 2;
+        let most = area.height.saturating_sub(12).max(8);
+        let (one, bottom) = match (two, side_by_side) {
+            (true, false) => (task, (task + says.max(7)).min(most.max(task + 7))),
+            (true, true) => (task, task.max(says).min(most)),
+            (false, _) if matches!(self.message, Message::Task) => (task, task.min(most)),
+            (false, _) => (8, says.clamp(8, most)),
+        };
         let body = Rect { height: area.height - bottom, ..area };
         let below = Rect::new(area.x, body.bottom(), area.width, bottom);
         if two {
@@ -1161,33 +1171,38 @@ impl Duel {
     }
 
     fn draw_message(&self, buf: &mut Buffer, area: Rect, only_one: bool) {
-        let hints;
-        let (title, edge, lines): (&str, _, Vec<Line>) = match &self.message {
-            Message::Task if only_one => return self.draw_task(buf, area),
+        if only_one && matches!(self.message, Message::Task) {
+            return self.draw_task(buf, area);
+        }
+        let (title, edge, lines) = self.message_lines(area.width - 4);
+        let title = title.as_str();
+        let inner = paint::panel(buf, area, title, edge);
+        paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), lines);
+    }
+
+    /// What Lint has to say, for a panel with room for `width` letters: title, colour, lines.
+    fn message_lines(&self, width: u16) -> (String, ratatui::style::Color, Vec<Line<'static>>) {
+        match &self.message {
             Message::Task => {
                 let text = if self.is_forge { "Take your time. Iron is patient." } else { "Write your answer above, then press `Ctrl+R`. A mistake the compiler finds costs you nothing, so try things. `Ctrl+N` brings you to a scratch pad, and to a place where you hand in a file from your own editor." };
-                ("Lint", paint::EDGE, paint::wrap(text, area.width - 4, fg(paint::SOFT)))
+                ("Lint".into(), paint::EDGE, paint::wrap(text, width, fg(paint::SOFT)))
             }
             Message::Hint => {
                 let all = &self.fight().hints;
-                hints = format!("Hint {} of {}", self.hints, all.len());
                 let mut lines = Vec::new();
                 for hint in all.iter().take(self.hints).skip(self.hints.saturating_sub(2)) {
-                    lines.extend(paint::wrap(hint, area.width - 4, fg(paint::TEXT)));
+                    lines.extend(paint::wrap(hint, width, fg(paint::TEXT)));
                 }
-                (&hints, paint::CYAN, lines)
+                (format!("Hint {} of {}", self.hints, all.len()), paint::CYAN, lines)
             }
             Message::Lines { title, lines, text } => {
                 let mut all = lines.clone();
                 for part in text {
-                    all.extend(paint::wrap(part, area.width - 4, fg(paint::TEXT)));
+                    all.extend(paint::wrap(part, width, fg(paint::TEXT)));
                 }
-                (title, if *title == "Lint" { paint::CYAN } else { paint::RED }, all)
+                (title.to_string(), if *title == "Lint" { paint::CYAN } else { paint::RED }, fit(all, width))
             }
-        };
-        let inner = paint::panel(buf, area, title, edge);
-        let wrapped = fit(lines, inner.width - 2);
-        paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), wrapped);
+        }
     }
 
     fn draw_win(&self, buf: &mut Buffer, area: Rect, stars: Stars, length: usize, theirs: bool) {

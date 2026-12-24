@@ -1,0 +1,1470 @@
+# The other problems of the monsters on floor 4. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- option
+
+[[again]]
+of = "odd-sock"
+enter = "It has found one, and it's on somebody's foot. It would like to know how that feels."
+goal = "How warm is the foot? With a sock on it, that's 10, and 1 less for each of the `holes` in it. Without a sock, it's 0. You get a box, and perhaps there's a number of holes in it. The code tries to subtract the whole box."
+start = '''
+fn warm(sock: Option<i32>) -> i32 {
+    10 - sock
+}
+'''
+answer = '''
+fn warm(sock: Option<i32>) -> i32 {
+    match sock {
+        Some(holes) => 10 - holes,
+        None => 0,
+    }
+}
+'''
+error = "E0277"
+turns = [
+  { show = "a sock with {1..8} holes", run = "warm(Some({1..8}))" },
+  { show = "a brand new sock", run = "warm(Some(0))" },
+  { show = "no sock", run = "warm(None)" },
+]
+hints = [
+  "You can only use what's in the box once you've opened it. You know how to open an enum.",
+  "Two arms: one for `Some(holes)`, and one for `None`.",
+  "`match sock { Some(holes) => 10 - holes, None => 0 }`",
+]
+par = 31
+win = "\"Ten,\" it says dreamily. \"Imagine that.\" It has seven holes itself."
+
+[[again]]
+of = "odd-sock"
+enter = "There's a long line with socks on it. It's going along it, sock by sock."
+goal = "Where on the line does the first sock with this `color` hang? Give back its place, in a box. The first place is 0. If there isn't any, that's `None`. Right now you can't tell \"at the very front\" from \"nowhere\"."
+start = '''
+fn find(
+    line: &[&str],
+    color: &str,
+) -> Option<usize> {
+    for i in 0..line.len() {
+        if line[i] == color {
+            return i;
+        }
+    }
+    0
+}
+'''
+answer = '''
+fn find(
+    line: &[&str],
+    color: &str,
+) -> Option<usize> {
+    for i in 0..line.len() {
+        if line[i] == color {
+            return Some(i);
+        }
+    }
+    None
+}
+'''
+error = "E0308"
+turns = [
+  { show = "red blue red, \"blue\"", run = "find(&[\"red\", \"blue\", \"red\"], \"blue\")" },
+  { show = "red blue red, \"red\"", run = "find(&[\"red\", \"blue\", \"red\"], \"red\")" },
+  { show = "red blue, \"green\"", run = "find(&[\"red\", \"blue\"], \"green\")" },
+  { show = "an empty line, \"red\"", run = "find(&[], \"red\")" },
+]
+hints = [
+  "The function promises a box, and in two places it hands out something without one.",
+  "If you've found it, the place goes into the box. After the loop, you know that it's not there.",
+  "`return Some(i);` and at the end `None`",
+]
+par = 52
+win = "It stops in front of a sock and looks at it for a long time. It's the wrong one. But it's a nice one."
+
+# ----------------------------------------------------------------------------- planb
+
+[[again]]
+of = "suitcase"
+enter = "There's a lock on it now. The code is on the label, but somebody has scribbled on it."
+goal = "Add up all the digits in the `code`. \"4b7-1\" makes 12, because letters and dashes count nothing. `c.to_digit(10)` turns a letter such as '7' into the number 7, but in a box, because not every letter is a digit. With the first other letter, the program stops."
+start = '''
+fn unlock(code: &str) -> u32 {
+    let mut sum = 0;
+    for c in code.chars() {
+        sum += c.to_digit(10).unwrap();
+    }
+    sum
+}
+'''
+answer = '''
+fn unlock(code: &str) -> u32 {
+    let mut sum = 0;
+    for c in code.chars() {
+        sum += c.to_digit(10).unwrap_or(0);
+    }
+    sum
+}
+'''
+turns = ["unlock(\"4b7-1\")", "unlock(\"{100..999}\")", "unlock(\"Bo was here\")", "unlock(\"\")"]
+hints = [
+  "`unwrap()` bets that every letter is a digit. What should a 'b' count, then?",
+  "It needs a plan B that doesn't change the sum.",
+  "`c.to_digit(10).unwrap_or(0)`",
+]
+par = 43
+win = "Click. The lid flies open, and out come forty years of holidays."
+
+[[again]]
+of = "suitcase"
+goal = "It has a label on the `front` and one on the `back`. The one on the front counts. If that's gone, the back one counts, and if both are gone, it's 20. `front.or(back)` gives you the first box of the two that has something in it. It's a box again, though."
+start = '''
+fn heavy(
+    front: Option<i32>,
+    back: Option<i32>,
+) -> i32 {
+    front.unwrap_or(back)
+}
+'''
+answer = '''
+fn heavy(
+    front: Option<i32>,
+    back: Option<i32>,
+) -> i32 {
+    front.or(back).unwrap_or(20)
+}
+'''
+error = "E0308"
+turns = [
+  { show = "{5..15}, and {16..19}", run = "heavy(Some({5..15}), Some({16..19}))" },
+  { show = "front gone, back {5..15}", run = "heavy(None, Some({5..15}))" },
+  { show = "front {5..15}, back gone", run = "heavy(Some({5..15}), None)" },
+  { show = "both gone", run = "heavy(None, None)" },
+]
+hints = [
+  "Plan B for the front label isn't a number, it's another box. So one `unwrap_or` isn't enough.",
+  "First make one box out of the two. Then open it, with a plan B.",
+  "`front.or(back).unwrap_or(20)`",
+]
+par = 33
+win = "\"Handle with care,\" says the label on the back. It blushes. It didn't know that anybody could see that."
+
+# ----------------------------------------------------------------------------- letelse
+
+[[again]]
+of = "rubber-duck"
+enter = "Today you're telling it numbers. It listens. It has started to nod."
+goal = "Add up what you tell it. Sometimes you only say \"uh\", and that's an empty box: leave it out and go on with the next one. And when you say 0, that's the end, whatever comes after it. The way out of a `let ... else` doesn't have to be `return`. In a loop, `continue` goes on with the next one."
+start = '''
+fn listen(words: &[Option<i32>]) -> i32 {
+    let mut sum = 0;
+    for word in words {
+        let Some(n) = word;
+        sum += n;
+    }
+    sum
+}
+'''
+answer = '''
+fn listen(words: &[Option<i32>]) -> i32 {
+    let mut sum = 0;
+    for word in words {
+        let Some(n) = word else {
+            continue;
+        };
+        if *n == 0 {
+            break;
+        }
+        sum += n;
+    }
+    sum
+}
+'''
+error = "E0005"
+turns = [
+  { show = "4, uh, 5", run = "listen(&[Some(4), None, Some(5)])" },
+  { show = "{2..9}, 0, 7", run = "listen(&[Some({2..9}), Some(0), Some(7)])" },
+  { show = "uh, uh, {2..9}, 0", run = "listen(&[None, None, Some({2..9}), Some(0)])" },
+  { show = "nothing at all", run = "listen(&[])" },
+]
+hints = [
+  "`let Some(n) = word` needs to know what to do with an \"uh\".",
+  "`let Some(n) = word else { continue };` goes on with the next one. And you leave a loop for good with `break`.",
+  "`n` is only borrowed, so the question is `if *n == 0 { break; }`",
+]
+par = 56
+win = "It has understood everything. It always has. It looks at you, and you suddenly know what was wrong."
+
+[[again]]
+of = "rubber-duck"
+enter = "It wants to be paid. It doesn't say so. It just looks at your purse."
+goal = "How much change do you get? That's the `coin` minus the `price`. If one of them is missing, or if the coin isn't enough, there's no change at all: `None`. Exactly enough makes 0, and that's something else than nothing."
+start = '''
+fn change(
+    price: Option<i32>,
+    coin: Option<i32>,
+) -> Option<i32> {
+    let Some(price) = price;
+    let Some(coin) = coin;
+    coin - price
+}
+'''
+answer = '''
+fn change(
+    price: Option<i32>,
+    coin: Option<i32>,
+) -> Option<i32> {
+    let Some(price) = price else {
+        return None;
+    };
+    let Some(coin) = coin else {
+        return None;
+    };
+    if coin < price {
+        return None;
+    }
+    Some(coin - price)
+}
+'''
+error = "E0308"
+turns = [
+  { show = "price {2..9}, coin 20", run = "change(Some({2..9}), Some(20))" },
+  { show = "price 5, no coin", run = "change(Some(5), None)" },
+  { show = "no price, coin 20", run = "change(None, Some(20))" },
+  { show = "price 20, coin {5..19}", run = "change(Some(20), Some({5..19}))" },
+  { show = "price 10, coin 10", run = "change(Some(10), Some(10))" },
+]
+hints = [
+  "There are three ways out in front of the last line, and all of them give back `None`.",
+  "`let Some(price) = price else { return None; };`, and the same for the coin. Then comes an `if`.",
+  "And the last line promises a box as well: `Some(coin - price)`",
+]
+par = 68
+win = "Quack. It's the first thing it has ever said. You're not going to tell anybody, because nobody would believe it."
+
+# ----------------------------------------------------------------------------- result
+
+[[again]]
+of = "piggy-bank"
+enter = "It has been to the dentist. It chews carefully now, and it keeps count."
+goal = "A whole handful this time. Give back two numbers: what all the real coins are worth together, and how many of the things weren't any. For \"5\", \"button\" and \"2\" that's `(7, 1)`. You can't add up a box with a note in it, so look into every one of them."
+start = '''
+fn feed(coins: &[&str]) -> (i32, i32) {
+    let (mut sum, mut bad) = (0, 0);
+    for coin in coins {
+        sum += coin.parse::<i32>();
+    }
+    (sum, bad)
+}
+'''
+answer = '''
+fn feed(coins: &[&str]) -> (i32, i32) {
+    let (mut sum, mut bad) = (0, 0);
+    for coin in coins {
+        match coin.parse::<i32>() {
+            Ok(n) => sum += n,
+            Err(_) => bad += 1,
+        }
+    }
+    (sum, bad)
+}
+'''
+error = "E0277"
+turns = [
+  { show = "\"5\", \"button\", \"2\"", run = "feed(&[\"5\", \"button\", \"2\"])" },
+  { show = "\"{10..99}\", \"{1..9}\"", run = "feed(&[\"{10..99}\", \"{1..9}\"])" },
+  { show = "\"cork\", \"key\"", run = "feed(&[\"cork\", \"key\"])" },
+  { show = "an empty hand", run = "feed(&[])" },
+]
+hints = [
+  "`parse` gives you a `Result`. A `match` with two arms opens it.",
+  "In the one arm there's a number, and it goes to the sum. The other one only counts.",
+  "`match coin.parse::<i32>() { Ok(n) => sum += n, Err(_) => bad += 1, }`",
+]
+par = 75
+win = "It spits out the button, politely, into a napkin. \"I'm saving up for a hammer,\" it says. You decide not to ask."
+
+[[again]]
+of = "piggy-bank"
+enter = "You've brought a hammer. It looks at the hammer. It looks at you. It's smiling, but only with its mouth."
+goal = "It breaks after 3 `hits`. With fewer, there's an `Err` that says how many are missing, as text: \"2 more\". From 3 on, it's `Ok`, and 10 coins fall out for every hit. The code hands out both things without a box, and they aren't even of the same kind."
+start = '''
+fn smash(hits: i32)
+    -> Result<i32, String>
+{
+    if hits < 3 {
+        format!("{} more", 3 - hits)
+    } else {
+        hits * 10
+    }
+}
+'''
+answer = '''
+fn smash(hits: i32)
+    -> Result<i32, String>
+{
+    if hits < 3 {
+        Err(format!("{} more", 3 - hits))
+    } else {
+        Ok(hits * 10)
+    }
+}
+'''
+error = "E0308"
+turns = ["smash(1)", "smash(2)", "smash(3)", "smash({4..9})", "smash(0)"]
+hints = [
+  "Both ways out are nearly right. Each of them only needs its box around it.",
+  "The note goes into the box for bad news, and the coins go into the one for good news.",
+  "`Err(format!(...))` and `Ok(hits * 10)`",
+]
+par = 42
+win = "There's a crack, and it opens one eye. \"Did it work?\" It's completely fine. Only the coins are gone."
+
+# ----------------------------------------------------------------------------- question
+
+[[again]]
+of = "telephone"
+enter = "It has a phone book in it now. Every third page is missing."
+goal = "You want to call the friend of `name`. `friend` finds out who that is, and `number` looks up the number, but each of them may come back with an empty box. You can't look up an empty box. If anything's missing on the way, it's `None`."
+given = '''
+// friend(name: &str) -> Option<&str>
+// number(name: &str) -> Option<i32>
+'''
+hidden = '''
+fn friend(name: &str) -> Option<&'static str> {
+    match name {
+        "Bo" => Some("Ana"),
+        "Ana" => Some("Gary"),
+        "Gary" => Some("Lint"),
+        _ => None,
+    }
+}
+fn number(name: &str) -> Option<i32> {
+    match name {
+        "Ana" => Some(417),
+        "Lint" => Some(8),
+        _ => None,
+    }
+}
+'''
+start = '''
+fn call(name: &str) -> Option<i32> {
+    let who = friend(name);
+    number(who)
+}
+'''
+answer = '''
+fn call(name: &str) -> Option<i32> {
+    let who = friend(name)?;
+    number(who)
+}
+'''
+error = "E0308"
+turns = ["call(\"Bo\")", "call(\"Ana\")", "call(\"Gary\")", "call(\"Lint\")"]
+hints = [
+  "`who` is a box, and `number` wants a name.",
+  "You could open it with a `match`. But if it's empty, you want to give back `None` anyway, and there's a sign that does both.",
+  "`let who = friend(name)?;`",
+]
+par = 28
+win = "It rings, somewhere very far away. \"Hello?\" says a small voice. \"Lint speaking.\" Lint looks at you, startled."
+
+[[again]]
+of = "telephone"
+enter = "It rings again. This time somebody reads out a shopping list, and won't stop."
+goal = "You have 100 coins. In `line` are the prices of everything she wants, with a space between them: \"12 30 8\". How much do you have left? If one of them is only noise, your program falls over. Pass the bad news on instead."
+given = '''
+type Noise = std::num::ParseIntError;
+'''
+start = '''
+fn left(line: &str) -> Result<i32, Noise> {
+    let mut coins = 100;
+    for word in line.split(' ') {
+        let n: i32 = word.parse().unwrap();
+        coins -= n;
+    }
+    coins
+}
+'''
+answer = '''
+fn left(line: &str) -> Result<i32, Noise> {
+    let mut coins = 100;
+    for word in line.split(' ') {
+        let n: i32 = word.parse()?;
+        coins -= n;
+    }
+    Ok(coins)
+}
+'''
+error = "E0308"
+turns = ["left(\"12 30 8\")", "left(\"{10..60}\")", "left(\"5 krrk 5\")", "left(\"100\")"]
+hints = [
+  "`unwrap()` bets that there's never any noise. What should happen instead, with a note in the box?",
+  "In a loop, `?` works as anywhere else: it leaves the whole function, right in the middle of the list.",
+  "`word.parse()?`, and at the end `Ok(coins)`, because you've promised a box.",
+]
+par = 54
+win = "\"And don't forget the milk,\" she says, and hangs up. You've never found out who that was."
+
+# ----------------------------------------------------------------------------- oops
+
+[[again]]
+of = "teddy"
+enter = "It has been hugged. Now it wants to talk about it."
+goal = "`say` gets what came out of a hug. If all went well, the bear says \"mmmh\". If there were too few arms, it says \"one more arm\". And if it was too hard, it says by how much: \"4 too much\". For now it says \"ow\" to everything that goes wrong."
+given = '''
+enum Ouch {
+    TooFew,
+    TooHard(i32),
+}
+'''
+start = '''
+fn say(hug: Result<i32, Ouch>) -> String {
+    match hug {
+        Ok(_) => "mmmh".to_string(),
+        Err(_) => "ow".to_string(),
+    }
+}
+'''
+answer = '''
+fn say(hug: Result<i32, Ouch>) -> String {
+    match hug {
+        Ok(_) => "mmmh".to_string(),
+        Err(Ouch::TooFew) => {
+            "one more arm".to_string()
+        }
+        Err(Ouch::TooHard(n)) => {
+            format!("{n} too much")
+        }
+    }
+}
+'''
+turns = [
+  { show = "a good hug", run = "say(Ok({6..20}))" },
+  { show = "too few arms", run = "say(Err(Ouch::TooFew))" },
+  { show = "{2..9} too hard", run = "say(Err(Ouch::TooHard({2..9})))" },
+]
+hints = [
+  "One `Err(_)` for all of them isn't enough. A pattern can look into both boxes at once.",
+  "`Err(Ouch::TooFew)` is the first one. In the second one, there's a number: `Err(Ouch::TooHard(n))`.",
+  "`Err(Ouch::TooHard(n)) => format!(\"{n} too much\"),`",
+]
+par = 61
+win = "\"Mmmh,\" says the bear. It has a very deep voice. You can feel it in your knees."
+
+[[again]]
+of = "teddy"
+enter = "It's its birthday. Nobody has ever come before. Today there's a queue."
+goal = "Add up all the hugs of the evening. Each guest is a pair of `arms` and `force`, and `hug` says how it was. The first bad one ends the party: hand its error on, just as it is. And with more than 3 guests, it's `TooMany` right from the start, before anybody hugs."
+given = '''
+#[derive(Debug)]
+enum Ouch { TooFew, TooHard, TooMany }
+// hug(arms: i32, force: i32)
+//     -> Result<i32, Ouch>
+'''
+hidden = '''
+fn hug(arms: i32, force: i32) -> Result<i32, Ouch> {
+    if arms < 2 {
+        Err(Ouch::TooFew)
+    } else if force > 10 {
+        Err(Ouch::TooHard)
+    } else {
+        Ok(arms * force)
+    }
+}
+'''
+start = '''
+fn party(guests: &[(i32, i32)])
+    -> Result<i32, Ouch>
+{
+    let mut sum = 0;
+    for (arms, force) in guests {
+        sum += hug(*arms, *force);
+    }
+    Ok(sum)
+}
+'''
+answer = '''
+fn party(guests: &[(i32, i32)])
+    -> Result<i32, Ouch>
+{
+    if guests.len() > 3 {
+        return Err(Ouch::TooMany);
+    }
+    let mut sum = 0;
+    for (arms, force) in guests {
+        sum += hug(*arms, *force)?;
+    }
+    Ok(sum)
+}
+'''
+error = "E0277"
+turns = [
+  { show = "2 arms {3..9}, 2 arms 5", run = "party(&[(2, {3..9}), (2, 5)])" },
+  { show = "2 arms 4, 1 arm 4", run = "party(&[(2, 4), (1, 4)])" },
+  { show = "2 arms 20, 1 arm 4", run = "party(&[(2, 20), (1, 4)])" },
+  { show = "3 good ones", run = "party(&[(2, 1), (2, 2), (2, 3)])" },
+  { show = "4 guests, the first is bad", run = "party(&[(1, 1), (2, 2), (2, 3), (2, 4)])" },
+  { show = "nobody comes", run = "party(&[])" },
+]
+hints = [
+  "`hug` gives you a box, and a box can't be added up. If there's an error in it, that's yours to pass on.",
+  "`sum += hug(*arms, *force)?;`. The error has the right type already, so it just goes through.",
+  "And at the very top: `if guests.len() > 3 { return Err(Ouch::TooMany); }`",
+]
+par = 73
+win = "It hugs the last guest, and that's you, for the second time. \"You're not on the list,\" it mumbles into your hair."
+
+# ----------------------------------------------------------------------------- the elites
+
+[[again]]
+of = "drawers"
+enter = "The top drawer is so full that it only opens a crack. You put your hand in, very slowly."
+goal = "Take things out of the drawer, always the last one in the list, and add up how heavy they are. Stop as soon as it's more than 20, or when there's nothing left. How many did you take out? `drawer.pop()` takes the last one off and gives it to you in a box, or `None` if there isn't any."
+start = '''
+fn empty(mut drawer: Vec<i32>) -> i32 {
+    let (mut heavy, mut taken) = (0, 0);
+    while drawer.pop() {
+        taken += 1;
+    }
+    taken
+}
+'''
+answer = '''
+fn empty(mut drawer: Vec<i32>) -> i32 {
+    let (mut heavy, mut taken) = (0, 0);
+    while let Some(thing) = drawer.pop() {
+        heavy += thing;
+        taken += 1;
+        if heavy > 20 {
+            break;
+        }
+    }
+    taken
+}
+'''
+error = "E0308"
+turns = [
+  { show = "5, 9, 8, 7", run = "empty(vec![5, 9, 8, 7])" },
+  { show = "3, 10, 10", run = "empty(vec![3, 10, 10])" },
+  { show = "1, {21..40}", run = "empty(vec![1, {21..40}])" },
+  { show = "2, {2..6}, 4", run = "empty(vec![2, {2..6}, 4])" },
+  { show = "an empty drawer", run = "empty(vec![])" },
+]
+hints = [
+  "`while` wants a yes or a no, and `pop` gives you a box. `while let` goes on for as long as there's something in it.",
+  "`while let Some(thing) = drawer.pop() { ... }`. In there, you have the thing itself.",
+  "Add it to `heavy`, count it, and then: `if heavy > 20 { break; }`",
+]
+par = 61
+win = "Your hand is stuck. It lets go after a while. \"Sorry,\" says the chest. \"I get so few visitors.\""
+
+[[again]]
+of = "drawers"
+goal = "It's the same system as before: in each drawer, there's the number of the next one, and you start at 0. How many drawers do you have to open until you come to one without a note? But somebody has laid some notes in a circle. If you'd have to open more than 10, give up, with `None`."
+start = '''
+fn count(notes: &[Option<usize>])
+    -> Option<usize>
+{
+    let (mut at, mut opened) = (0, 1);
+    while let Some(next) = notes[at] {
+        at = next;
+        opened += 1;
+    }
+    Some(opened)
+}
+'''
+answer = '''
+fn count(notes: &[Option<usize>])
+    -> Option<usize>
+{
+    let (mut at, mut opened) = (0, 1);
+    while let Some(next) = notes[at] {
+        at = next;
+        opened += 1;
+        if opened > 10 {
+            return None;
+        }
+    }
+    Some(opened)
+}
+'''
+turns = [
+  { show = "0 to 2 to 1", run = "count(&[Some(2), None, Some(1)])" },
+  { show = "0 is empty", run = "count(&[None])" },
+  { show = "10 in a row", run = "count(&[Some(1), Some(2), Some(3), Some(4), Some(5), Some(6), Some(7), Some(8), Some(9), None])" },
+  { show = "11 in a row", run = "count(&[Some(1), Some(2), Some(3), Some(4), Some(5), Some(6), Some(7), Some(8), Some(9), Some(10), None])" },
+  { show = "0 to 1 to 0 to 1 ...", run = "count(&[Some(1), Some(0)])" },
+]
+hints = [
+  "Run it, and watch what happens with the circle. It never comes to a drawer without a note.",
+  "You're counting already. So you know when it's too many.",
+  "In the loop, after counting: `if opened > 10 { return None; }`",
+]
+par = 69
+win = "In the last drawer there's a very small chest of drawers. You close it again, carefully."
+
+[[again]]
+of = "walkie"
+enter = "\"What's seven plus five, over?\" it crackles. It only wants to know whether you're still there."
+goal = "It asks sums, like \"7+5\" or \"9-2\". Give back the result, or `None` if it's garbled. `split_once` cuts the text at the first sign you name. If there's no plus in it, you get an empty box, but that doesn't mean yet that it's nonsense: it could be a minus."
+given = '''
+fn num(text: &str) -> Option<i32> {
+    text.parse().ok()
+}
+'''
+start = '''
+fn work(text: &str) -> Option<i32> {
+    let (a, b) = text.split_once('+')?;
+    Some(num(a)? + num(b)?)
+}
+'''
+answer = '''
+fn work(text: &str) -> Option<i32> {
+    let plus = text.split_once('+');
+    if let Some((a, b)) = plus {
+        return Some(num(a)? + num(b)?);
+    }
+    let (a, b) = text.split_once('-')?;
+    Some(num(a)? - num(b)?)
+}
+'''
+turns = ["work(\"7+5\")", "work(\"{20..40}-{1..9}\")", "work(\"4+krrk\")", "work(\"12\")", "work(\"3-\")", "work(\"5-9\")"]
+hints = [
+  "The `?` in the first line is too quick. It gives up as soon as there's no plus.",
+  "Look into the first box with `if let Some((a, b)) = text.split_once('+')`, and leave with `return` if it's a plus.",
+  "After that, only a minus is left, and there the `?` is right: `let (a, b) = text.split_once('-')?;`",
+]
+par = 84
+win = "\"Correct, over,\" it says. There's a long pause. \"What's seven plus five, over?\""
+
+[[again]]
+of = "walkie"
+enter = "\"What time is it, over?\" it crackles. \"It's always so dark in here.\""
+goal = "Make minutes out of a time like \"7:05\", counted from midnight: that's 425. If it's garbled, it's `None`. But a time can be readable and still be nonsense: there's no hour above 23, and no minute above 59. A `u32` is a number that can't be below 0."
+start = '''
+fn minutes(text: &str) -> Option<u32> {
+    let (h, m) = text.split_once(':')?;
+
+    None
+}
+'''
+answer = '''
+fn minutes(text: &str) -> Option<u32> {
+    let (h, m) = text.split_once(':')?;
+    let h: u32 = h.parse().ok()?;
+    let m: u32 = m.parse().ok()?;
+    if h > 23 || m > 59 {
+        return None;
+    }
+    Some(h * 60 + m)
+}
+'''
+turns = ["minutes(\"7:05\")", "minutes(\"{10..23}:{10..59}\")", "minutes(\"24:00\")", "minutes(\"12:60\")", "minutes(\"0:00\")", "minutes(\"23:59\")", "minutes(\"soon\")"]
+hints = [
+  "Read both halves as numbers first. `.parse()` gives you a `Result`, and `.ok()?` opens it or gives up.",
+  "Then look at the numbers. One question is enough for both of them, with an \"or\" in between: `||`.",
+  "`if h > 23 || m > 59 { return None; }` and then `Some(h * 60 + m)`",
+]
+par = 83
+win = "\"That late, over?\" it says, shocked. \"I should have been in bed for eleven years.\""
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-notes"
+enter = "Now there are numbers on the notes. It has learned to count, and it's very proud, and it wants you to see it."
+goal = "On a note with a number, the golem turns right and takes that many steps at once: `Right(n)`. Without a note, just `Go`: one step straight on. And if the number is 0, somebody has played a joke on it, and it should go on as if there were no note."
+map = '''
+##########
+#>..3....#
+##5....0*#
+##.#.#####
+##1.2.####
+##########
+'''
+given = '''
+enum Act { Go, Right(i32) }
+'''
+start = '''
+fn think(note: Option<i32>) -> Act {
+    match note {
+        Some(_) => Act::Right(1),
+        None => Act::Go,
+    }
+}
+'''
+answer = '''
+fn think(note: Option<i32>) -> Act {
+    match note {
+        Some(0) => Act::Go,
+        Some(n) => Act::Right(n),
+        None => Act::Go,
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "##########\n#>..3....#\n##5....0*#\n##.#.#####\n##1.2.####\n##########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    for _ in 0..40 {
+        let tile = golem::here();
+        if tile == '*' {
+            win("It has counted all of its steps. There were eighteen. It wants to know whether that's a lot.");
+            return;
+        }
+        match think(tile.to_digit(10).map(|n| n as i32)) {
+            Act::Go => golem::step(),
+            Act::Right(n) => {
+                golem::turn(1);
+                for _ in 0..n {
+                    golem::step();
+                }
+            }
+        }
+    }
+    lose("It turns and turns on the spot. Something's written there, and it takes that very seriously.");
+}
+'''
+hints = [
+  "It always takes only one step. But how many is written on the note, so it's in the box.",
+  "`Some(n) => Act::Right(n)` hands the number on. And a 0 needs an arm of its own, above that.",
+  "`Some(0) => Act::Go, Some(n) => Act::Right(n), None => Act::Go,`",
+]
+par = 45
+win = "It has counted all of its steps. There were eighteen. It wants to know whether that's a lot. You say yes."
+
+[[again]]
+of = "golem-notes"
+enter = "It has rained in. You can hardly read the notes any more."
+goal = "Some letters are washed away. But there's always enough left to see how it starts: if it starts with an 'l', turn `Left`, if it starts with an 'r', `Right`. Everything else, just `Go`, and without a note too. You can put a question behind a pattern: `Some(text) if text.starts_with('l') => ...`."
+map = '''
+############
+#>..r.#.r.*#
+####.###.###
+####l.x.l###
+############
+'''
+start = '''
+fn think(note: Option<&str>) -> Act {
+    match note {
+        Some("left") => Act::Left,
+        Some("right") => Act::Right,
+        _ => Act::Go,
+    }
+}
+'''
+answer = '''
+fn think(note: Option<&str>) -> Act {
+    match note {
+        Some(t) if t.starts_with('l') => {
+            Act::Left
+        }
+        Some(t) if t.starts_with('r') => {
+            Act::Right
+        }
+        _ => Act::Go,
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "############\n#>..r.#.r.*#\n####.###.###\n####l.x.l###\n############";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    let mut read = 0;
+    for _ in 0..40 {
+        let note = match golem::here() {
+            '*' => {
+                win("It takes the notes down and hangs them up to dry. All in a row, in the right order.");
+                return;
+            }
+            'l' => Some(["lef", "l", "le"][read % 3]),
+            'r' => Some(["rig", "righ", "r"][read % 3]),
+            'x' => Some("milk"),
+            _ => None,
+        };
+        read += note.is_some() as usize;
+        match think(note) {
+            Act::Go => {}
+            Act::Left => golem::turn(3),
+            Act::Right => golem::turn(1),
+        }
+        golem::step();
+    }
+    lose("After 40 steps it sits down. Its feet are wet.");
+}
+'''
+hints = [
+  "`Some(\"left\")` only fits if it says exactly that. On the first note it says \"rig\".",
+  "Take out whatever's in there, and ask about it: `Some(t) if t.starts_with('l') => Act::Left`.",
+  "The same with an 'r', and the `_` stays at the bottom.",
+]
+par = 59
+win = "It takes the notes down and hangs them up to dry. All in a row, in the right order."
+
+# ----------------------------------------------------------------------------- strays
+
+[[again]]
+of = "shrug"
+goal = "What does the `cheapest` room cost? Some inns don't say. The code takes 0 for those, and then the cheapest one is always the one that has kept quiet. Pick a plan B that never wins. If nobody says anything, it's 999. You may change one line."
+start = '''
+fn cheapest(rooms: &[Option<i32>]) -> i32 {
+    let mut best = 999;
+    for room in rooms {
+        let price = room.unwrap_or(0);
+        best = best.min(price);
+    }
+    best
+}
+'''
+answer = '''
+fn cheapest(rooms: &[Option<i32>]) -> i32 {
+    let mut best = 999;
+    for room in rooms {
+        let price = room.unwrap_or(999);
+        best = best.min(price);
+    }
+    best
+}
+'''
+edits = 1
+turns = [
+  { show = "40, nothing, {41..90}", run = "cheapest(&[Some(40), None, Some({41..90})])" },
+  { show = "{10..60}", run = "cheapest(&[Some({10..60})])" },
+  { show = "nothing, nothing", run = "cheapest(&[None, None])" },
+  { show = "0, 30", run = "cheapest(&[Some(0), Some(30)])" },
+]
+hints = [
+  "`best.min(x)` takes the smaller one of the two. And nothing's smaller than 0 here.",
+  "What number would never be taken, whatever the others say?",
+  "`room.unwrap_or(999)`",
+]
+par = 49
+win = "It sleeps under the stairs. It says it doesn't know what that costs."
+
+[[again]]
+of = "shrug"
+goal = "How much warmer is it than yesterday? If nobody looked at the thermometer yesterday, we don't know, and then it should say 0. But it takes 0 degrees for yesterday, and claims that it's suddenly 20 degrees warmer. You may change one line."
+start = '''
+fn warmer(
+    yesterday: Option<i32>,
+    today: i32,
+) -> i32 {
+    today - yesterday.unwrap_or(0)
+}
+'''
+answer = '''
+fn warmer(
+    yesterday: Option<i32>,
+    today: i32,
+) -> i32 {
+    today - yesterday.unwrap_or(today)
+}
+'''
+edits = 1
+turns = [
+  { show = "from 12 to {13..30}", run = "warmer(Some(12), {13..30})" },
+  { show = "from ? to {5..30}", run = "warmer(None, {5..30})" },
+  { show = "from 9 to {1..8}", run = "warmer(Some(9), {1..8})" },
+]
+hints = [
+  "What would yesterday have to be, so that nothing comes out as the difference?",
+  "Plan B doesn't have to be a number that you write down. It can be a label too.",
+  "`yesterday.unwrap_or(today)`",
+]
+par = 27
+win = "It holds a finger into the air. It shrugs. It puts on a hat, just in case, and takes off one shoe."
+
+[[again]]
+of = "eager"
+enter = "It has already eaten your lunch. It says it was only checking."
+goal = "If you have a sandwich with you, it's in `mine`, and you eat that one. Only if you don't, you `take` one out of the `jar`. But here somebody takes one out first, and then looks whether you needed it. You may change three lines."
+given = '''
+fn take(jar: &mut i32) -> i32 {
+    *jar -= 1;
+    5
+}
+'''
+start = '''
+fn lunch(mine: Option<i32>, jar: &mut i32)
+    -> i32
+{
+    let other = take(jar);
+    match mine {
+        Some(own) => own,
+        None => other,
+    }
+}
+'''
+answer = '''
+fn lunch(mine: Option<i32>, jar: &mut i32)
+    -> i32
+{
+    match mine {
+        Some(own) => own,
+        None => take(jar),
+    }
+}
+'''
+edits = 3
+turns = [
+  { show = "with a 7, {4..9} in the jar", run = "let mut jar = {4..9}; (lunch(Some(7), &mut jar), jar)" },
+  { show = "with nothing, 6 in it", run = "let mut jar = 6; (lunch(None, &mut jar), jar)" },
+  { show = "with a 2, none in it", run = "let mut jar = 0; (lunch(Some(2), &mut jar), jar)" },
+]
+hints = [
+  "`let other = take(jar);` runs every time, whether anybody needs `other` or not.",
+  "Move the call to where it's needed. In a `match`, only the arm that fits is run.",
+  "`None => take(jar),`, and the line with `other` can go.",
+]
+par = 38
+win = "It puts the sandwich back into the jar. There's a bite missing. \"It was like that,\" it says."
+
+[[again]]
+of = "eager"
+enter = "It's standing there with two suitcases. You haven't said yet where you're going."
+goal = "Perhaps you're going on a trip, and then `days` says for how long. It costs 5 gold to get ready, and each day is worth 10 stories. If you're not going, it costs nothing, and there are 0 stories. But it pays first and asks later. Change no line. Only put them in a better order."
+given = ""
+start = '''
+fn trip(days: Option<i32>, gold: &mut i32)
+    -> i32
+{
+    *gold -= 5;
+    let Some(n) = days else { return 0 };
+    n * 10
+}
+'''
+answer = '''
+fn trip(days: Option<i32>, gold: &mut i32)
+    -> i32
+{
+    let Some(n) = days else { return 0 };
+    *gold -= 5;
+    n * 10
+}
+'''
+edits = 0
+turns = [
+  { show = "{2..9} days, 20 gold", run = "let mut g = 20; (trip(Some({2..9}), &mut g), g)" },
+  { show = "no trip, 20 gold", run = "let mut g = 20; (trip(None, &mut g), g)" },
+  { show = "1 day, 5 gold", run = "let mut g = 5; (trip(Some(1), &mut g), g)" },
+]
+hints = [
+  "Whoever isn't going should leave the function before anybody pays.",
+  "The way out is the line with the `else`.",
+  "Swap the first two lines in there.",
+]
+par = 41
+win = "It unpacks again. Then it packs again. You never know."
+
+[[again]]
+of = "gulp"
+enter = "It has swallowed a thermometer. It says it's fine. It says 0."
+goal = "Two thermometers, one at `home` and one on the `road`, and you want to know how much warmer it is at home. When one is broken, it shows \"--\", and the whale quietly makes a 0 out of that. Better say nothing than something wrong: then it's `None`. You may change two lines."
+start = '''
+fn warmer(home: &str, road: &str)
+    -> Option<i32>
+{
+    let a: i32 = home.parse().unwrap_or(0);
+    let b: i32 = road.parse().unwrap_or(0);
+    Some(a - b)
+}
+'''
+answer = '''
+fn warmer(home: &str, road: &str)
+    -> Option<i32>
+{
+    let a: i32 = home.parse().ok()?;
+    let b: i32 = road.parse().ok()?;
+    Some(a - b)
+}
+'''
+edits = 2
+turns = ["warmer(\"21\", \"{2..19}\")", "warmer(\"--\", \"4\")", "warmer(\"20\", \"--\")", "warmer(\"0\", \"-5\")"]
+hints = [
+  "0 degrees is a real temperature. Nobody can tell any more that it's made up.",
+  "The function gives back a box, so it may leave with an empty one. `.ok()` makes a box out of a `Result` that fits.",
+  "`home.parse().ok()?`, and the same for `road`",
+]
+par = 58
+win = "It burps. A very small voice comes out of it and says \"twenty-one\"."
+
+[[again]]
+of = "gulp"
+enter = "\"All saved!\" it says. It hasn't looked."
+goal = "`save` writes a name down, or it gives back an `Err` if that doesn't work. But nobody looks at what it gives back, and at the end the whale always says `Ok`. The first thing that goes wrong should come out. You may change two lines."
+given = '''
+fn save(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("no name".to_string());
+    }
+    Ok(())
+}
+'''
+start = '''
+fn both(a: &str, b: &str)
+    -> Result<i32, String>
+{
+    let _ = save(a);
+    let _ = save(b);
+    Ok(2)
+}
+'''
+answer = '''
+fn both(a: &str, b: &str)
+    -> Result<i32, String>
+{
+    save(a)?;
+    save(b)?;
+    Ok(2)
+}
+'''
+edits = 2
+turns = ["both(\"Bo\", \"Ana\")", "both(\"Bo\", \"\")", "both(\"\", \"Ana\")", "both(\"\", \"\")"]
+hints = [
+  "`let _ =` means: I don't care what comes out. That's exactly the mistake.",
+  "You know a sign that goes on if all is well, and otherwise leaves with the error.",
+  "`save(a)?;` and `save(b)?;`",
+]
+par = 38
+win = "It looks into its own stomach. There are a lot of errors down there. Some of them wave."
+
+[[again]]
+of = "crumb"
+goal = "Around here, people write two and a half as \"2,5\". `parse` only knows the point, and for a comma it gives you a note, so that makes 0. `text.replace(',', \".\")` gives you the same text with points instead. You may change one line."
+start = '''
+fn read(text: &str) -> f64 {
+    text
+        .parse()
+        .unwrap_or(0.0)
+}
+'''
+answer = '''
+fn read(text: &str) -> f64 {
+    text.replace(',', ".")
+        .parse()
+        .unwrap_or(0.0)
+}
+'''
+edits = 1
+turns = ["read(\"2,5\")", "read(\"{10..99}\")", "read(\"0,{1..9}\")", "read(\"1.5\")", "read(\"half\")"]
+hints = [
+  "Something has to happen to the text before it's read.",
+  "`replace` gives you a new text, and you can go on right behind it, with `.parse()`.",
+  "`text.replace(',', \".\").parse().unwrap_or(0.0)`",
+]
+par = 29
+win = "It's missing a bite, and now it knows exactly how much: 0,2."
+
+[[again]]
+of = "crumb"
+goal = "\"25%\" isn't a number, as far as `parse` is concerned. There's a crumb at the end. `text.trim_end_matches('%')` brushes that sign off, but only at the end, and only if there is one. Real nonsense is still 0. You may change one line."
+start = '''
+fn read(text: &str) -> i32 {
+    text
+        .parse()
+        .unwrap_or(0)
+}
+'''
+answer = '''
+fn read(text: &str) -> i32 {
+    text.trim_end_matches('%')
+        .parse()
+        .unwrap_or(0)
+}
+'''
+edits = 1
+turns = ["read(\"25%\")", "read(\"{10..99}%\")", "read(\"{10..99}\")", "read(\"a lot\")"]
+hints = [
+  "With `trim()` you've brushed off the spaces. This is a sign that stays on.",
+  "It goes in front of the `.parse()`, because after that it's too late.",
+  "`text.trim_end_matches('%').parse().unwrap_or(0)`",
+]
+par = 27
+win = "It says that it's 80% cookie. The rest is regret."
+
+[[again]]
+of = "nope-grandpa"
+goal = "\"In my day,\" it says, \"there was no plan B either.\" It wants `E0005`: a `let` with a pattern that doesn't always fit, and nobody says what happens then. You only have to take something away."
+start = '''
+fn nope(coat: Option<i32>) -> i32 {
+    let Some(n) = coat else {
+        return 0;
+    };
+    n
+}
+'''
+answer = '''
+fn nope(coat: Option<i32>) -> i32 {
+    let Some(n) = coat;
+    n
+}
+'''
+wants = "E0005"
+hints = [
+  "The box may be empty. What's there for that case?",
+  "If nobody says what to do with an empty box, Rust won't take it.",
+  "Take away the whole `else { ... }`, and keep the `;`",
+]
+par = 23
+win = "\"No coat, no way out,\" it says happily. \"We had to stay there for the whole winter.\""
+
+[[again]]
+of = "nope-grandpa"
+goal = "It wants `E0599` today: you ask a thing to do something that it can't do. A text can turn itself into capital letters. A box with a text in it can't. Make sure that somebody asks the box."
+start = '''
+fn nope(name: Option<&str>) -> String {
+    name.unwrap_or("").to_uppercase()
+}
+'''
+answer = '''
+fn nope(name: Option<&str>) -> String {
+    name.to_uppercase()
+}
+'''
+wants = "E0599"
+hints = [
+  "`unwrap_or(\"\")` opens the box, and after that there's a text. Only then it's asked for its capital letters.",
+  "What if you didn't open it?",
+  "`name.to_uppercase()`",
+]
+par = 20
+win = "\"A box doesn't have to know everything,\" it says, and closes its lid. It's asleep before it's shut."
+
+# ----------------------------------------------------------------------------- the boss
+
+[[again]]
+of = "maybe-label"
+enter = "It has a new label. \"Bo:12\", it says. \"I might belong to Bo,\" says the chest. \"Or I might BE Bo.\""
+goal = "There should be a name on the label, a colon, and a number. Give back the number, in an `Ok`. If there's no colon in it, that's a `NoColon`. If what's behind the colon isn't a number, it's `Smudged`, with the text that's standing there. The code believes in the good in people."
+start = '''
+#[derive(Debug)]
+enum Oops {
+    NoColon,
+    Smudged(String),
+}
+
+fn read(label: &str) -> Result<i32, Oops> {
+    let cut = label.split_once(':');
+    let (_, text) = cut.unwrap();
+    Ok(text.parse().unwrap())
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Oops {
+    NoColon,
+    Smudged(String),
+}
+
+fn read(label: &str) -> Result<i32, Oops> {
+    let cut = label.split_once(':');
+    let Some((_, text)) = cut else {
+        return Err(Oops::NoColon);
+    };
+    match text.parse() {
+        Ok(n) => Ok(n),
+        Err(_) => {
+            let text = text.to_string();
+            Err(Oops::Smudged(text))
+        }
+    }
+}
+'''
+turns = ["read(\"Bo:{10..99}\")", "read(\"Bo\")", "read(\"Ana:g?ld\")", "read(\":{100..999}\")", "read(\"Gary:\")"]
+hints = [
+  "Two `unwrap()`, two different things that can go wrong. For the first one: `let Some((_, text)) = cut else { ... };`",
+  "And the second box gets a `match`. In its `Err` arm you give back your own error, with the text in it.",
+  "`Err(_) => Err(Oops::Smudged(text.to_string()))`. The error owns its text, so it needs a `String`.",
+]
+par = 111
+win = "\"Twelve,\" it says. \"Twelve what?\" It thinks about that for so long that its lid starts to rattle."
+
+[[again]]
+of = "maybe-label"
+enter = "\"That'll be a fee,\" it says. \"Or a prize. One of the two.\""
+goal = "`read` is done already and reads the label. You work out the `fee` from it: normally that's the number, but never more than 99. If the label is `Blank`, it's free, so 0. And if it's `Smudged`, everybody pays 50. Now every mistake costs the same."
+given = '''
+enum Oops { Blank, Smudged }
+// read(label: Option<&str>)
+//     -> Result<i32, Oops>
+'''
+hidden = '''
+fn read(label: Option<&str>) -> Result<i32, Oops> {
+    let text = label.ok_or(Oops::Blank)?;
+    text.parse().map_err(|_| Oops::Smudged)
+}
+'''
+start = '''
+fn fee(label: Option<&str>) -> i32 {
+    match read(label) {
+        Ok(n) => n,
+        Err(_) => 0,
+    }
+}
+'''
+answer = '''
+fn fee(label: Option<&str>) -> i32 {
+    match read(label) {
+        Ok(n) => n.min(99),
+        Err(Oops::Blank) => 0,
+        Err(Oops::Smudged) => 50,
+    }
+}
+'''
+turns = [
+  { show = "it says \"{10..98}\"", run = "fee(Some(\"{10..98}\"))" },
+  { show = "it says \"{100..999}\"", run = "fee(Some(\"{100..999}\"))" },
+  { show = "there's no label", run = "fee(None)" },
+  { show = "it says \"g?ld\"", run = "fee(Some(\"g?ld\"))" },
+]
+hints = [
+  "Two different mistakes need two arms. A pattern can look into the box: `Err(Oops::Blank)`.",
+  "And a number that's too big: `n.min(99)` is the smaller one of the two.",
+  "`Ok(n) => n.min(99), Err(Oops::Blank) => 0, Err(Oops::Smudged) => 50,`",
+]
+par = 52
+win = "You pay. It counts it, bites on it, and swallows it. \"Or was that a tip?\" it says, and the lid flies open."
+
+[[again]]
+of = "maybe"
+enter = "\"I have a few questions,\" it says. \"Perhaps they're riddles.\""
+goal = """
+`asks` is `None` while the lid is shut: `Wait`. When it opens, there's a sum on the inside, like "7", "2+5" or
+"1+2+3". `Say` the result, and it laughs so hard that it bites its own tongue. But sometimes it's rubbish, like
+"4+?". Then just `Shrug`. `sum` should work it out, or give back `None`. You have 12 rounds.
+"""
+start = '''
+enum Act { Wait, Say(i32), Shrug }
+
+fn sum(text: &str) -> Option<i32> {
+    let mut sum = 0;
+    for part in text.split('+') {
+
+    }
+    None
+}
+
+fn act(asks: Option<&str>) -> Act {
+    Act::Wait
+}
+'''
+answer = '''
+enum Act { Wait, Say(i32), Shrug }
+
+fn sum(text: &str) -> Option<i32> {
+    let mut sum = 0;
+    for part in text.split('+') {
+        let n: i32 = part.parse().ok()?;
+        sum += n;
+    }
+    Some(sum)
+}
+
+fn act(asks: Option<&str>) -> Act {
+    let Some(text) = asks else {
+        return Act::Wait;
+    };
+    match sum(text) {
+        Some(n) => Act::Say(n),
+        None => Act::Shrug,
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss) = (15, 22);
+    begin(me, boss);
+    let lids: [Option<&str>; 12] = match {0..2} {
+        0 => [Some("{2..9}"), None, Some("2+{3..9}"), Some("4+?"), Some("1+2+{3..9}"), None, Some("hm"), Some("{10..40}+7"), Some("+"), Some("9"), None, Some("5+5+{1..9}")],
+        1 => [None, Some("3+{3..9}"), Some("??"), Some("{10..40}"), Some("7+7+{1..9}"), Some("2+two"), None, Some("6"), Some("{10..40}+1"), Some("3+"), None, Some("1+1+{3..9}")],
+        _ => [Some("4+{3..9}"), Some("x"), Some("1+1+{3..9}"), None, Some("{10..40}"), Some("8+8"), None, Some("+4"), Some("0+{3..9}"), None, Some("6+six"), Some("2+2+{3..9}")],
+    };
+    for (i, asks) in lids.into_iter().enumerate() {
+        let right = asks.and_then(|t| t.split('+').map(|p| p.parse::<i32>().ok()).sum::<Option<i32>>());
+        looks(if asks.is_none() { "maybe-shut" } else { "maybe" });
+        round(match asks {
+            None => format!("Round {}. The lid is shut. It's thinking of something.", i + 1),
+            Some(text) => format!("Round {}. \"What's {text}?\"", i + 1),
+        });
+        let act = act(asks);
+        called(format!("act({asks:?})"), match act {
+            Act::Wait => "Wait".into(),
+            Act::Say(n) => format!("Say({n})"),
+            Act::Shrug => "Shrug".into(),
+        });
+        match (asks, right, act) {
+            (None, _, Act::Wait) => say("You wait. Lint hums."),
+            (None, _, _) => {
+                me -= 1;
+                hurt_hero(1, me.max(0), "It hasn't asked anything yet. \"SHH!\"");
+            }
+            (_, Some(n), Act::Say(m)) if n == m => {
+                boss -= 4;
+                hurt_foe(4, boss.max(0), format!("\"{n}! It really is {n}!\" It laughs, and bites its own tongue."));
+            }
+            (_, Some(n), Act::Say(m)) => {
+                me -= 5;
+                hurt_hero(5, me.max(0), format!("\"{m}? It's {n}!\" A teapot comes flying."));
+            }
+            (_, Some(_), _) => {
+                me -= 4;
+                hurt_hero(4, me.max(0), "\"But that was an easy one!\" It spits a boot at you.");
+            }
+            (_, None, Act::Shrug) => block("\"I don't know it either,\" it says."),
+            (_, None, _) => {
+                me -= 5;
+                hurt_hero(5, me.max(0), "There wasn't any answer to that. It throws one at you anyway.");
+            }
+        }
+        if boss <= 0 {
+            looks("maybe");
+            win("It has laughed so much that the hinges are bent. \"One more,\" it gasps. \"Perhaps.\"");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You've lost the quiz. It still had {boss} health."));
+            return;
+        }
+    }
+    lose(format!("The lid falls shut. It still had {boss} health."));
+}
+'''
+hints = [
+  "`sum` first: read each `part` as a number and add it. If one of them isn't a number, the whole thing is `None`, and `.ok()?` does that.",
+  "In `act`, open the first box: `let Some(text) = asks else { return Act::Wait; };`",
+  "And then the second one: `match sum(text) { Some(n) => Act::Say(n), None => Act::Shrug }`",
+]
+par = 124
+win = "It has laughed so much that the hinges are bent. \"One more,\" it gasps. \"Perhaps.\""
+
+[[again]]
+of = "maybe"
+enter = "\"Look inside,\" it says. \"If you can see anything. Perhaps you can't.\""
+goal = """
+You look into the chest, and `seen` is what you see. Nothing at all, "", means it's too dark: `Light` a match. If
+it's a number, that's how hard something comes flying: `Block` it. With a 0, nothing flies: `Hit`. Everything else
+is fog. The more letters, the thicker it is, so `Blow` as often as there are letters. You have 12 rounds.
+"""
+start = '''
+enum Act {
+    Light,
+    Block(i32),
+    Hit,
+    Blow(usize),
+}
+enum Oops { Dark, Fog(usize) }
+
+fn look(seen: &str) -> Result<i32, Oops> {
+    Err(Oops::Dark)
+}
+
+fn act(seen: &str) -> Act {
+    match look(seen) {
+        Ok(n) => Act::Block(n),
+        Err(_) => Act::Light,
+    }
+}
+'''
+answer = '''
+enum Act {
+    Light,
+    Block(i32),
+    Hit,
+    Blow(usize),
+}
+enum Oops { Dark, Fog(usize) }
+
+fn look(seen: &str) -> Result<i32, Oops> {
+    if seen.is_empty() {
+        return Err(Oops::Dark);
+    }
+    match seen.parse() {
+        Ok(n) => Ok(n),
+        _ => Err(Oops::Fog(seen.len())),
+    }
+}
+
+fn act(seen: &str) -> Act {
+    match look(seen) {
+        Ok(0) => Act::Hit,
+        Ok(n) => Act::Block(n),
+        Err(Oops::Dark) => Act::Light,
+        Err(Oops::Fog(n)) => Act::Blow(n),
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss) = (16, 37);
+    begin(me, boss);
+    let sights: [&str; 12] = match {0..2} {
+        0 => ["{3..9}", "", "0", "zzz", "{3..9}", "0", "hu", "", "0", "{3..9}", "whooo", "0"],
+        1 => ["", "0", "{3..9}", "mist", "0", "zz", "{3..9}", "0", "", "fffff", "{3..9}", "0"],
+        _ => ["zz", "{3..9}", "0", "", "0", "{3..9}", "", "0", "mmmm", "{3..9}", "oh", "0"],
+    };
+    for (i, seen) in sights.into_iter().enumerate() {
+        let number: Option<i32> = seen.parse().ok();
+        looks("maybe");
+        round(match (seen, number) {
+            ("", _) => format!("Round {}. It's pitch dark in there.", i + 1),
+            (_, Some(0)) => format!("Round {}. It has its mouth wide open, and nothing in it.", i + 1),
+            (_, Some(n)) => format!("Round {}. Something comes flying, {n} hard.", i + 1),
+            _ => format!("Round {}. \"{seen}\". That's fog.", i + 1),
+        });
+        let act = act(seen);
+        called(format!("act({seen:?})"), match act {
+            Act::Light => "Light".into(),
+            Act::Block(n) => format!("Block({n})"),
+            Act::Hit => "Hit".into(),
+            Act::Blow(n) => format!("Blow({n})"),
+        });
+        match (seen, number, act) {
+            ("", _, Act::Light) => {
+                boss -= 1;
+                hurt_foe(1, boss.max(0), "It blinks. It hasn't seen itself in years.");
+            }
+            (_, Some(0), Act::Hit) => {
+                boss -= 6;
+                hurt_foe(6, boss.max(0), "Right between the teeth.");
+            }
+            (_, Some(n), Act::Block(m)) if n == m && n > 0 => {
+                boss -= 2;
+                block("You catch it.");
+                throw_at_foe("teapot", 2, boss.max(0), "And it goes back where it came from.");
+            }
+            (_, None, Act::Blow(n)) if n == seen.len() && n > 0 => {
+                boss -= 2;
+                hurt_foe(2, boss.max(0), "The fog is gone, and it has to sneeze.");
+            }
+            (_, Some(0), _) => say("Nothing happens. You could have hit it just now."),
+            (_, Some(n), _) => {
+                me -= n;
+                hurt_hero(n, me.max(0), "An umbrella, right on your nose.");
+            }
+            ("", _, _) => {
+                me -= 4;
+                hurt_hero(4, me.max(0), "You reach into the dark. Something in there has teeth.");
+            }
+            _ => {
+                me -= 4;
+                hurt_hero(4, me.max(0), "You can't see your own hand. The lid finds it, though.");
+            }
+        }
+        if boss <= 0 {
+            win("You can see all the way to the bottom. There's a second, very small chest. It waves.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You've fallen in. It still had {boss} health."));
+            return;
+        }
+    }
+    lose(format!("The lid falls shut. It still had {boss} health."));
+}
+'''
+hints = [
+  "`look` sorts out what you see: `if seen.is_empty() { return Err(Oops::Dark); }`, and then it tries to `parse`.",
+  "If that doesn't work, it's fog, and how thick it is goes into the error: `Err(_) => Err(Oops::Fog(seen.len()))`",
+  "In `act`, every case gets its own arm. `Ok(0) => Act::Hit` has to come before `Ok(n)`, and then there's `Err(Oops::Dark)` and `Err(Oops::Fog(n))`.",
+]
+par = 163
+win = "You can see all the way to the bottom. There's a second, very small chest. It waves."
