@@ -2467,7 +2467,8 @@ fn biggest(parts: Vec<Vec<i32>>) -> i32 {
         let best = Arc::clone(&best);
         all.push(thread::spawn(move || {
             for n in part {
-                let mut b = best.lock().unwrap();
+                let mut b =
+                    best.lock().unwrap();
                 if n > *b { *b = n; }
             }
         }));
