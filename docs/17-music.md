@@ -83,6 +83,19 @@ let heat = match self.phase {
 
 At the fire the lively part is somebody who plays the spoons, for the evenings when you cook.
 
+## Music behind a door
+
+When you can hardly stand, the music sounds far away. A door doesn't make music softer, it takes the high notes out of it. And
+that's one line per number:
+
+```rust
+low += (all - low) * door;
+```
+
+`low` follows the music, but it's always a bit late. A slow wave, that's a low note, takes its time, so `low` can keep up. A
+fast one is already on its way back before `low` has got anywhere, so what's left of it is almost nothing. `door` says how late
+it is. It's called a low-pass filter, and every synthesizer has one.
+
 ## Always one bar ahead
 
 Writing a bar takes a few hundredths of a second. The sound card can't wait that long. So a thread of its own

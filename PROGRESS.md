@@ -437,6 +437,15 @@ them are mended:
 - On the map, left gloves walk about on their fingers, and some boxes get up and leave when you come too close.
 - Floors nine and ten already have a tune each, waiting for them.
 
+## Polish: the moments between (25 December 2026)
+
+- **Your code flies into your blade.** While the compiler reads it, its letters leave the editor one by one, in their own
+  colours. The blade glows for the whole fight. If there's a mistake, all of it falls on the floor and lies there.
+- **It gets serious.** With less than a third of your health you hear your heart, the edges go red, and the music sounds as if it
+  came from behind a door. Whoever is almost beaten sweats, you and them.
+- **Every place has its own air:** drops in the cellar, dust in the light, paper in the archive, a lost balloon, steam, gold
+  paper on the stage, sleep in the hotel, and feathers in the storeroom.
+
 ## The plan
 
 | Floor | About | Where it stands |

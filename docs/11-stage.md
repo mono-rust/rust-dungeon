@@ -1,7 +1,7 @@
 # 11. Fights you watch
 
-Files: `src/stage.rs`, `src/moves.rs`, `src/shade.rs`, `src/dust.rs`, `src/trace.rs`, the lower half of
-`src/pixels.rs`.
+Files: `src/stage.rs`, `src/moves.rs`, `src/endings.rs`, `src/casting.rs`, `src/draught.rs`, `src/shade.rs`, `src/dust.rs`,
+`src/trace.rs`, the lower half of `src/pixels.rs`.
 
 A fight used to be a list of sentences: "Your punch lands. -30". That's boring to read, so now you see it.
 You stand on the left, the monster on the right, and both of you move.
@@ -90,6 +90,34 @@ Smoke, stars and flying shards are in `src/dust.rs`. Each is a place, a speed an
 A letter on the screen can show two pixels, see chapter 4. With things flying over other things it gets
 messy to do that letter by letter. So a fight is first painted on a `Canvas`, a plain list of colours, from
 the back to the front: wall, monster, you, sparks. Then the finished picture goes to the screen at once.
+
+## Your code flies into your blade
+
+![Letters on their way into a sword](images/casting.png)
+
+Compiling takes a second or so, and nobody can say how long exactly. A bar that fills up would have to guess, so there is none.
+Instead you see your own code leave the editor, letter by letter, in its own colours. `src/casting.rs` never asks how much is
+left. It only asks how long it has been, and from that follows which letters are in the air:
+
+```rust
+let first = ((stop - FLIES).max(0.0) / GAP) as usize;   // the oldest one that's still flying
+let last = (stop / GAP) as usize;                       // the newest one
+let (char, color) = self.letters[n % self.letters.len()];
+```
+
+Every `GAP` seconds one letter starts, and it flies for `FLIES` seconds. The `%` is what makes it endless: after the last letter
+comes the first one again, however slow your computer is.
+
+If your code compiles, the blade keeps its light until you've won. If it doesn't, all of it falls out and lies on the floor.
+
+## Air
+
+`src/draught.rs` puts something in the air of every place: a drop that falls from the ceiling, a sheet of paper, steam, a
+feather, a lost balloon. Nothing is remembered there either. `specks(wall, wide, high, clock)` gives back all dots for one
+moment, and the same moment always looks the same. That makes it easy to test, and it can't slow down over time.
+
+When you have less than a third of your health, `danger()` goes up from 0 to 1. Everything else hangs on that one number: the
+red edges, your heartbeat, how fast you breathe, and the music, which sounds as if it came from behind a door.
 
 ## Your code lights up
 

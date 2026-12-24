@@ -23,8 +23,8 @@ pub enum Order {
     /// The same for the music alone.
     Music(f32),
     /// This piece of music should be heard from now on, and all others should fade. `heat` is how loud its
-    /// lively part is.
-    Deck { deck: u32, heat: f32 },
+    /// lively part is, and `far` how much it sounds as if it came through a door.
+    Deck { deck: u32, heat: f32, far: f32 },
     /// One bar of a piece, and when it starts, counted from the beginning of its deck.
     Bar { deck: u32, lively: bool, at: u64, frames: Arc<[[f32; 2]]> },
 }
@@ -39,6 +39,11 @@ struct Deck {
     loud: f32,
     heat: f32,
     hot: f32,
+    /// How far away it is, and should be.
+    far: f32,
+    farther: f32,
+    /// The same music without its high notes. That's all a door does.
+    low: [f32; 2],
 }
 
 struct Bar {
@@ -48,8 +53,9 @@ struct Bar {
 }
 
 impl Deck {
-    /// The next two numbers. `glide` is how quickly it gets louder and softer.
-    fn next(&mut self, wanted: bool, step: f64, glide: (f32, f32)) -> [f32; 2] {
+    /// The next two numbers. `glide` is how quickly it gets louder and softer, and `door` how much of a quick
+    /// change gets through a door.
+    fn next(&mut self, wanted: bool, step: f64, glide: (f32, f32), door: f32) -> [f32; 2] {
         self.loud += (wanted as i32 as f32 - self.loud) * glide.0;
         self.heat += (self.hot - self.heat) * if self.hot > self.heat { glide.1 } else { glide.0 };
         let mut sum = [0.0; 2];
@@ -66,6 +72,11 @@ impl Deck {
             }
         }
         self.at += step;
+        self.far += (self.farther - self.far) * glide.0;
+        for (all, low) in sum.iter_mut().zip(&mut self.low) {
+            *low += (*all - *low) * door;
+            *all += (*low * 1.25 - *all) * self.far;
+        }
         sum
     }
 }
@@ -133,12 +144,12 @@ impl Mixer {
             }
             Order::Volume(v) => self.wanted = v.clamp(0.0, 1.0),
             Order::Music(v) => self.music_wanted = v.clamp(0.0, 1.0),
-            Order::Deck { deck, heat } => {
+            Order::Deck { deck, heat, far } => {
                 self.on = deck;
                 if let Some(deck) = self.decks.iter_mut().find(|d| d.number == deck) {
-                    deck.hot = heat;
+                    (deck.hot, deck.farther) = (heat, far);
                 } else {
-                    self.decks.push(Deck { number: deck, at: 0.0, bars: Vec::new(), loud: 0.0, heat, hot: heat });
+                    self.decks.push(Deck { number: deck, at: 0.0, bars: Vec::new(), loud: 0.0, heat, hot: heat, far, farther: far, low: [0.0; 2] });
                 }
                 self.quiet = 0.0;
             }
@@ -185,6 +196,7 @@ impl Mixer {
         let glide = 1.0 - (-1.0 / (0.02 * self.rate)).exp();
         let slow = (1.0 - (-1.0 / (0.45 * self.rate)).exp(), 1.0 - (-1.0 / (0.05 * self.rate)).exp());
         let step = (RATE / self.rate) as f64;
+        let door = 1.0 - (-2.0 * std::f32::consts::PI * 380.0 / self.rate).exp();
         for frame in out.iter_mut() {
             let (mut left, mut right) = (0.0, 0.0);
             for track in &mut self.tracks {
@@ -202,7 +214,7 @@ impl Mixer {
             // The music brings its own room, so it doesn't go through the cave.
             self.music += (self.music_wanted - self.music) * glide;
             for deck in &mut self.decks {
-                let [l, r] = deck.next(deck.number == self.on, step, slow);
+                let [l, r] = deck.next(deck.number == self.on, step, slow, door);
                 left += l * self.music;
                 right += r * self.music;
             }
@@ -319,13 +331,13 @@ mod tests {
         let (send, inbox) = channel();
         let mut mixer = Mixer::new(inbox, RATE, Clock::default());
         let bar = |deck, value| Order::Bar { deck, lively: false, at: 0, frames: vec![[value; 2]; 400_000].into() };
-        for order in [Order::Volume(1.0), Order::Music(1.0), Order::Deck { deck: 1, heat: 0.0 }, bar(1, 0.3)] {
+        for order in [Order::Volume(1.0), Order::Music(1.0), Order::Deck { deck: 1, heat: 0.0, far: 0.0 }, bar(1, 0.3)] {
             send.send(order).unwrap();
         }
         let mut out = vec![[0.0; 2]; 200_000];
         mixer.fill(&mut out);
         assert!((out[199_999][0] - 0.3).abs() < 0.01, "{:?}", out[199_999]);
-        send.send(Order::Deck { deck: 2, heat: 0.0 }).unwrap();
+        send.send(Order::Deck { deck: 2, heat: 0.0, far: 0.0 }).unwrap();
         send.send(bar(2, -0.2)).unwrap();
         let mut next = vec![[0.0; 2]; 200_000];
         mixer.fill(&mut next);
@@ -333,6 +345,24 @@ mod tests {
         assert_eq!(mixer.decks.len(), 1, "the old one is gone");
         out.extend(next);
         assert!(out.windows(2).all(|w| (w[0][0] - w[1][0]).abs() < 0.002), "somewhere it clicks");
+    }
+
+    #[test]
+    fn a_door_keeps_the_high_notes_out() {
+        // As loud as each other, but one is eleven times as high.
+        let loudest = |pitch: f32, far: f32| {
+            let (send, inbox) = channel();
+            let mut mixer = Mixer::new(inbox, RATE, Clock::default());
+            let frames: Vec<_> = (0..40_000).map(|i| [(i as f32 / RATE * pitch * 2.0 * std::f32::consts::PI).sin() * 0.3; 2]).collect();
+            for order in [Order::Volume(1.0), Order::Music(1.0), Order::Deck { deck: 1, heat: 0.0, far }, Order::Bar { deck: 1, lively: false, at: 0, frames: frames.into() }] {
+                send.send(order).unwrap();
+            }
+            let mut out = vec![[0.0; 2]; 40_000];
+            mixer.fill(&mut out);
+            out[36_000..39_000].iter().map(|v| v[0].abs()).fold(0.0, f32::max)
+        };
+        assert!(loudest(220.0, 1.0) > loudest(220.0, 0.0) * 0.9);
+        assert!(loudest(2420.0, 1.0) < loudest(2420.0, 0.0) * 0.3);
     }
 
     #[test]

@@ -19,15 +19,17 @@ pub struct Air {
     pub tune: Tune,
     /// How lively it is, from 0.0 to 1.0: the drums of a fight, the spoons of a cook.
     pub heat: f32,
+    /// How far away it sounds, from 0.0 to 1.0. When you can hardly stand, everything is behind a door.
+    pub far: f32,
 }
 
 impl Tune {
     pub fn calm(self) -> Air {
-        Air { tune: self, heat: 0.0 }
+        Air { tune: self, heat: 0.0, far: 0.0 }
     }
 
     pub fn lively(self) -> Air {
-        Air { tune: self, heat: 1.0 }
+        Air { tune: self, heat: 1.0, far: 0.0 }
     }
 }
 
@@ -59,6 +61,7 @@ struct Deck {
     song: Song,
     tune: Tune,
     heat: f32,
+    far: f32,
     /// The bar that comes next, and where this deck started.
     next: usize,
     first: usize,
@@ -82,11 +85,11 @@ impl Composer {
         if let (Some(deck), Some(air)) = (&mut self.deck, air)
             && deck.tune == air.tune
         {
-            if deck.heat == air.heat {
+            if (deck.heat, deck.far) == (air.heat, air.far) {
                 return Vec::new();
             }
-            deck.heat = air.heat;
-            return vec![Order::Deck { deck: deck.number, heat: air.heat }];
+            (deck.heat, deck.far) = (air.heat, air.far);
+            return vec![Order::Deck { deck: deck.number, heat: air.heat, far: air.far }];
         }
         if let Some(old) = self.deck.take() {
             // It goes on at the start of the phrase, four bars at a time.
@@ -95,10 +98,10 @@ impl Composer {
         }
         // The number goes up even if it's quiet from now on, so that the old deck fades.
         self.count += 1;
-        let Some(air) = air else { return vec![Order::Deck { deck: self.count, heat: 0.0 }] };
+        let Some(air) = air else { return vec![Order::Deck { deck: self.count, heat: 0.0, far: 0.0 }] };
         let first = self.pages.get(&air.tune).copied().unwrap_or(0);
-        self.deck = Some(Deck { number: self.count, song: Song::new(air.tune), tune: air.tune, heat: air.heat, next: first, first });
-        let mut orders = vec![Order::Deck { deck: self.count, heat: air.heat }];
+        self.deck = Some(Deck { number: self.count, song: Song::new(air.tune), tune: air.tune, heat: air.heat, far: air.far, next: first, first });
+        let mut orders = vec![Order::Deck { deck: self.count, heat: air.heat, far: air.far }];
         orders.extend(self.bar());
         orders
     }

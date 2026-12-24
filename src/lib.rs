@@ -10,11 +10,13 @@
 pub mod again;
 pub mod arrival;
 pub mod campfire;
+pub mod casting;
 pub mod charm;
 pub mod closeup;
 pub mod company;
 pub mod content;
 pub mod critters;
+pub mod draught;
 pub mod dungeon;
 pub mod dust;
 pub mod editor;

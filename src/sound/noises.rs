@@ -106,6 +106,8 @@ pub enum Noise {
     Cough,
     /// A cat has decided that you're all right.
     Purr,
+    /// Your own heart. You only hear it when you should look after yourself.
+    Heart,
 
     // How things end.
     Win,
@@ -126,7 +128,7 @@ impl Noise {
         let mut all = vec![
             Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Snore, Munch, Clink, Sizzle, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
             Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Applause, Down, Treasure, FloorDone,
-            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush, Flutter, Drip, Cough, Purr,
+            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush, Flutter, Drip, Cough, Purr, Heart,
         ];
         all.extend((0..3).map(Lint));
         all.extend((0..3).map(Step));
@@ -147,6 +149,7 @@ impl Noise {
             Ring | Ding | Squeak | Bubbles | Creak | Rattle => 0.26,
             Bark | Honk | Croak | Baa | DrumRoll => 0.32,
             Pick | Bump | Nope | Munch | Clink => 0.26,
+            Heart => 0.42,
             Swing | Stab | Throw | Grab => 0.3,
             Fire | Land | Guard | Pop => 0.32,
             Spin | Cast | Fizzle | Sleep => 0.36,
@@ -373,6 +376,15 @@ impl Noise {
                 let mut sheet = Sheet::new(&[Layer { fall: 6.0, ..l(Hiss, 0.0, 0.05, 4200.0, 2500.0, 0.8) }]);
                 for (pitch, loud) in [(712.0, 0.7), (1163.0, 0.6), (1877.0, 0.5), (2543.0, 0.35), (3719.0, 0.2)] {
                     sheet.add(Layer { rise: 0.001, fall: 3.2, ..l(Sine, 0.0, 0.62, pitch, pitch * 0.995, loud) });
+                }
+                sheet
+            }
+            // Two soft thumps, and the second one is a bit higher.
+            Noise::Heart => {
+                let mut sheet = Sheet::default();
+                for (at, pitch, loud) in [(0.0, 104.0, 1.0), (0.19, 124.0, 0.7)] {
+                    sheet.add(Layer { rise: 0.012, fall: 2.6, ..l(Sine, at, 0.17, pitch, pitch * 0.46, loud) });
+                    sheet.add(Layer { rise: 0.008, fall: 4.0, ..l(Hiss, at, 0.07, 260.0, 140.0, loud * 0.5) });
                 }
                 sheet
             }

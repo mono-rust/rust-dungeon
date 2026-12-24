@@ -287,6 +287,7 @@ impl Duel {
         self.speed = 0;
         self.turns.fill(Turn::Waiting);
         game.sound.play(Noise::Cast);
+        self.stage.cast(&self.judged);
         self.phase = Phase::Judging(game.shop.start(self.prepared.job(&code, &files)));
     }
 
@@ -305,6 +306,7 @@ impl Duel {
                     game.sound.play(Noise::Shard);
                 }
                 if let Some(run) = spell::refused_as_wanted(self.fight(), &problems) {
+                    self.stage.code_accepted();
                     self.phase = Phase::Playing { events: run.events.clone().into(), run, wait: 0.15 };
                     self.message = Message::Task;
                     return;
@@ -339,6 +341,7 @@ impl Duel {
                 self.message = Message::Lines { title: "It doesn't compile yet. That costs you nothing", lines, text };
             }
             Verdict::Ran(run) => {
+                self.stage.code_accepted();
                 self.phase = Phase::Playing { events: run.events.clone().into(), run, wait: 0.15 };
                 self.message = Message::Task;
             }
@@ -653,7 +656,7 @@ impl Screen for Duel {
             Phase::Playing { .. } => if self.room.is_empty() { 1.0 } else { 0.55 },
             _ => 0.0,
         };
-        Some(Air { tune, heat })
+        Some(Air { tune, heat, far: self.stage.dread() })
     }
 
     fn veil(&self) -> Veil {
