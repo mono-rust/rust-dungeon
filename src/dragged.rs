@@ -4,7 +4,7 @@ use crate::game::Game;
 use crate::moves::smooth;
 use crate::parade::{hall, torch};
 use crate::pixels::{Canvas, mix};
-use crate::scene::{NIGHT, Scene};
+use crate::scene::{NIGHT, Scene, ZED};
 use crate::scrap;
 use crate::shade::Gaze;
 use crate::sound::{Noise, Play};
@@ -120,8 +120,6 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, t: f32) {
     shade(&mut scene.canvas, dark);
     scene.canvas.show(buf, area);
 }
-
-const ZED: &[(i32, i32)] = &[(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)];
 
 fn shade(canvas: &mut Canvas, dark: f32) {
     if dark > 0.0 {

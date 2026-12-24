@@ -935,11 +935,10 @@ par = 43
 of = "semicolossus"
 enter = "It has been practising. It doesn't swing once now, it swings again and again, and it counts along. Out loud."
 goal = """
-Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch.
-Put exactly as much into the shield as comes in: then nothing gets through, and nothing is wasted.
-
-But now it hits several times in a row, and `blows` says how often. The first blow is 1 hard, the second one 2, and so on.
-With 3 `blows` that's 1 + 2 + 3, so 6. Add it up in a loop. You have 4 health, it has 47, and there are 9 rounds.
+Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch. Put in
+exactly as much as comes in. It hits several times in a row now: the first blow is 1 hard, the second one 2, and so on, and
+`blows` says how many. With 3 `blows` that's 1 + 2 + 3, so 6. Add it up in a loop. You have 4 health, it has 47, and there
+are 9 rounds.
 """
 start = '''
 fn turn(blows: i32) -> i32 {
@@ -985,11 +984,9 @@ of = "semicolossus"
 enter = "Somebody has put a dial on its chest, with a needle. Now you can see how hard it hits, very exactly. It's proud of that,"
 goal = """
 Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch.
-`incoming` comes from a dial, so it's a decimal number (`f64`) such as 6.4. But only whole points hurt: 6.4 is 6. Put
-exactly that into the shield, as an `i32`.
-
-Stone is heavy. From round 7 on it can't hold its guard up any more, and a punch counts three times. Then put 0 into the
-shield. You have 14 health, it has 100, and there are 9 rounds.
+`incoming` is a decimal number (`f64`) such as 6.4, but only whole points hurt: 6.4 is 6. Put exactly that into the shield,
+as an `i32`. From round 7 on it can't hold its guard up, and a punch counts three times: then put in 0. You have 14 health,
+it has 100, and there are 9 rounds.
 """
 start = '''
 fn turn(round: i32, incoming: f64) -> i32 {

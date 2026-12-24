@@ -211,6 +211,41 @@ for (x, name) in spots(9.0, 16.0).zip(back.drain(..)) {
 
 The back row is drawn first, a bit higher up and a bit darker. That's all it takes to look further away.
 
+## Somebody who waits for you
+
+You spend most of your time in this game writing code, and the monster stands next to it. `src/company.rs` is about what
+it does in the meantime. It peeks at your code, yawns after a while, falls asleep, and jumps up when you press a key.
+
+![It waits, it yawns, it sleeps, and then you press a key](images/waiting.png)
+
+All of that comes from very little: how long ago your last key was. That's one number, `still`. It grows a bit with every
+picture, and each key sets it back to 0.
+
+```rust
+pub fn asleep(&self) -> Option<f32> {
+    (self.still > SLEEPS).then_some(self.still - SLEEPS)
+}
+```
+
+`then_some` makes a `Some` if the condition is true, and a `None` if it isn't. So this one line answers two questions: does it
+sleep, and for how long? Whoever draws the letters over its head needs both.
+
+There's no `is_asleep = true` anywhere. A variable like that can be forgotten, and then a monster sleeps for ever. A
+number that's always up to date can't.
+
+## Eyes in the dark
+
+When you come to a new floor (`src/arrival.rs`), somebody looks at you out of the dark at the end. It's the boss, painted
+in one single colour, which is nearly the colour of the wall. Only the eyes keep their own:
+
+```rust
+let shadow = |_: Rgb| (24, 18, 32);
+scene.canvas.sprite(sprite, dark, &shadow);
+```
+
+`sprite` asks this closure for the colour of each pixel. This one doesn't care which colour comes in, that's what the `_`
+says, and always gives back the same.
+
 ## Text with colours
 
 Texts in the floor files carry small marks: `` `code` ``, «gold», ‹faded›, ⟦red⟧ and ⟨green⟩.

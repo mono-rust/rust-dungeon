@@ -8,10 +8,12 @@
 //! Nothing here decides who wins. The rules (`scrap.rs`) and your code (`judge`) do that first,
 //! and then the stage plays it back.
 
+use crate::company::{Company, Heard};
 use crate::dust::Dust;
 use crate::moves::{self, LANDS as LEAP_LANDS, OVER as LEAP_OVER, Pose, Style, smooth};
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
+use crate::scene::ZED;
 use crate::scenery::Scenery;
 use crate::shade::Gaze;
 use crate::sound::{Mood, Noise, Play, Speaker, Throat};
@@ -172,6 +174,8 @@ pub struct Stage {
     clock: f32,
     swings: usize,
     dice: u32,
+    /// While you write: what the monster does in the meantime.
+    company: Option<Company>,
     /// Sounds that are on their way: in how many seconds, and which.
     noises: Vec<(f32, Play)>,
     /// The size of the picture when it was last drawn, to know where things are.
@@ -195,6 +199,7 @@ impl Stage {
             clock: 0.0,
             swings: 0,
             dice: 7,
+            company: None,
             noises: Vec::new(),
             size: (80.0, 24.0, 1.0),
         }
@@ -230,6 +235,59 @@ impl Stage {
         if !self.foes.is_empty() {
             self.foe_says(0.25, 0, Mood::Hello);
         }
+    }
+
+    // While you write.
+
+    /// You've pressed a key.
+    pub fn you_type(&mut self) {
+        if self.company.get_or_insert_default().key() && self.foe_is_somebody() {
+            self.over_foe(0, "!", paint::GOLD);
+        }
+        // You write in the air with your blade, and it leaves a bit of light there.
+        let (angle, reach) = self.scribble();
+        let (scale, side) = (self.size.2, self.part() - 0.5);
+        let x = self.hero_home() + (5.0 + reach + angle.cos() * 11.0) * scale;
+        let y = self.ground() + (-4.0 + angle.sin() * 11.0) * scale;
+        self.sparks.push(Spark { x, y, vx: side * 14.0 * scale, vy: -6.0 * scale, age: 0.0, life: 0.55, color: (150, 226, 236), heavy: false });
+    }
+
+    /// Your code doesn't compile.
+    pub fn code_refused(&mut self) {
+        self.company.get_or_insert_default().refused();
+    }
+
+    /// Nothing happens for `dt` seconds. That's hard for a monster.
+    pub fn wait_for_you(&mut self, dt: f32) {
+        let heard = self.company.get_or_insert_default().tick(dt);
+        if !self.foe_is_somebody() {
+            return;
+        }
+        match heard {
+            Some(Heard::Says(mood, loud)) => {
+                let throat = Throat::of(&self.foes[0].voice, self.foes[0].wide > 18.0);
+                self.noise(0.0, Noise::Voice(throat, mood).loud(loud), 0.45);
+            }
+            Some(Heard::Snores) => self.noise(0.0, Noise::Snore.loud(0.3), 0.45),
+            None => {}
+        }
+    }
+
+    /// Now it's serious. Everybody pays attention.
+    pub fn to_arms(&mut self) {
+        self.company = None;
+    }
+
+    fn foe_is_somebody(&self) -> bool {
+        self.foes.first().is_some_and(|f| f.voice != "anvil")
+    }
+
+    /// How you hold your blade while you write with it: its angle, and how far your hand has moved.
+    fn scribble(&self) -> (f32, f32) {
+        let Some(company) = &self.company else { return (-1.05, 0.0) };
+        let fades = 1.0 - (company.still() / 0.7).min(1.0);
+        let turn = [0.0, -0.3, 0.22, -0.16, 0.34, 0.1, -0.24][company.keys % 7];
+        (-1.05 + turn * fades, [0.0, 0.8, -0.5, 1.0, -0.8, 0.4][company.keys % 6] * fades)
     }
 
     fn hero_says(&mut self, wait: f32, mood: Mood) {
@@ -883,7 +941,10 @@ impl Stage {
         let home = self.foe_home(i);
         let own_clock = self.clock + i as f32 * 1.37 + foe.voice.len() as f32 * 0.31;
         // The anvil in the forge has no habits.
-        let habit = if foe.voice == "anvil" { Pose::STILL } else { moves::waiting(moves::habit(&foe.voice), own_clock) };
+        let busy = foe.leap.is_some() || foe.windup > 0.0 || foe.calm > 0.0 || foe.flash > 0.0 || foe.crumble > 0.0;
+        let company = self.company.as_ref().filter(|_| !busy && i == 0 && foe.voice != "anvil");
+        let sleeps = company.is_some_and(|c| c.asleep().is_some());
+        let habit = if foe.voice == "anvil" || sleeps { Pose::STILL } else { moves::waiting(moves::habit(&foe.voice), own_clock) };
         let pose = foe.leap.as_ref().map_or(habit, |(t, _)| moves::attacking(foe.style, *t));
         let near = self.hero_home() + (5.0 + sprite.width as f32 * 0.4) * scale;
         // Nobody jumps higher than the picture.
@@ -895,6 +956,13 @@ impl Stage {
             place.ground -= ((foe.walk * 34.0).sin().max(0.0) * 1.6 * scale).round();
         }
         (place.tall, place.wide, place.lean) = (pose.tall, pose.wide, pose.lean);
+        let posture = company.map(Company::posture);
+        if let Some(p) = posture {
+            place.tall *= p.tall;
+            place.wide *= p.wide;
+            place.lean += p.lean;
+            place.ground -= p.hop * scale;
+        }
         if foe.leap.is_some() {
         } else if foe.windup > 0.0 {
             place.tall = 1.0 - 0.1 * (foe.windup * 4.0).min(1.0);
@@ -915,7 +983,7 @@ impl Stage {
         let gaze = match () {
             _ if foe.flash > 0.15 || foe.calm > 0.0 || foe.crumble > 0.0 => Gaze::Shut,
             _ if foe.leap.is_some() || foe.windup > 0.0 => Gaze::Left,
-            _ => gaze(own_clock),
+            _ => posture.and_then(|p| p.gaze).unwrap_or(gaze(own_clock)),
         };
         let looking = sprite.looking(gaze);
         self.draw_shadow(canvas, place.x, sprite.width as f32 * scale * 0.8, self.ground() + 1.0 - place.ground);
@@ -928,6 +996,15 @@ impl Stage {
             canvas.outline(&looking, place, 0.55);
         }
         canvas.sprite(&looking, place, &|c| c);
+        if let Some(t) = company.and_then(Company::asleep).filter(|t| *t > 1.0) {
+            for z in 0..3 {
+                let own = ((t - 1.0) * 0.4 - z as f32 / 3.0).max(0.0).fract();
+                let (x, y) = (place.x + (sprite.width as f32 * 0.25 + own * 5.0) * scale, place.ground - (sprite.height as f32 * 0.95 + own * 8.0) * scale);
+                for (dx, dy) in ZED {
+                    canvas.dot(x + *dx as f32 * scale, y + *dy as f32 * scale, scale, (205, 214, 240), (own * 8.0).min(1.0) * (1.0 - own * own));
+                }
+            }
+        }
         if foe.guard > 0.0 && foe.crumble == 0.0 {
             self.arc(canvas, (place.x, self.ground() - 8.0 * scale), PI, (sprite.width as f32 * 0.5 + 3.0) * scale, (85, 150, 238), 0.3 + foe.guard * 0.5);
         }
@@ -982,7 +1059,11 @@ impl Stage {
         let mut streak: Option<(f32, f32, f32)> = None;
         let mut lift = 0.0;
         match act {
-            Act::Idle => {}
+            Act::Idle => {
+                let (turned, reach) = self.scribble();
+                angle += turned + 1.05;
+                hand.0 += reach;
+            }
             Act::Attack(how, foe) => {
                 let there = self.foe_home(foe) - 15.0 * scale;
                 x += (there - home).max(0.0) * hero.way;

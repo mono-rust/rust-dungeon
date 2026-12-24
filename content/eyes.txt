@@ -47,3 +47,14 @@ teacup w 3,7,1,2 10,7,1,2
 toad e 1,2,5,5 10,2,5,5
 trapdoor k 3,9,3,3 10,9,3,3
 worm o 2,4,2,2 5,4,2,2
+
+# And for these it looks in the wrong place: teeth, nostrils, or a leaf that hangs over an eye.
+
+bat p 6,6,1,1 9,6,1,1
+coat-blob N 9,5,3,3 14,5,3,3
+coat-blob e 6,18,3,3 15,18,3,3
+horse n 2,3,3,3
+ink s 5,5,2,2 9,5,2,2
+maybe k 3,9,4,3 15,9,4,3
+timer r 4,6,3,3 11,6,3,3
+walkie e 4,5,3,3 9,5,3,3
