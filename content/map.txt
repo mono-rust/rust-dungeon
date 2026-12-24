@@ -1,0 +1,255 @@
+# Small pictures for the map. The letters are the colours at the top of sprites.txt.
+#
+# There are two of each: `map-` for a big window, about 8 dots wide, and `mini-` for a small one, about
+# 5 dots wide. Monsters have none here. In a big window they're shown as they are in a fight, and in a
+# small one as a little somebody in their own colour.
+
+map-her full
+...1111..
+..111111.
+.1111111.
+.112fff1.
+112fkffk.
+112fffff.
+1.77777..
+..53333..
+.f433333.
+..33333f.
+..33.33..
+..NN.NN..
+
+map-her-step full
+...1111..
+..111111.
+.1111111.
+112fff11.
+112fkffk.
+1.2fffff.
+..77777..
+..53333..
+..433333.
+.f33333f.
+..33.33..
+.NN...NN.
+
+map-him full
+...1111..
+..111111.
+..111111.
+..12fff1.
+..2fkffk.
+...fffff.
+..77777..
+..53333..
+.f433333.
+..33333f.
+..33.33..
+..NN.NN..
+
+map-him-step full
+...1111..
+..111111.
+..111111.
+..12fff1.
+..2fkffk.
+...fffff.
+..77777..
+..53333..
+..433333.
+.f33333f.
+..33.33..
+.NN...NN.
+
+mini-her full
+.111.
+11111
+1kfk1
+1fff.
+.777.
+33333
+.N.N.
+
+mini-her-step full
+.111.
+11111
+1kfk1
+1fff.
+.777.
+33333
+N...N
+
+mini-him full
+.111.
+11111
+fkfkf
+.fff.
+.777.
+33333
+.N.N.
+
+mini-him-step full
+.111.
+11111
+fkfkf
+.fff.
+.777.
+33333
+N...N
+
+mini-body full
+.eee.
+eeeee
+ewewe
+eeeee
+e...e
+
+mini-body-ears full
+e...e
+eeeee
+ewewe
+eeeee
+.e.e.
+
+mini-body-tall full
+.eee.
+ewewe
+eeeee
+.eee.
+eeeee
+.e.e.
+
+mini-body-float full
+.eee.
+eeeee
+ewewe
+eeeee
+e.e.e
+.....
+
+map-stone full
+....c....
+...ccc...
+..ccwcb..
+..cwwcb..
+.cccwccb.
+.ccccbbb.
+.ccccbbb.
+.GgggggG.
+GGGGGGGGG
+
+mini-stone full
+..c..
+.cwb.
+.ccb.
+cccbb
+gGGGg
+
+map-forge full
+.........
+GgggggggG
+.GggggGG.
+...GGG...
+...GgG...
+..GGGGG..
+.GGGGGGG.
+
+mini-forge full
+ggggG
+.GGG.
+..G..
+.GGG.
+
+map-golem full
+..88888..
+.8888888.
+.8y888y8.
+.8888888.
+..99999..
+888888889
+88.888.89
+88.888.99
+..88.99..
+..99.99..
+
+mini-golem full
+.888.
+.y8y.
+88888
+8.8.8
+.9.9.
+
+map-page full
+.wwwww.
+.wGGGw.
+.wwwww.
+.wGGww.
+.wwwww.
+.wGGGw.
+.wwwwg.
+
+mini-page full
+www.
+wGw.
+wGw.
+wwg.
+
+map-scribble full
+g.g..gg..
+.g..g..g.
+g.g..gg..
+.........
+.ggggg...
+
+mini-scribble full
+g.gg.
+.g..g
+.ggg.
+
+map-hole full
+..ssssss.
+.skkkkkks
+skkkkkkkk
+skkkkkkkk
+.Gkkkkkks
+..GGGGGG.
+
+mini-hole full
+.sss.
+skkks
+skkks
+.GGG.
+
+map-stairs full
+ggggggggg
+GGGGGGGGG
+.ggggggg.
+.GGGGGGG.
+..ggggg..
+..GGGGG..
+...sss...
+...kkk...
+
+mini-stairs full
+ggggg
+GGGGG
+.ggg.
+.GGG.
+..k..
+
+map-logs full
+.N1nnnN1.
+N1n1nN1nN
+
+mini-logs full
+N1nnN
+
+map-chest full
+.nnnnn.
+nYYYYYn
+nnnynnn
+NnnnnnN
+
+mini-chest full
+nnn
+yYy
+NNN

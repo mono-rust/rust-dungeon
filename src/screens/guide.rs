@@ -54,6 +54,9 @@ impl Guide {
 pub(super) fn page(entry: &Entry, width: u16) -> Vec<Line<'static>> {
     let mut lines = vec![Line::styled(entry.title.clone(), bold(paint::GOLD)), Line::default()];
     if entry.signs {
+        let say = "Go close to something and you see its name. `z` shows the whole map, where everybody has a sign:";
+        lines.extend(paint::wrap(say, width, fg(paint::TEXT)));
+        lines.push(Line::default());
         lines.extend(SIGNS.iter().map(|(sign, color, what)| {
             Line::from(vec![Span::styled(format!("{sign}  "), bold(*color)), Span::styled(*what, fg(paint::TEXT))])
         }));
