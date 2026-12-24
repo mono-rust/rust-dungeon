@@ -18,6 +18,7 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("look", "// look()    Blow::Real(n), Blow::Feint"),
     ("snatch", "// snatch()  Some(n) if it throws, or None"),
     ("foresee", "// foresee() a Vec of all blows to come"),
+    ("shout", "// shout()   wait now, it skips a round"),
 ];
 
 /// How many skills are explained next to your code. All of them don't fit in a small window.

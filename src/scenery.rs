@@ -20,6 +20,8 @@ pub enum Wall {
     Hooks,
     /// Tiles, and a belt with plates on it that never stops.
     Tiles,
+    /// Heavy curtains, and a light that wanders about on them.
+    Curtains,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -63,7 +65,12 @@ impl Scenery {
         let wall = mix(self.stone, (16, 10, 22), 0.52);
         if y >= high {
             let ground = mix(self.ground, (255, 236, 200), 0.12);
-            let odd = self.wall == Wall::Tiles && (x / 6.0) as i32 % 2 == 0;
+            let odd = match self.wall {
+                Wall::Tiles => (x / 6.0) as i32 % 2 == 0,
+                // The boards of a stage, with a gap between them.
+                Wall::Curtains => x % 7.0 < 0.5,
+                _ => false,
+            };
             return mix((36, 27, 37), if odd { mix(ground, (20, 12, 18), 0.35) } else { ground }, glow);
         }
         let color = match self.wall {
@@ -76,6 +83,7 @@ impl Scenery {
             Wall::Shelves => shelves(x, y, wall),
             Wall::Hooks => hooks(x, y, high, wall),
             Wall::Tiles => tiles(x, y, high, wall, clock),
+            Wall::Curtains => curtains(x, y, high, wall, clock),
         };
         mix(mix(NIGHT, color, 0.16), color, glow)
     }
@@ -175,6 +183,30 @@ fn tiles(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     }
     // One row in another colour, as every old kitchen has.
     if ((belt + 5.0) / 4.0) as i32 == (y / 4.0) as i32 { mix(base, (50, 110, 116), 0.4) } else { base }
+}
+
+fn curtains(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
+    let gold = mix((214, 164, 74), (16, 10, 20), 0.42);
+    // At the top hangs a short one, in bows, with a gold edge.
+    let bow = (x * std::f32::consts::PI / 15.0).sin().abs();
+    let edge = high * 0.12 + 2.6 * bow;
+    if y < edge {
+        let round = 0.5 + 0.5 * ((y + bow * 3.0) * 1.9).sin();
+        return if y > edge - 0.8 { gold } else { mix(mix(wall, (8, 4, 12), 0.35), mix(wall, (255, 180, 160), 0.1), round) };
+    }
+    let up = high - y;
+    // Folds: some wide, some narrow, and they move a little, because somebody's behind there.
+    let sway = (clock * 0.7 + x * 0.13).sin() * 0.35 * (y / high);
+    let fold = (((x + sway) * 1.05).sin() * 0.6 + ((x + sway) * 0.41 + 1.3).sin() * 0.4) * 0.5 + 0.5;
+    let cloth = mix(mix(wall, (8, 4, 12), 0.62), mix(wall, (255, 180, 160), 0.06), fold);
+    if (1.0..2.2).contains(&up) {
+        return mix(cloth, gold, 0.35 + 0.5 * fold);
+    }
+    let cloth = if up < 1.0 { mix(cloth, (8, 4, 12), 0.5) } else { cloth };
+    // Somebody up there is trying out the light.
+    let (dx, dy) = (x - 26.0 - 20.0 * (clock * 0.31).sin(), y - high * (0.5 + 0.12 * (clock * 0.53).cos()));
+    let far = (dx * dx + dy * dy * 1.3).sqrt() / 7.0;
+    mix(cloth, (255, 214, 160), 0.2 * (1.0 - far).clamp(0.0, 0.35) / 0.35)
 }
 
 #[cfg(test)]

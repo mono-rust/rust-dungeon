@@ -89,6 +89,8 @@ const TABS: [(Tab, &str); 3] = [(Tab::Answer, "Your answer"), (Tab::Pad, "Scratc
 /// What the panel at the bottom says. Built once, wrapped when drawn.
 enum Message {
     Task,
+    /// The code that the monster brought along, when there's no room for all of it next to yours.
+    Given,
     Hint,
     Lines { title: &'static str, lines: Vec<Line<'static>>, text: Vec<String> },
 }
@@ -101,6 +103,8 @@ pub struct Duel {
     is_forge: bool,
     /// You've beaten this one before and only want to play. There's no prize for it.
     rematch: bool,
+    /// How many lines of the code that's already there didn't fit.
+    hidden_lines: usize,
     /// Seconds since you last typed something that isn't saved yet.
     unsaved: Option<f32>,
     tab: Tab,
@@ -150,6 +154,7 @@ fn thrown(what: &str) -> pixels::Rgb {
         "teapot" => (224, 82, 77),
         "soup" => (143, 176, 74),
         "hammer" => (184, 178, 196),
+        "pie" => (232, 150, 170),
         _ => (248, 218, 90),
     }
 }
@@ -199,6 +204,7 @@ impl Duel {
             judged: String::new(),
             phase: Phase::Write,
             message: Message::Task,
+            hidden_lines: 0,
             hints: open_hints,
             turns,
             log: Vec::new(),
@@ -427,11 +433,11 @@ impl Duel {
                 self.now.0 = text;
                 0.35
             }
-            Event::Block(text) => {
+            Event::Block { text, word } => {
                 self.log.push(Line::styled(format!("  {text}"), fg(paint::CYAN)));
                 self.now.0 = text;
                 let left = self.arena.map_or(1.0, |a| part(a.0, a.2));
-                self.stage.foe_attacks(0, Blow { text: "blocked".into(), color: paint::CYAN, left, weight: 0.3, stopped: true })
+                self.stage.foe_attacks(0, Blow { text: if word.is_empty() { "blocked".into() } else { word }, color: paint::CYAN, left, weight: 0.3, stopped: true })
             }
             Event::Bubbles(all) => {
                 self.stage.set_bubbles(&all);
@@ -691,7 +697,8 @@ impl Screen for Duel {
             self.message = Message::Hint;
             game.sound.play(Noise::Page);
         } else if ctrl(&key, 'g') || key.code == KeyCode::F(2) {
-            self.message = Message::Task;
+            let on_task = matches!(self.message, Message::Task);
+            self.message = if on_task && self.hidden_lines > 0 { Message::Given } else { Message::Task };
         } else if ctrl(&key, 'o') || key.code == KeyCode::F(3) {
             if !self.last_problems.is_empty() {
                 let text: Vec<&str> = self.last_problems.iter().map(|p| p.full.as_str()).collect();
@@ -825,6 +832,8 @@ impl Screen for Duel {
                 let mut keys = vec![("Ctrl+R", run), ("Ctrl+T", "hint")];
                 if !two && !matches!(self.message, Message::Task) {
                     keys.push(("Ctrl+G", "task"));
+                } else if self.hidden_lines > 0 {
+                    keys.push(("Ctrl+G", "code"));
                 }
                 let new_file = self.tab == Tab::File && !self.path.trim().is_empty() && !submit::path(&self.path).exists();
                 keys.push(match self.tab {
@@ -906,7 +915,8 @@ impl Duel {
         let wide = if side_by_side { area.width / 2 } else { area.width };
         let task = (paint::wrap(&self.fight().goal, wide - 4, fg(paint::TEXT)).len() as u16 + 2).max(8);
         let says = self.message_lines(wide - 4).2.len() as u16 + 2;
-        let most = area.height.saturating_sub(12).max(8);
+        // Code is no good if half of it is missing, so that may take more.
+        let most = area.height.saturating_sub(if matches!(self.message, Message::Given) { 8 } else { 12 }).max(8);
         let (one, bottom) = match (two, side_by_side) {
             (true, false) => (task, (task + says.max(7)).min(most.max(task + 7))),
             (true, true) => (task, task.max(says).min(most)),
@@ -1078,10 +1088,20 @@ impl Duel {
     fn draw_code(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let mut area = area;
         let given = self.fight().given.trim_matches('\n').to_string();
-        if !given.is_empty() {
+        let below = matches!(self.message, Message::Given);
+        if !below {
+            self.hidden_lines = 0;
+        }
+        if !given.is_empty() && !below {
             let lines = paint::code(&given);
             let high = (lines.len() as u16 + 2).min(area.height / 2);
-            let inner = paint::panel(buf, Rect { height: high, ..area }, "already there", paint::EDGE);
+            let frame = Rect { height: high, ..area };
+            let inner = paint::panel(buf, frame, "already there", paint::EDGE);
+            self.hidden_lines = lines.len().saturating_sub(inner.height as usize);
+            if self.hidden_lines > 0 {
+                let more = format!(" {} more: Ctrl+G ", self.hidden_lines);
+                buf.set_string(frame.right().saturating_sub(more.chars().count() as u16 + 2), frame.bottom() - 1, more, fg(paint::GOLD));
+            }
             paint::write(buf, Rect::new(inner.x + 4, inner.y, inner.width - 4, inner.height), lines);
             area = Rect { y: area.y + high, height: area.height - high, ..area };
         }
@@ -1187,6 +1207,7 @@ impl Duel {
                 let text = if self.is_forge { "Take your time. Iron is patient." } else { "Write your answer above, then press `Ctrl+R`. A mistake the compiler finds costs you nothing, so try things. `Ctrl+N` brings you to a scratch pad, and to a place where you hand in a file from your own editor." };
                 ("Lint".into(), paint::EDGE, paint::wrap(text, width, fg(paint::SOFT)))
             }
+            Message::Given => ("already there".into(), paint::EDGE, paint::code(self.fight().given.trim_matches('\n'))),
             Message::Hint => {
                 let all = &self.fight().hints;
                 let mut lines = Vec::new();

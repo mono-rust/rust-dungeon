@@ -311,6 +311,16 @@ fn every_task_and_every_hint_can_be_read_to_the_end() {
             let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
             robot.pile = Pile::new(screen);
             robot.tick(0.1);
+            // The code that's already there: next to yours, or below it after a Ctrl+G.
+            if robot.words().contains("more: Ctrl+G") {
+                robot.ctrl('g');
+                for line in fight.given.lines().filter(|l| !l.trim().is_empty()) {
+                    if !robot.rows().iter().any(|r| r.contains(line.trim())) {
+                        missing.push(format!("{} {} at {width}x{height}: {line:?}\n{}", fight.id, fight.number + 1, robot.rows().join("\n")));
+                    }
+                }
+                robot.ctrl('g');
+            }
             let mut expect = |robot: &Robot, text: &str| {
                 let text = &without_marks(text);
                 if !robot.words().contains(text) && !robot.words_in_halves().contains(text) {

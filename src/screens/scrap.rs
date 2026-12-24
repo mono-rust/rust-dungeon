@@ -151,8 +151,10 @@ impl Scrap {
                 "mut" => How::Throw((244, 239, 226)),
                 "move" => How::Grab((248, 218, 90)),
                 "scope" => How::Over,
-                "slice" | "iflet" | "result" => How::Stab,
+                "slice" | "iflet" | "result" | "bound" => How::Stab,
                 "option" => How::Throw((116, 207, 82)),
+                "next" => How::Throw((248, 218, 90)),
+                "dyn" => How::Spin,
                 "oops" => How::Over,
                 "struct" => How::Over,
                 "inside" => How::Grab((123, 228, 228)),
@@ -229,9 +231,11 @@ impl Scrap {
         // What the stage doesn't make a sound for itself.
         match &happening {
             Happening::Flipped { .. } => game.sound.play(Noise::Paper),
-            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) => game.sound.play(Noise::Boost),
+            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) => game.sound.play(Noise::Boost),
             Happening::Dripping(_) => game.sound.play(Noise::Pop.loud(0.8).pitch(0.7)),
             Happening::Rises { .. } => game.sound.play(Noise::Split.loud(0.7).pitch(0.8)),
+            Happening::Counts(n) => game.sound.play(Noise::Pop.loud(0.8).pitch(1.3 - 0.2 * *n as f32)),
+            Happening::Trips { .. } => game.sound.play(Noise::Bump),
             Happening::Won => game.sound.play(Noise::Win),
             _ => {}
         }
@@ -379,6 +383,43 @@ impl Scrap {
                 self.stage.over_foe(foe, format!("+{amount}"), paint::GREEN);
                 self.stage.foes[foe].health = left(self, foe);
                 0.5
+            }
+            Happening::Promised(n) => {
+                self.line = format!("You promise it. Your next turn begins with {n} guard.");
+                self.stage.over_hero("promised", paint::CYAN);
+                0.35
+            }
+            Happening::StandsBy(n) => {
+                self.line = format!("Somebody waits behind the curtain. Without guard, you'll get {n} at the end.");
+                self.stage.over_hero("just in case", paint::CYAN);
+                0.35
+            }
+            Happening::StandsIn(n) => {
+                self.line = format!("You had no guard, so somebody stands in for you: {n}.");
+                self.stage.guard(n as f32 / 14.0);
+                self.stage.over_hero(format!("+{n} guard"), paint::CYAN);
+                0.45
+            }
+            Happening::Counts(n) => {
+                self.line = if n == 1 { "One more, and it goes off.".into() } else { format!("It counts: {n} more.") };
+                self.stage.over_hero(format!("{n}..."), paint::GOLD);
+                0.35
+            }
+            Happening::Bows { foe } => {
+                self.line = format!("{} takes a bow, and your hit goes over its head.", name(self, foe));
+                let how = self.how.unwrap_or_else(|| self.stage.next_swing());
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text: "missed".into(), color: paint::SOFT, left, weight: 0.0, stopped: true })
+            }
+            Happening::Boos { foe } => {
+                self.line = format!("\"BOO! We've seen that one!\" {} hits harder now.", name(self, foe));
+                self.stage.over_foe(foe, "BOO!", paint::RED);
+                0.45
+            }
+            Happening::Trips { foe, amount } => {
+                self.line = format!("{} opens under you. {amount} energy less next turn.", name(self, foe));
+                self.stage.over_hero(format!("-{amount} energy"), paint::RED);
+                0.45
             }
             Happening::NewTurn => 0.0,
             Happening::Won => {
@@ -658,7 +699,7 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0;
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0;
         let mut spans = if more {
             // There's little room, so the sparks have to do without words.
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
@@ -674,6 +715,12 @@ impl Scrap {
         }
         if self.rules.note > 0 {
             spans.push(Span::styled(format!("  next +{}", self.rules.note), bold(paint::PURPLE)));
+        }
+        if self.rules.stand_in > 0 {
+            spans.push(Span::styled(format!("  stand-in {}", self.rules.stand_in), bold(paint::CYAN)));
+        }
+        if self.rules.promised > 0 {
+            spans.push(Span::styled(format!("  promised {}", self.rules.promised), bold(paint::CYAN)));
         }
         if self.rules.drip.0 > 0 {
             spans.push(Span::styled(format!("  drips {}x{}", self.rules.drip.0, self.rules.drip.1), bold(paint::PURPLE)));

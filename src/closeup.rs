@@ -407,6 +407,19 @@ impl View<'_> {
                 let own = if checked { dark(ground, 0.34) } else { bright(ground, 0.05) };
                 if px == 0 && py == 0 { bright(own, 0.18) } else if px == size - 1 || py == size - 1 { dark(own, 0.16) } else { own }
             }
+            Wall::Curtains => {
+                // The boards of a stage. Here and there a cross of tape: that's where you have to stand.
+                let board = at.0 * 2 + (px >= size / 2) as i32;
+                let edge = px == 0 || px == size / 2;
+                let joint = py == 0 && dice(board, at.1, 7).is_multiple_of(4);
+                let own = bright(ground, (dice(board, at.1.div_euclid(3), 8) % 5) as f32 * 0.03);
+                let (cx, cy) = (px - size / 2, py - size / 2);
+                match () {
+                    _ if odd(4, 23) == 0 && cx.abs() == cy.abs() && cx.abs() <= size / 5 => (206, 196, 176),
+                    _ if edge || joint => dark(own, 0.28),
+                    _ => own,
+                }
+            }
             Wall::Stones => {
                 // Flagstones: every second row is moved by half a stone.
                 let row = at.1.rem_euclid(2) * (size / 2);
@@ -490,6 +503,17 @@ impl View<'_> {
                 let own = if stripe { mix(front, (50, 130, 136), 0.5) } else { bright(front, 0.05) };
                 if seam && !stripe { dark(own, 0.22) } else { own }
             }
+            Wall::Curtains => {
+                // Folds that go on from one tile to the next, and a gold hem.
+                let along = (at.0 * size + px) as f32 * std::f32::consts::TAU / (size as f32 * 0.62).max(3.0);
+                let fold = along.sin() * 0.5 + 0.5;
+                let cloth = mix(dark(front, 0.42), bright(front, 0.1), fold);
+                match () {
+                    _ if foot => dark(cloth, 0.45),
+                    _ if py == size - 2 => mix(cloth, (214, 164, 74), 0.35 + 0.3 * fold),
+                    _ => cloth,
+                }
+            }
             Wall::Stones => {
                 // Bricks, two dots high.
                 let row = down / 2;
@@ -522,6 +546,8 @@ impl View<'_> {
         let (color, up) = match self.scenery.wall {
             Wall::Tiles => ((226, 226, 232), 0.55),
             Wall::Hooks => ((206, 196, 150), 0.05),
+            // Glitter, from the show before.
+            Wall::Curtains => ((255, 214, 120), -0.06),
             _ => ((255, 226, 176), 0.12),
         };
         let reach = LIGHT as f32 * 2.0;

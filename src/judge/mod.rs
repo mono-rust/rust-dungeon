@@ -89,7 +89,7 @@ pub enum Event {
     Called { call: String, gave: String },
     Say(String),
     /// Its attack did nothing, thanks to your shield.
-    Block(String),
+    Block { text: String, word: String },
     /// You do nothing but hold on. `word` floats over your head.
     Dig { text: String, word: String },
     /// Your attack did nothing. `what` is the thing you threw, if any.
@@ -195,9 +195,11 @@ fn wrap(job: &Job) -> (String, String) {
                 calls += &format!("pub fn turn_{i}() -> String {{ format!(\"{{:?}}\", {{ {run} }}) }}\n");
                 list += &format!("({show:?}, yours::turn_{i}, wanted::turn_{i}),\n");
             }
+            // The known answer gets what the monster brought along a second time, for itself. If your
+            // code teaches a duck to quack, the answer does too, and nobody may learn a part twice.
             let main = format!(
                 "{top}{given}\ninclude!(\"spell.rs\");\n{HARNESS}\n\
-                 #[allow(warnings)] mod wanted {{ use super::*;\n{answer}\n{calls} }}\n\
+                 #[allow(warnings)] mod wanted {{ use super::*;\n{given}\n{answer}\n{calls} }}\n\
                  #[allow(warnings)] mod yours {{ use super::*;\n{calls} }}\n\
                  fn main() {{ dungeon::duel(&[{list}]) }}\n"
             );
@@ -364,7 +366,7 @@ fn read_line(line: &str) -> Option<Event> {
         "picture" => Event::Picture(text(1)),
         "looks" => Event::Looks(text(1)),
         "say" => Event::Say(text(1)),
-        "block" => Event::Block(text(1)),
+        "block" => Event::Block { text: text(1), word: text(2) },
         "dig" => Event::Dig { text: text(1), word: text(2) },
         "bubbles" => Event::Bubbles(read_bubbles(&text(1))),
         "miss" => Event::Miss { text: text(1), what: text(2) },
