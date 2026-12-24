@@ -5,8 +5,8 @@ A dungeon in your terminal where you beat monsters by writing real Rust.
 ## Why I made this
 
 I wanted to learn Rust in a way that's actually fun, and not just by reading docs. So I made a
-dungeon where the monsters are real Rust problems, and you win your gear by solving more of them. The
-idea and the direction are mine, and I built it with Claude, who wrote the code.
+dungeon where the monsters are real Rust problems, and you win your gear by solving more of them.
+Built with Claude.
 
 ## What it is
 
