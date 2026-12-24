@@ -141,7 +141,7 @@ clothes need that. A monster doesn't, so its note gives back every colour the wa
 `src/stage.rs`
 
 ```rust
-canvas.sprite(sprite, place, &|c| c);
+canvas.sprite(&looking, place, &|c| c);
 ```
 
 **And one that Rust refused.** While floor 5 was being built, a loop needed to stop at the lower edge of the window.
