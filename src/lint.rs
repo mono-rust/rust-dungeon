@@ -111,6 +111,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0689", "What kind of number?", "Rust doesn't know yet which number type this is. Say it: `2.0_f64`."),
     ("E0700", "Hidden borrow", "The hidden return type holds on to something borrowed."),
     ("E0716", "Gone too soon", "You borrowed something that only existed for one line. Give it a label with `let` first."),
+    ("E0726", "Hidden lifetime", "This type keeps a borrow, so a lifetime belongs to its name. Announce it and use it: `impl<'a> Name<'a>`."),
     ("E0728", "Await where?", "`.await` only works inside `async`."),
     ("E0746", "Size unknown", "You can't hand back a bare trait. Use `impl Trait` or `Box<dyn Trait>`."),
     ("E0765", "Missing quote", "A text starts with `\"` and never ends."),

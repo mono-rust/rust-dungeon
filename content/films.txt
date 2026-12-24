@@ -710,3 +710,86 @@ film countdown
   who's next?   ⟦None⟧
 ~
 % 8
+film tags
+  a  ‹o╼›         b  ‹o╼›
+~
+          out  «o╼»  ⟦whose?⟧
+% 7
+  a  ‹o╼› «'a»      b  ‹o╼›
+~
+          out  «o╼»  ⟦whose?⟧
+% 4
+  a  ‹o╼› «'a»      b  ‹o╼› «'a»
+~
+          out  «o╼»  ⟦whose?⟧
+% 4
+  a  ‹o╼› «'a»      b  ‹o╼› «'a»
+~
+          out  «o╼» «'a»
+% 3
+  a  ‹o╼› «'a»      b  ‹o╼› «'a»
+~
+          out  «o╼» «'a»  ⟨one of these two⟩
+% 10
+
+film lines
+        ▾
+  «a»  ├─               ┤
+  «b»                    
+  ⟨big⟩                   
+% 3
+             ▾
+  «a»  ├──────          ┤
+  «b»      ├──     ┤
+  ⟨big⟩                   
+% 3
+                 ▾
+  «a»  ├──────────      ┤
+  «b»      ├──────  ┤
+  ⟨big⟩       ├───┤
+% 4
+                    ▾
+  «a»  ├─────────────   ┤
+  «b»      ├───────┤
+  ⟨big⟩       ├───┤
+  ‹b leaves. Nobody needs it.›
+% 7
+                       ▾
+  «a»  ├────────────────┤
+  «b»      ├───────┤
+  ⟨big⟩       ├───┤
+  ‹And at last, a.›
+% 7
+
+film pocket
+  «board»  "Room 7"
+~
+  ida    ┌──────────┐
+         │ key: ⟦?⟧   │
+         └──────────┘
+% 4
+  «board»  "Room 7" ◀┄┄ o╼
+~
+  ida    ┌──────────┐
+         │ key: ⟦?⟧   │
+         └──────────┘
+% 4
+  «board»  "Room 7" ◀┄┄┄┄┄╮
+                         ┆
+  ida    ┌──────────┐    ┆
+         │ key: o╼ ┄┼┄┄┄┄╯
+         └──────────┘
+% 4
+  «board»  "Room 7" ◀┄┄┄┄┄╮
+                         ┆
+  ida «'a» ┌──────────┐    ┆
+         │ key: o╼ ┄┼┄┄┄┄╯
+         └──────────┘
+% 4
+  «board»  "Room 7" ◀┄┄┄┄┄╮
+                         ┆
+  ida «'a» ┌──────────┐    ┆
+         │ key: o╼ ┄┼┄┄┄┄╯
+         └──────────┘
+  ‹not hers, only borrowed›
+% 9

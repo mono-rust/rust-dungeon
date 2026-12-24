@@ -95,8 +95,8 @@ One line in a floor file says how it looks there:
 scenery = { wall = "tiles", stone = "a4b0a8", ground = "5e3a32" }
 ```
 
-`stone` and `ground` colour the map. `wall` is what you see behind a fight, and there are six to choose from:
-`stones`, `columns`, `shelves`, `hooks`, `tiles` and `curtains`. They're painted by `src/scenery.rs`, dot by dot, with a bit
+`stone` and `ground` colour the map. `wall` is what you see behind a fight, and there are seven to choose from:
+`stones`, `columns`, `shelves`, `hooks`, `tiles`, `curtains` and `wallpaper`. They're painted by `src/scenery.rs`, dot by dot, with a bit
 of arithmetic and no pictures. The kitchen has a belt with food on it that never stops, because a floor about
 iterators should have one.
 
@@ -171,6 +171,8 @@ Two extra words in the file make such problems possible:
 
 ![Everybody on floor six](images/floor-six.png)
 
+![Everybody on floor seven](images/floor-seven.png)
+
 | Stray | What's wrong with the code |
 | --- | --- |
 | Nope | Nothing. Break it with `E0384`: change something that isn't `mut`. |
@@ -203,6 +205,11 @@ Two extra words in the file make such problems possible:
 | The Spotlight | Wants a `dyn Actor` itself, and Rust can't know how big that is. |
 | The Extra | Fills in one field of a struct and forgets the others. |
 | Nope's Uncle | Nothing. Break it with `E0117`: neither the trait nor the type is yours. |
+| The Doormat | Uses the tag `'a` three times, and nobody has announced it. |
+| The Pillow | Keeps a borrow of a text that's made new in every round of the loop. |
+| The Minibar | Borrows a text in the same line that makes it, so it's gone at the `;`. |
+| The Guest Book | Wants to write on a page while a pen still has it as a `&mut`. |
+| Nope's Dog | Nothing. Break it with `E0597`: the owner goes before the borrow does. |
 
 ## Look at a floor without playing there
 

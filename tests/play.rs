@@ -452,7 +452,7 @@ fn everything_at_the_forge_can_be_won() {
     let own = &robot.game.save.gear;
     let missing: Vec<_> = robot.game.wardrobe.gear.iter().filter(|g| g.puzzle.is_some() && !own.contains(&g.id)).map(|g| &g.id).collect();
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(robot.game.skills().len(), 7);
+    assert_eq!(robot.game.skills().len(), 8);
     assert_eq!(robot.game.save.hp, 30, "nothing of it makes you stronger");
 }
 

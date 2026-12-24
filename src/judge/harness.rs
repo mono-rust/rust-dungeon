@@ -244,6 +244,11 @@ mod skill {
         0
     }
 
+    pub fn snooze() -> i32 {
+        USED.set("snooze");
+        0
+    }
+
     /// Swings the net. It costs no strength, and it only catches what's in the air.
     pub fn snatch() -> Option<i32> {
         CAUGHT.set(true);
@@ -292,9 +297,11 @@ mod ring {
         pub heavy: bool,
         /// Its blow is always as hard as your last punch. If you parry, so does it, and nobody gets hurt.
         pub mimes: bool,
+        /// Punches do nothing, they only turn it. Of what you send back, whatever's above 10 counts.
+        pub spins: bool,
     }
 
-    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false, mimes: false };
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false, mimes: false, spins: false };
 
     pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
         let (mut me, mut foe) = (rules.me, rules.foe);
@@ -303,17 +310,26 @@ mod ring {
         let (mut copied, mut deaf) = (0, false);
         // A shout surprises it only once. The mime can't help it: it does what you do, every time.
         let mut plugged = false;
+        // A blow that you've put off with `snooze()`.
+        let mut waiting = 0;
         begin(me, foe);
         for (i, &blow) in blows.iter().enumerate() {
             let n = i as i32 + 1;
             let ears = std::mem::take(&mut deaf);
             let blow = if ears { 0 } else if rules.mimes { copied } else { blow };
             let flying = rules.throws && blow < 0;
-            let blow = blow.abs();
+            let extra = std::mem::take(&mut waiting);
+            let blow = blow.abs() + extra;
             let wild = rules.wild && n % 3 == 0;
             let open = wild || (rules.gap)(n, blow);
             round(if ears {
                 format!("Round {n}. It holds its ears.")
+            } else if extra > 0 && (rules.hidden || rules.fibs) {
+                format!("Round {n}. Something has been waiting for you.")
+            } else if extra > 0 {
+                format!("Round {n}. The blow that had to wait is back: {blow}, together with the next one.")
+            } else if rules.spins && blow == 0 {
+                format!("Round {n}. It stands still.")
             } else if rules.mimes {
                 format!("Round {n}. It does what you did.")
             } else if flying {
@@ -336,7 +352,7 @@ mod ring {
             let feint = fibs && blow == 0;
             let incoming = if rules.hidden { 0 } else if fibs { 10 } else { blow };
             let mut coming: Vec<i32> = blows[i..].iter().map(|b| if rules.fibs { 10 } else { b.abs() }).collect();
-            if ears || rules.mimes {
+            if ears || rules.mimes || (extra > 0 && !rules.fibs) {
                 coming[0] = blow;
             }
             skill::get_ready(blow, if fibs { 10 } else { blow }, flying.then_some(blow), coming);
@@ -352,7 +368,7 @@ mod ring {
             let shield = match used {
                 "parry" if rules.heavy => strength,
                 "parry" => strength.max(blow),
-                "dig_in" | "shout" => 0,
+                "dig_in" | "shout" | "snooze" => 0,
                 _ => given,
             };
             if used.is_empty() && !(0..=strength).contains(&shield) {
@@ -368,6 +384,20 @@ mod ring {
                 brace("LAAAAA!", if deaf { "You take a deep breath, and then you shout." } else { "It has bread in its ears now. It doesn't hear a thing." });
             } else if used == "dig_in" {
                 dig("You dig in and save your strength.");
+            } else if used == "snooze" {
+                if extra > 0 {
+                    miss("", "No blow waits twice.");
+                } else if flying {
+                    miss("", "It's in the air already. It can't wait.");
+                } else if blow == 0 {
+                    miss("", "You ask for five more minutes, but nothing was coming.");
+                } else {
+                    brace("zzz", "\"Five more minutes,\" you say. The blow waits for the next round.");
+                    waiting = blow;
+                    continue;
+                }
+            } else if punch > 0 && rules.spins {
+                miss("", "It only turns. Your punch goes round once and comes out again.");
             } else if punch > 0 && punch <= rules.armour {
                 miss("", format!("{punch} damage, and the oak takes it all."));
             } else if punch > 0 {
@@ -394,6 +424,19 @@ mod ring {
                 hurt_hero(hurt, me.max(0), if flying { "It comes in over your shield." } else if used == "parry" { "Too heavy to turn. It goes right through." } else { "Your shield didn't cover that." });
             } else if used == "parry" && rules.mimes {
                 block("You parry, and it parries too. Nobody gets hurt.");
+            } else if used == "parry" && rules.spins {
+                block("You push back.");
+                let over = (blow - 10).max(0);
+                foe -= over;
+                if over > 0 {
+                    hurt_foe(over, foe.max(0), "It spins so fast that something falls off.");
+                } else {
+                    say("It turns back a bit. For more, you'd have to push with more than 10.");
+                }
+                if foe <= 0 {
+                    win("It stands still, and it looks a little dizzy");
+                    return;
+                }
             } else if used == "parry" {
                 block("You turn the blade.");
                 foe -= blow;

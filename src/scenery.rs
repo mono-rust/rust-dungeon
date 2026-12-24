@@ -22,6 +22,8 @@ pub enum Wall {
     Tiles,
     /// Heavy curtains, and a light that wanders about on them.
     Curtains,
+    /// Striped wallpaper, and doors with numbers. Behind some of them, somebody is still awake.
+    Wallpaper,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -74,6 +76,8 @@ impl Scenery {
                 Wall::Tiles => (x / 6.0) as i32 % 2 == 0,
                 // The boards of a stage, with a gap between them.
                 Wall::Curtains => x % 7.0 < 0.5,
+                // A long carpet, with a border.
+                Wall::Wallpaper => (y - high) as i32 == 1 || (x + (y - high) * 1.6).rem_euclid(9.0) < 1.0,
                 _ => false,
             };
             return mix((36, 27, 37), if odd { mix(ground, (20, 12, 18), 0.35) } else { ground }, glow);
@@ -89,6 +93,7 @@ impl Scenery {
             Wall::Hooks => hooks(x, y, high, wall),
             Wall::Tiles => tiles(x, y, high, wall, clock),
             Wall::Curtains => curtains(x, y, high, wall, clock),
+            Wall::Wallpaper => wallpaper(x, y, high, wall, clock),
         };
         mix(mix(NIGHT, color, 0.16), color, glow)
     }
@@ -212,6 +217,44 @@ fn curtains(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     let (dx, dy) = (x - 26.0 - 20.0 * (clock * 0.31).sin(), y - high * (0.5 + 0.12 * (clock * 0.53).cos()));
     let far = (dx * dx + dy * dy * 1.3).sqrt() / 7.0;
     mix(cloth, (255, 214, 160), 0.2 * (1.0 - far).clamp(0.0, 0.35) / 0.35)
+}
+
+/// A corridor in a hotel: every thirty dots there's a door.
+fn wallpaper(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
+    let gold = (150, 118, 58);
+    let up = high - y;
+    let (number, across) = ((x / 30.0).floor() as i32, x.rem_euclid(30.0) - 15.0);
+    let top = high * 0.7;
+    if across.abs() < 6.0 && up < top {
+        let wood = (78, 48, 40);
+        let awake = !dice(number, 5).is_multiple_of(3);
+        // Whoever's still awake walks up and down behind the door, so the light goes on and off a little.
+        let steps = (clock * 0.9 + number as f32 * 2.1).sin() * 6.0;
+        return match () {
+            _ if across.abs() > 5.0 || up > top - 1.0 => mix(wood, (255, 220, 180), 0.16),
+            _ if up < 1.0 && awake && (across - steps).abs() > 1.5 => (182, 134, 66),
+            _ if up < 1.0 => mix(wood, (8, 4, 12), 0.6),
+            // The number, and the knob.
+            _ if (across.abs() < 1.6) && (top - 4.2..top - 2.6).contains(&up) => gold,
+            _ if (3.2..4.4).contains(&across) && (up - top * 0.42).abs() < 0.8 => gold,
+            _ if across.abs() < 3.6 && ((up - top * 0.24).abs() < 0.5 || (up - top * 0.58).abs() < 0.5) => mix(wood, (8, 4, 12), 0.35),
+            _ => wood,
+        };
+    }
+    // Wood up to the hip, and a rail on top of it.
+    if up < high * 0.26 {
+        let wood = mix(mix(wall, (70, 44, 38), 0.75), (8, 4, 12), 0.2);
+        return match () {
+            _ if up > high * 0.26 - 1.0 => mix(wood, (255, 220, 180), 0.22),
+            _ if up < 1.0 || x % 6.0 < 0.5 => mix(wood, (8, 4, 12), 0.35),
+            _ => wood,
+        };
+    }
+    // Stripes, and a small flower in every other one.
+    let stripe = (x / 4.0).floor() as i32;
+    let paper = if stripe % 2 == 0 { wall } else { mix(wall, (8, 4, 12), 0.22) };
+    let (fx, fy) = (x.rem_euclid(8.0) - 2.0, (y + (stripe / 2 % 2) as f32 * 3.5).rem_euclid(7.0) - 3.5);
+    if fx.abs() + fy.abs() < 1.1 { mix(paper, (230, 170, 150), 0.32) } else { paper }
 }
 
 #[cfg(test)]

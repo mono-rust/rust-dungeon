@@ -422,6 +422,18 @@ impl View<'_> {
                     _ => own,
                 }
             }
+            Wall::Wallpaper => {
+                // A carpet without an end: a diamond on every other tile, and a dot between them.
+                let (cx, cy) = (px - size / 2, py - size / 2);
+                let far = cx.abs() + cy.abs();
+                let own = bright(ground, speck(5) as f32 * 0.012);
+                match () {
+                    _ if (at.0 + at.1).rem_euclid(2) == 0 && far == size / 2 - 1 => mix(own, (214, 164, 96), 0.42),
+                    _ if (at.0 + at.1).rem_euclid(2) == 0 && far < size / 2 - 1 => dark(own, 0.2),
+                    _ if (at.0 + at.1).rem_euclid(2) == 1 && far == 0 => mix(own, (214, 164, 96), 0.3),
+                    _ => own,
+                }
+            }
             Wall::Stones => {
                 // Flagstones: every second row is moved by half a stone.
                 let row = at.1.rem_euclid(2) * (size / 2);
@@ -520,6 +532,17 @@ impl View<'_> {
                     _ if foot => dark(cloth, 0.45),
                     _ if py == size - 2 => mix(cloth, (214, 164, 74), 0.35 + 0.3 * fold),
                     _ => cloth,
+                }
+            }
+            Wall::Wallpaper => {
+                // Stripes on top, wood below, and a rail between the two.
+                let stripe = (at.0 * size + px).div_euclid((size / 4).max(1)) % 2 == 0;
+                match () {
+                    _ if foot => dark((96, 62, 50), 0.35),
+                    _ if down == high / 2 => bright((112, 74, 58), 0.12),
+                    _ if down > high / 2 => dark((112, 74, 58), if px == 0 { 0.4 } else { 0.18 }),
+                    _ if stripe => bright(front, 0.05),
+                    _ => dark(front, 0.2),
                 }
             }
             Wall::Stones => {

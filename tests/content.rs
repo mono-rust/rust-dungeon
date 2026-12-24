@@ -398,6 +398,37 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
             .chain((0..=8).map(|n| format!("match round % 3 {{ 1 => shout(), 2 => 0, _ => {n} }}")))
             .chain(["if round % 2 == 1 { 0 } else { parry() }", "if round % 2 == 0 { 0 } else { parry() }", "parry()", "match round % 3 { 1 => 0, 2 => parry(), _ => 10 }", "if round == 1 { shout() } else { 5 }", "if round % 4 == 1 { shout() } else { 5 }", "match round % 4 { 1 => shout(), 2 => 0, 3 => 10, _ => 5 }"].map(String::from))
             .collect(),
+        "concierge" if fight.number == 0 => [
+            "self.night",
+            "\"duck\"",
+            "\"hop\"",
+            "\"ring\"",
+            "self.night.split(' ').next().unwrap()",
+            "self.night.rsplit(' ').next().unwrap()",
+            "let word = self.night.get(..KK).unwrap_or(\"\"); self.night = self.night.get(KK + 1..).unwrap_or(\"\"); word",
+            "match self.night.split_once(' ') { Some((word, rest)) => { self.night = rest; word } None => \"\" }",
+            "match self.night.split_once(' ') { Some((word, rest)) => { self.night = rest; word } None => \"duck\" }",
+            "match self.night.split_once(' ') { Some((_, rest)) => { self.night = rest; rest } None => self.night }",
+        ]
+        .map(String::from)
+        .into(),
+        "ring-door" => [
+            "parry()",
+            "snooze()",
+            "incoming.min(10)",
+            "0",
+            "10",
+            "if round % 2 == 1 { snooze() } else { parry() }",
+            "if round % 2 == 0 { snooze() } else { parry() }",
+            "if incoming > 10 { parry() } else { snooze() }",
+            "if incoming > 10 { parry() } else if incoming > 5 { snooze() } else { incoming }",
+            "if incoming > 10 { parry() } else if incoming > 8 { snooze() } else { incoming }",
+            "if incoming > 5 { parry() } else { 0 }",
+            "match round % 3 { 1 => snooze(), 2 => parry(), _ => incoming.min(10) }",
+            "match round % 3 { 1 => incoming.min(10), 2 => snooze(), _ => parry() }",
+        ]
+        .map(String::from)
+        .into(),
         "golem-notes" if fight.number == 1 => ["match note { Some(0) | None => Act::Go, Some(_) => Act::Right(1) }", "match note { Some(0) | None => Act::Go, Some(_) => Act::Right(KK) }"].map(String::from).into(),
         "mineotaur" if fight.number == 1 => ["flying", "let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.push(flying); bag.remove(i)", "bag.push(flying); let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.remove(i)", "let i = (0..bag.len()).max_by_key(|&i| bag[i].len()).unwrap(); let t = bag.remove(i); bag.push(flying); t", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
         "mineotaur" if fight.number == 2 => [
@@ -555,7 +586,7 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         "soup" => ["Act::Lid", "Act::Poke(0)", "Act::Poke(air.len().saturating_sub(1))", "if air.len() > 1 { Act::Lid } else { Act::Poke(0) }"].map(String::from).into(),
         _ if fight.start.contains("fn turn(round: i32, incoming: i32) -> i32") => {
             // A move from the forge every other round, and no look at what's coming.
-            let every_other = ["parry()", "shout()", "dig_in()"].into_iter().filter(|s| fight.role == Role::Ring && !fight.answer.contains(s));
+            let every_other = ["parry()", "shout()", "dig_in()", "snooze()"].into_iter().filter(|s| fight.role == Role::Ring && !fight.answer.contains(s));
             let with_moves = every_other.flat_map(|s| [format!("if round % 2 == 1 {{ {s} }} else {{ 0 }}"), format!("if round % 2 == 0 {{ {s} }} else {{ 0 }}"), format!("if round % 2 == 1 {{ {s} }} else {{ incoming.min(10) }}"), format!("if round % 2 == 0 {{ {s} }} else {{ incoming.min(10) }}")]);
             let with_moves: Vec<String> = with_moves.collect();
             (0..=10).map(|n| n.to_string()).chain(with_moves).chain(["incoming.min(10)", "(10 - incoming).max(0)", "if round % 2 == 0 { 0 } else { 10 }", "if round % 2 == 0 { 10 } else { 0 }"].map(String::from)).collect()
@@ -572,7 +603,7 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
 #[test]
 fn nobody_in_the_ring_falls_for_a_blind_rhythm() {
     const SEEDS: u64 = 24;
-    const MOVES: &[&str] = &["0", "5", "10", "parry()", "dig_in()", "shout()", "incoming", "incoming.min(10)"];
+    const MOVES: &[&str] = &["0", "5", "10", "parry()", "dig_in()", "shout()", "snooze()", "incoming", "incoming.min(10)"];
     let mut jobs = Vec::new();
     for fight in fights().into_iter().filter(|f| f.role == Role::Ring && !["ring-straw", "ring-gate", "ring-mime"].contains(&f.id.as_str())) {
         let pairs: Vec<String> = MOVES.iter().flat_map(|a| MOVES.iter().map(move |b| format!("if round % 2 == 1 {{ {a} }} else {{ {b} }}"))).collect();
@@ -672,7 +703,9 @@ fn a_lazy_answer_beats_nobody() {
 fn who_wins(shop: &Workshop, fight: &Fight, answers: &[String], seeds: u64) -> Result<Vec<String>, String> {
     // All of them in one program: many battles with other numbers each, one after the other.
     // Everything up to where the function begins. Some want you to write its first line yourself.
-    let code = if fight.start.contains("fn ") { &fight.start } else { &fight.answer };
+    // And some have no tags yet, so not even the first line compiles.
+    let untagged = matches!(fight.error.as_deref(), Some("E0106" | "E0726"));
+    let code = if fight.start.contains("fn ") && !untagged { &fight.start } else { &fight.answer };
     let open = code.rfind("fn ").and_then(|at| Some(at + code[at..].find("{\n")?)).unwrap();
     let inner = code[..open].lines().rfind(|l| l.contains("fn ")).unwrap().starts_with(' ');
     let arms: String = answers.iter().enumerate().map(|(i, a)| format!("{i} => {{ {a} }}\n")).collect();

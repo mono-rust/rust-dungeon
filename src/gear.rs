@@ -19,6 +19,7 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("snatch", "// snatch()  Some(n) if it throws, or None"),
     ("foresee", "// foresee() a Vec of all blows to come"),
     ("shout", "// shout()   once. Then no blow, punch x2"),
+    ("snooze", "// snooze()  this blow comes 1 round later"),
 ];
 
 /// What the file to start with has in place of the skills. In your own editor they only have to be
@@ -31,6 +32,7 @@ pub const STAND_INS: &[(&str, &str)] = &[
     ("snatch", "fn snatch() -> Option<i32> { None }"),
     ("foresee", "fn foresee() -> Vec<i32> { vec![0] }"),
     ("shout", "fn shout() -> i32 { 0 }"),
+    ("snooze", "fn snooze() -> i32 { 0 }"),
 ];
 
 /// How a skill gets into a fight. Through a module of its own, so that a `fn parry` that you write
@@ -242,6 +244,17 @@ mod tests {
         }
         // And every opponent in the ring has something to give.
         assert!(game.wardrobe.ring.iter().all(|f| game.wardrobe.gear.iter().any(|g| g.from == format!("fight:{}", f.id))));
+    }
+
+    /// A hat is laid over the head with its lower edge at the chin, so what's down there hides the face.
+    #[test]
+    fn you_can_see_out_from_under_every_hat() {
+        let game = game();
+        for hat in game.wardrobe.gear.iter().filter(|g| g.slot == Slot::Head && g.sprite != "hat-goggles" && !g.sprite.is_empty()) {
+            let sprite = &game.sprites[&hat.sprite];
+            let eyes = sprite.height as i32 - 3;
+            assert!((6..=9).all(|x| sprite.at(x, eyes).is_none()), "{} covers the eyes", hat.name);
+        }
     }
 
     #[test]
