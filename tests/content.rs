@@ -384,6 +384,7 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
     let all: Vec<String> = match fight.id.as_str() {
         // The first one in the ring is made of straw.
         "ring-straw" => return Vec::new(),
+        "golem-notes" if fight.number == 1 => ["match note { Some(0) | None => Act::Go, Some(_) => Act::Right(1) }", "match note { Some(0) | None => Act::Go, Some(_) => Act::Right(KK) }"].map(String::from).into(),
         "mineotaur" if fight.number == 1 => ["flying", "let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.push(flying); bag.remove(i)", "bag.push(flying); let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.remove(i)", "let i = (0..bag.len()).max_by_key(|&i| bag[i].len()).unwrap(); let t = bag.remove(i); bag.push(flying); t", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
         "mineotaur" if fight.number == 2 => [
             "",
@@ -463,6 +464,19 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "soup" if fight.number == 1 => ["Act::Lid", "Act::Fish(KK)", "Act::Fish(0)", "Act::Fish(pot.len() - 1)", "Act::Fish(pot.len() / 2)", "if pot.len() % 2 == 0 { Act::Lid } else { Act::Fish(pot.len() / 2) }"].map(String::from).into(),
+        "soup" if fight.number == 2 => [
+            "vec![]",
+            "vec![0]",
+            "vec![0, 1]",
+            "if air.len() > 1 { vec![air.len() - 1, air.len() - 2] } else { vec![0] }",
+            "let mut all: Vec<usize> = (0..air.len()).collect(); all.sort_by_key(|i| -air[*i].size); all.truncate(2); all",
+            "let mut all: Vec<usize> = (0..air.len()).collect(); all.sort_by_key(|i| -air[*i].wait); all.truncate(2); all",
+            "let mut all: Vec<usize> = (0..air.len()).collect(); all.sort_by_key(|i| air[*i].wait); all.truncate(1); all",
+            "(0..air.len()).filter(|i| air[*i].wait == 1).take(2).collect()",
+        ]
+        .map(String::from)
+        .into(),
         "soup" => ["Act::Lid", "Act::Poke(0)", "Act::Poke(air.len().saturating_sub(1))", "if air.len() > 1 { Act::Lid } else { Act::Poke(0) }"].map(String::from).into(),
         _ if fight.start.contains("fn turn(round: i32, incoming: i32) -> i32") => {
             (0..=10).map(|n| n.to_string()).chain(["incoming.min(10)", "(10 - incoming).max(0)", "if round % 2 == 0 { 0 } else { 10 }", "if round % 2 == 0 { 10 } else { 0 }"].map(String::from)).collect()
@@ -509,11 +523,13 @@ fn no_exercise_is_done_from_the_start() {
 fn a_lazy_answer_beats_nobody() {
     const SEEDS: u64 = 12;
     let mut jobs = Vec::new();
-    for fight in fights().into_iter().filter(|f| !f.arena.is_empty() && f.role != Role::Golem) {
+    for fight in fights().into_iter().filter(|f| !f.arena.is_empty() && (f.role != Role::Golem || !lazy_answers(f).is_empty())) {
         let answers = lazy_answers(&fight);
         assert!(!answers.is_empty() || fight.id == "ring-straw", "{}: think of some lazy answers for it", place(&fight));
         // Not too many at once: a program may only tell so much.
-        jobs.extend(answers.chunks(8).map(|some| (fight.clone(), some.to_vec())));
+        // And a golem that walks into a wall ends its whole program, so it goes alone.
+        let many = if fight.role == Role::Golem { 1 } else { 8 };
+        jobs.extend(answers.chunks(many).map(|some| (fight.clone(), some.to_vec())));
     }
     check_all(jobs, |shop, (fight, answers)| {
         // All of them in one program: many battles with other numbers each, one after the other.

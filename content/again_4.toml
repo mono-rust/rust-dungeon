@@ -670,12 +670,12 @@ win = "\"That late, over?\" it says, shocked. \"I should have been in bed for el
 [[again]]
 of = "golem-notes"
 enter = "Now there are numbers on the notes. It has learned to count, and it's very proud, and it wants you to see it."
-goal = "On a note with a number, the golem turns right and takes that many steps at once: `Right(n)`. Without a note, just `Go`: one step straight on. And if the number is 0, somebody has played a joke on it, and it should go on as if there were no note."
+goal = "On a note with a number, the golem turns right and takes that many steps at once: `Right(n)`. It doesn't read the notes that it runs past. Without a note, just `Go`: one step straight on. And if the number is 0, somebody has played a joke on it, and it should go on as if there were no note."
 map = '''
 ##########
 #>..3....#
-##5....0*#
-##.#.#####
+##5..2.0*#
+##.#4#####
 ##1.2.####
 ##########
 '''
@@ -700,14 +700,14 @@ fn think(note: Option<i32>) -> Act {
 }
 '''
 arena = '''
-const ROOM: &str = "##########\n#>..3....#\n##5....0*#\n##.#.#####\n##1.2.####\n##########";
+const ROOM: &str = "##########\n#>..3....#\n##5..2.0*#\n##.#4#####\n##1.2.####\n##########";
 
 pub fn fight() {
     golem::enter(ROOM);
     for _ in 0..40 {
         let tile = golem::here();
         if tile == '*' {
-            win("It has counted all of its steps. There were eighteen. It wants to know whether that's a lot.");
+            win("It has counted all of its steps. There were sixteen. It wants to know whether that's a lot.");
             return;
         }
         match think(tile.to_digit(10).map(|n| n as i32)) {
@@ -729,7 +729,7 @@ hints = [
   "`Some(0) => Act::Go, Some(n) => Act::Right(n), None => Act::Go,`",
 ]
 par = 45
-win = "It has counted all of its steps. There were eighteen. It wants to know whether that's a lot. You say yes."
+win = "It has counted all of its steps. There were sixteen. It wants to know whether that's a lot. You say yes."
 
 [[again]]
 of = "golem-notes"

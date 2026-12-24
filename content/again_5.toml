@@ -1,0 +1,1292 @@
+# The other problems of the monsters on floor 5. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- vec
+
+[[again]]
+of = "wobble"
+enter = "The dishwasher puts plates on it, and the waiter takes them off again. Nobody asks how it feels about that."
+goal = "`day` says what happens, one thing after the other. A number is a plate, and it goes on top. A 0 is the waiter, who takes the top one away. If there isn't any, he goes away with nothing. Give back the stack as it is in the evening."
+start = '''
+fn evening(day: &[i32]) -> Vec<i32> {
+    let mut stack = vec![];
+    for &n in day {
+        stack.push(n);
+    }
+    stack
+}
+'''
+answer = '''
+fn evening(day: &[i32]) -> Vec<i32> {
+    let mut stack = vec![];
+    for &n in day {
+        if n == 0 {
+            stack.pop();
+        } else {
+            stack.push(n);
+        }
+    }
+    stack
+}
+'''
+turns = [
+  { show = "4, 7, waiter", run = "evening(&[4, 7, 0])" },
+  { show = "waiter, {2..9}", run = "evening(&[0, {2..9}])" },
+  { show = "5, waiter, waiter, 6", run = "evening(&[5, 0, 0, 6])" },
+  { show = "1, 2, 3, waiter, {4..9}", run = "evening(&[1, 2, 3, 0, {4..9}])" },
+  { show = "a quiet day", run = "evening(&[])" },
+]
+hints = [
+  "Right now a 0 ends up on the stack too, as a very small plate.",
+  "What takes the last one off a list? It doesn't mind if the list is empty.",
+  "`if n == 0 { stack.pop(); } else { stack.push(n); }`",
+]
+par = 55
+win = "It stands there, a little shorter than this morning. \"I'm fine,\" it says. Then it sways."
+
+[[again]]
+of = "wobble"
+enter = "It has to move to another cupboard. It has gone very pale around the rim."
+goal = "Take one plate after the other from the `old` stack and put it on a new one. You always take the one on top first, so afterwards everything's upside down. And broken plates (0) go into the bin on the way. Down there nobody takes anything away. They only look."
+start = '''
+fn over(mut old: Vec<i32>) -> Vec<i32> {
+    let mut new = vec![];
+    for plate in &old {
+        new.push(plate);
+    }
+    new
+}
+'''
+answer = '''
+fn over(mut old: Vec<i32>) -> Vec<i32> {
+    let mut new = vec![];
+    while let Some(plate) = old.pop() {
+        if plate != 0 {
+            new.push(plate);
+        }
+    }
+    new
+}
+'''
+error = "E0308"
+turns = [
+  { show = "1, 2, 3", run = "over(vec![1, 2, 3])" },
+  { show = "5, 0, {2..9}", run = "over(vec![5, 0, {2..9}])" },
+  { show = "0", run = "over(vec![0])" },
+  { show = "no plates", run = "over(vec![])" },
+]
+hints = [
+  "`old.pop()` takes the top one and gives it to you in a box. At some point the box is empty.",
+  "You know a loop that goes on for as long as there's something in the box: `while let`.",
+  "`while let Some(plate) = old.pop() { if plate != 0 { new.push(plate); } }`",
+]
+par = 54
+win = "It's in the other cupboard, on its head. \"It looks just the same in here,\" it says. It's very relieved."
+
+# ----------------------------------------------------------------------------- hashmap
+
+[[again]]
+of = "fridge"
+enter = "There's a price list on its door now. It has written it itself. The cheese is very expensive."
+goal = "What does the whole `order` cost? The price of each thing is in `prices`. What isn't on the list costs 5. `prices[item]` is quick, but if there's no such label, your program stops. `get` gives you a box, with a borrow of the number in it. So plan B is a borrow too: `&5`."
+given = '''
+use std::collections::HashMap;
+'''
+start = '''
+fn bill(
+    prices: &HashMap<&str, i32>,
+    order: &[&str],
+) -> i32 {
+    let mut sum = 0;
+    for item in order {
+        sum += prices[item];
+    }
+    sum
+}
+'''
+answer = '''
+fn bill(
+    prices: &HashMap<&str, i32>,
+    order: &[&str],
+) -> i32 {
+    let mut sum = 0;
+    for item in order {
+        let price = prices.get(item);
+        sum += price.unwrap_or(&5);
+    }
+    sum
+}
+'''
+turns = [
+  { show = "egg 2, ham 4: egg, ham", run = "bill(&HashMap::from([(\"egg\", 2), (\"ham\", 4)]), &[\"egg\", \"ham\"])" },
+  { show = "egg {2..4}: egg, jam", run = "bill(&HashMap::from([(\"egg\", {2..4})]), &[\"egg\", \"jam\"])" },
+  { show = "tea 0: tea, tea, jam", run = "bill(&HashMap::from([(\"tea\", 0)]), &[\"tea\", \"tea\", \"jam\"])" },
+  { show = "an empty list: ham", run = "bill(&HashMap::new(), &[\"ham\"])" },
+]
+hints = [
+  "Watch at which item it stops. It isn't on the list.",
+  "`prices.get(item)` gives you `Some` with the price, or `None`. You know how to open that with a plan B.",
+  "`let price = prices.get(item);`, and then `sum += price.unwrap_or(&5);`",
+]
+par = 60
+win = "It writes the bill and hangs it on its own door. \"You're a good customer,\" it hums. \"The others never pay.\""
+
+[[again]]
+of = "fridge"
+enter = "It has counted. Somebody was there twice. It only wants to know who it was, it says. It isn't angry."
+goal = "Every guest has a number. Who's the first one who comes a second time? Give back their number, in a box, or `None` if everybody comes only once. Put everybody you've seen into `seen`. `seen.contains_key(&guest)` asks whether somebody's in there."
+given = '''
+use std::collections::HashMap;
+'''
+start = '''
+fn again(guests: &[i32]) -> Option<i32> {
+    let mut seen = HashMap::new();
+    for &guest in guests {
+        seen.insert(guest, true);
+    }
+    None
+}
+'''
+answer = '''
+fn again(guests: &[i32]) -> Option<i32> {
+    let mut seen = HashMap::new();
+    for &guest in guests {
+        if seen.contains_key(&guest) {
+            return Some(guest);
+        }
+        seen.insert(guest, true);
+    }
+    None
+}
+'''
+turns = ["again(&[4, 7, 4])", "again(&[1, 2, 3])", "again(&[5, 8, 8, 5])", "again(&[{1..9}, 20, 30, 20])", "again(&[])"]
+hints = [
+  "Before you write somebody down, look whether they're in there already.",
+  "If so, you're done, and you can leave the function right there.",
+  "`if seen.contains_key(&guest) { return Some(guest); }`, above the `insert`",
+]
+par = 60
+win = "\"Number four,\" it hums. \"I knew it.\" It puts a second yoghurt right at the front, with a small spoon."
+
+# ----------------------------------------------------------------------------- closure
+
+[[again]]
+of = "toaster"
+enter = "Now it has four slots, and a wheel on the side. It has turned the wheel up as far as it goes."
+goal = "`each` does what's on your note with every slice, and gives you a new list. Every slice should get browner by `heat`, but none gets above 9, because then it's charcoal. A note can use everything that's lying around, `heat` too. Right now it always writes a 1."
+given = '''
+// each(list: &[i32], note: a note)
+//     gives you a new list
+'''
+hidden = '''
+fn each(list: &[i32], note: impl Fn(i32) -> i32) -> Vec<i32> {
+    list.iter().map(|n| note(*n)).collect()
+}
+'''
+start = '''
+fn toast(list: &[i32], heat: i32)
+    -> Vec<i32>
+{
+    each(list, |s| s + 1)
+}
+'''
+answer = '''
+fn toast(list: &[i32], heat: i32)
+    -> Vec<i32>
+{
+    each(list, |s| (s + heat).min(9))
+}
+'''
+turns = [
+  { show = "1, 2, 3, heat 4", run = "toast(&[1, 2, 3], 4)" },
+  { show = "0, 5, 8, heat {2..4}", run = "toast(&[0, 5, 8], {2..4})" },
+  { show = "2, heat 0", run = "toast(&[2], 0)" },
+  { show = "no slices, heat 5", run = "toast(&[], 5)" },
+]
+hints = [
+  "What's between the bars comes in, and behind them it says what comes out. In there, you can use `heat`.",
+  "The smaller one of two numbers is `a.min(b)`. So nothing gets above 9.",
+  "`|s| (s + heat).min(9)`",
+]
+par = 39
+win = "Pop, pop, pop, pop. All four at once. It's so moved that it sets off the smoke alarm."
+
+[[again]]
+of = "toaster"
+enter = "\"Again,\" it says. \"Again! Again!\" You need a plan."
+goal = "This time you get two notes. `more` says whether it should go on, and `note` says what to do. Do what's on the `note`, over and over, for as long as `more` says yes. It may say no right at the beginning, and then the slice stays as it is."
+start = '''
+fn again(
+    mut n: i32,
+    more: impl Fn(i32) -> bool,
+    note: impl Fn(i32) -> i32,
+) -> i32 {
+    note(n)
+}
+'''
+answer = '''
+fn again(
+    mut n: i32,
+    more: impl Fn(i32) -> bool,
+    note: impl Fn(i32) -> i32,
+) -> i32 {
+    while more(n) {
+        n = note(n);
+    }
+    n
+}
+'''
+turns = [
+  { show = "1, |n| n < 50, |n| n * 2", run = "again(1, |n| n < 50, |n| n * 2)" },
+  { show = "{20..90}, n > 3, n / 2", run = "again({20..90}, |n| n > 3, |n| n / 2)" },
+  { show = "7, |_| false, |n| n + 1", run = "again(7, |_| false, |n| n + 1)" },
+  { show = "0, |n| n < 9, |n| n + 4", run = "again(0, |n| n < 9, |n| n + 4)" },
+]
+hints = [
+  "You call a note like any other function: `more(n)` gives you a yes or a no.",
+  "\"For as long as\": there's a loop for that.",
+  "`while more(n) { n = note(n); }`, and then `n`",
+]
+par = 48
+win = "It stops. For the first time, it stops by itself. It looks at you with both slots, and it's quiet."
+
+# ----------------------------------------------------------------------------- belt
+
+[[again]]
+of = "dumplings"
+enter = "They've been given names. The basket is very loud now."
+goal = "Little signs for the basket: only names with more than 3 letters get one, and on the sign they're in capital letters. `to_uppercase()` makes a new `String` out of a name. There's a belt already, but it only puts the names into the bowl, and they don't even belong to you."
+given = ""
+start = '''
+fn signs(names: &[&str]) -> Vec<String> {
+    names
+        .iter()
+        .collect()
+}
+'''
+answer = '''
+fn signs(names: &[&str]) -> Vec<String> {
+    names
+        .iter()
+        .filter(|n| n.len() > 3)
+        .map(|n| n.to_uppercase())
+        .collect()
+}
+'''
+error = "E0277"
+turns = ["signs(&[\"Mia\", \"Hugo\"])", "signs(&[\"Gary\", \"Klara\"])", "signs(&[\"Al\", \"Jo\"])", "signs(&[])"]
+hints = [
+  "Two stations are missing. One lets only some of them past, and the other one makes something new out of each.",
+  "`filter(|n| n.len() > 3)` is the first one.",
+  "`.map(|n| n.to_uppercase())` is the second one. After that they're real `String`s, and they fit into the bowl.",
+]
+par = 53
+win = "HUGO is so proud of his sign that he won't get out of the basket any more."
+
+[[again]]
+of = "dumplings"
+enter = "They've counted the people at the tables. There's one where nobody sits. They find that very sad."
+goal = "At each table, everybody pays the same. Give back how much that is, table by table: `price` through `guests`. But at some tables nobody sits, and you can't divide by 0. Leave those out, and do it in time."
+given = '''
+struct Table { price: i32, guests: i32 }
+'''
+start = '''
+fn share(tables: &[Table]) -> Vec<i32> {
+    tables
+        .iter()
+        .map(|t| t.price / t.guests)
+        .collect()
+}
+'''
+answer = '''
+fn share(tables: &[Table]) -> Vec<i32> {
+    tables
+        .iter()
+        .filter(|t| t.guests > 0)
+        .map(|t| t.price / t.guests)
+        .collect()
+}
+'''
+turns = [
+  { show = "30 for 3, {10..40} for 1", run = "share(&[Table { price: 30, guests: 3 }, Table { price: {10..40}, guests: 1 }])" },
+  { show = "12 for 0, 12 for 4", run = "share(&[Table { price: 12, guests: 0 }, Table { price: 12, guests: 4 }])" },
+  { show = "0 for 2", run = "share(&[Table { price: 0, guests: 2 }])" },
+  { show = "9 for 0", run = "share(&[Table { price: 9, guests: 0 }])" },
+]
+hints = [
+  "Dividing by 0 stops the program. So a table like that must never get as far as `map`.",
+  "A station that only lets some of them past goes in front of the `map`.",
+  "`.filter(|t| t.guests > 0)`",
+]
+par = 52
+win = "They sit down at the empty table, all three of them, so that it isn't alone."
+
+# ----------------------------------------------------------------------------- lazy
+
+[[again]]
+of = "susan"
+enter = "There are chairs around it now. They go round too. Nobody has asked them either."
+goal = "Somebody sits on the chair with the number `from`, and then on every third one: from 5 on, that's 5, 8, 11. Give back the first `n` of them. The chairs never end. `step_by(3)` on a belt takes the first one, and then always the third one after it."
+start = '''
+fn seats(from: i32, n: usize) -> Vec<i32> {
+    (from..)
+        .filter(|chair| chair % 3 == 0)
+        .take(n)
+        .collect()
+}
+'''
+answer = '''
+fn seats(from: i32, n: usize) -> Vec<i32> {
+    (from..)
+        .step_by(3)
+        .take(n)
+        .collect()
+}
+'''
+turns = ["seats(5, 3)", "seats({1..9}, 4)", "seats(3, 2)", "seats(7, 0)"]
+hints = [
+  "The `filter` looks for chairs that you can divide by 3. If you start at 5, you miss it.",
+  "It doesn't matter which number is on the chair. It only matters how far it is from the last one.",
+  "`(from..).step_by(3).take(n).collect()`",
+]
+par = 36
+win = "One, two, three, somebody. One, two, three, somebody. It hums a waltz."
+
+[[again]]
+of = "susan"
+enter = "\"One times one,\" it murmurs with its eyes shut. \"Two times two. Three times three.\""
+goal = "The places are 1, 4, 9, 16 and so on: each number times itself. Give back all of them that are under `limit`. But `filter` never stops asking, because there could always be another one that fits, and so it goes on until the numbers get too big. `take_while` stops the belt at the first one that doesn't fit."
+start = '''
+fn squares(limit: i32) -> Vec<i32> {
+    (1..)
+        .map(|n| n * n)
+        .filter(|s| *s < limit)
+        .collect()
+}
+'''
+answer = '''
+fn squares(limit: i32) -> Vec<i32> {
+    (1..)
+        .map(|n| n * n)
+        .take_while(|s| *s < limit)
+        .collect()
+}
+'''
+turns = ["squares(10)", "squares({30..100})", "squares(16)", "squares(1)"]
+hints = [
+  "The note between the bars is right. It's the station that isn't.",
+  "The numbers only get bigger. So once one is too big, all the rest are too.",
+  "Write `take_while` instead of `filter`.",
+]
+par = 43
+win = "It stops, opens one eye, and looks at you. \"A hundred,\" it says. \"I've never got further than a hundred.\""
+
+# ----------------------------------------------------------------------------- ends
+
+[[again]]
+of = "mitt"
+enter = "It has its hand on the oven door. It's shaking a little."
+goal = "May you open the oven? Only if no tray is hotter than 99, and at least one of them is warm enough to eat, so above 40. `all(...)` asks whether something's true for every one, and `any(...)` whether it's true for at least one. With `&&` in between, both have to be true."
+start = '''
+fn open(trays: &[i32]) -> bool {
+    trays.iter().any(|t| *t < 100)
+}
+'''
+answer = '''
+fn open(trays: &[i32]) -> bool {
+    trays.iter().all(|t| *t < 100)
+        && trays.iter().any(|t| *t > 40)
+}
+'''
+turns = ["open(&[60, 99])", "open(&[60, 100])", "open(&[20, 40])", "open(&[41])", "open(&[])", "open(&[{120..200}, 30])"]
+hints = [
+  "`any` is happy with a single one that isn't too hot. But here, not one of them may be too hot.",
+  "Two questions, so two belts: each of them starts with `trays.iter()`.",
+  "`trays.iter().all(|t| *t < 100) && trays.iter().any(|t| *t > 40)`",
+]
+par = 47
+win = "It opens the door, very slowly. A wave of warm air comes out, and it smells of plums. \"Oh,\" says the hand."
+
+[[again]]
+of = "mitt"
+enter = "It would like to hold something warm. Just not too warm. It has had bad experiences."
+goal = "Which is the warmest tray that you can still touch, so the hottest one under 50? Give it back in a box. If there isn't any, `None`. The code picks the hottest of them all. That's how it got the hole in the thumb."
+start = '''
+fn warmest(trays: &[i32]) -> Option<&i32> {
+    trays.iter().max()
+}
+'''
+answer = '''
+fn warmest(trays: &[i32]) -> Option<&i32> {
+    trays.iter().filter(|t| **t < 50).max()
+}
+'''
+turns = ["warmest(&[220, {20..49}, 12])", "warmest(&[49, 50, 48])", "warmest(&[90, 200])", "warmest(&[])", "warmest(&[{10..30}, {31..45}])"]
+hints = [
+  "First everything that's too hot has to go. Then you take the hottest of the rest.",
+  "`max()` stands at the end of the belt, and there's room for a `filter` before it.",
+  "`trays.iter().filter(|t| **t < 50).max()`. The note gets a borrow of a borrow, so there are two stars.",
+]
+par = 39
+win = "It holds it with both sides. It doesn't let go for a long time. You wait."
+
+# ----------------------------------------------------------------------------- the elites
+
+[[again]]
+of = "peas"
+enter = "There's only room for some of them on the plate. They've agreed that the biggest ones may go first. Nobody has agreed who that is."
+goal = "Give back the names of the `n` biggest peas as one text, the biggest one first. If two are the same size, they stay the way they stood. A note may turn a number around: whoever goes by `-size` has the biggest one in front. `take(n)` lets only the first `n` past."
+start = '''
+fn first(mut peas: Vec<Pea>, n: usize)
+    -> String
+{
+    peas.sort_by_key(|p| p.size);
+    peas.iter().map(|p| p.name).collect()
+}
+'''
+answer = '''
+fn first(mut peas: Vec<Pea>, n: usize)
+    -> String
+{
+    peas.sort_by_key(|p| -p.size);
+    peas.iter()
+        .take(n)
+        .map(|p| p.name)
+        .collect()
+}
+'''
+turns = [
+  { show = "A 3, B 1, C 2: first 2", run = "first([('A', 3), ('B', 1), ('C', 2)].map(|(name, size)| Pea { name, size }).into(), 2)" },
+  { show = "J 5, O 5, Y 4: first 2", run = "first([('J', 5), ('O', 5), ('Y', 4)].map(|(name, size)| Pea { name, size }).into(), 2)" },
+  { show = "S {1..3}, O {4..6}, U 9: 3", run = "first([('S', {1..3}), ('O', {4..6}), ('U', 9)].map(|(name, size)| Pea { name, size }).into(), 3)" },
+  { show = "A 3, B 1: first 0", run = "first([('A', 3), ('B', 1)].map(|(name, size)| Pea { name, size }).into(), 0)" },
+]
+hints = [
+  "Right now the smallest one is in front, and they all get onto the plate.",
+  "`sort_by_key(|p| -p.size)` turns the order around. Then only `n` of them may pass.",
+  "`peas.iter().take(n).map(|p| p.name).collect()`",
+]
+par = 56
+win = "The three biggest ones sit on the plate, very straight. The others look over the edge and pull faces."
+
+[[again]]
+of = "peas"
+enter = "\"Count off!\" shouts the first one. \"One!\" \"Two!\" Somebody in the back is very quiet."
+goal = "They count off, from the front to the back: \"1A\", \"2B\", \"3C\". You can't hear the ones under size 3, but they've counted too, so their number is missing in the end. `enumerate()` puts a number on each one that comes past, from 0 on. The question is only where on the belt that should happen."
+start = '''
+fn count(peas: &[Pea]) -> Vec<String> {
+    peas.iter()
+        .filter(|p| p.size >= 3)
+        .enumerate()
+        .map(|(i, p)| {
+            format!("{i}{}", p.name)
+        })
+        .collect()
+}
+'''
+answer = '''
+fn count(peas: &[Pea]) -> Vec<String> {
+    peas.iter()
+        .enumerate()
+        .filter(|(_, p)| p.size >= 3)
+        .map(|(i, p)| {
+            format!("{}{}", i + 1, p.name)
+        })
+        .collect()
+}
+'''
+turns = [
+  { show = "A 5, B 1, C 4", run = "count(&[('A', 5), ('B', 1), ('C', 4)].map(|(name, size)| Pea { name, size }))" },
+  { show = "A 2, B 3", run = "count(&[('A', 2), ('B', 3)].map(|(name, size)| Pea { name, size }))" },
+  { show = "A {3..9}, B {3..9}", run = "count(&[('A', {3..9}), ('B', {3..9})].map(|(name, size)| Pea { name, size }))" },
+  { show = "A 1", run = "count(&[Pea { name: 'A', size: 1 }])" },
+]
+hints = [
+  "Whoever's too quiet is thrown out before anybody counts. So nobody notices that they're missing.",
+  "Count first, then `filter`. After `enumerate`, each one is a pair of number and pea: `.filter(|(_, p)| p.size >= 3)`",
+  "And they start at 1, not at 0: `format!(\"{}{}\", i + 1, p.name)`",
+]
+par = 71
+win = "\"One!\" \"Three!\" \"Who's two?\" \"I SAID two,\" says somebody, very quietly."
+
+[[again]]
+of = "cookbook"
+enter = "\"There are more of you today,\" it says. \"How many? Twice as many? Then write.\""
+goal = "Double the recipe: \"3 eggs and 2 hams\" becomes \"6 eggs and 4 hams\". Every number is worth twice as much, and every other word stays the way it is. `number` tells you which is which. And at the end, `join(\" \")` puts the words back together, with a space between them."
+start = '''
+fn double(text: &str) -> String {
+    let words: Vec<String> = text
+        .split(' ')
+        .map(|w| w.to_string())
+        .collect();
+    words.join(" ")
+}
+'''
+answer = '''
+fn double(text: &str) -> String {
+    let words: Vec<String> = text
+        .split(' ')
+        .map(|w| match number(w) {
+            Some(n) => (n * 2).to_string(),
+            None => w.to_string(),
+        })
+        .collect();
+    words.join(" ")
+}
+'''
+turns = ["double(\"3 eggs and 2 hams\")", "double(\"{4..9} spoons\")", "double(\"some salt\")", "double(\"{10..30}\")"]
+hints = [
+  "Only the note in the `map` has to change. It gets a word, and has to give back a word.",
+  "A `match` can stand right behind the bars: `|w| match number(w) { ... }`",
+  "`Some(n) => (n * 2).to_string(),` and `None => w.to_string(),`",
+]
+par = 74
+win = "\"And who's going to do the washing-up?\" it asks, and turns to the next page before you can answer."
+
+[[again]]
+of = "cookbook"
+enter = "It has fallen open at a page with a big stain on it. \"Have we got everything in the house?\" it asks."
+goal = "`needs` is what's in the recipe, and `have` is what's in the house. How many things do you still have to buy? There may be a lot of things in the house that nobody needs. `have.contains(n)` asks whether something's in the list."
+given = ""
+start = '''
+fn buy(needs: &[&str], have: &[&str])
+    -> usize
+{
+    needs.len() - have.len()
+}
+'''
+answer = '''
+fn buy(needs: &[&str], have: &[&str])
+    -> usize
+{
+    needs
+        .iter()
+        .filter(|n| !have.contains(n))
+        .count()
+}
+'''
+turns = [
+  { show = "egg salt / salt", run = "buy(&[\"egg\", \"salt\"], &[\"salt\"])" },
+  { show = "egg salt / jam tea ham", run = "buy(&[\"egg\", \"salt\"], &[\"jam\", \"tea\", \"ham\"])" },
+  { show = "egg / egg tea", run = "buy(&[\"egg\"], &[\"egg\", \"tea\"])" },
+  { show = "egg ham tea / jam", run = "buy(&[\"egg\", \"ham\", \"tea\"], &[\"jam\"])" },
+  { show = "nothing / tea", run = "buy(&[], &[\"tea\"])" },
+]
+hints = [
+  "It doesn't matter how many there are in the house. It matters which ones.",
+  "Put the needs on the belt, and let only those past that are missing. An `!` turns a yes into a no.",
+  "`needs.iter().filter(|n| !have.contains(n)).count()`",
+]
+par = 46
+win = "\"Then off to the market with you,\" it says. \"And put a scarf on. Not that one.\""
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-list"
+enter = "It has come from the star, right up to this corner, and it has written down every step. Now it wants to go back."
+goal = "`walked` is what it did on the way here, from the star on. Make the way back out of that. First it has to turn around, so twice to the right. Then everything from back to front, the last thing first. And where it went left, it's right now, and the other way round."
+map = '''
+############
+#<..#......#
+###.#.####.#
+###...####*#
+############
+'''
+start = '''
+fn back(mut walked: Vec<Act>) -> Vec<Act> {
+    walked
+}
+'''
+answer = '''
+fn back(mut walked: Vec<Act>) -> Vec<Act> {
+    let mut plan = vec![];
+    plan.push(Act::Right);
+    plan.push(Act::Right);
+    while let Some(act) = walked.pop() {
+        plan.push(match act {
+            Act::Go => Act::Go,
+            Act::Left => Act::Right,
+            Act::Right => Act::Left,
+        });
+    }
+    plan
+}
+'''
+arena = '''
+const ROOM: &str = "############\n#<..#......#\n###.#.####.#\n###...####*#\n############";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    let mut walked = Vec::new();
+    // From the star: up, left along the top, down, left, up, left.
+    for (steps, turn) in [(2, 'l'), (5, 'l'), (2, 'r'), (2, 'r'), (2, 'l'), (2, '-')] {
+        for _ in 0..steps {
+            walked.push(Act::Go);
+        }
+        match turn {
+            'l' => walked.push(Act::Left),
+            'r' => walked.push(Act::Right),
+            _ => {}
+        }
+    }
+    let plan = back(walked);
+    if plan.is_empty() {
+        lose("The golem turns the paper over. There's nothing on the back either.");
+        return;
+    }
+    for act in plan {
+        match act {
+            Act::Go => golem::step(),
+            Act::Left => golem::turn(3),
+            Act::Right => golem::turn(1),
+        }
+        if golem::here() == '*' {
+            win("It's back at the star. It looks at it for a while. Then it asks whether it may go once more.");
+            return;
+        }
+    }
+    lose("The plan ends here. The golem looks at the back of the paper, and then at you.");
+}
+'''
+hints = [
+  "Start with a new list, and put the two turns into it. Then take from the end of the old one until it's empty.",
+  "`while let Some(act) = walked.pop() { ... }` gives you the last one first.",
+  "What goes into the plan depends on `act`: `Act::Go` stays, `Act::Left` becomes `Act::Right`, and the other way round. That's a `match`.",
+]
+par = 93
+win = "It's back at the star. It looks at it for a while. Then it asks whether it may go once more."
+
+[[again]]
+of = "golem-list"
+enter = "\"Shorter,\" it says. It has a very small pocket, and the last plan didn't fit into it."
+goal = "On the note there are pairs now: how often, and what. `(5, Act::Go)` means five times `Go`. But the golem can only read a long list, with everything in it one by one. Make that list. Right now it does everything just once."
+map = '''
+##########
+#>.....#.#
+######.#.#
+#......#.#
+#.######.#
+#.......*#
+##########
+'''
+given = '''
+#[derive(Clone, Copy)]
+enum Act { Go, Left, Right }
+'''
+start = '''
+fn plan(note: &[(i32, Act)]) -> Vec<Act> {
+    let mut plan = vec![];
+    for (often, act) in note {
+        plan.push(*act);
+    }
+    plan
+}
+'''
+answer = '''
+fn plan(note: &[(i32, Act)]) -> Vec<Act> {
+    let mut plan = vec![];
+    for (often, act) in note {
+        for _ in 0..*often {
+            plan.push(*act);
+        }
+    }
+    plan
+}
+'''
+arena = '''
+const ROOM: &str = "##########\n#>.....#.#\n######.#.#\n#......#.#\n#.######.#\n#.......*#\n##########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    let note = [
+        (5, Act::Go), (1, Act::Right), (2, Act::Go), (1, Act::Right), (5, Act::Go),
+        (3, Act::Right), (2, Act::Go), (1, Act::Left), (7, Act::Go),
+    ];
+    for act in plan(&note) {
+        match act {
+            Act::Go => golem::step(),
+            Act::Left => golem::turn(3),
+            Act::Right => golem::turn(1),
+        }
+        if golem::here() == '*' {
+            win("It folds the note, very small, and puts it into its pocket. It fits. It pats the pocket.");
+            return;
+        }
+    }
+    lose("The plan ends here. The golem looks at the back of the paper, and then at you.");
+}
+'''
+hints = [
+  "Each pair is something that happens several times in a row. The first number says how often.",
+  "So there's a loop in the loop. `often` is a borrow, and the number itself is `*often`.",
+  "`for _ in 0..*often { plan.push(*act); }`",
+]
+par = 57
+win = "It folds the note, very small, and puts it into its pocket. It fits. It pats the pocket."
+
+# ----------------------------------------------------------------------------- strays
+
+[[again]]
+of = "fuzz"
+enter = "It has invited its friends. There are more of them than yesterday. There are more of them than a minute ago."
+goal = "The numbers say how many days old each piece is, and the oldest should stand in front. `sort()` puts the smallest number first. `sort_by_key` takes a note that says what to go by, and that note may turn the number around. You may change one line."
+start = '''
+fn oldest(mut list: Vec<i32>) -> Vec<i32> {
+    list.sort();
+    list
+}
+'''
+answer = '''
+fn oldest(mut list: Vec<i32>) -> Vec<i32> {
+    list.sort_by_key(|days| -days);
+    list
+}
+'''
+edits = 1
+turns = ["oldest(vec![2, 9, 4])", "oldest(vec![{1..9}, {10..50}])", "oldest(vec![7, 7])", "oldest(vec![])"]
+hints = [
+  "If you go by the number with a minus in front, the biggest one is the smallest.",
+  "The note gets one piece, and gives back what counts: `|days| ...`",
+  "`list.sort_by_key(|days| -days);`",
+]
+par = 30
+win = "The oldest one gets a chair. It has no idea what for, but it's touched."
+
+[[again]]
+of = "fuzz"
+enter = "\"There's still something left from yesterday,\" it says. \"It has only got a little fur on it.\""
+goal = "If there's something `left` from yesterday, that's for supper. Only if there isn't, you `cook`, and that costs 2 eggs. But what's in the brackets of `unwrap_or` is done first, always. `unwrap_or_else` takes a note instead, and nobody reads that before it's needed. You may change one line."
+given = '''
+fn cook(eggs: &mut i32) -> i32 {
+    *eggs -= 2;
+    8
+}
+'''
+start = '''
+fn supper(
+    left: Option<i32>,
+    eggs: &mut i32,
+) -> i32 {
+    left.unwrap_or(cook(eggs))
+}
+'''
+answer = '''
+fn supper(
+    left: Option<i32>,
+    eggs: &mut i32,
+) -> i32 {
+    left.unwrap_or_else(|| cook(eggs))
+}
+'''
+edits = 1
+turns = [
+  { show = "a 5 left, {4..9} eggs", run = "let mut eggs = {4..9}; (supper(Some(5), &mut eggs), eggs)" },
+  { show = "nothing left, 6 eggs", run = "let mut eggs = 6; (supper(None, &mut eggs), eggs)" },
+  { show = "a 3 left, no eggs", run = "let mut eggs = 0; (supper(Some(3), &mut eggs), eggs)" },
+]
+hints = [
+  "You've met this one, a floor further up, with an eager beaver. Now you know a shorter way.",
+  "A note that doesn't get anything has nothing between its bars: `|| ...`",
+  "`left.unwrap_or_else(|| cook(eggs))`",
+]
+par = 31
+win = "You eat yesterday's soup together. It takes off its fur for that. Underneath, it's green too."
+
+[[again]]
+of = "sieve"
+goal = "How many numbers are there, and what do they add up to? The code asks the same belt twice. But a belt only runs once: with `count()` everything has fallen off at the end, and then there's nothing left. You may change one line."
+start = '''
+fn both(all: &[i32]) -> (usize, i32) {
+    let belt = all.iter();
+    let n = belt.count();
+    let sum = belt.sum();
+    (n, sum)
+}
+'''
+answer = '''
+fn both(all: &[i32]) -> (usize, i32) {
+    let belt = all.iter();
+    let n = all.len();
+    let sum = belt.sum();
+    (n, sum)
+}
+'''
+error = "E0382"
+edits = 1
+turns = ["both(&[4, 5])", "both(&[{2..9}, {10..30}, 1])", "both(&[])"]
+hints = [
+  "`count` uses the belt up. It's the same as with everything else that you give away.",
+  "You don't need a belt to know how long a list is.",
+  "`let n = all.len();`, or a second belt: `all.iter().count()`",
+]
+par = 50
+win = "It nods at everything you say. Then it shakes itself, and all of it falls out at the bottom."
+
+[[again]]
+of = "sieve"
+goal = "You want the first `n` even numbers: 2, 4, 6. But only half as many come out. It takes n numbers from the belt, and after that it throws some of them away. Change no line. Only put them in a better order."
+start = '''
+fn even(n: usize) -> Vec<i32> {
+    (1..)
+        .take(n)
+        .filter(|x| x % 2 == 0)
+        .collect()
+}
+'''
+answer = '''
+fn even(n: usize) -> Vec<i32> {
+    (1..)
+        .filter(|x| x % 2 == 0)
+        .take(n)
+        .collect()
+}
+'''
+edits = 0
+turns = ["even(3)", "even({4..9})", "even(1)", "even(0)"]
+hints = [
+  "Go along the belt with your finger. With `n` as 3, what gets past the first station?",
+  "Whoever counts should only count what really comes through.",
+  "First `filter`, then `take`.",
+]
+par = 39
+win = "\"Two, four, six,\" it says. It has remembered something. It's so surprised that it drops it."
+
+[[again]]
+of = "upside-cake"
+goal = "The cake is turned over, and then the layer that's on top is taken off, because it's burnt. Give back what's left, from the new top to the bottom. The code takes the layer off first and turns the cake over after that, and so the burnt one stays in. Change no line. Only put them in a better order."
+start = '''
+fn turn(layers: &[i32]) -> Vec<i32> {
+    layers
+        .iter()
+        .copied()
+        .skip(1)
+        .rev()
+        .collect()
+}
+'''
+answer = '''
+fn turn(layers: &[i32]) -> Vec<i32> {
+    layers
+        .iter()
+        .copied()
+        .rev()
+        .skip(1)
+        .collect()
+}
+'''
+edits = 0
+turns = ["turn(&[1, 2, 3])", "turn(&[{2..5}, {6..9}])", "turn(&[7])", "turn(&[])"]
+hints = [
+  "Before you turn it over, another layer is on top than after.",
+  "`rev()` turns the belt around, and `skip(1)` leaves out the first one that comes.",
+  "First `.rev()`, then `.skip(1)`",
+]
+par = 39
+win = "It lies there the right way up. It doesn't like it at all. \"The blood runs into my feet,\" it says."
+
+[[again]]
+of = "upside-cake"
+goal = "Each thing in the bag has a name and a weight. Give back the names of the heavy ones, over 5, as one text. The code writes down only the names, and after that it asks how heavy they are. Change no line. Only put them in a better order."
+start = '''
+fn heavy(bag: &[(char, i32)]) -> String {
+    bag.iter()
+        .map(|(name, _)| name)
+        .filter(|(_, weight)| *weight > 5)
+        .collect()
+}
+'''
+answer = '''
+fn heavy(bag: &[(char, i32)]) -> String {
+    bag.iter()
+        .filter(|(_, weight)| *weight > 5)
+        .map(|(name, _)| name)
+        .collect()
+}
+'''
+error = "E0308"
+edits = 0
+turns = [
+  { show = "A 9, B 2, C 6", run = "heavy(&[('A', 9), ('B', 2), ('C', 6)])" },
+  { show = "X 5, Y {6..30}", run = "heavy(&[('X', 5), ('Y', {6..30})])" },
+  { show = "Z 1", run = "heavy(&[('Z', 1)])" },
+  { show = "an empty bag", run = "heavy(&[])" },
+]
+hints = [
+  "After the `map`, only the name is on the belt. Nobody knows the weight any more.",
+  "As long as you still need something, it has to stay on the belt.",
+  "First `filter`, then `map`.",
+]
+par = 54
+win = "\"C, A, K, E,\" it reads out. It's very pleased with that. It has never been called by its name before."
+
+[[again]]
+of = "empty-bowl"
+goal = "How much does everybody eat on average? All of it together, divided by the number of guests. But if nobody comes, that's divided by 0, and the program stops. Then it should be 0. You may change one line."
+start = '''
+fn average(eaten: &[i32]) -> i32 {
+    let sum: i32 = eaten.iter().sum();
+    sum / eaten.len() as i32
+}
+'''
+answer = '''
+fn average(eaten: &[i32]) -> i32 {
+    let sum: i32 = eaten.iter().sum();
+    sum / eaten.len().max(1) as i32
+}
+'''
+edits = 1
+turns = ["average(&[4, 8])", "average(&[])", "average(&[{2..9}, {2..9}, {2..9}])", "average(&[7])"]
+hints = [
+  "With nobody there, the sum is 0 anyway. So you can divide it by whatever you like, just not by 0.",
+  "Make sure that there's at least a 1 down there: `a.max(b)` is the larger one of the two.",
+  "`sum / eaten.len().max(1) as i32`",
+]
+par = 43
+win = "On average, it's a quarter full. It's so happy about that. You don't explain it to it."
+
+[[again]]
+of = "empty-bowl"
+goal = "How much did the last guest eat? With `len() - 1` you get to the last place, unless there isn't any: 0 minus 1 doesn't exist for a place. `last()` gives you a box, and you know what to do with that. If nobody was there, it's 0. You may change one line."
+start = '''
+fn last(eaten: &[i32]) -> i32 {
+    eaten[eaten.len() - 1]
+}
+'''
+answer = '''
+fn last(eaten: &[i32]) -> i32 {
+    *eaten.last().unwrap_or(&0)
+}
+'''
+edits = 1
+turns = ["last(&[4, {2..9}])", "last(&[])", "last(&[{2..9}])", "last(&[0, 5, 3])"]
+hints = [
+  "A `usize` can't be below 0, so with an empty list, it stops before it even gets to look.",
+  "`eaten.last()` is `None` if nobody was there. Otherwise there's a borrow of the last number in it.",
+  "`*eaten.last().unwrap_or(&0)`",
+]
+par = 26
+win = "Somebody has left a pea in it. It doesn't move, so that it won't roll away."
+
+[[again]]
+of = "nope-aunt"
+goal = "\"Give me an `E0382`,\" she says, \"and don't dawdle.\" That's when you use something that you've given away. A loop over `&plates` only borrows the list. Take care that it takes the whole list."
+start = '''
+fn nope() -> usize {
+    let plates = vec![4, 7];
+    for plate in &plates {
+        println!("{plate}");
+    }
+    plates.len()
+}
+'''
+answer = '''
+fn nope() -> usize {
+    let plates = vec![4, 7];
+    for plate in plates {
+        println!("{plate}");
+    }
+    plates.len()
+}
+'''
+wants = "E0382"
+hints = [
+  "After the loop, somebody still wants to know how long the list is.",
+  "What does the loop do with the list if you don't lend it, but give it?",
+  "Take away the `&` in front of `plates`.",
+]
+par = 34
+win = "\"Gone is gone,\" she says, and snaps her handbag shut. There are eleven plates in it."
+
+[[again]]
+of = "nope-aunt"
+goal = "\"`E0277`, please,\" she says. \"The one with the places.\" Places in a list are counted with a `usize`, and with nothing else. An `i32` is a number too, but Rust doesn't let you go to a place with that. One word is enough."
+start = '''
+fn nope() -> i32 {
+    let plates = vec![4, 7, 9];
+    let place: usize = 1;
+    plates[place]
+}
+'''
+answer = '''
+fn nope() -> i32 {
+    let plates = vec![4, 7, 9];
+    let place: i32 = 1;
+    plates[place]
+}
+'''
+wants = "E0277"
+hints = [
+  "An `i32` could also be -1. And where would that be?",
+  "Look at the line with the `place`. It says there what kind of number it is.",
+  "`let place: i32 = 1;`",
+]
+par = 31
+win = "\"There you are,\" she says. \"That wasn't so hard.\" She pats your cheek with a cold hand."
+
+# ----------------------------------------------------------------------------- the boss
+
+[[again]]
+of = "soup-next"
+enter = "\"Hold out your bowl,\" it gurgles. \"It'll be a bit much.\""
+goal = "Which bubbles burst now? Those with a `wait` of 1. Give back two numbers: how much hot soup that is altogether, so all of their sizes added up, and how big the biggest one of them is. If none of them bursts, both are 0. Now it adds up all the bubbles, and it doesn't look for a biggest one at all."
+given = '''
+struct Bubble { size: i32, wait: i32 }
+'''
+start = '''
+fn hot(air: &[Bubble]) -> (i32, i32) {
+    let sum = air
+        .iter()
+        .map(|b| b.size)
+        .sum();
+    (sum, 0)
+}
+'''
+answer = '''
+fn hot(air: &[Bubble]) -> (i32, i32) {
+    let now: Vec<i32> = air
+        .iter()
+        .filter(|b| b.wait == 1)
+        .map(|b| b.size)
+        .collect();
+    let sum = now.iter().sum();
+    let max = now.iter().max();
+    (sum, *max.unwrap_or(&0))
+}
+'''
+turns = [
+  { show = "size 4 now, size 9 later", run = "hot(&[Bubble { size: 4, wait: 1 }, Bubble { size: 9, wait: 3 }])" },
+  { show = "3 and {4..9} now", run = "hot(&[Bubble { size: 3, wait: 1 }, Bubble { size: {4..9}, wait: 1 }])" },
+  { show = "all of them later", run = "hot(&[Bubble { size: 5, wait: 2 }, Bubble { size: 6, wait: 4 }])" },
+  { show = "no bubbles", run = "hot(&[])" },
+  { show = "8, 2 and {3..7} now, 9 later", run = "hot(&[Bubble { size: 8, wait: 1 }, Bubble { size: 2, wait: 1 }, Bubble { size: {3..7}, wait: 1 }, Bubble { size: 9, wait: 2 }])" },
+]
+hints = [
+  "Both numbers are about the same bubbles. So collect the sizes of those first: `filter`, `map`, and into a `Vec<i32>`.",
+  "From that list you can start two belts: one for `sum()` and one for `max()`.",
+  "`max()` gives you a box, because there may be none: `now.iter().max().unwrap_or(&0)`",
+]
+par = 96
+win = "You hold out your bowl. Not a drop goes past. The Soup is impressed, and turns up the heat."
+
+[[again]]
+of = "soup-next"
+enter = "\"Wait and see,\" it bubbles. That's its answer to everything."
+goal = "How long do the bubbles still have to `wait` after `n` rounds? Each round takes 1 off. Whoever gets to 0 on the way has burst, and isn't there any more. Give back what's left for the others, in the same order. The code keeps the ones that burst long ago."
+start = '''
+fn later(waits: &[i32], n: i32)
+    -> Vec<i32>
+{
+    waits
+        .iter()
+        .map(|w| w - n)
+        .collect()
+}
+'''
+answer = '''
+fn later(waits: &[i32], n: i32)
+    -> Vec<i32>
+{
+    waits
+        .iter()
+        .map(|w| w - n)
+        .filter(|w| *w > 0)
+        .collect()
+}
+'''
+turns = ["later(&[3, 1, 5], 2)", "later(&[2, 4], 2)", "later(&[{3..9}, 1], 1)", "later(&[1, 2, 3], 5)", "later(&[4, 2], 0)"]
+hints = [
+  "What does a bubble look like that has burst? Its number isn't above 0 any more.",
+  "After the `map`, there's a new number on the belt. That's the one to look at.",
+  "`.filter(|w| *w > 0)`, behind the `map`",
+]
+par = 51
+win = "Three of them burst, exactly when you said so. \"Hm,\" says the Soup. Then it really starts to boil."
+
+[[again]]
+of = "soup"
+enter = "Something's floating in it that doesn't belong there. And something else. It says it's all part of the recipe."
+goal = """
+In this soup, everything belongs in at least twice. Each round you see what's in the `pot`, and if one thing is in
+there only once, `Fish(i)` it out: number i, counted from 0. That does it a lot of good, and it hates it. If
+nothing's alone, it boils over, and then only the `Lid` helps. It has 24 health, and you have 8 rounds.
+"""
+given = '''
+enum Act { Fish(usize), Lid }
+'''
+start = '''
+fn act(pot: &[&str]) -> Act {
+    Act::Fish(0)
+}
+'''
+answer = '''
+fn act(pot: &[&str]) -> Act {
+    let alone = pot.iter().position(|a| {
+        let same =
+            pot.iter().filter(|b| *b == a);
+        same.count() == 1
+    });
+    match alone {
+        Some(i) => Act::Fish(i),
+        None => Act::Lid,
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut soup) = (12, 24);
+    begin(me, soup);
+    let pots = match {0..2} {
+        0 => ["egg pea egg", "bone leek leek bone boot", "cork cork", "boot egg pea boot egg", "spoon", "leek pea pea leek", "pea egg bone pea pea egg", "cork boot spoon cork spoon"],
+        1 => ["leek leek spoon", "pea", "egg bone egg bone", "boot cork boot cork pea", "bone spoon bone", "egg egg egg leek", "cork cork cork", "spoon pea boot spoon boot"],
+        _ => ["boot boot", "cork egg cork", "pea leek leek pea bone", "spoon bone bone", "egg pea pea egg", "leek boot cork leek cork boot egg", "bone bone pea bone", "spoon egg leek spoon egg"],
+    };
+    for (i, all) in pots.into_iter().enumerate() {
+        let pot: Vec<&str> = all.split(' ').collect();
+        let alone = pot.iter().position(|a| pot.iter().filter(|b| *b == a).count() == 1);
+        round(match alone {
+            Some(_) => format!("Round {}. Blub. There's something in there.", i + 1),
+            None => format!("Round {}. It rises, higher and higher.", i + 1),
+        });
+        let act = act(&pot);
+        called(format!("act({all})"), match act {
+            Act::Fish(i) => format!("Fish({i})"),
+            Act::Lid => "Lid".into(),
+        });
+        match (alone, act) {
+            (Some(a), Act::Fish(b)) if a == b => {
+                soup -= 4;
+                throw_at_foe("soup", 4, soup.max(0), format!("There was only one {}. Out with it.", pot[a]));
+            }
+            (_, Act::Fish(b)) if b >= pot.len() => {
+                me -= 4;
+                splash(4, me.max(0), "You reach for something that isn't there, up to the elbow.");
+            }
+            (Some(_), Act::Fish(b)) => {
+                me -= 4;
+                splash(4, me.max(0), format!("The {} belongs in there. The Soup takes it back, and it splashes.", pot[b]));
+            }
+            (Some(_), Act::Lid) => say("It's quiet under the lid. Whatever was in there is still in there."),
+            (None, Act::Lid) => brace("lid on", "It pushes against the lid. The lid holds."),
+            (None, Act::Fish(_)) => {
+                me -= 6;
+                splash(6, me.max(0), "It boils over, and you're standing there with a spoon.");
+            }
+        }
+        if soup <= 0 {
+            win("It's a clear, golden soup now, and you can see all the way to the bottom. \"Oh,\" it says. \"I'm GOOD.\"");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You're soup now, a little bit. It still had {soup} health."));
+            return;
+        }
+    }
+    lose(format!("The kitchen closes. It still had {soup} health."));
+}
+'''
+hints = [
+  "`position` gives you the place of the first one for which something's true. So what's true for a thing that's alone?",
+  "Start a second belt inside the note, and count how many are the same: `pot.iter().filter(|b| *b == a).count() == 1`",
+  "`position` gives you a box. `match` it: `Some(i) => Act::Fish(i), None => Act::Lid`",
+]
+par = 82
+win = "It's a clear, golden soup now, and you can see all the way to the bottom. \"Oh,\" it says. \"I'm GOOD.\""
+
+[[again]]
+of = "soup"
+enter = "It has turned the heat all the way up. But you've found a second spoon."
+goal = """
+More bubbles than ever, but you can poke two of them each round. Give back a list with their places in `air`,
+counted from 0. Each one that you poke hurts the soup, `size` hard. All the others come closer, and one with a
+`wait` of 1 bursts right over you. So always take the two that burst first. It has 72 health, and you have 9 rounds.
+"""
+given = '''
+struct Bubble { size: i32, wait: i32 }
+'''
+start = '''
+fn poke(air: &[Bubble]) -> Vec<usize> {
+    vec![0, 1]
+}
+'''
+answer = '''
+fn poke(air: &[Bubble]) -> Vec<usize> {
+    let mut all: Vec<usize> =
+        (0..air.len()).collect();
+    all.sort_by_key(|i| air[*i].wait);
+    all.into_iter().take(2).collect()
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut soup) = (12, 72);
+    begin(me, soup);
+    let comes: [&[(i32, i32)]; 9] = match {0..2} {
+        0 => [&[(4, 1), (3, 3)], &[(4, 4), (3, 4), (5, 2)], &[(6, 4), (2, 2)], &[(5, 2), (6, 1), (2, 3)], &[(3, 2), (5, 3)], &[(6, 3), (4, 4)], &[(5, 2), (4, 2)], &[(4, 3)], &[(4, 2)]],
+        1 => [&[(6, 1), (3, 4)], &[(4, 1), (4, 3), (5, 1)], &[(5, 3), (2, 2)], &[(4, 3), (6, 1)], &[(4, 1), (5, 3), (6, 2)], &[(2, 1)], &[(4, 3)], &[(5, 3), (2, 1)], &[(3, 4), (5, 1), (5, 4)]],
+        _ => [&[(3, 2), (4, 2)], &[(4, 2), (4, 2), (6, 3)], &[(2, 1), (6, 4), (2, 3)], &[(2, 1)], &[(3, 1), (5, 1)], &[(6, 3)], &[(3, 1), (4, 2), (6, 1)], &[(5, 3), (6, 4)], &[(3, 3)]],
+    };
+    let mut air: Vec<(i32, i32, i32)> = Vec::new();
+    let mut born = 0;
+    for (i, new) in comes.iter().enumerate() {
+        for &(size, wait) in new.iter() {
+            born += 1;
+            air.push((born, size, wait));
+        }
+        bubbles(air.iter().copied());
+        let close = air.iter().filter(|b| b.2 == 1).count();
+        round(match close {
+            0 => format!("Round {}. Blub. Nothing's about to burst.", i + 1),
+            1 => format!("Round {}. One of them is about to burst.", i + 1),
+            n => format!("Round {}. {n} of them are about to burst.", i + 1),
+        });
+        let list: Vec<Bubble> = air.iter().map(|&(_, size, wait)| Bubble { size, wait }).collect();
+        let mut poked = poke(&list);
+        let waits: Vec<String> = air.iter().map(|b| b.2.to_string()).collect();
+        called(format!("poke(waits: {})", waits.join(" ")), format!("{poked:?}"));
+        let many = poked.len();
+        poked.sort();
+        poked.dedup();
+        if many > 2 || poked.len() < many {
+            miss("spoon", "You've only got two spoons, and each of them pokes one bubble. They get tangled.");
+            poked.clear();
+        }
+        for i in poked.into_iter().rev() {
+            if i < air.len() {
+                let (_, size, _) = air.remove(i);
+                bubbles(air.iter().copied());
+                soup -= size;
+                throw_at_foe("soup", size, soup.max(0), "It flies back into the pot. Splash.");
+            } else {
+                miss("spoon", "You poke at a place where there isn't any.");
+            }
+        }
+        if soup <= 0 {
+            bubbles([]);
+            win("Both spoons are bent. The Soup is quiet. You give it one of them, as a memory.");
+            return;
+        }
+        let hot: i32 = air.iter().filter(|b| b.2 == 1).map(|b| b.1).sum();
+        air.retain(|b| b.2 > 1);
+        air.iter_mut().for_each(|b| b.2 -= 1);
+        bubbles(air.iter().copied());
+        if hot > 0 {
+            me -= hot;
+            splash(hot, me.max(0), "It bursts right over your head. Hot.");
+        }
+        if me <= 0 {
+            bubbles([]);
+            lose(format!("You're soup now, a little bit. It still had {soup} health."));
+            return;
+        }
+    }
+    bubbles([]);
+    lose(format!("The kitchen closes. It still had {soup} health."));
+}
+'''
+hints = [
+  "Don't sort the bubbles, sort their places. `(0..air.len()).collect()` is a list with all of them.",
+  "What should a place go by? By the `wait` of the bubble that's there: `all.sort_by_key(|i| air[*i].wait);`",
+  "Then only the first two may pass: `all.into_iter().take(2).collect()`",
+]
+par = 70
+win = "Both spoons are bent. The Soup is quiet. You give it one of them, as a memory."
