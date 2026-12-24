@@ -300,7 +300,13 @@ them are mended:
   `Iterator` of your own. The other time its relatives look out of the coat, and you have to pick the right head.
 - The music and the evenings at the fire came in from the other branch. An older save still loads: it starts at the first
   evening.
-- 187 tests.
+- **The Soup refused a right answer** when two bubbles burst in the same round and you took the other one first. Every
+  right order wins now, and a test tries four of them. A lucky order of blows let two in the ring be beaten without
+  looking, so those are other ones now, and a `shout()` surprises everybody only once.
+- A file to start with has the game's own code at its end if you need it, so your editor doesn't show false errors.
+- From the other branch: somebody stands at the glowing stone during a lesson, the theatre has a spotlight, applause and
+  a tune, and the golem rooms are bigger.
+- 192 tests.
 
 ## Polish: every boss makes an entrance (24 December 2026)
 

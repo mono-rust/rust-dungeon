@@ -145,8 +145,8 @@ impl Screen for Camp {
         paint::write(buf, words, lines);
         let inner = paint::panel(buf, Rect::new(left, top + high, width, 13), "The fire", paint::EMBER);
         let rest = match Self::rest_price(game) {
-            _ if game.save.hp == game.save.max_hp => "You're not tired. Sit down anyway, that's always free".to_string(),
-            0 => "All your health back. Free, the first time on each floor".to_string(),
+            _ if game.save.hp == game.save.max_hp => "You're not tired. Sitting down is always free".to_string(),
+            0 => "All your health back. Free once on each floor".to_string(),
             n => format!("All your health back, for {n} shard"),
         };
         let mut row = |y: u16, i: usize, what: &str, more: &str| {

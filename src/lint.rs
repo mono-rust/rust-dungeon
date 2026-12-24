@@ -14,7 +14,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0023", "Wrong number of values", "The pattern takes out more or fewer values than the variant holds."),
     ("E0026", "No such field", "The struct has no field with that name."),
     ("E0027", "A field forgotten", "The pattern doesn't mention every field. Name them all, or end with `..`."),
-    ("E0034", "Which one of them?", "Two traits both give this type a function with that name. Say which one you mean: `Trait::name(value)`."),
+    ("E0034", "Which one of them?", "Two traits both give this type a function with that name. Say which one you mean: `Trait::name(&value)`."),
     ("E0040", "Hands off drop", "You can't call `.drop()` yourself. Use `drop(value)`."),
     ("E0046", "Promise half kept", "The trait asks for more functions than you wrote in this `impl`."),
     ("E0053", "Not what was promised", "The function looks different from the one the trait describes. Compare the two lines."),

@@ -290,7 +290,7 @@ mod ring {
         pub throws: bool,
         /// A blow that's harder than your strength can't be parried.
         pub heavy: bool,
-        /// Its blow is always as hard as your last punch.
+        /// Its blow is always as hard as your last punch. If you parry, so does it, and nobody gets hurt.
         pub mimes: bool,
     }
 
@@ -301,6 +301,8 @@ mod ring {
         let mut strength = 10;
         // How hard you punched last, and whether it's holding its ears.
         let (mut copied, mut deaf) = (0, false);
+        // A shout surprises it only once. The mime can't help it: it does what you do, every time.
+        let mut plugged = false;
         begin(me, foe);
         for (i, &blow) in blows.iter().enumerate() {
             let n = i as i32 + 1;
@@ -361,8 +363,9 @@ mod ring {
             copied = if used.is_empty() { strength - shield } else { 0 };
             strength = if used == "dig_in" { 20 } else { 10 };
             if used == "shout" {
-                deaf = true;
-                brace("LAAAAA!", "You take a deep breath, and then you shout.");
+                deaf = !plugged;
+                plugged = !rules.mimes;
+                brace("LAAAAA!", if deaf { "You take a deep breath, and then you shout." } else { "It has bread in its ears now. It doesn't hear a thing." });
             } else if used == "dig_in" {
                 dig("You dig in and save your strength.");
             } else if punch > 0 && punch <= rules.armour {
@@ -389,6 +392,8 @@ mod ring {
             if hurt > 0 {
                 me -= hurt;
                 hurt_hero(hurt, me.max(0), if flying { "It comes in over your shield." } else if used == "parry" { "Too heavy to turn. It goes right through." } else { "Your shield didn't cover that." });
+            } else if used == "parry" && rules.mimes {
+                block("You parry, and it parries too. Nobody gets hurt.");
             } else if used == "parry" {
                 block("You turn the blade.");
                 foe -= blow;

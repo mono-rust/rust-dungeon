@@ -39,7 +39,7 @@ win = "The Ham cries. The cheese cries too, but with her that's normal. They're 
 [[again]]
 of = "ham"
 enter = "It's lying on a kitchen scale. \"I'm told I've got weight on stage,\" it says. \"I'd like to see that in writing.\""
-goal = "Two of them already say that they have the trait `Weigh`. But nobody has written the trait itself. Write it: what it's called, and which function everybody has to have who wants it. How that function looks, you see in the other two."
+goal = "Two of them already say that they have the trait `Weigh`. But nobody has written the trait itself. Write it: what it's called, and which function everybody has to have who wants it. You can see in the other two what that function looks like."
 given = '''
 struct Ham { kilos: i32 }
 struct Feather;
@@ -363,7 +363,7 @@ win = "The whole family laughs and cries at the same time. The neighbours think 
 [[again]]
 of = "faces"
 enter = "Somebody has slipped a note under the door, with the moods for tonight. They read it at the same time, in two directions."
-goal = "Make the row of masks for tonight. For each word in `moods` there's one mask: for `joy` a `Happy`, and for every other word a `Sad`, with as many tears as the word has letters. `len()` counts them. Right now everybody's happy, and that's not a play."
+goal = "Make the row of masks for tonight. For each word in `moods` there's one mask: for `joy` a `Happy`, and for every other word a `Sad`, with as many tears as the word has letters. `len()` counts them. Right now everybody's happy. Tell Rust what goes into the row: `let mut row: Vec<Box<dyn Mask>> = vec![];`"
 start = '''
 fn cast(moods: &[&str])
     -> Vec<Happy>
@@ -400,7 +400,7 @@ turns = [
 ]
 hints = [
   "`Happy` and `Sad` are different types. They only fit into one list if each of them is in a box: `Vec<Box<dyn Mask>>`.",
-  "Tell Rust right away what goes into the list: `let mut row: Vec<Box<dyn Mask>> = vec![];`. Then an `if` with an `else`, and a `push` in each of them.",
+  "Start with the row from the task. In the loop you need an `if` with an `else`, and a `push` in each of them.",
   "`row.push(Box::new(Happy))`, or else `row.push(Box::new(Sad { tears: mood.len() as i32 }))`. `mood` is a `&&str`, so compare `*mood == \"joy\"`.",
 ]
 par = 99
@@ -668,7 +668,7 @@ win = "\"An L!\" it calls. \"I haven't got an L.\" It becomes one. It takes up t
 [[again]]
 of = "golem-dance"
 enter = "It wants to come down the big staircase, like the stars do. It has put a feather behind its ear."
-goal = "Four beats bring the golem down one step: `Go`, turn `Right`, `Go`, turn `Left`. Then it starts from the beginning. `beat` counts them, and it starts at 0. `beat % 4` is what's left over when you divide by 4: 0, 1, 2, 3, and then 0 again. The dance never ends by itself, the star does that."
+goal = "Four beats bring the golem down one step: `Go`, turn `Right`, `Go`, turn `Left`. Then it starts from the beginning. `beat` counts them. The code already adds 1 at the start, so in the first beat it's 1. `beat % 4` is what's left over when you divide by 4: 0, 1, 2, 3, and then 0 again. The dance never ends by itself, the star does that."
 map = '''
 #######
 #>.####
@@ -1115,7 +1115,7 @@ win = "It hands in the form. Name: empty. Hat: empty. Lines: 0. Under \"remarks\
 [[again]]
 of = "nope-uncle"
 enter = "\"In my day,\" he says, \"we had only half a script, and we were PROUD of it.\""
-goal = "Here you win by breaking the code: Rust has to refuse it with `E0046`. You get that when a type only learns a part of what the trait asks for. This clown has learned all of it. Change that."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0046`. You get that when a type only has some of the functions that the trait asks for. This clown has learned all of it. Change that."
 start = '''
 trait Actor {
     fn enter(&self) -> i32;
@@ -1183,7 +1183,7 @@ win = "\"THAT'S not in the script!\" shouts Rust. \"BRAVO!\" shouts the uncle. F
 [[again]]
 of = "coat-inside"
 enter = "The coat bulges in one place, and then in another. \"No, ME,\" says a voice. \"I'm the strong one.\""
-goal = "Who's the strongest one in the coat? Give back the `name()` of whoever has the biggest `hit()`. If the coat is empty, it's `nobody`. They're all of different types, but each of them is a `Foe`, and each of them is in a box."
+goal = "Who's the strongest one in the coat? Give back the `name()` of whoever has the biggest `hit()`. Right now it's always the first one, and an empty coat stops the program. If the coat is empty, give back `nobody`. They're all of different types, but each of them is a `Foe`, and each of them is in a box."
 given = '''
 trait Foe {
     fn hit(&self) -> i32;
@@ -1302,7 +1302,7 @@ win = "The coat puts on a second coat. Now it's six in there. \"Even more grown 
 of = "coat"
 enter = "Now they're singing. All three of them, in the dark, in the same coat. Every verse is one line longer than the last."
 goal = """
-The coat sings, and you answer with an `Iterator`: each round, `next` says what you do. In a verse with 3 lines come
+The coat sings, and you answer with an `Iterator`: each round, `next` says what you do. A verse with 3 lines has
 3 attacks: the first from above, the second from below, the third from above again. From above: `Duck`. From below:
 `Jump`. After the last line it breathes in, and that's when you `Throw`. Then comes a verse with one line more.
 `verse` is how many lines this one has, and `done` is how many are over. Three pies are enough.
@@ -1409,7 +1409,7 @@ goal = """
 Each round, some of them look out of the coat, and that's the `row`. You can hold one of them off: give back its place,
 counted from 0. Then its blow hits the coat instead of you. All the others that are `awake()` hit you. So pick the one
 with the biggest `hit()`, but only among those who are awake: whoever you wake up gets angry. If they're all asleep,
-give back `None`. `max_by_key` finds the biggest one.
+give back `None`. `max_by_key` finds the biggest one. You have 8 rounds.
 """
 given = '''
 trait Foe {
