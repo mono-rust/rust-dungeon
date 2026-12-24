@@ -2,6 +2,14 @@
 
 A dungeon in your terminal where you beat monsters by writing real Rust.
 
+## Why I made this
+
+I wanted to learn Rust in a way that's actually fun, and not just by reading docs. So I made a
+dungeon where the monsters are real Rust problems, and you win your gear by solving more of them. The
+idea and the direction are mine, and I built it with Claude, who wrote the code.
+
+## What it is
+
 You walk through dark rooms with a lantern. At a glowing stone, a moth called Lint shows you one idea
 of Rust: first something you can picture, then a guess, then code that plays out line by line. In the
 doorway stands a monster that only gives way to that idea, written by you. The real Rust compiler
