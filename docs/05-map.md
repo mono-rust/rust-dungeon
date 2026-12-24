@@ -73,6 +73,12 @@ slower still. And the light in a room does it too: it fades in and out instead o
 This is worth remembering, because all games do it: the rules have simple numbers, the picture has soft ones, and the
 rules never look at the picture.
 
+### Not too often
+
+The light of a lantern flickers. If it did that in every one of the 30 pictures per second, half the window would
+have to go to the terminal 30 times a second. `flicker` makes the clock jump in steps of a tenth of a second, and
+only the light uses it. Nobody sees the difference, and the terminal gets a third of the work.
+
 Press `z` and you see the old drawing, two letters for every tile. It shows more of the floor, and it's still
 useful for that. The small one next to the map has a dot for every four tiles.
 

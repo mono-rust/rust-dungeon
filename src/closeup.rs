@@ -67,6 +67,12 @@ fn dice(x: i32, y: i32, salt: u32) -> u32 {
     n ^ (n >> 16)
 }
 
+/// Light flickers ten times a second, not thirty. You don't see the difference, but every time it does, half the window
+/// has to go to the terminal again.
+pub fn flicker(clock: f32) -> f32 {
+    (clock * 10.0).floor() / 10.0
+}
+
 fn glow(part: u8, times: f32) -> u8 {
     (part as f32 * times).min(255.0) as u8
 }
@@ -266,7 +272,7 @@ impl View<'_> {
     }
 
     fn lamps(&self, canvas: &Canvas) -> Vec<Lamp> {
-        let clock = self.game.clock;
+        let clock = flicker(self.game.clock);
         let mut lamps = Vec::new();
         for thing in self.dungeon.things.iter().filter(|t| self.dungeon.seen(t.at)) {
             let glow = |far: f32, amount: f32, color: Rgb| Some(Lamp { at: middle(thing.at), far, amount, color });
@@ -293,12 +299,12 @@ impl View<'_> {
 
     fn draw_ground(&self, canvas: &mut Canvas, lamps: &[Lamp]) {
         let size = self.size;
-        let clock = self.game.clock;
+        let clock = flicker(self.game.clock);
         let is_lit = |at: Pos| {
             let inside = at.0 >= 0 && at.1 >= 0 && at.0 < WIDTH && at.1 < HEIGHT;
             if inside { self.light.get((at.1 * WIDTH + at.0) as usize).copied().unwrap_or(0.0) } else { 0.0 }
         };
-        let flicker = (clock * 6.1).sin() * 0.025 + (clock * 13.7).sin() * 0.015;
+        let restless = (clock * 6.1).sin() * 0.025 + (clock * 13.7).sin() * 0.015;
         for y in 0..canvas.h {
             for x in 0..canvas.w {
                 let at = self.tile_at(x, y);
@@ -317,7 +323,7 @@ impl View<'_> {
                 // Where this dot is in the dungeon, in tiles.
                 let (wx, wy) = ((x + self.corner.0) as f32 / size as f32 + 0.5 / size as f32, (y + self.corner.1) as f32 / size as f32 + 0.5 / size as f32);
                 let away = ((wx - self.hero.0).powi(2) + (wy - self.hero.1).powi(2)).sqrt();
-                let reach = (1.0 - away / (LIGHT as f32 + 0.8) + flicker).clamp(0.0, 1.0);
+                let reach = (1.0 - away / (LIGHT as f32 + 0.8) + restless).clamp(0.0, 1.0);
                 let here = if tile == Tile::Floor {
                     // Between a lit tile and a dark one the light fades, instead of stopping at a line.
                     let (fx, fy) = (wx - 0.5, wy - 0.5);

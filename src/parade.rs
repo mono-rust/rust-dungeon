@@ -28,6 +28,7 @@ const PAUSE: f32 = 1.2;
 fn hall(canvas: &mut Canvas, scenery: Scenery, lamps: &[(f32, f32)], scale: f32, clock: f32) {
     let (w, h) = (canvas.w as f32, canvas.h as f32);
     let ground = h - scale * 2.0;
+    let clock = crate::closeup::flicker(clock);
     let flicker = 1.0 + (clock * 5.0).sin() * 0.03 + (clock * 11.3).sin() * 0.02;
     for y in 0..canvas.h {
         for x in 0..canvas.w {
@@ -107,7 +108,7 @@ pub fn draw_chase(game: &Game, buf: &mut Buffer, area: Rect) {
         // Nobody has fallen in yet, so it could be either of them.
         look.head = if round.is_multiple_of(2) { "head-her" } else { "head-him" }.into();
     }
-    let lamps = [(torches[0], high), (torches[1], high), (at(hero) * scale, canvas.h as f32 * 0.7)];
+    let lamps = [(torches[0], high), (torches[1], high), ((at(hero) / 3.0).round() * 3.0 * scale, canvas.h as f32 * 0.7)];
     hall(&mut canvas, look.scenery, &lamps, scale, clock);
     for (i, x) in torches.into_iter().enumerate() {
         torch(&mut canvas, (x, high), scale, clock + i as f32 * 2.3);

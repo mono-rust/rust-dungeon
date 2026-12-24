@@ -1,7 +1,7 @@
 //! Walking around with a lantern.
 
 use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
-use crate::closeup::{Closeup, overview};
+use crate::closeup::{Closeup, flicker, overview};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
@@ -459,7 +459,8 @@ fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade
     let hero = dungeon.hero;
     let scenery = game.floor().scenery;
     let (stone, ground) = (scenery.stone, scenery.ground);
-    let flicker = (game.clock * 6.1).sin() * 0.03 + (game.clock * 13.7).sin() * 0.02;
+    let clock = flicker(game.clock);
+    let restless = (clock * 6.1).sin() * 0.03 + (clock * 13.7).sin() * 0.02;
     for row in 0..rows {
         for col in 0..cols {
             let at = (hero.0 - cols / 2 + col, hero.1 - rows / 2 + row);
@@ -467,7 +468,7 @@ fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade
                 continue;
             }
             let tile = dungeon.tile(at);
-            let near = 1.0 - distance(hero, at) / (LIGHT as f32 + 1.5) + flicker;
+            let near = 1.0 - distance(hero, at) / (LIGHT as f32 + 1.5) + restless;
             let light = if dungeon.lit(at) { near.clamp(0.12, 1.0) * fade } else { 0.0 };
             let (sx, sy) = (area.x + col as u16 * 2, area.y + row as u16);
             // A little unevenness, so that a floor isn't one flat colour.
