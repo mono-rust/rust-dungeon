@@ -397,6 +397,13 @@ them are mended:
   doors with a light below them and shoes in front.
 - **You hear the place:** a drop, a cough, a creak, from the left or the right. And the boss, who snores louder the closer you get.
 
+## Polish: rewards that feel like rewards (25 December 2026)
+
+- **Stars land one by one** after a fight with code, each with a higher note, and your new move for scraps shows its picture.
+- **A new rank is a small ceremony:** the monsters you've beaten come to watch, Lint carries in a medal, and everybody jumps.
+- **Every rank has a medal of its own,** made by code, and it hangs in your notebook under "You".
+- **Every idea in the notebook has its picture,** the same one that flies through the scraps.
+
 ## The plan
 
 | Floor | About | Where it stands |

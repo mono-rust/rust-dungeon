@@ -194,8 +194,13 @@ impl Place {
 impl Canvas {
     /// As many pixels as fit on `area`: one letter is one pixel wide and two high.
     pub fn new(area: Rect) -> Self {
+        Self::on(area, (18, 13, 24))
+    }
+
+    /// The same, on another colour. For a picture inside a box.
+    pub fn on(area: Rect, color: Rgb) -> Self {
         let (w, h) = (area.width as i32, area.height as i32 * 2);
-        Self { w, h, pixels: vec![(18, 13, 24); (w * h) as usize] }
+        Self { w, h, pixels: vec![color; (w * h) as usize] }
     }
 
     pub fn put(&mut self, x: i32, y: i32, color: Rgb) {

@@ -34,6 +34,7 @@ pub mod paint;
 pub mod parade;
 pub mod pixels;
 pub mod rank;
+pub mod rewards;
 pub mod rng;
 pub mod scene;
 pub mod scenery;

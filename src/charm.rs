@@ -3,7 +3,11 @@
 //! The pictures are in `content/charms.txt`, one for each lesson. This file only knows where they fly, and when. A move
 //! that's done after `GONE` seconds has to be quick, because the next one may already be waiting.
 
+use crate::game::Game;
 use crate::moves::smooth;
+use crate::pixels::{Canvas, Place};
+use crate::rewards::BOX;
+use ratatui::{buffer::Buffer, layout::Rect};
 use std::f32::consts::PI;
 
 /// Seconds: when it hits, together with your blade, and when it's gone.
@@ -87,6 +91,29 @@ impl Charm {
             }
         }
     }
+}
+
+/// The picture of an idea in your notebook, as big as there's room for it.
+pub fn portrait(game: &Game, buf: &mut Buffer, area: Rect, id: &str) {
+    let Some(sprite) = game.sprites.get(&format!("charm-{id}")).or_else(|| game.sprites.get("charm-star")) else { return };
+    let mut canvas = Canvas::on(area, BOX);
+    let (w, h) = (canvas.w as f32, canvas.h as f32);
+    let scale = ((h - 3.0) / sprite.height as f32).min(w / sprite.width as f32).min(3.0).floor().max(1.0);
+    let middle = ((w / 2.0).floor(), (h / 2.0).floor());
+    // It floats, and there's a light behind it that breathes.
+    let breath = (game.clock * 1.5).sin();
+    let far = sprite.width.max(sprite.height) as f32 * scale * 0.95;
+    let (wide, high) = (canvas.w, canvas.h);
+    for (y, x) in (0..high).flat_map(|y| (0..wide).map(move |x| (y, x))) {
+        let away = ((x as f32 - middle.0).powi(2) + (y as f32 - middle.1).powi(2)).sqrt() / far;
+        canvas.blend(x, y, sprite.main, (1.0 - away).max(0.0).powi(2) * (0.26 + breath * 0.06));
+    }
+    let left = (middle.0 - sprite.width as f32 * scale / 2.0).round() + sprite.width as f32 * scale / 2.0;
+    let ground = (middle.1 + sprite.height as f32 * scale / 2.0 + breath * 0.9).round();
+    let place = Place::new(left, ground, scale);
+    canvas.outline(sprite, place, 0.4);
+    canvas.sprite(sprite, place, &|c| c);
+    canvas.show(buf, area);
 }
 
 #[cfg(test)]

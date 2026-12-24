@@ -1,11 +1,11 @@
 //! They call you something new. Lint has come to tell you.
 
-use super::{Go, Screen, go_on, wardrobe::draw_figure};
+use super::{Go, Screen, go_on};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels;
-use crate::sound::Noise;
-use crate::stage::Stage;
+use crate::rewards::{self, LANDS};
+use crate::sound::Play;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -14,8 +14,9 @@ use ratatui::{
 };
 
 pub struct Promotion {
-    stage: Stage,
     age: f32,
+    /// What will be heard. It's known once the size of the window is.
+    noises: Vec<(f32, Play)>,
 }
 
 /// Opens if there's a rank you haven't been told about.
@@ -26,10 +27,7 @@ pub fn due(game: &mut Game) -> Go {
     }
     game.save.rank_seen = rank;
     game.store();
-    let mut stage = Stage::new(game.look(), &[]);
-    stage.cheer();
-    game.sound.play(Noise::Treasure.loud(1.0).pitch(1.122));
-    Go::Open(Box::new(Promotion { stage, age: 0.0 }))
+    Go::Open(Box::new(Promotion { age: 0.0, noises: Vec::new() }))
 }
 
 /// "3 more ideas until the next one."
@@ -43,41 +41,56 @@ pub(super) fn what_is_next(game: &Game) -> String {
 
 impl Screen for Promotion {
     fn key(&mut self, key: KeyEvent, _game: &mut Game) -> Go {
-        if go_on(&key) || key.code == KeyCode::Esc { Go::Close } else { Go::Stay }
+        if !(go_on(&key) || key.code == KeyCode::Esc) {
+            return Go::Stay;
+        }
+        // The first press only makes Lint hurry up.
+        if self.age < LANDS - 0.1 {
+            self.age = LANDS - 0.1;
+            return Go::Stay;
+        }
+        Go::Close
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
-        // One cheer isn't enough for this.
-        let round = |age: f32| (age / 2.4) as u32;
-        if round(self.age + dt) > round(self.age) {
-            self.stage.cheer();
+        for (at, play) in &self.noises {
+            if (self.age..self.age + dt).contains(at) {
+                game.sound.play(*play);
+            }
         }
         self.age += dt;
-        self.stage.tick(dt);
-        self.stage.sing(&mut game.sound);
         Go::Stay
     }
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
+        let picture = Rect { height: area.height - 9, ..area };
+        if self.noises.is_empty() {
+            self.noises = rewards::noises(game, rewards::wide(picture));
+        }
+        rewards::ceremony(game, buf, picture, self.age);
+        let since = self.age - LANDS;
+        if since > 0.0 {
+            confetti(buf, picture, since);
+        }
         let wide = 66.min(area.width);
         let left = area.x + (area.width - wide) / 2;
-        let high = (area.height - 10).min(20);
-        let top = area.y + (area.height - 1).saturating_sub(high + 9) / 2;
-        let frame = Rect::new(left, top, wide, high);
-        draw_figure(&mut self.stage, game.look(), game, buf, frame, "You have a new rank");
-        confetti(buf, Rect::new(left + 1, top + 1, wide - 2, high - 2), self.age);
-        let title = format!("★  {}  ★", game.title());
-        // The title opens from the middle, like a curtain.
-        let (long, half) = (title.chars().count(), (self.age * 40.0) as usize);
-        let hidden = (long / 2).saturating_sub(half);
-        let seen: String = title.chars().enumerate().map(|(i, c)| if i < hidden || i + hidden >= long { ' ' } else { c }).collect();
-        paint::center(buf, Rect::new(left, top + high, wide, 1), Line::styled(seen, bold(paint::GOLD)));
-        let says = game.rank().checked_sub(1).map(|n| game.ranks()[n].1.says.clone()).unwrap_or_default();
-        let mut lines = paint::wrap(&says, wide - 4, fg(paint::TEXT));
-        lines.push(Line::default());
-        lines.extend(paint::wrap(&what_is_next(game), wide - 4, fg(paint::SOFT)));
-        paint::write(buf, Rect::new(left + 2, top + high + 2, wide - 4, 6), lines);
-        paint::keys(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), &[("Enter", "go on")]);
+        let row = |y: u16, high: u16| Rect::new(left, picture.bottom() + y, wide, high);
+        if since < 0.0 {
+            paint::center(buf, row(1, 1), Line::styled("You have a new rank", fg(paint::SOFT)));
+        } else {
+            let title = format!("★  {}  ★", game.title());
+            // The title opens from the middle, like a curtain.
+            let (long, half) = (title.chars().count(), (since * 40.0) as usize);
+            let hidden = (long / 2).saturating_sub(half);
+            let seen: String = title.chars().enumerate().map(|(i, c)| if i < hidden || i + hidden >= long { ' ' } else { c }).collect();
+            paint::center(buf, row(1, 1), Line::styled(seen, bold(paint::GOLD)));
+            let says = game.rank().checked_sub(1).map(|n| game.ranks()[n].1.says.clone()).unwrap_or_default();
+            let mut lines = paint::wrap(&says, wide - 4, fg(paint::TEXT));
+            lines.push(Line::default());
+            lines.extend(paint::wrap(&what_is_next(game), wide - 4, fg(paint::SOFT)));
+            paint::write(buf, Rect { x: left + 2, width: wide - 4, ..row(3, 5) }, lines);
+        }
+        paint::keys(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), &[("Enter", if since < 0.0 { "skip" } else { "go on" })]);
     }
 }
 
