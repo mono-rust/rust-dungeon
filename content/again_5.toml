@@ -46,7 +46,7 @@ win = "It stands there, a little shorter than this morning. \"I'm fine,\" it say
 [[again]]
 of = "wobble"
 enter = "It has to move to another cupboard. It has gone very pale around the rim."
-goal = "Take one plate after the other from the `old` stack and put it on a new one. You always take the one on top first, so afterwards everything's upside down. And broken plates (0) go into the bin on the way. Down there nobody takes anything away. They only look."
+goal = "Take one plate after the other from the `old` stack and put it on a new one. You always take the one on top first, so afterwards everything's upside down. And broken plates (0) go into the bin on the way. The code only looks at the plates in `old` and never takes one off."
 start = '''
 fn over(mut old: Vec<i32>) -> Vec<i32> {
     let mut new = vec![];
@@ -172,7 +172,7 @@ win = "\"Number four,\" it hums. \"I knew it.\" It puts a second yoghurt right a
 [[again]]
 of = "toaster"
 enter = "Now it has four slots, and a wheel on the side. It has turned the wheel up as far as it goes."
-goal = "`each` does what's on your note with every slice, and gives you a new list. Every slice should get browner by `heat`, but none gets above 9, because then it's charcoal. A note can use everything that's lying around, `heat` too. Right now it always writes a 1."
+goal = "`each` does what's on your note with every slice, and gives you a new list. Every slice should get browner by `heat`, but none gets above 9, because then it's charcoal. A note can use everything that's lying around, `heat` too. Right now it always adds 1, whatever `heat` is."
 given = '''
 // each(list: &[i32], note: a note)
 //     gives you a new list
@@ -197,7 +197,7 @@ fn toast(list: &[i32], heat: i32)
 }
 '''
 turns = [
-  { show = "1, 2, 3, heat 4", run = "toast(&[1, 2, 3], 4)" },
+  { show = "1, 3, 6, heat 4", run = "toast(&[1, 3, 6], 4)" },
   { show = "0, 5, 8, heat {2..4}", run = "toast(&[0, 5, 8], {2..4})" },
   { show = "2, heat 0", run = "toast(&[2], 0)" },
   { show = "no slices, heat 5", run = "toast(&[], 5)" },
@@ -254,7 +254,7 @@ win = "It stops. For the first time, it stops by itself. It looks at you with bo
 [[again]]
 of = "dumplings"
 enter = "They've been given names. The basket is very loud now."
-goal = "Little signs for the basket: only names with more than 3 letters get one, and on the sign they're in capital letters. `to_uppercase()` makes a new `String` out of a name. There's a belt already, but it only puts the names into the bowl, and they don't even belong to you."
+goal = "Little signs for the basket: only names with more than 3 letters get one, and on the sign they're in capital letters. `to_uppercase()` makes a new `String` out of a name. There's a belt already, but it only collects the names as they are, and they're still borrowed."
 given = ""
 start = '''
 fn signs(names: &[&str]) -> Vec<String> {
@@ -285,7 +285,7 @@ win = "HUGO is so proud of his sign that he won't get out of the basket any more
 [[again]]
 of = "dumplings"
 enter = "They've counted the people at the tables. There's one where nobody sits. They find that very sad."
-goal = "At each table, everybody pays the same. Give back how much that is, table by table: `price` through `guests`. But at some tables nobody sits, and you can't divide by 0. Leave those out, and do it in time."
+goal = "At each table, everybody pays the same. Give back how much that is, table by table: `price` through `guests`. But at some tables nobody sits, and you can't divide by 0. Leave those out before you divide."
 given = '''
 struct Table { price: i32, guests: i32 }
 '''
@@ -1063,7 +1063,7 @@ turns = [
 hints = [
   "Both numbers are about the same bubbles. So collect the sizes of those first: `filter`, `map`, and into a `Vec<i32>`.",
   "From that list you can start two belts: one for `sum()` and one for `max()`.",
-  "`max()` gives you a box, because there may be none: `now.iter().max().unwrap_or(&0)`",
+  "`max()` gives you a box, because there may be none, and in it is only a borrow. So a star in front: `*now.iter().max().unwrap_or(&0)`",
 ]
 par = 96
 win = "You hold out your bowl. Not a drop goes past. The Soup is impressed, and turns up the heat."
@@ -1106,9 +1106,7 @@ win = "Three of them burst, exactly when you said so. \"Hm,\" says the Soup. The
 of = "soup"
 enter = "Something's floating in it that doesn't belong there. And something else. It says it's all part of the recipe."
 goal = """
-In this soup, everything belongs in at least twice. Each round you see what's in the `pot`, and if one thing is in
-there only once, `Fish(i)` it out: number i, counted from 0. That does it a lot of good, and it hates it. If
-nothing's alone, it boils over, and then only the `Lid` helps. It has 24 health, and you have 8 rounds.
+In this soup, everything belongs in at least twice. Each round you see what's in the `pot`. If one thing is in there only once, `Fish(i)` it out: number i, counted from 0. That costs the Soup 4 health. If every thing is in there at least twice, it boils over, and then only the `Lid` helps. It has 24 health, and you have 8 rounds.
 """
 given = '''
 enum Act { Fish(usize), Lid }
@@ -1221,9 +1219,9 @@ pub fn fight() {
     let (mut me, mut soup) = (12, 72);
     begin(me, soup);
     let comes: [&[(i32, i32)]; 9] = match {0..2} {
-        0 => [&[(4, 1), (3, 3)], &[(4, 4), (3, 4), (5, 2)], &[(6, 4), (2, 2)], &[(5, 2), (6, 1), (2, 3)], &[(3, 2), (5, 3)], &[(6, 3), (4, 4)], &[(5, 2), (4, 2)], &[(4, 3)], &[(4, 2)]],
-        1 => [&[(6, 1), (3, 4)], &[(4, 1), (4, 3), (5, 1)], &[(5, 3), (2, 2)], &[(4, 3), (6, 1)], &[(4, 1), (5, 3), (6, 2)], &[(2, 1)], &[(4, 3)], &[(5, 3), (2, 1)], &[(3, 4), (5, 1), (5, 4)]],
-        _ => [&[(3, 2), (4, 2)], &[(4, 2), (4, 2), (6, 3)], &[(2, 1), (6, 4), (2, 3)], &[(2, 1)], &[(3, 1), (5, 1)], &[(6, 3)], &[(3, 1), (4, 2), (6, 1)], &[(5, 3), (6, 4)], &[(3, 3)]],
+        0 => [&[(5, 4), (3, 3)], &[(2, 2)], &[(5, 3), (6, 3), (5, 1)], &[(6, 3), (4, 1), (3, 2)], &[(4, 2)], &[(2, 1), (3, 2)], &[(6, 1)], &[(5, 2), (6, 1), (3, 2)], &[(3, 2), (4, 3), (4, 1)]],
+        1 => [&[(5, 4), (3, 3)], &[(6, 2), (4, 2), (6, 1)], &[(6, 3), (2, 2)], &[(6, 2), (3, 1)], &[(3, 2), (3, 3)], &[(4, 1), (3, 1), (3, 3)], &[(5, 2)], &[(5, 3)], &[(3, 2), (2, 3)]],
+        _ => [&[(4, 1), (3, 3)], &[(2, 2), (6, 4), (2, 3)], &[(6, 3), (2, 2), (4, 3)], &[(5, 2), (3, 1)], &[(2, 1), (6, 2), (2, 3)], &[(4, 4)], &[(2, 1), (5, 2), (6, 1)], &[(6, 3)], &[(4, 3)]],
     };
     let mut air: Vec<(i32, i32, i32)> = Vec::new();
     let mut born = 0;

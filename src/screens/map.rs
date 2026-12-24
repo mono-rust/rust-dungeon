@@ -151,7 +151,7 @@ impl Map {
                 let skipped = fight.role == Role::Guard && !game.save.read.contains(&fight.lesson);
                 if skipped && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
-                    game.tell("Lint tugs at your sleeve. \"There's a glowing stone in this room, and it's about this one. Walk into it again if you'd rather just fight.\"");
+                    game.tell("Lint tugs at your sleeve. \"The glowing stone in this room shows you how to beat this guard. Walk into the guard again if you'd rather fight right away.\"");
                     return Go::Stay;
                 }
                 Go::Open(Box::new(Duel::new(fight, game)))
@@ -160,7 +160,7 @@ impl Map {
                 let Some(fight) = game.meet(id) else { return Go::Stay };
                 if !game.save.read.contains(&fight.after) && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
-                    game.tell("\"Not yet,\" says Lint. \"Its stone is further on. Walk into it again if you're curious anyway.\"");
+                    game.tell("\"Not yet,\" says Lint. \"The stone that helps with this one is further on. Walk into the monster again to try it anyway.\"");
                     return Go::Stay;
                 }
                 Go::Open(Box::new(Duel::new(fight, game)))
@@ -457,6 +457,7 @@ fn litter(wall: Wall) -> (&'static str, &'static str) {
         Wall::Shelves => ("= ", " -"),
         Wall::Hooks => ("  ", " ?"),
         Wall::Tiles => ("° ", " ,"),
+        Wall::Curtains => ("× ", " '"),
     }
 }
 

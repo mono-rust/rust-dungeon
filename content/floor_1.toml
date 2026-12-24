@@ -288,7 +288,7 @@ lesson = "mut"
 name = "Inkfiend"
 sprite = "ink"
 enter = "Everything it touches is final. It has already written your name on its list. In capitals."
-goal = "Start at `power`, add 3, then double the result. The spell below has the right idea, but Rust won't have it."
+goal = "Start at `power`, add 3, then double the result. The code below does just that, but Rust refuses it. Fix it."
 start = '''
 fn strike(power: i32) -> i32 {
     let hit = power;
@@ -460,7 +460,7 @@ fn strike(power: i32, boost: f64) -> i32 {
 error = "E0277"
 turns = ["strike(10, 1.5)", "strike({3..9}, 1.25)", "strike({11..19}, 0.5)", "strike({20..40}, 2.75)"]
 hints = [
-  "Two pours: first `power` has to get a point, and at the end the point has to go again.",
+  "Two times `as`: first `power` has to get a point, and at the end the point has to go again.",
   "`power as f64 * boost` gives a number with a point. Put brackets around all of it before you pour it back.",
   "`(power as f64 * boost) as i32`",
 ]
@@ -471,7 +471,7 @@ win = "It rounds itself down and leaves through a hole that is, at last, a whole
 [[lesson]]
 id = "fn"
 title = "A machine with a chute"
-remember = "`fn name(what: Type) -> Type { ... }`. The last line without a `;` is what falls out."
+remember = "`fn name(what: Type) -> Type { ... }`. The last line, without a `;`, is what it gives back."
 words = [
   ["function", "a small machine: things go in at the top, one thing comes out at the bottom"],
   ["parameter", "a thing you put in"],
@@ -630,7 +630,7 @@ lesson = "fn"
 name = "Corker"
 sprite = "corker"
 enter = "It puts a cork in everything. Bottles, chimneys, a very quiet dog. Now it's eyeing you."
-goal = "Build a machine called `strike`. In go `sword` and `arm`, both whole numbers. Out comes the sword plus twice the arm."
+goal = "Write a function (a machine) called `strike`. Two whole numbers go in: `sword` and `arm`. It gives back the sword plus twice the arm."
 start = '''
 // Build `strike` here, from nothing.
 
@@ -784,7 +784,7 @@ fn strike(armour: i32) -> i32 {
 error = "E0308"
 turns = ["strike(3)", "strike(15)", "strike(10)", "strike(11)", "strike({12..40})"]
 hints = [
-  "The whole body can be one `if` with an `else`. Leave both numbers open, with no `;`.",
+  "The whole body can be one `if` with an `else`. Both numbers come without a `;`.",
   "The test is `armour > 10`. At exactly 10 it isn't more than 10, so that's a soft one.",
   "`if armour > 10 { 25 } else { 6 }`",
 ]
@@ -1128,7 +1128,7 @@ after = "mut"
 name = "Nope"
 sprite = "nope"
 enter = "\"nope,\" it says, before you've done anything at all."
-goal = "It only gives in when Rust does not. Break this code: the compiler must refuse it with `E0384`, which means that something without `mut` gets a second value. Code that works makes it happy. So does any other error."
+goal = "Here you win by breaking the code. Change it so that Rust refuses it with `E0384`: something without `mut` gets a second value. If the code still works, or you get another error, you haven't won yet."
 start = '''
 fn nope() {
     let mut rock = 1;
@@ -1188,7 +1188,7 @@ after = "fn"
 name = "Zero Percent"
 sprite = "nil"
 enter = "It has drunk half of the pond. It tells everybody that it was zero percent."
-goal = "How many percent of `all` is `part`? Whole numbers are fine, and what's left over may go. The code says 0 nearly every time. You may change one line."
+goal = "What percentage of `all` is `part`? Give back a whole number, and drop whatever is behind the point. The code says 0 nearly every time. You may change one line."
 start = '''
 fn percent(part: i32, all: i32) -> i32 {
     part / all * 100
@@ -1290,7 +1290,7 @@ role = "boss"
 name = "Semicolossus"
 sprite = "semicolossus"
 enter = "The hall is full of a very large person made of stone and full stops. \"EVERYTHING ENDS,\" it says, and puts a semicolon after you;"
-goal = "It broke your battle cry in three places. `cry` should start at `breath`, grow by 2 in each of `rounds` rounds, and come out one and a half times as loud, as a whole number. Mend it."
+goal = "It broke your battle cry in three places. `cry` should start at `breath`, grow by 2 in each of `rounds` rounds, and come out one and a half times as loud, as a whole number. Fix it."
 start = '''
 fn cry(breath: i32, rounds: i32) -> i32 {
     let loud = breath;
@@ -1312,7 +1312,7 @@ fn cry(breath: i32, rounds: i32) -> i32 {
 error = "E0277"
 turns = ["cry(4, 1)", "cry({3..9}, 3)", "cry(1, {4..8})", "cry({10..20}, 0)"]
 hints = [
-  "Three things: something in ink that wants to change, coins times water, and a cork.",
+  "Three things: a label that changes but has no `mut`, a whole number times a number with a point, and one `;` too many.",
   "`let mut loud`, then `loud as f64 * 1.5`, then look very hard at the end of that line.",
   "The last line is `(loud as f64 * 1.5) as i32`, with no semicolon.",
 ]
@@ -1514,7 +1514,7 @@ fn grow(n: i32) -> i32 { n + 1; }
 println!("{}", grow(3));
 '''
 error = "E0308"
-why = "The semicolon is a cork. The machine promised an `i32`, and nothing falls out."
+why = "The semicolon is a cork. The function promised an `i32`, and it gives back nothing."
 
 [[call]]
 lesson = "fn"

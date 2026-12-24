@@ -126,7 +126,11 @@ mod stage {
     }
     /// It strikes, and your shield stops all of it.
     pub fn block(text: impl AsRef<str>) {
-        send("block", &[text.as_ref()]);
+        dodge("", text);
+    }
+    /// It strikes, and you aren't there any more. `word` says where it went.
+    pub fn dodge(word: &str, text: impl AsRef<str>) {
+        send("block", &[text.as_ref(), word]);
     }
     /// You do nothing for a moment, on purpose.
     pub fn dig(text: impl AsRef<str>) {
@@ -235,6 +239,11 @@ mod skill {
         0
     }
 
+    pub fn shout() -> i32 {
+        USED.set("shout");
+        0
+    }
+
     /// Swings the net. It costs no strength, and it only catches what's in the air.
     pub fn snatch() -> Option<i32> {
         CAUGHT.set(true);
@@ -281,21 +290,31 @@ mod ring {
         pub throws: bool,
         /// A blow that's harder than your strength can't be parried.
         pub heavy: bool,
+        /// Its blow is always as hard as your last punch.
+        pub mimes: bool,
     }
 
-    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false };
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false, mimes: false };
 
     pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
         let (mut me, mut foe) = (rules.me, rules.foe);
         let mut strength = 10;
+        // How hard you punched last, and whether it's holding its ears.
+        let (mut copied, mut deaf) = (0, false);
         begin(me, foe);
         for (i, &blow) in blows.iter().enumerate() {
             let n = i as i32 + 1;
+            let ears = std::mem::take(&mut deaf);
+            let blow = if ears { 0 } else if rules.mimes { copied } else { blow };
             let flying = rules.throws && blow < 0;
             let blow = blow.abs();
             let wild = rules.wild && n % 3 == 0;
             let open = wild || (rules.gap)(n, blow);
-            round(if flying {
+            round(if ears {
+                format!("Round {n}. It holds its ears.")
+            } else if rules.mimes {
+                format!("Round {n}. It does what you did.")
+            } else if flying {
                 format!("Round {n}. Something comes flying, {blow} hard.")
             } else if wild {
                 format!("Round {n}. A wild swing for {blow}, and its guard is down.")
@@ -310,10 +329,15 @@ mod ring {
             } else {
                 format!("Round {n}. It swings for {blow}.")
             });
-            let feint = rules.fibs && blow == 0;
-            let incoming = if rules.hidden { 0 } else if rules.fibs { 10 } else { blow };
-            let coming = blows[i..].iter().map(|b| if rules.fibs { 10 } else { b.abs() }).collect();
-            skill::get_ready(blow, if rules.fibs { 10 } else { blow }, flying.then_some(blow), coming);
+            // While it holds its ears, it doesn't even pretend.
+            let fibs = rules.fibs && !ears;
+            let feint = fibs && blow == 0;
+            let incoming = if rules.hidden { 0 } else if fibs { 10 } else { blow };
+            let mut coming: Vec<i32> = blows[i..].iter().map(|b| if rules.fibs { 10 } else { b.abs() }).collect();
+            if ears || rules.mimes {
+                coming[0] = blow;
+            }
+            skill::get_ready(blow, if fibs { 10 } else { blow }, flying.then_some(blow), coming);
             let given = turn(n, incoming);
             let used = skill::used();
             let net = skill::swung_the_net();
@@ -326,23 +350,27 @@ mod ring {
             let shield = match used {
                 "parry" if rules.heavy => strength,
                 "parry" => strength.max(blow),
-                "dig_in" => 0,
+                "dig_in" | "shout" => 0,
                 _ => given,
             };
             if used.is_empty() && !(0..=strength).contains(&shield) {
                 lose(format!("You have {strength} strength this round, and {shield} isn't between 0 and {strength}. Your arms get tangled."));
                 return;
             }
-            let punch = if used.is_empty() { (strength - shield) * if open { 3 } else if feint { 2 } else { 1 } } else { 0 };
+            let punch = if used.is_empty() { (strength - shield) * if open { 3 } else if feint || ears { 2 } else { 1 } } else { 0 };
+            copied = if used.is_empty() { strength - shield } else { 0 };
             strength = if used == "dig_in" { 20 } else { 10 };
-            if used == "dig_in" {
+            if used == "shout" {
+                deaf = true;
+                brace("LAAAAA!", "You take a deep breath, and then you shout.");
+            } else if used == "dig_in" {
                 dig("You dig in and save your strength.");
             } else if punch > 0 && punch <= rules.armour {
                 miss("", format!("{punch} damage, and the oak takes it all."));
             } else if punch > 0 {
                 let punch = punch - rules.armour;
                 foe -= punch;
-                hurt_foe(punch, foe.max(0), if open || feint { "Right in the open guard." } else { "Your punch lands." });
+                hurt_foe(punch, foe.max(0), if open || feint || ears { "Right in the open guard." } else { "Your punch lands." });
             }
             if foe <= 0 {
                 win("It has had enough");
@@ -369,8 +397,12 @@ mod ring {
                     win("It has had enough");
                     return;
                 }
+            } else if ears {
+                say("It doesn't hit back. It's still waiting for the noise to stop.");
             } else if feint {
                 block("It stops halfway. Only a feint.");
+            } else if blow == 0 && rules.mimes {
+                say("It does nothing. That's what you did.");
             } else {
                 block("Your shield holds.");
             }

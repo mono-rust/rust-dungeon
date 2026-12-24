@@ -168,11 +168,12 @@ impl Screen for Camp {
             }
             let text = format!("Make a move stronger, {HONE_PRICE} shards each:");
             buf.set_string(inner.x + 1, inner.y + 2, text, fg(paint::CYAN));
-            if first > 0 {
-                buf.set_string(inner.right() - 9, inner.y + 2, " ↑ more ", bold(paint::CYAN));
-            }
-            if first + high < moves.len() {
-                buf.set_string(inner.right() - 9, inner.bottom(), " ↓ more ", bold(paint::CYAN));
+            // So that you know there's more where you can't see it.
+            let hidden = moves.len().saturating_sub(first + high);
+            for (n, y, arrow) in [(first, inner.y + 2, "▲"), (hidden, inner.bottom(), "▼")] {
+                if n > 0 {
+                    buf.set_string(inner.right().saturating_sub(12), y, format!(" {arrow} {n} more "), fg(paint::GOLD));
+                }
             }
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);

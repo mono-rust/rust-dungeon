@@ -1,0 +1,2109 @@
+# Floor 6: traits and generics. Nobody asks what you are, only what part you can play.
+
+number = 6
+name = "The Old Theatre"
+tagline = "traits and generics"
+scenery = { wall = "curtains", stone = "a8505a", ground = "6a4a34" }
+arrive = [
+  "Red curtains, as high as a house, and dust that glitters in the light of one single lamp. Behind them, somebody coughs.",
+  "\"A theatre,\" says Lint, and flies straight into the lamp. \"Down here nobody asks you what you are. They ask what part you can play.\"",
+  "There's a poster on the wall. TONIGHT: THE GRAND FINALE. And below it, very small: \"in a very long coat\".",
+]
+pages = [
+  "Day 58. They needed somebody to play a tree. I said that I'm not a tree. They said that nobody had asked me that. Can I stand still? Can I rustle? Well then.",
+  "Day 61. The man who makes the masks has been right at the bottom. He says there's something down there that's waiting for you to go first. It has been waiting for a very long time, and so has everybody who went to see it.",
+  "Day 65. Last night I sang. I can't sing. Afterwards somebody threw a flower, or a leek, it was dark. I've kept it. If you find a leek on the way down, it's mine.",
+]
+ranks = [
+  { name = "Wearer of Any Coat", says = "\"It fits, whoever you are. That's how it was cut,\" says Lint. \"There was no other size. There was no size at all.\"" },
+  { name = "Star of the Evening", says = "\"Ham, duck, broom, and now you. They all learned the same part, and still no two of you did it the same way.\" Lint sniffs. \"It's the dust.\"" },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "trait"
+title = "Can you play a tree?"
+remember = "A `trait` is a part to play: a list of functions that somebody needs for it. With `impl Part for You` you learn the part."
+words = [
+  ["trait", "a part: what somebody can do, no matter what they are"],
+  ["impl Actor for Duck", "the duck learns the part of `Actor`"],
+]
+docs = [
+  { title = "The Rust Book: Defining Shared Behavior with Traits", page = "book/ch10-02-traits.html" },
+  { title = "Rust by Example: Traits", page = "rust-by-example/trait.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+An audition. A duck, a broom and a wardrobe are sitting in the front row. "I don't care what you are," says a voice in
+the dark. "Can you say a line? Yes? Then you've got the part. Next!"
+"""
+art = '''
+  ▓▒▓▒▓▒▓                        ▓▒▓▒▓▒▓
+  ▓▒▓▒▓                            ▓▒▓▒▓
+  ▓▒▓▒       ┌──────────────┐       ▒▓▒▓
+  ▓▒▓        │   «WANTED:»    │        ▓▒▓
+  ▓▒▓        │ ‹anybody who›  │        ▓▒▓
+  ▓▒▓        │ ‹has a line›   │        ▓▒▓
+  ▓▒▓        └──────────────┘        ▓▒▓
+  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+trait Actor { fn line(&self) -> String; }
+
+struct Duck;
+struct Broom { dust: usize }
+impl Actor for Duck {
+    fn line(&self) -> String { "Quack!".into() }
+}
+impl Actor for Broom {
+    fn line(&self) -> String { "Achoo! ".repeat(self.dust) }
+}
+fn main() {
+    println!("{}", Duck.line());
+    println!("{}", Broom { dust: 3 }.line());
+}
+'''
+prints = "Quack!\nAchoo! Achoo! Achoo! "
+  [[lesson.beat.step]]
+  say = "This is the part. `trait Actor` says: whoever wants it needs a `line`. It doesn't say which one. There's a `;` where the function would begin."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "Two who couldn't be more different. The duck has no fields at all. That's allowed, it's a duck."
+  lines = [3, 4]
+  [[lesson.beat.step]]
+  say = "Now they learn their part, each in its own way. `impl Actor for Duck`, and in there the function that the part asks for."
+  lines = [5, 6, 8, 9]
+  [[lesson.beat.step]]
+  say = "And they've got it. In TypeScript this would be an `interface`. There it's enough to look like an actor. Here somebody has to say it: `impl Actor for Duck`."
+  lines = [12, 13]
+
+[[lesson.beat]]
+kind = "point"
+say = "The part has got a bit bigger, and you need a bow for it now too. The duck hasn't heard about that. Which line does Rust complain about?"
+code = '''
+trait Actor {
+    fn line(&self) -> String;
+    fn bow(&self) -> String;
+}
+struct Duck;
+impl Actor for Duck {
+    fn line(&self) -> String { "Quack!".into() }
+}
+fn main() {}
+'''
+line = 6
+right = "Yes. Half a part is no part. \"missing `bow` in implementation\", says Rust, and it stops you here, long before the curtain goes up. Nobody ever stands on the stage and doesn't know what to do."
+wrong = "It's line 6. Half a part is no part. \"missing `bow` in implementation\", says Rust, and it stops you here, long before the curtain goes up. Nobody ever stands on the stage and doesn't know what to do."
+error = "E0046"
+
+[[lesson.beat]]
+kind = "guess"
+say = "Ducks and brooms are yours, so you can teach them things. But can you teach something to a number?"
+code = '''
+trait Actor {
+    fn line(&self) -> String;
+}
+impl Actor for i32 {
+    fn line(&self) -> String { format!("I am {self}!") }
+}
+fn main() {
+    let seven: i32 = 7;
+    println!("{}", seven.line());
+}
+'''
+options = ["I am 7!", "Rust refuses it", "7"]
+right = "Right. The part is yours, so you may give it to anybody, even to a number that was there long before you. From now on, every `i32` in your program has a `line`. The 7 is very moved."
+wrong = "It says `I am 7!`. The part is yours, so you may give it to anybody, even to a number that was there long before you. From now on, every `i32` in your program has a `line`. The 7 is very moved."
+prints = "I am 7!"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+The wardrobe is next. It's very nervous, and it has forgotten to learn its part. Teach it: its line is `Creak.`, with a
+full stop. If you don't know how to begin, look at how the duck did it.
+"""
+code = '''
+trait Actor {
+    fn line(&self) -> String;
+}
+
+struct Wardrobe;
+
+fn main() {
+    println!("{}", Wardrobe.line());
+}
+'''
+prints = "Creak."
+answer = '''
+trait Actor {
+    fn line(&self) -> String;
+}
+
+struct Wardrobe;
+
+impl Actor for Wardrobe {
+    fn line(&self) -> String { "Creak.".into() }
+}
+
+fn main() {
+    println!("{}", Wardrobe.line());
+}
+'''
+done = "It's got the part. Now they only have to get it onto the stage."
+
+[[lesson.more]]
+say = """
+You've known `impl Duck { ... }` since the third floor. That's what a duck can do because it's a duck. `impl Actor for
+Duck { ... }` is what it can do because it learned a part, and others may have learned the same one.
+
+Why bother? Because a function can ask for "somebody who plays an `Actor`" and doesn't have to know any ducks. You'll
+see that three rooms from here.
+"""
+[[lesson.more]]
+say = """
+There's one rule for who may teach what to whom: either the part is yours, or the actor is. If neither is, Rust says
+no, with `E0117`. Otherwise you could teach a number to add up in your own way, somebody else could do it differently,
+and then the two of you use the same library.
+"""
+
+[[fight]]
+id = "ham"
+role = "guard"
+lesson = "trait"
+name = "The Ham"
+sprite = "ham"
+enter = "It wears a ruff, and it speaks as if there were a thousand people here. \"At LAST,\" it says. \"An AUDIENCE.\""
+goal = "The trait `Actor` asks for two functions, and the Ham only has the first one. Give it the second: `bows` says how many bows it takes. That's one for every kilo, but never more than 5, or it rolls off the stage."
+given = '''
+trait Actor {
+    fn line(&self) -> String;
+    fn bows(&self) -> i32;
+}
+struct Ham { kilos: i32 }
+'''
+start = '''
+impl Actor for Ham {
+    fn line(&self) -> String {
+        format!("{} kilos of art",
+            self.kilos)
+    }
+}
+'''
+answer = '''
+impl Actor for Ham {
+    fn line(&self) -> String {
+        format!("{} kilos of art",
+            self.kilos)
+    }
+
+    fn bows(&self) -> i32 {
+        self.kilos.min(5)
+    }
+}
+'''
+error = "E0046"
+turns = [
+  { show = "{2..4} kilos, bows()", run = "Ham { kilos: {2..4} }.bows()" },
+  { show = "{8..20} kilos, bows()", run = "Ham { kilos: {8..20} }.bows()" },
+  { show = "{8..20} kilos, line()", run = "Ham { kilos: {8..20} }.line()" },
+  { show = "5 kilos, bows()", run = "Ham { kilos: 5 }.bows()" },
+]
+hints = [
+  "The second function goes next to the first one, inside the same `impl` block. Its first line has to be the one from the trait.",
+  "Copy `fn bows(&self) -> i32` from the trait, and give it a body in place of the `;`.",
+  "`fn bows(&self) -> i32 { self.kilos.min(5) }`",
+]
+par = 42
+win = "It takes its five bows. Then a sixth one, very quickly, when it thinks that nobody's looking."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "default"
+title = "The bow comes for free"
+remember = "A function in a trait may already have a body. Whoever learns the part gets it for free, and can still do it in their own way."
+words = [
+  ["default method", "a function in a trait that's written already"],
+  ["impl Actor for Ham {}", "learns the part, and changes nothing in it"],
+]
+docs = [
+  { title = "The Rust Book: Default Implementations", page = "book/ch10-02-traits.html" },
+  { title = "The Rust Reference: Traits", page = "reference/items/traits.html" },
+]
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+trait Actor {
+    fn name(&self) -> String;
+
+    fn bow(&self) -> String {
+        format!("{} bows.", self.name())
+    }
+}
+struct Ham;
+impl Actor for Ham {
+    fn name(&self) -> String { "The Ham".into() }
+}
+fn main() {
+    println!("{}", Ham.bow());
+}
+'''
+prints = "The Ham bows."
+  [[lesson.beat.step]]
+  say = "Most of them bow in the same way. It'd be a waste of time if everybody had to write that down for themselves."
+  lines = [4, 5, 6]
+  [[lesson.beat.step]]
+  say = "So here it's in the part already. No `;` this time, but a real body. It can even use what it doesn't know yet: whoever plays this will have a `name`."
+  lines = [2, 5]
+  [[lesson.beat.step]]
+  say = "The Ham only learns what has no body: its name."
+  lines = [9, 10]
+  [[lesson.beat.step]]
+  say = "And it can bow. For free. It'll tell everybody that it practised for years."
+  lines = [13]
+
+[[lesson.beat]]
+kind = "guess"
+say = "`end` is written only once, in the part, and it calls `bow`. The duck has its own way of bowing. What does it print?"
+code = '''
+trait Actor {
+    fn bow(&self) -> &str { "bows" }
+    fn end(&self) { println!("It {}.", self.bow()); }
+}
+struct Ham;
+struct Duck;
+impl Actor for Ham {}
+impl Actor for Duck {
+    fn bow(&self) -> &str { "falls over" }
+}
+fn main() { Ham.end(); Duck.end(); }
+'''
+options = ["It bows. It falls over.", "It bows. It bows.", "Rust refuses it"]
+right = "Right. `self` is whoever plays the part tonight, and a duck stays a duck, also inside a function that somebody else has written. And look at the Ham: `{}`. It hasn't learned a thing, and it's got a whole part."
+wrong = "\"It bows. It falls over.\" `self` is whoever plays the part tonight, and a duck stays a duck, also inside a function that somebody else has written. And look at the Ham: `{}`. It hasn't learned a thing, and it's got a whole part."
+prints = "It bows.\nIt falls over."
+
+[[lesson.beat]]
+kind = "try"
+say = """
+This one comes from the ice, and the floor of the stage is freshly waxed. When a penguin bows, it `slides away`. Write
+only what's different. Everything else is in the part already.
+"""
+code = '''
+trait Actor {
+    fn bow(&self) -> &str { "bows" }
+}
+
+struct Penguin;
+impl Actor for Penguin {}
+
+fn main() {
+    println!("The penguin {}.", Penguin.bow());
+}
+'''
+prints = "The penguin slides away."
+answer = '''
+trait Actor {
+    fn bow(&self) -> &str { "bows" }
+}
+
+struct Penguin;
+impl Actor for Penguin {
+    fn bow(&self) -> &str { "slides away" }
+}
+
+fn main() {
+    println!("The penguin {}.", Penguin.bow());
+}
+'''
+done = "It took the first two rows with it. They loved it."
+
+[[lesson.more]]
+say = """
+Do you remember the belt in the kitchen, with `map`, `filter`, `sum` and all the others? All of that is one trait,
+`Iterator`. It has more than seventy functions with a body, and exactly one without. Whoever learns that single one gets
+all the rest for nothing. In the last room on this floor, that'll be you.
+"""
+[[lesson.more]]
+say = """
+A part can also ask for another part first. `trait Star: Actor` means: if you want to be a star, you have to be an actor
+already. And then the star may use everything that an actor can do.
+"""
+code = '''
+trait Actor { fn name(&self) -> String; }
+
+trait Star: Actor {
+    fn enter(&self) { println!("TA-DAA! {}", self.name()); }
+}
+
+struct Ham;
+impl Actor for Ham {
+    fn name(&self) -> String { "Ham".into() }
+}
+impl Star for Ham {}
+
+fn main() { Ham.enter(); }
+'''
+prints = "TA-DAA! Ham"
+
+[[fight]]
+id = "swan"
+role = "guard"
+lesson = "default"
+name = "The Swan, Nearly"
+sprite = "swan"
+enter = "A penguin in a tutu. It stands on one toe. It really wants you to say \"swan\"."
+goal = "The trait `Dancer` has the whole ballet in it already: 3 spins, each with a jump, 9 high. This swan needs a `jump` of its own: as high as the number of `fish` it had today, but never higher than 4. Leave out everything else, and the trait does it for you."
+given = '''
+trait Dancer {
+    fn spins(&self) -> i32 { 3 }
+    fn jump(&self) -> i32 { 9 }
+    fn dance(&self) -> i32 {
+        self.spins() * self.jump()
+    }
+}
+struct Swan { fish: i32 }
+'''
+start = '''
+impl Dancer for Swan {}
+'''
+answer = '''
+impl Dancer for Swan {
+    fn jump(&self) -> i32 {
+        self.fish.min(4)
+    }
+}
+'''
+turns = [
+  { show = "{1..3} fish, dance()", run = "Swan { fish: {1..3} }.dance()" },
+  { show = "{6..30} fish, dance()", run = "Swan { fish: {6..30} }.dance()" },
+  { show = "no fish, dance()", run = "Swan { fish: 0 }.dance()" },
+  { show = "2 fish, jump()", run = "Swan { fish: 2 }.jump()" },
+]
+hints = [
+  "`dance` calls `self.jump()`. If the swan has its own `jump`, `dance` uses that one, and you don't have to touch it.",
+  "So one function is enough, between the braces: `fn jump(&self) -> i32 { ... }`",
+  "`self.fish.min(4)`",
+]
+par = 24
+win = "It lands, on its belly, and slides all the way to the curtain with its wings spread out. A swan. Clearly."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "generic"
+title = "A costume that fits anybody"
+remember = "`<T>` is a place for a type that you leave open. You write the function or the struct once, and it fits all of them."
+words = [
+  ["generic", "with a type left open"],
+  ["T", "stands for a type, the way `n` stands for a number"],
+]
+docs = [
+  { title = "The Rust Book: Generic Data Types", page = "book/ch10-01-syntax.html" },
+  { title = "Rust by Example: Generics", page = "rust-by-example/generics.html" },
+]
+
+[[lesson.beat]]
+kind = "point"
+say = "In the cloakroom, things get mixed up all the time. So there's a function that swaps two things that belong together. Where does it go wrong?"
+code = '''
+fn swap(pair: (i32, i32)) -> (i32, i32) {
+    (pair.1, pair.0)
+}
+
+fn main() {
+    let shoes = swap((42, 43));
+    let hats = swap(("tall", "small"));
+    println!("{shoes:?} {hats:?}");
+}
+'''
+line = 7
+right = "Yes. It swaps numbers, and hats aren't numbers. You could write a second function for words, and a third one for ducks. They'd look exactly the same, down to the last bracket. There has to be a better way."
+wrong = "It's line 7. It swaps numbers, and hats aren't numbers. You could write a second function for words, and a third one for ducks. They'd look exactly the same, down to the last bracket. There has to be a better way."
+error = "E0308"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn swap<T>(pair: (T, T)) -> (T, T) {
+    (pair.1, pair.0)
+}
+
+fn main() {
+    println!("{:?}", swap((42, 43)));
+    println!("{:?}", swap(("tall", "small")));
+}
+'''
+prints = "(43, 42)\n(\"small\", \"tall\")"
+  [[lesson.beat.step]]
+  say = "Here it is. `<T>` behind the name says: there's a type in here that I leave open, and I call it `T`. Then `T` stands wherever `i32` stood."
+  lines = [1]
+  art = "@costume"
+  [[lesson.beat.step]]
+  say = "Inside, nothing has changed. It never looked at what it was swapping anyway."
+  lines = [2]
+  [[lesson.beat.step]]
+  say = "The first time, `T` is an `i32`, and the second time it's a `&str`. You don't have to say that. Rust sees what you bring along. TypeScript has the same angle brackets, by the way."
+  lines = [6, 7]
+
+[[lesson.beat]]
+kind = "guess"
+say = "One shoe and one hat, then. A 42 and a \"small\". What does it print?"
+code = '''
+fn swap<T>(pair: (T, T)) -> (T, T) {
+    (pair.1, pair.0)
+}
+
+fn main() {
+    println!("{:?}", swap((42, "small")));
+}
+'''
+options = ["Rust refuses it", "(\"small\", 42)", "(42, \"small\")"]
+right = "Right. `T` may be anything, but only one thing at a time. If the two may differ, you need two letters: `fn swap<A, B>(pair: (A, B)) -> (B, A)`. And look, now you can already see from the first line what it does."
+wrong = "Rust refuses it. `T` may be anything, but only one thing at a time. If the two may differ, you need two letters: `fn swap<A, B>(pair: (A, B)) -> (B, A)`. And look, now you can already see from the first line what it does."
+error = "E0308"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Structs can leave a place open too. This trunk was made for numbers, and now somebody wants to put a wig into it. The
+`<T>` goes behind the name of the struct, and then you can use it inside.
+"""
+code = '''
+struct Trunk {
+    inside: i32,
+}
+
+fn main() {
+    let a = Trunk { inside: 3 };
+    let b = Trunk { inside: "a wig" };
+    println!("{} and {}", a.inside, b.inside);
+}
+'''
+prints = "3 and a wig"
+answer = '''
+struct Trunk<T> {
+    inside: T,
+}
+
+fn main() {
+    let a = Trunk { inside: 3 };
+    let b = Trunk { inside: "a wig" };
+    println!("{} and {}", a.inside, b.inside);
+}
+'''
+done = "You've had such trunks for two floors now: `Option<T>` and `Vec<T>`. Somebody left a place open in them, and you've been filling it all along."
+
+[[lesson.more]]
+say = """
+What does it cost? Nothing, when the program runs. For every type that you use it with, Rust writes its own copy of the
+function, one for `i32`, one for `&str`, and each of them is as fast as if you'd written it by hand.
+
+In TypeScript it's the other way round: there the types are for you only, and when the program runs, they're gone.
+"""
+[[lesson.more]]
+say = """
+If such a struct gets functions, `<T>` stands there twice. It looks odd at first. The first one says "there's an open
+place", and the second one says where it goes.
+"""
+code = '''
+struct Trunk<T> { inside: T }
+
+impl<T> Trunk<T> {
+    fn open(self) -> T { self.inside }
+}
+
+fn main() {
+    println!("{}", Trunk { inside: "a wig" }.open());
+}
+'''
+prints = "a wig"
+[[lesson.more]]
+say = """
+Sometimes Rust can't work out by itself what `T` should be. Then you tell it, with `::<` and `>`. People call this one
+the turbofish. Look at it for a while: `::<>`. It's swimming to the right.
+"""
+code = '''
+fn main() {
+    let row = "12".parse::<i32>();
+    let seat = "12".parse::<f64>();
+    println!("{row:?} {seat:?}");
+}
+'''
+prints = "Ok(12) Ok(12.0)"
+
+[[fight]]
+id = "horse"
+role = "guard"
+lesson = "generic"
+name = "The Pantomime Horse"
+sprite = "horse"
+enter = "The front half wants to go left, and the back half has sat down. You can hear two of them arguing in there."
+goal = "`swap` should put the one from the front at the back, and the one from the back at the front. Right now it leaves both where they are, and it only takes numbers. Make it work for any two types, and they may be different ones."
+given = '''
+struct Horse<F, B> { front: F, back: B }
+'''
+start = '''
+fn swap(h: Horse<i32, i32>)
+    -> Horse<i32, i32>
+{
+    Horse { front: h.front, back: h.back }
+}
+'''
+answer = '''
+fn swap<F, B>(h: Horse<F, B>)
+    -> Horse<B, F>
+{
+    Horse { front: h.back, back: h.front }
+}
+'''
+error = "E0308"
+turns = [
+  { show = "front {1..9}, back \"Bo\"", run = "{ let h = swap(Horse { front: {1..9}, back: \"Bo\" }); (h.front, h.back) }" },
+  { show = "front 'x', back true", run = "{ let h = swap(Horse { front: 'x', back: true }); (h.front, h.back) }" },
+  { show = "front {1..9}, back {10..20}", run = "{ let h = swap(Horse { front: {1..9}, back: {10..20} }); (h.front, h.back) }" },
+]
+hints = [
+  "Two types that you don't know yet need two letters, and they go behind the name: `fn swap<F, B>(...)`.",
+  "A `Horse<F, B>` goes in. When the two have swapped, there's a `B` in front, so a `Horse<B, F>` comes out.",
+  "`fn swap<F, B>(h: Horse<F, B>) -> Horse<B, F>`, and inside `front: h.back, back: h.front`.",
+]
+par = 40
+win = "It trots off, backwards, and very proud. \"I can SEE!\" says somebody in there."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "bound"
+title = "Which duck is bigger?"
+remember = "`<T: Part>` leaves the type open, but only for those who have learned the part. That's why you may use what the part can do."
+words = [
+  ["bound", "a condition for `T`: it has to know this part"],
+  ["T: PartialOrd", "anything that you can compare with `<` and `>`"],
+]
+docs = [
+  { title = "The Rust Book: Traits as Parameters", page = "book/ch10-02-traits.html#using-traits-as-parameters" },
+  { title = "Rust by Example: Bounds", page = "rust-by-example/generics/bounds.html" },
+]
+
+[[lesson.beat]]
+kind = "guess"
+say = "You've just learned that `T` fits anything. So here's a function that finds the bigger one of two. What does it print?"
+code = '''
+fn bigger<T>(a: T, b: T) -> T {
+    if a > b { a } else { b }
+}
+
+fn main() {
+    println!("{}", bigger(3, 8));
+}
+'''
+options = ["Rust refuses it", "8", "true"]
+right = "Right. You say 3 and 8, but the function says `T`, and that could be anything at all. Two ducks, say. Which duck is bigger than which? Rust doesn't know, and it doesn't wait until somebody turns up with a duck."
+wrong = "Rust refuses it. You say 3 and 8, but the function says `T`, and that could be anything at all. Two ducks, say. Which duck is bigger than which? Rust doesn't know, and it doesn't wait until somebody turns up with a duck."
+error = "E0369"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+trait Actor {
+    fn line(&self) -> &str;
+}
+struct Duck;
+impl Actor for Duck {
+    fn line(&self) -> &str { "Quack!" }
+}
+
+fn twice<T: Actor>(who: T) {
+    println!("{0} {0}", who.line());
+}
+
+fn main() {
+    twice(Duck);
+}
+'''
+prints = "Quack! Quack!"
+  [[lesson.beat.step]]
+  say = "At the stage door there's somebody with a list. You don't have to be a duck to get in. But you have to know your part."
+  lines = [9]
+  art = "@door"
+  [[lesson.beat.step]]
+  say = "That's the `: Actor` behind the `T`. Any type may come in, as long as it's an `Actor`. It's called a bound."
+  lines = [9]
+  [[lesson.beat.step]]
+  say = "And now this works. Whoever got in has a `line`, that much is certain. More than that, the function doesn't know. It has no idea that there's a duck."
+  lines = [10]
+  [[lesson.beat.step]]
+  say = "The duck knows the part, so in it goes."
+  lines = [5, 14]
+
+[[lesson.beat]]
+kind = "point"
+say = "Now there's a cushion at the stage door too. It would love to be in the play. Which line does Rust complain about?"
+code = '''
+trait Actor { fn line(&self) -> String; }
+struct Cushion;
+
+fn twice<T: Actor>(who: T) {
+    println!("{0} {0}", who.line());
+}
+
+fn main() {
+    twice(Cushion);
+}
+'''
+line = 9
+right = "Yes, right at the door. The function is fine, but the cushion isn't on the list. So whoever writes a function and whoever calls it both know exactly what they can count on."
+wrong = "It's line 9, right at the door. The function is fine, but the cushion isn't on the list. So whoever writes a function and whoever calls it both know exactly what they can count on."
+error = "E0277"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Back to the beginning. Comparing with `<` and `>` is a part too, and Rust brought it along: `PartialOrd`. Numbers have
+learned it, and so have words and letters. Put it on the list at the door.
+"""
+code = '''
+fn bigger<T>(a: T, b: T) -> T {
+    if a > b { a } else { b }
+}
+
+fn main() {
+    println!("{}", bigger(3, 8));
+    println!("{}", bigger("goose", "duck"));
+}
+'''
+prints = "8\ngoose"
+answer = '''
+fn bigger<T: PartialOrd>(a: T, b: T) -> T {
+    if a > b { a } else { b }
+}
+
+fn main() {
+    println!("{}", bigger(3, 8));
+    println!("{}", bigger("goose", "duck"));
+}
+'''
+done = "One function for numbers, words, and everything else that anybody will ever teach to be compared."
+
+[[lesson.more]]
+say = """
+You've read this before, in the kitchen: `note: impl Fn(i32) -> i32`. That's the short way to write the same
+thing. "Give me anybody who plays this part, and I don't need a name for them." So `fn twice(who: impl Actor)` is as good
+as what stands above. If you need the name more than once, as in `bigger`, you need the long way.
+
+If somebody has to know two parts, put a `+` in between: `T: Actor + PartialOrd`.
+"""
+[[lesson.more]]
+say = """
+And when the list at the door gets long, it may move down a line, behind a `where`. It means exactly the same, and the
+first line stays readable.
+"""
+code = '''
+fn show<A, B>(a: A, b: B) -> String
+where
+    A: std::fmt::Display + Copy,
+    B: std::fmt::Debug,
+{
+    format!("{a} {a} {b:?}")
+}
+
+fn main() {
+    println!("{}", show("ha", Some(7)));
+}
+'''
+prints = "ha ha Some(7)"
+[[lesson.more]]
+say = """
+Can your own types be compared? Not yet: nobody has taught them. You could write `impl PartialOrd for Duck` by hand. Or you
+order it with a `derive`, like `Debug`, and then the fields are compared one after the other, from the top down.
+"""
+code = '''
+#[derive(PartialEq, PartialOrd)]
+struct Duck { size: i32, age: i32 }
+
+fn main() {
+    let a = Duck { size: 3, age: 1 };
+    let b = Duck { size: 3, age: 9 };
+    println!("{}", a < b);
+}
+'''
+prints = "true"
+
+[[fight]]
+id = "critic"
+role = "guard"
+lesson = "bound"
+name = "The Critic"
+sprite = "critic"
+enter = "An owl with a very small pencil. \"I haven't seen it yet,\" it says, \"but it was dreadful.\""
+goal = "`best` finds the biggest one in a list, but only if it's a list of `i32`. Tonight there are also words, letters and numbers with a point. Make it work for every type that can be compared."
+start = '''
+fn best(list: &[i32]) -> &i32 {
+    let mut best = &list[0];
+    for one in list {
+        if one > best {
+            best = one;
+        }
+    }
+    best
+}
+'''
+answer = '''
+fn best<T: PartialOrd>(list: &[T]) -> &T {
+    let mut best = &list[0];
+    for one in list {
+        if one > best {
+            best = one;
+        }
+    }
+    best
+}
+'''
+error = "E0308"
+turns = [
+  "best(&[3, {4..20}, 2])",
+  "best(&[\"tree\", \"duck\"])",
+  "best(&[2.5, {3..6}.5, 1.0])",
+  "best(&['h', 'a', 'm'])",
+]
+hints = [
+  "Only the first line has to change. What's inside works for everything that can be compared.",
+  "Behind the name goes the letter, and the trait that it needs. For comparing, that's `PartialOrd`: `fn best<T: PartialOrd>`",
+  "`fn best<T: PartialOrd>(list: &[T]) -> &T {`",
+]
+par = 47
+win = "It writes something down, crosses it out, and writes something else. You can read it from here: \"Fine.\""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "dyn"
+title = "All of them in one row"
+remember = "`Box<dyn Actor>` is a box with somebody in it who plays an `Actor`. The boxes are all the same, so they fit into one list, whoever's inside."
+words = [
+  ["dyn Actor", "some `Actor` or other: you find out which when the program runs"],
+  ["Box::new(...)", "puts something into a box, and the box is always the same size"],
+]
+docs = [
+  { title = "The Rust Book: Using Trait Objects to Abstract over Shared Behavior", page = "book/ch18-02-trait-objects.html" },
+  { title = "Rust by Example: Returning Traits with dyn", page = "rust-by-example/trait/dyn.html" },
+]
+
+[[lesson.beat]]
+kind = "point"
+say = "Tonight they all play together, so they should all be in one list. Both of them have learned their part. Where does it go wrong?"
+code = '''
+trait Actor { fn line(&self) -> &str; }
+struct Duck; struct Broom;
+impl Actor for Duck { fn line(&self) -> &str { "Quack!" } }
+impl Actor for Broom { fn line(&self) -> &str { "Achoo!" } }
+fn main() {
+    let cast = vec![
+        Duck,
+        Broom,
+    ];
+}
+'''
+line = 8
+right = "Yes. The first one was a duck, so now it's a list of ducks. Everybody in a list has to be the same kind, because each place in it is the same size. And a duck and a broom aren't."
+wrong = "It's line 8. The first one was a duck, so now it's a list of ducks. Everybody in a list has to be the same kind, because each place in it is the same size. And a duck and a broom aren't."
+error = "E0308"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+trait Actor { fn line(&self) -> &str; }
+struct Duck; struct Broom;
+impl Actor for Duck {
+    fn line(&self) -> &str { "Quack!" }
+}
+impl Actor for Broom {
+    fn line(&self) -> &str { "Achoo!" }
+}
+
+fn main() {
+    let cast: Vec<Box<dyn Actor>> = vec![
+        Box::new(Duck),
+        Box::new(Broom),
+    ];
+    for one in &cast {
+        println!("{}", one.line());
+    }
+}
+'''
+prints = "Quack!\nAchoo!"
+  [[lesson.beat.step]]
+  say = "So everybody gets into a box, and all the boxes are the same. `Box::new(Duck)` puts the duck somewhere else, where there's enough room, and only a note that says where stays here."
+  lines = [12, 13]
+  art = "@boxes"
+  [[lesson.beat.step]]
+  say = "And on the list it says what's in them: `dyn Actor`. Not a duck, not a broom, only \"somebody who's an `Actor`\". `dyn` is short for dynamic: it's decided when the program runs."
+  lines = [11]
+  [[lesson.beat.step]]
+  say = "Then you go along the row and ask each box for its `line`. Each one answers in its own way. You don't look inside, and you couldn't say who it was."
+  lines = [15, 16]
+
+[[lesson.beat]]
+kind = "guess"
+say = "At night the duck is asleep, so the broom plays. Who's on stage?"
+code = '''
+trait Actor { fn line(&self) -> &str; }
+struct Duck; struct Broom;
+impl Actor for Duck { fn line(&self) -> &str { "Quack!" } }
+impl Actor for Broom { fn line(&self) -> &str { "Achoo!" } }
+fn tonight(hour: i32) -> Box<dyn Actor> {
+    if hour < 20 { Box::new(Duck) } else { Box::new(Broom) }
+}
+fn main() {
+    println!("{}", tonight(15).line());
+    println!("{}", tonight(22).line());
+}
+'''
+options = ["Quack! And then Achoo!", "Rust refuses it", "Quack! And then Quack!"]
+right = "Right. A function has to say what comes out of it, and it can't be a duck today and a broom tomorrow. But a box with somebody in it who plays an `Actor`: that's always true."
+wrong = "First the duck, then the broom. A function has to say what comes out of it, and it can't be a duck today and a broom tomorrow. But a box with somebody in it who plays an `Actor`: that's always true."
+prints = "Quack!\nAchoo!"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Here they come, one behind the other, and they get stuck in the door. `march` was made for a list of ducks. It should take any
+actors at all. Two lines have to change: the one with `march`, and the one with `cast`. `main` tells you what's coming.
+"""
+code = '''
+trait Actor { fn line(&self) -> &str; }
+struct Duck;
+struct Broom;
+impl Actor for Duck { fn line(&self) -> &str { "Quack!" } }
+impl Actor for Broom { fn line(&self) -> &str { "Achoo!" } }
+
+fn march(all: &[Duck]) {
+    all.iter().for_each(|a| println!("{}", a.line()));
+}
+
+fn main() {
+    let cast: Vec<Duck> =
+        vec![Box::new(Broom), Box::new(Duck)];
+    march(&cast);
+}
+'''
+prints = "Achoo!\nQuack!"
+answer = '''
+trait Actor { fn line(&self) -> &str; }
+struct Duck;
+struct Broom;
+impl Actor for Duck { fn line(&self) -> &str { "Quack!" } }
+impl Actor for Broom { fn line(&self) -> &str { "Achoo!" } }
+
+fn march(all: &[Box<dyn Actor>]) {
+    all.iter().for_each(|a| println!("{}", a.line()));
+}
+
+fn main() {
+    let cast: Vec<Box<dyn Actor>> =
+        vec![Box::new(Broom), Box::new(Duck)];
+    march(&cast);
+}
+'''
+done = "They march across the stage and out again on the other side. Then you hear something fall."
+
+[[lesson.more]]
+say = """
+So now you know two ways to say "somebody who's an `Actor`". When do you take which?
+
+`T: Actor` is settled when your program is compiled. Rust writes a function of its own for ducks, and it's as fast as it
+gets. But one place is one type: a `Vec<T>` has only ducks in it, or only brooms.
+
+`dyn Actor` is settled when your program runs. You can mix them, and the box may hold somebody else tomorrow. For that,
+Rust has to look up each time which `line` is the right one. You'll hardly ever notice.
+
+If you're not sure, start with `T`. If you need them all in one list, you'll notice soon enough.
+"""
+[[lesson.more]]
+say = """
+In TypeScript, an `Actor[]` can have anything in it that looks like an actor, and nobody makes a fuss. There, every object
+lives somewhere else anyway, and the list only knows where. In Rust, things live right in the list, one next to the
+other. The `Box` is how you say that you don't want that this time. What else a box is good for, you'll find out further
+down.
+"""
+
+[[fight]]
+id = "faces"
+role = "guard"
+lesson = "dyn"
+name = "Both Faces"
+sprite = "faces"
+enter = "One laughs, one cries, and they share the same neck. \"Tell us a joke,\" says one. \"Please don't,\" says the other."
+goal = "`joke` says how good your joke was. From 6 on, give back a `Happy`. Below 6, give back a `Sad`, with one tear for each point that's missing to 6. These are two different types, so the function has to promise something that fits both: anybody who has the trait `Mask`."
+given = '''
+trait Mask {
+    fn say(&self) -> String;
+}
+struct Happy;
+struct Sad { tears: i32 }
+'''
+hidden = '''
+impl Mask for Happy {
+    fn say(&self) -> String { "Ha!".into() }
+}
+impl Mask for Sad {
+    fn say(&self) -> String { format!("{} tears", self.tears) }
+}
+'''
+start = '''
+fn look(joke: i32) -> Happy {
+    Happy
+}
+'''
+answer = '''
+fn look(joke: i32) -> Box<dyn Mask> {
+    if joke >= 6 {
+        Box::new(Happy)
+    } else {
+        Box::new(Sad { tears: 6 - joke })
+    }
+}
+'''
+turns = [
+  { show = "look({7..10}).say()", run = "look({7..10}).say()" },
+  { show = "look({1..4}).say()", run = "look({1..4}).say()" },
+  { show = "look(6).say()", run = "look(6).say()" },
+  { show = "look(5).say()", run = "look(5).say()" },
+]
+hints = [
+  "The type that comes out can't be `Happy` any more, and it can't be `Sad` either. It's a box with anybody in it who's a `Mask`.",
+  "`fn look(joke: i32) -> Box<dyn Mask>`, and inside an `if` with an `else`. Each of the two gives back a box.",
+  "`Box::new(Happy)` on one side, and `Box::new(Sad { tears: 6 - joke })` on the other.",
+]
+par = 43
+win = "They look at each other for the first time. It takes a while, with only one neck. Then both of them laugh."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "next"
+title = "Who's next?"
+remember = "Rust's own signs are parts too. Learn `Display` and `{}` can print you. Learn `Iterator`, which needs only `next`, and you're a belt."
+words = [
+  ["Display", "the part for `{}`: how you look in a text"],
+  ["Iterator", "the part for `for`: who's next?"],
+  ["type Item", "says what comes out of it, for example `i32`"],
+]
+docs = [
+  { title = "The Rust Book: The Iterator Trait and the next Method", page = "book/ch13-02-iterators.html#the-iterator-trait-and-the-next-method" },
+  { title = "Rust by Example: Implementing Iterator", page = "rust-by-example/trait/iter.html" },
+  { title = "The standard library: Display", page = "std/fmt/trait.Display.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+"And how do numbers get into a text?" you ask. "How does the `+` know what to do? Who tells `for` when to stop?" Lint
+looks to the left and to the right. "They're all actors," it whispers. "Every single one. They've all learned a part."
+"""
+art = '''
+  ▓▒▓▒▓▒▓                        ▓▒▓▒▓▒▓
+  ▓▒▓▒▓          ‹starring›          ▓▒▓▒▓
+  ▓▒▓▒                              ▒▓▒▓
+  ▓▒▓     «{}»   ...... Display        ▓▒▓
+  ▓▒▓     «+»    ...... Add            ▓▒▓
+  ▓▒▓     «==»   ...... PartialEq      ▓▒▓
+  ▓▒▓     «for»  ...... Iterator       ▓▒▓
+  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::fmt;
+
+struct Ticket { row: char, seat: i32 }
+
+impl fmt::Display for Ticket {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}{}", self.row, self.seat)
+    }
+}
+
+fn main() {
+    let mine = Ticket { row: 'C', seat: 14 };
+    println!("You're in {mine}.");
+}
+'''
+prints = "You're in C14."
+  [[lesson.beat.step]]
+  say = "`{:?}` can be ordered with `derive`. `{}` can't. That one is for people, and Rust can't know how you'd like to look."
+  lines = [3, 13]
+  [[lesson.beat.step]]
+  say = "So you learn the part. It has one single function, `fmt`, and its first line is always the same. Nobody knows it by heart. Everybody copies it."
+  lines = [5, 6]
+  [[lesson.beat.step]]
+  say = "`write!` works like `println!`, only that it writes into `f`, the text that's being made."
+  lines = [7]
+  [[lesson.beat.step]]
+  say = "And from now on a ticket fits into every `{}`, everywhere. It even has a `to_string()` now. That came for free."
+  lines = [13]
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+struct Countdown { left: i32 }
+
+impl Iterator for Countdown {
+    type Item = i32;
+
+    fn next(&mut self) -> Option<i32> {
+        if self.left == 0 {
+            return None;
+        }
+        self.left -= 1;
+        Some(self.left + 1)
+    }
+}
+fn main() {
+    for n in (Countdown { left: 3 }) {
+        print!("{n}... ");
+    }
+    println!("Curtain!");
+}
+'''
+prints = "3... 2... 1... Curtain!"
+  [[lesson.beat.step]]
+  say = "And this is the big one. Do you remember the belt in the kitchen? Here you build one yourself. All it has to know is what's still left."
+  lines = [1]
+  art = "@countdown"
+  [[lesson.beat.step]]
+  say = "The part is called `Iterator`. `type Item` says what comes out of it. And then there's just one function."
+  lines = [3, 4, 6]
+  [[lesson.beat.step]]
+  say = "\"Who's next?\" You give back somebody in a box, and remember that they're gone. If there's nobody left: `None`."
+  lines = [7, 8, 10, 11]
+  [[lesson.beat.step]]
+  say = "`for` does nothing else than call `next` again and again, until a `None` comes. (The brackets are only there so that Rust doesn't take the `{` for the start of the loop.)"
+  lines = [15]
+
+[[lesson.beat]]
+kind = "guess"
+say = "The part has one function that you have to write. The others have a body already. So what does this do?"
+code = '''
+struct Countdown { left: i32 }
+impl Iterator for Countdown {
+    type Item = i32;
+    fn next(&mut self) -> Option<i32> {
+        self.left -= 1;
+        (self.left >= 0).then_some(self.left + 1)
+    }
+}
+fn main() {
+    println!("{}", Countdown { left: 4 }.sum::<i32>());
+}
+'''
+options = ["10", "4", "Rust refuses it: there's no sum"]
+right = "Right: 4, 3, 2 and 1. You only wrote `next`. But `sum` is in the part, with a body, and all it needs is a `next`. And so are `map`, `filter`, `take`, `zip` and about seventy others. A whole kitchen for one function."
+wrong = "It's 10: 4, 3, 2 and 1. You only wrote `next`. But `sum` is in the part, with a body, and all it needs is a `next`. And so are `map`, `filter`, `take`, `zip` and about seventy others. A whole kitchen for one function."
+prints = "10"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+The applause. It gets half as loud every time, 8, 4, 2, 1, and when it's down at 0, it's over. The end is there already.
+But it always claps equally loud, so it would never stop. (After a while, your program would be stopped for it.)
+"""
+code = '''
+struct Applause { loud: i32 }
+
+impl Iterator for Applause {
+    type Item = i32;
+    fn next(&mut self) -> Option<i32> {
+        if self.loud == 0 {
+            return None;
+        }
+        Some(self.loud)
+    }
+}
+
+fn main() {
+    let all: Vec<i32> = Applause { loud: 8 }.collect();
+    println!("{all:?}");
+}
+'''
+prints = "[8, 4, 2, 1]"
+answer = '''
+struct Applause { loud: i32 }
+
+impl Iterator for Applause {
+    type Item = i32;
+    fn next(&mut self) -> Option<i32> {
+        if self.loud == 0 {
+            return None;
+        }
+        let now = self.loud;
+        self.loud /= 2;
+        Some(now)
+    }
+}
+
+fn main() {
+    let all: Vec<i32> = Applause { loud: 8 }.collect();
+    println!("{all:?}");
+}
+'''
+done = "One last clap, far in the back. Then it's quiet. Lint bows anyway."
+
+[[lesson.more]]
+say = """
+And the `+`? That's `Add`, and it's a part like all the others. Here `type Output` says what comes out. You shouldn't
+teach `+` to everything, though. If somebody has to think about what `duck + duck` might be, write a function with a name.
+"""
+code = '''
+use std::ops::Add;
+
+#[derive(Debug)]
+struct Coins { gold: i32, tin: i32 }
+
+impl Add for Coins {
+    type Output = Coins;
+    fn add(self, other: Coins) -> Coins {
+        Coins {
+            gold: self.gold + other.gold,
+            tin: self.tin + other.tin,
+        }
+    }
+}
+
+fn main() {
+    let mine = Coins { gold: 1, tin: 5 };
+    let all = mine + Coins { gold: 2, tin: 0 };
+    println!("{all:?}");
+}
+'''
+prints = "Coins { gold: 3, tin: 5 }"
+[[lesson.more]]
+say = """
+Even the `?` is in on it. If a function gives back an `Oops`, and what went wrong is something else, `?` looks for a
+`From` that makes one into the other. That's another part, with one function, `from`. Teach it to your `Oops`, and all the
+`map_err`s are gone. Somebody on this floor would like to show you that. It's changing right now.
+"""
+
+[[fight]]
+id = "drumroll"
+role = "guard"
+lesson = "next"
+name = "The Drum Roll"
+sprite = "drumroll"
+enter = "It starts very quietly, and it gets louder, and louder, and nobody has ever told it when to stop."
+goal = "Write `next`. It gives back the beats, one each time: first `now`, then twice as loud, then twice as loud again. As soon as a beat would be louder than `limit`, it gives back `None`, and the drum roll is over. Right now there isn't a single beat."
+given = '''
+struct Roll { now: i32, limit: i32 }
+'''
+start = '''
+impl Iterator for Roll {
+    type Item = i32;
+
+    fn next(&mut self) -> Option<i32> {
+        None
+    }
+}
+'''
+answer = '''
+impl Iterator for Roll {
+    type Item = i32;
+
+    fn next(&mut self) -> Option<i32> {
+        if self.now > self.limit {
+            return None;
+        }
+        let beat = self.now;
+        self.now *= 2;
+        Some(beat)
+    }
+}
+'''
+turns = [
+  { show = "from 1, limit 10", run = "Roll { now: 1, limit: 10 }.take(20).collect::<Vec<_>>()" },
+  { show = "from {2..5}, limit 40", run = "Roll { now: {2..5}, limit: 40 }.take(20).collect::<Vec<_>>()" },
+  { show = "from 4, limit 16", run = "Roll { now: 4, limit: 16 }.take(20).collect::<Vec<_>>()" },
+  { show = "from 9, limit 8", run = "Roll { now: 9, limit: 8 }.take(20).collect::<Vec<_>>()" },
+  { show = "from 1, limit 99, .sum()", run = "Roll { now: 1, limit: 99 }.take(20).sum::<i32>()" },
+]
+hints = [
+  "First the end: if `self.now` is more than `self.limit`, then `return None;`.",
+  "Remember how loud it is now, make `self.now` twice as big for the next time, and give back what you remembered.",
+  "`let beat = self.now;` and `self.now *= 2;` and then `Some(beat)`",
+]
+par = 55
+win = "One last beat, and then: nothing. It has never heard that before. \"Oh,\" it says. \"That's the best part.\""
+
+# ---------------------------------------------------------------------------------------------
+# Elites and the golem.
+
+[[fight]]
+id = "choir"
+role = "elite"
+after = "bound"
+name = "The Choir"
+sprite = "choir"
+enter = "Five frogs on three benches. They sing beautifully, one at a time. They've never tried it together."
+goal = "A single `Frog` has the trait `Singer`. A list of frogs has it too, but `loud()` always says 0. It should add up how loud everybody in the list is. And it should work for a list of any `Singer`, not only of frogs. Then even a list of lists can sing."
+given = '''
+trait Singer { fn loud(&self) -> i32; }
+struct Frog { size: i32 }
+impl Singer for Frog {
+    fn loud(&self) -> i32 { self.size }
+}
+'''
+start = '''
+impl Singer for Vec<Frog> {
+    fn loud(&self) -> i32 {
+        0
+    }
+}
+'''
+answer = '''
+impl<T: Singer> Singer for Vec<T> {
+    fn loud(&self) -> i32 {
+        self.iter().map(|s| s.loud()).sum()
+    }
+}
+'''
+error = "E0599"
+turns = [
+  { show = "[3, {2..9}].loud()", run = "[3, {2..9}].map(|size| Frog { size }).into_iter().collect::<Vec<_>>().loud()" },
+  { show = "[[{2..9}, 1], [5]].loud()", run = "vec![vec![Frog { size: {2..9} }, Frog { size: 1 }], vec![Frog { size: 5 }]].loud()" },
+  { show = "[[], [4]].loud()", run = "vec![vec![], vec![Frog { size: 4 }]].loud()" },
+  { show = "[].loud()", run = "Vec::<Frog>::new().loud()" },
+]
+hints = [
+  "`Vec<Frog>` is only for frogs. You need a `T` there, and the condition that `T` is a `Singer`.",
+  "The letter comes right behind the `impl`, and then you use it further back: `impl<T: Singer> Singer for Vec<T>`",
+  "And inside, add them up: `self.iter().map(|s| s.loud()).sum()`",
+]
+par = 45
+win = "They all sing at once. It isn't beautiful at all. But it's very, very loud, and they're beaming."
+
+[[fight]]
+id = "quickchange"
+role = "elite"
+after = "next"
+name = "The Quick-Change Artist"
+sprite = "quickchange"
+enter = "A chameleon behind a folding screen. A hat flies out, then a shoe. \"I'm somebody else in a moment,\" it calls."
+goal = "If `text` isn't a number, the `?` in `seats` has a `ParseIntError` in its hands. But the function promises an `Oops`. The `?` can turn one into the other, if `Oops` has the trait `From`. Write the function that's missing there, so that it becomes `Oops::NoNumber`."
+given = '''
+use std::num::ParseIntError;
+enum Oops { NoNumber, TooMany }
+fn seats(text: &str) -> Result<i32, Oops> {
+    let n = text.parse()?;
+    if n <= 99 { return Ok(n); }
+    Err(Oops::TooMany)
+}
+'''
+hidden = '''
+impl std::fmt::Debug for Oops {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}", match self {
+            Oops::NoNumber => "NoNumber",
+            Oops::TooMany => "TooMany",
+        })
+    }
+}
+'''
+start = '''
+impl From<ParseIntError> for Oops {
+
+}
+'''
+answer = '''
+impl From<ParseIntError> for Oops {
+    fn from(_: ParseIntError) -> Oops {
+        Oops::NoNumber
+    }
+}
+'''
+error = "E0046"
+turns = ["seats(\"{10..99}\")", "seats(\"two\")", "seats(\"{100..500}\")", "seats(\"\")"]
+hints = [
+  "Rust says it in its complaint: one function is missing, and it's called `from`.",
+  "The old error goes in, and yours comes out: `fn from(_: ParseIntError) -> Oops`. The `_` says that you don't need what comes in.",
+  "The body is only one line: `Oops::NoNumber`",
+]
+par = 23
+win = "It comes out, and it's a teapot. \"No,\" it says, looking down at itself. \"One moment.\""
+
+[[fight]]
+id = "golem-dance"
+role = "golem"
+after = "next"
+name = "The Golem Who Dances"
+sprite = "semicolossus"
+enter = "It has seen a poster. It stands in the middle of the room, on one leg, and waits for you to call the steps."
+goal = "The golem walks in a spiral: 1 step and a turn to the right, 2 steps and a turn to the right, then 3, and so on. Each time it asks for the `next` thing to do. `side` is how long this side is, and `left` is how many steps are still to go on it. Both start at 1. You never have to stop it: the star does that."
+map = '''
+########
+#.....*#
+#.######
+#.#>.###
+#.##.###
+#....###
+########
+'''
+given = '''
+enum Act { Go, Left, Right }
+struct Dance { side: i32, left: i32 }
+'''
+start = '''
+impl Iterator for Dance {
+    type Item = Act;
+    fn next(&mut self) -> Option<Act> {
+        Some(Act::Go)
+    }
+}
+'''
+answer = '''
+impl Iterator for Dance {
+    type Item = Act;
+    fn next(&mut self) -> Option<Act> {
+        if self.left == 0 {
+            self.side += 1;
+            self.left = self.side;
+            return Some(Act::Right);
+        }
+        self.left -= 1;
+        Some(Act::Go)
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "########\n#.....*#\n#.######\n#.#>.###\n#.##.###\n#....###\n########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    let mut steps = 0;
+    for act in (Dance { side: 1, left: 1 }).take(50) {
+        steps += 1;
+        match act {
+            Act::Go => golem::step(),
+            Act::Left => golem::turn(3),
+            Act::Right => golem::turn(1),
+        }
+        if golem::here() == '*' {
+            win("It takes a bow. A small stone falls off. It looks at you to see whether you saw it. You saw it.");
+            return;
+        }
+    }
+    lose(match steps {
+        0 => "`next` gave back `None`, so there's no dance. It stays on one leg, for safety.",
+        50 => "Fifty steps, and it's dizzy. It has to hold on to the wall.",
+        _ => "The music stops. The golem doesn't notice for quite a while.",
+    });
+}
+'''
+hints = [
+  "There are two cases. Either there are steps `left` on this side: then one less, and `Go`. Or there aren't.",
+  "If `self.left` is 0, the next side begins: `side` is one more, `left` is as much as `side`, and it turns right.",
+  "`if self.left == 0 { self.side += 1; self.left = self.side; return Some(Act::Right); }`, and below that `self.left -= 1;` and `Some(Act::Go)`",
+]
+par = 67
+win = "It takes a bow. A small stone falls off. It looks at you to see whether you saw it. You saw it."
+
+# ---------------------------------------------------------------------------------------------
+# Strays.
+
+[[fight]]
+id = "psst"
+role = "stray"
+after = "trait"
+name = "Psst"
+sprite = "psst"
+enter = "It sits in a small box at the front of the stage, and only its nose sticks out. \"Psst!\" it goes. \"Psst! The other one!\""
+goal = "`i32` has a function `bow`, from the trait `Bow` in the module `play`. Still, Rust says that there's no such function. You can only use what a trait gives you if you've brought in the trait itself. One more line does that, and Rust even tells you which."
+given = '''
+mod play {
+    pub trait Bow { fn bow(&self) -> i32; }
+    impl Bow for i32 {
+        fn bow(&self) -> i32 { self * 10 }
+    }
+}
+'''
+start = '''
+fn end(n: i32) -> i32 {
+    n.bow()
+}
+'''
+answer = '''
+use play::Bow;
+
+fn end(n: i32) -> i32 {
+    n.bow()
+}
+'''
+error = "E0599"
+edits = 1
+turns = ["end(7)", "end({10..99})"]
+hints = [
+  "The trait is called `Bow`, and it's in `play`. Your code hasn't brought it in yet.",
+  "It's like in TypeScript with an `import`. Here the word is `use`.",
+  "`use play::Bow;`, right at the top",
+]
+par = 21
+win = "\"Louder,\" it whispers. \"They can't hear you in the back.\" There's nobody in the back."
+
+[[fight]]
+id = "popcorn"
+role = "stray"
+after = "bound"
+name = "Popcorn"
+sprite = "popcorn"
+enter = "It jumps out of its bag whenever something exciting happens. It thinks that you're quite exciting."
+goal = "`first` should give back the first thing in the bag. But the bag is only borrowed, so you can't take anything out of it. Give back a copy instead. Not every type can be copied, so you also have to say that `T` has the trait `Clone`. You may change two lines."
+start = '''
+fn first<T>(bag: &[T]) -> T {
+    bag[0]
+}
+'''
+answer = '''
+fn first<T: Clone>(bag: &[T]) -> T {
+    bag[0].clone()
+}
+'''
+error = "E0508"
+edits = 2
+turns = [
+  "first(&[{2..9}, 1])",
+  "first(&[\"sweet\", \"salty\"])",
+  { show = "a bag with a String", run = "first(&[String::from(\"pop\")])" },
+]
+hints = [
+  "`bag[0]` would move it out of the bag, and the bag isn't yours. That's the second floor again.",
+  "Say behind the name which types may come in: `<T: Clone>`. Then every `T` has a `clone()`.",
+  "`fn first<T: Clone>(bag: &[T]) -> T` and `bag[0].clone()`",
+]
+par = 27
+win = "Pop. It's behind you now. Pop. It's in your collar."
+
+[[fight]]
+id = "spotlight"
+role = "stray"
+after = "dyn"
+name = "The Spotlight"
+sprite = "spotlight"
+enter = "It turns its head and looks at you. It's very bright. You suddenly feel like singing."
+goal = "`lit` should take anybody who has the trait `Actor`. But Rust has to know how much room `who` needs, and with a `dyn Actor` that could be anything. A borrow always has the same size, and the spotlight only wants to look. You may change one line."
+given = '''
+trait Actor { fn name(&self) -> String; }
+struct Ham;
+struct Hen { eggs: i32 }
+'''
+hidden = '''
+impl Actor for Ham { fn name(&self) -> String { "a ham".into() } }
+impl Actor for Hen { fn name(&self) -> String { format!("a hen with {} eggs", self.eggs) } }
+'''
+start = '''
+fn lit(who: dyn Actor) -> String {
+    format!("Look: {}!", who.name())
+}
+'''
+answer = '''
+fn lit(who: &dyn Actor) -> String {
+    format!("Look: {}!", who.name())
+}
+'''
+error = "E0277"
+edits = 1
+turns = ["lit(&Ham)", { show = "lit(&hen), {2..9} eggs", run = "lit(&Hen { eggs: {2..9} })" }]
+hints = [
+  "Rust says: \"doesn't have a size known at compile-time\". What always has the same size, whatever's behind it?",
+  "You don't need to own the ham to put a light on it.",
+  "`who: &dyn Actor`",
+]
+par = 23
+win = "It follows you to the door. You take a bow. You don't know why."
+
+[[fight]]
+id = "extra"
+role = "stray"
+after = "default"
+name = "The Extra"
+sprite = "extra"
+enter = "It has been standing next to the curtain since Tuesday, and nobody has told it what it's playing. It holds a sign that says SIGN."
+goal = "`extra` only gets told about the hat. The name should be empty, and the lines 0. You don't have to write that down: with the trait `Default`, a type knows what it looks like when nobody has said anything. Put it above the `struct` with a `derive`, and then `..Extra::default()` behind the hat means \"and all the rest from there\". You may change two lines."
+start = '''
+struct Extra {
+    name: String,
+    hat: bool,
+    lines: i32,
+}
+
+fn extra(hat: bool) -> Extra {
+    Extra { hat }
+}
+'''
+answer = '''
+#[derive(Default)]
+struct Extra {
+    name: String,
+    hat: bool,
+    lines: i32,
+}
+
+fn extra(hat: bool) -> Extra {
+    Extra { hat, ..Extra::default() }
+}
+'''
+error = "E0063"
+edits = 2
+turns = [
+  { show = "extra(true)", run = "{ let e = extra(true); (e.name, e.hat, e.lines) }" },
+  { show = "extra(false)", run = "{ let e = extra(false); (e.name, e.hat, e.lines) }" },
+]
+hints = [
+  "Above the `struct` goes a line like the one for `Debug`, only with `Default` in it.",
+  "The two dots say: take everything that I haven't mentioned from over there.",
+  "`#[derive(Default)]` at the top, and `Extra { hat, ..Extra::default() }` below",
+]
+par = 45
+win = "It's a tree. No, a guard. No, a tree. It's so happy that it stands even stiller."
+
+[[fight]]
+id = "nope-uncle"
+role = "stray"
+after = "trait"
+name = "Nope's Uncle"
+sprite = "nope-uncle"
+enter = "\"I used to be on the stage myself,\" he says. \"They asked me to stop.\""
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0117`. You get that when neither the trait nor the type is yours. `Iterator` isn't yours, but the `Clown` is, so this still works. Give the trait to a type that Rust brought along."
+start = '''
+struct Clown;
+
+impl Iterator for Clown {
+    type Item = i32;
+    fn next(&mut self) -> Option<i32> {
+        None
+    }
+}
+'''
+answer = '''
+struct Clown;
+
+impl Iterator for bool {
+    type Item = i32;
+    fn next(&mut self) -> Option<i32> {
+        None
+    }
+}
+'''
+wants = "E0117"
+hints = [
+  "`Iterator` isn't yours, Rust brought it along. Now you need a type that isn't yours either, such as `bool`.",
+  "It's the word behind `for`.",
+  "`impl Iterator for bool`",
+]
+par = 29
+win = "\"BRAVO!\" he shouts. \"REFUSED!\" He throws a rose at himself."
+
+# ---------------------------------------------------------------------------------------------
+# The boss: three small monsters from the first floors, under one coat.
+
+[[fight]]
+id = "coat-inside"
+role = "boss"
+name = "Three in a Coat"
+sprite = "coat"
+enter = "A very long coat with a hat on top. It sways. \"Good evening,\" it says, in three voices. \"We are one grown-up person.\""
+goal = "There are several of them in the coat, and each is a different type. But every one of them is a `Foe`. Make `power` take a list of any kind of `Foe`, and add up how hard they `hit()`. Leave out those who aren't `awake()`."
+given = '''
+trait Foe {
+    fn hit(&self) -> i32;
+    fn awake(&self) -> bool { true }
+}
+struct Blob;
+struct Rat { cheese: i32 }
+struct Bat { dark: bool }
+'''
+hidden = '''
+impl Foe for Blob { fn hit(&self) -> i32 { 3 } }
+impl Foe for Rat { fn hit(&self) -> i32 { self.cheese } }
+impl Foe for Bat {
+    fn hit(&self) -> i32 { 6 }
+    fn awake(&self) -> bool { self.dark }
+}
+'''
+start = '''
+fn power(inside: &[Blob]) -> i32 {
+    inside.iter().map(|f| f.hit()).sum()
+}
+'''
+answer = '''
+fn power(inside: &[Box<dyn Foe>]) -> i32 {
+    inside
+        .iter()
+        .filter(|f| f.awake())
+        .map(|f| f.hit())
+        .sum()
+}
+'''
+error = "E0308"
+turns = [
+  { show = "blob, rat {4..9}, bat awake", run = "power(&[Box::new(Blob), Box::new(Rat { cheese: {4..9} }), Box::new(Bat { dark: true })])" },
+  { show = "bat asleep, rat {4..9}", run = "power(&[Box::new(Bat { dark: false }), Box::new(Rat { cheese: {4..9} })])" },
+  { show = "blob, blob", run = "power(&[Box::new(Blob), Box::new(Blob)])" },
+  { show = "an empty coat", run = "power(&[])" },
+]
+hints = [
+  "Right now it's a list of blobs, and a rat doesn't fit in there. What's a list of anybody who's a `Foe`?",
+  "Boxes: `&[Box<dyn Foe>]`. What's inside the function stays as it is, apart from the ones who are asleep.",
+  "`.filter(|f| f.awake())`, before the `map`",
+]
+par = 51
+win = "\"How did you know that we're three?\" says the hat. \"Shh,\" says the belly. \"HE DOESN'T KNOW,\" shout the shoes."
+
+[[fight]]
+id = "coat"
+role = "boss"
+name = "Three in a Coat"
+sprite = "coat"
+enter = "\"Curtain!\" shouts the hat. The coat comes rolling towards you, on six feet at least. And you're standing in the light."
+goal = """
+Write the function that the trait `Fighter` asks for. Each round, one of them looks out of the coat: that's `f`.
+If its `hit()` is 0, it's stuck in the sleeve. The first time, `Grab` a pie, the next time, `Throw` it, and so on.
+If it does hit, `Duck` if it comes `high()`, or else `Jump`. In `self.pie` you can remember whether you've got a pie.
+Three pies are enough, and you have 14 rounds.
+"""
+given = '''
+trait Foe {
+    fn hit(&self) -> i32;
+    fn high(&self) -> bool;
+}
+trait Fighter {
+    fn act(&mut self, f: &dyn Foe) -> Act;
+}
+enum Act { Duck, Jump, Grab, Throw }
+struct Me { pie: bool }
+'''
+start = '''
+impl Fighter for Me {
+
+}
+'''
+answer = '''
+impl Fighter for Me {
+    fn act(&mut self, f: &dyn Foe) -> Act {
+        if f.hit() == 0 {
+            self.pie = !self.pie;
+            if self.pie {
+                Act::Grab
+            } else {
+                Act::Throw
+            }
+        } else if f.high() {
+            Act::Duck
+        } else {
+            Act::Jump
+        }
+    }
+}
+'''
+error = "E0046"
+arena = '''
+struct Blob(i32);
+struct Rat(i32, bool);
+struct Bat(i32);
+impl Foe for Blob {
+    fn hit(&self) -> i32 { self.0 }
+    fn high(&self) -> bool { false }
+}
+impl Foe for Rat {
+    fn hit(&self) -> i32 { self.0 }
+    fn high(&self) -> bool { self.1 }
+}
+impl Foe for Bat {
+    fn hit(&self) -> i32 { self.0 }
+    fn high(&self) -> bool { true }
+}
+
+pub fn fight() {
+    let (mut me, mut coat) = (12, 24);
+    begin(me, coat);
+    let mut fighter = Me { pie: false };
+    let mut pie = false;
+    // How hard, and from above?
+    let heads: [(i32, bool); 14] = match {0..2} {
+        0 => [(6, false), (0, true), (5, true), (6, false), (0, true), (4, false), (6, false), (4, true), (0, true), (5, true), (0, false), (5, false), (0, false), (0, false)],
+        1 => [(5, false), (5, true), (5, false), (0, true), (5, false), (6, false), (0, true), (3, false), (0, false), (0, false), (6, true), (3, true), (0, true), (0, true)],
+        _ => [(4, true), (0, true), (6, true), (4, true), (0, false), (0, true), (4, false), (5, true), (6, false), (0, false), (0, false), (6, false), (3, false), (0, false)],
+    };
+    for (i, (hit, high)) in heads.into_iter().enumerate() {
+        // The rat can be on top or at the bottom. The others have their places.
+        let (who, looks, foe): (&str, &str, Box<dyn Foe>) = match (high, i % 2) {
+            (true, 0) => ("the bat", "coat-bat", Box::new(Bat(hit))),
+            (false, 0) => ("Gary", "coat-blob", Box::new(Blob(hit))),
+            _ => ("the rat", "coat-rat", Box::new(Rat(hit, high))),
+        };
+        stage::looks(looks);
+        round(match (hit, high) {
+            (0, _) => format!("Round {}. It's {who}, stuck in the sleeve.", i + 1),
+            (_, true) => format!("Round {}. It's {who}, right at the top.", i + 1),
+            _ => format!("Round {}. It's {who}, right at the bottom.", i + 1),
+        });
+        let act = fighter.act(&*foe);
+        called(format!("act({who}, hit {hit}, high {high})"), match act {
+            Act::Duck => "Duck",
+            Act::Jump => "Jump",
+            Act::Grab => "Grab",
+            Act::Throw => "Throw",
+        });
+        match (act, hit) {
+            (Act::Grab, 0) if pie => brace("a pie", "You put your pie down and take another one. Cherry again."),
+            (Act::Grab, 0) => {
+                pie = true;
+                brace("a pie", "There's one on the props table. Cherry.");
+            }
+            (Act::Throw, 0) if pie => {
+                pie = false;
+                coat -= 8;
+                throw_at_foe("pie", 8, coat.max(0), "Right in the middle. All three of them lick it off.");
+            }
+            (Act::Throw, _) if !pie => miss("", "You throw with all your strength. But your hand is empty."),
+            (_, 0) => say("Nothing comes. You look a little silly up here."),
+            (Act::Duck, _) if high => dodge("over you", "It flies over your head. You can feel the wind."),
+            (Act::Jump, _) if !high => dodge("under you", "It rolls through under your feet."),
+            (act, _) => {
+                if let Act::Throw = act {
+                    pie = false;
+                    say("The pie flies past, into the third row.");
+                }
+                me -= hit;
+                hurt_hero(hit, me.max(0), if high { "It comes from above, and you didn't duck." } else { "It comes from below, and you didn't jump." });
+            }
+        }
+        if coat <= 0 {
+            stage::looks("coat");
+            win("The coat falls open. There they are: Gary, a rat and a bat, full of cherries. The hall goes wild. The hall is Lint.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You lie on the stage, and somebody throws you a leek. It still had {coat} health."));
+            return;
+        }
+    }
+    lose(format!("The curtain falls. It still had {coat} health."));
+}
+'''
+hints = [
+  "Your code has to contain the whole function from the trait. Copy its first line: `fn act(&mut self, f: &dyn Foe) -> Act {`",
+  "Take the case with `f.hit() == 0` first. `self.pie` says whether you've got one. Turn it around with `self.pie = !self.pie;`, and then you know what to do.",
+  "`if self.pie { Act::Grab } else { Act::Throw }` for the pie, and in the other case `if f.high() { Act::Duck } else { Act::Jump }`",
+]
+par = 75
+win = "The coat falls open. There they are: Gary, a rat and a bat, full of cherries. The hall goes wild. The hall is Lint."
+
+# ---------------------------------------------------------------------------------------------
+# Quick calls.
+
+[[call]]
+lesson = "trait"
+code = '''
+trait Bow { fn bow(&self) -> i32; }
+struct Hen;
+impl Bow for Hen { fn bow(&self) -> i32 { 2 } }
+
+println!("{}", Hen.bow() + 1);
+'''
+prints = "3"
+decoys = ["2", "1"]
+why = "The hen has learned the part, and its `bow` gives back 2."
+
+[[call]]
+lesson = "trait"
+code = '''
+trait Bow { fn bow(&self) -> i32; }
+struct Hen;
+
+println!("{}", Hen.bow());
+'''
+error = "E0599"
+decoys = ["0", "1"]
+why = "There's a part and there's a hen. Nobody said that the hen has learned it."
+
+[[call]]
+lesson = "trait"
+code = '''
+trait Bow { fn bow(&self) -> i32; }
+impl Bow for i32 {
+    fn bow(&self) -> i32 { self * 2 }
+}
+
+println!("{}", 4.bow());
+'''
+prints = "8"
+decoys = ["4", "2"]
+why = "The part is yours, so you may teach it to numbers too."
+
+[[call]]
+lesson = "trait"
+code = '''
+trait Bow { fn bow(&self) -> i32; }
+struct Hen;
+impl Bow for Hen {}
+
+println!("{}", Hen.bow());
+'''
+error = "E0046"
+decoys = ["0", "1"]
+why = "`bow` has no body in the part, so the hen has to write one."
+
+[[call]]
+lesson = "default"
+code = '''
+trait Bow { fn bow(&self) -> i32 { 1 } }
+struct Hen;
+impl Bow for Hen {}
+
+println!("{}", Hen.bow());
+'''
+prints = "1"
+decoys = ["0", "2"]
+why = "The body is in the part already. The hen takes it as it is."
+
+[[call]]
+lesson = "default"
+code = '''
+trait Bow {
+    fn deep(&self) -> i32 { 1 }
+    fn bow(&self) -> i32 { self.deep() * 10 }
+}
+struct Hen;
+impl Bow for Hen { fn deep(&self) -> i32 { 3 } }
+
+println!("{}", Hen.bow());
+'''
+prints = "30"
+decoys = ["10", "3"]
+why = "`bow` asks the hen how deep, and the hen has its own answer."
+
+[[call]]
+lesson = "default"
+code = '''
+trait Bow { fn bow(&self) -> i32 { 1 } }
+struct Hen;
+impl Bow for Hen { fn wave(&self) -> i32 { 5 } }
+
+println!("{}", Hen.bow());
+'''
+error = "E0407"
+decoys = ["1", "5"]
+why = "There's no `wave` in this part. Extras go into a plain `impl Hen`."
+
+[[call]]
+lesson = "default"
+code = '''
+let n: i32 = Default::default();
+let s: String = Default::default();
+println!("{n}{s}!");
+'''
+prints = "0!"
+decoys = ["1!", "0"]
+why = "`Default` means plain: a 0 for a number, and an empty text."
+
+[[call]]
+lesson = "generic"
+code = '''
+fn first<T>(a: T, b: T) -> T { a }
+
+println!("{} {}", first(1, 2), first("x", "y"));
+'''
+prints = "1 x"
+decoys = ["1 2", "2 y"]
+why = "`T` is a number the first time, and a text the second time."
+
+[[call]]
+lesson = "generic"
+code = '''
+fn first<T>(a: T, b: T) -> T { a }
+
+println!("{}", first(1, "y"));
+'''
+error = "E0308"
+decoys = ["1", "y"]
+why = "Both are a `T`, so both have to be the same kind of thing."
+
+[[call]]
+lesson = "generic"
+code = '''
+struct Pair<A, B> { a: A, b: B }
+
+let p = Pair { a: 'x', b: 7 };
+println!("{}{}", p.b, p.a);
+'''
+prints = "7x"
+decoys = ["x7", "77"]
+why = "Two letters, two types. Here a letter and a number."
+
+[[call]]
+lesson = "generic"
+code = '''
+let n = "7".parse::<i32>();
+println!("{:?}", n.map(|n| n + 1));
+'''
+prints = "Ok(8)"
+decoys = ["Ok(71)", "8"]
+why = "The turbofish says that it should be an `i32`. It might fail, so it's in an `Ok`."
+
+[[call]]
+lesson = "bound"
+code = '''
+fn big<T>(a: T, b: T) -> bool { a > b }
+
+println!("{}", big(5, 3));
+'''
+error = "E0369"
+decoys = ["true", "false"]
+why = "`T` could be anything, also something that can't be compared."
+
+[[call]]
+lesson = "bound"
+code = '''
+fn big<T: PartialOrd>(a: T, b: T) -> bool { a > b }
+
+println!("{} {}", big(5, 3), big("a", "b"));
+'''
+prints = "true false"
+decoys = ["true true", "false true"]
+why = "Words are compared like in a dictionary, and \"a\" comes before \"b\"."
+
+[[call]]
+lesson = "bound"
+code = '''
+fn two<T: Clone>(a: T) -> (T, T) { (a.clone(), a) }
+
+println!("{:?}", two('x'));
+'''
+prints = "('x', 'x')"
+decoys = ["('x', None)", "'x'"]
+why = "Whoever comes in can be copied, so there may be two of them."
+
+[[call]]
+lesson = "bound"
+code = '''
+trait Bow { fn bow(&self) -> i32 { 1 } }
+struct Hen;
+impl Bow for Hen {}
+fn all(who: &impl Bow) -> i32 { who.bow() }
+
+println!("{}", all(&7));
+'''
+error = "E0277"
+decoys = ["1", "7"]
+why = "The hen can bow. The 7 hasn't learned it, so it doesn't get in."
+
+[[call]]
+lesson = "dyn"
+code = '''
+trait Say { fn say(&self) -> char; }
+struct A; struct B;
+impl Say for A { fn say(&self) -> char { 'a' } }
+impl Say for B { fn say(&self) -> char { 'b' } }
+
+let all: [&dyn Say; 3] = [&B, &A, &B];
+for one in all { print!("{}", one.say()); }
+'''
+prints = "bab"
+decoys = ["aba", "bbb"]
+why = "Each of them answers for itself, in the order they stand in."
+
+[[call]]
+lesson = "dyn"
+code = '''
+trait Say { fn say(&self) -> char { '?' } }
+struct A; struct B;
+impl Say for A {}
+impl Say for B {}
+
+let all = vec![A, B];
+println!("{}", all.len());
+'''
+error = "E0308"
+decoys = ["2", "1"]
+why = "The list begins with an `A`, so all of them would have to be one."
+
+[[call]]
+lesson = "dyn"
+code = '''
+let b: Box<i32> = Box::new(4);
+println!("{}", *b + 1);
+'''
+prints = "5"
+decoys = ["4", "41"]
+why = "A box with a 4 in it. The star looks inside."
+
+[[call]]
+lesson = "dyn"
+code = '''
+use std::fmt::Display;
+
+let all: Vec<Box<dyn Display>> =
+    vec![Box::new(1), Box::new("b"), Box::new('c')];
+for one in all { print!("{one}"); }
+'''
+prints = "1bc"
+decoys = ["111", "c b 1"]
+why = "A number, a text and a letter. All three can play `Display`."
+
+[[call]]
+lesson = "next"
+code = '''
+struct Fives { left: i32 }
+impl Iterator for Fives {
+    type Item = i32;
+    fn next(&mut self) -> Option<i32> {
+        self.left -= 1;
+        (self.left >= 0).then_some(5)
+    }
+}
+println!("{}", Fives { left: 2 }.sum::<i32>());
+'''
+prints = "10"
+decoys = ["5", "2"]
+why = "It gives two fives and then `None`. `sum` came for free."
+
+[[call]]
+lesson = "next"
+code = '''
+struct Hen;
+println!("{}", Hen);
+'''
+error = "E0277"
+decoys = ["Hen", "{}"]
+why = "Nobody taught the hen `Display`, so `{}` doesn't know what to write."
+
+[[call]]
+lesson = "next"
+code = '''
+let mut it = [1, 2].iter();
+it.next();
+it.next();
+println!("{:?}", it.next());
+'''
+prints = "None"
+decoys = ["Some(2)", "Some(1)"]
+why = "Two things, and you've asked for a third."
+
+[[call]]
+lesson = "next"
+code = '''
+use std::fmt;
+struct Hen { age: i32 }
+impl fmt::Display for Hen {
+    fn fmt(&self, f: &mut fmt::Formatter)
+        -> fmt::Result
+    {
+        write!(f, "hen {}", self.age)
+    }
+}
+println!("{}!", Hen { age: 3 });
+'''
+prints = "hen 3!"
+decoys = ["3!", "Hen { age: 3 }!"]
+why = "`{}` prints exactly what its `fmt` writes."

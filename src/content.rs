@@ -483,6 +483,7 @@ const FILES: &[&str] = &[
     include_str!("../content/floor_3.toml"),
     include_str!("../content/floor_4.toml"),
     include_str!("../content/floor_5.toml"),
+    include_str!("../content/floor_6.toml"),
 ];
 
 /// The other problems of the monsters, floor by floor.

@@ -48,8 +48,8 @@ Sooner or later you'll write a loop that never ends. Three things keep that from
   itself. In Rust you may replace the part that hands out memory, the *allocator*, and that's how it counts.
 - **Printing.** After 200,000 letters the game stops reading.
 
-What there isn't: a wall around your files. A spell can do whatever any program on your PC can do. That's
-fine here, because the only one who types spells is you.
+What there isn't: a wall around your files. Your code can do whatever any program on your PC can do. That's
+fine here, because the only one who types it is you.
 
 ## Why doesn't the screen freeze?
 

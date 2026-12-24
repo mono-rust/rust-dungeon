@@ -288,8 +288,9 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
     }
     out += &format!("{}\n\nfn main() {{\n", fight.start.trim_matches('\n'));
     out += "    // Yours to play with. The game doesn't look at it.\n";
-    let simple = matches!(fight.turns.first(), Some(Turn::Plain(_)));
-    for (show, _) in turns.iter().filter(|_| simple).take(3) {
+    // Some calls are only described in words, because the real one is long. Those would be no Rust.
+    let plain = fight.turns.iter().zip(turns).filter(|(turn, _)| matches!(turn, Turn::Plain(_)));
+    for (_, (show, _)) in plain.take(3) {
         out += &format!("    println!(\"{{:?}}\", {show});\n");
     }
     out + "}\n"

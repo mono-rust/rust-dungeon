@@ -20,8 +20,14 @@ const WIDEST_CALL: usize = 54;
 /// What a monster asks your code, in the list under its picture.
 const WIDEST_TURN: usize = 27;
 
+/// All floors. While you're working on one, `FLOOR=6 cargo test --test content` looks only at that.
 fn floors() -> Vec<Floor> {
-    content::load().unwrap_or_else(|e| panic!("{e}"))
+    let all = content::load().unwrap_or_else(|e| panic!("{e}"));
+    all.into_iter().filter(|f| only(f.number)).collect()
+}
+
+fn only(floor: usize) -> bool {
+    std::env::var("FLOOR").ok().and_then(|n| n.parse().ok()).is_none_or(|n: usize| n == floor)
 }
 
 /// Runs many checks side by side and reports all the failures at once.
@@ -143,7 +149,7 @@ fn every_example_does_what_the_text_says() {
 fn fights() -> Vec<Fight> {
     let mut game = Game::new(None, Rng::new(1)).unwrap();
     game.save.gear = game.wardrobe.gear.iter().map(|g| g.id.clone()).collect();
-    let all = floors().into_iter().flat_map(|f| f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n)).collect::<Vec<_>>()).chain(game.wardrobe.fights().cloned()).collect::<Vec<_>>();
+    let all = floors().into_iter().flat_map(|f| f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n)).collect::<Vec<_>>()).chain(game.wardrobe.fights().filter(|f| only(f.floor)).cloned()).collect::<Vec<_>>();
     all.into_iter().map(|f| game.with_skills(f)).collect()
 }
 
@@ -384,6 +390,14 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
     let all: Vec<String> = match fight.id.as_str() {
         // The first one in the ring is made of straw.
         "ring-straw" => return Vec::new(),
+        "ring-mime" => (0..=10)
+            .map(|n| n.to_string())
+            .chain((0..=10).map(|n| format!("if round % 2 == 1 {{ shout() }} else {{ {n} }}")))
+            .chain((0..=10).map(|n| format!("if round % 2 == 1 {{ {n} }} else {{ {} }}", 10 - n)))
+            .chain((1..=10).map(|n| format!("match round % 3 {{ 1 => shout(), 2 => {n}, _ => 10 }}")))
+            .chain((0..=8).map(|n| format!("match round % 3 {{ 1 => shout(), 2 => 0, _ => {n} }}")))
+            .chain(["if round == 1 { shout() } else { 5 }", "if round % 4 == 1 { shout() } else { 5 }", "match round % 4 { 1 => shout(), 2 => 0, 3 => 10, _ => 5 }"].map(String::from))
+            .collect(),
         "golem-notes" if fight.number == 1 => ["match note { Some(0) | None => Act::Go, Some(_) => Act::Right(1) }", "match note { Some(0) | None => Act::Go, Some(_) => Act::Right(KK) }"].map(String::from).into(),
         "mineotaur" if fight.number == 1 => ["flying", "let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.push(flying); bag.remove(i)", "bag.push(flying); let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.remove(i)", "let i = (0..bag.len()).max_by_key(|&i| bag[i].len()).unwrap(); let t = bag.remove(i); bag.push(flying); t", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
         "mineotaur" if fight.number == 2 => [
@@ -464,6 +478,31 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "coat" if fight.number == 0 => [
+            ("Act::Duck", "Act::Jump"),
+            ("Act::Jump", "Act::Duck"),
+            ("Act::Grab", "Act::Grab"),
+            ("Act::Throw", "Act::Throw"),
+        ]
+        .into_iter()
+        .flat_map(|(a, b)| {
+            [
+                a.to_string(),
+                format!("if f.hit() > 0 {{ {a} }} else {{ self.pie = !self.pie; if self.pie {{ Act::Grab }} else {{ Act::Throw }} }}"),
+                format!("if f.high() {{ {a} }} else {{ self.pie = !self.pie; if self.pie {{ Act::Grab }} else {{ Act::Throw }} }}"),
+                format!("if f.hit() > 0 {{ if f.high() {{ Act::Duck }} else {{ Act::Jump }} }} else {{ {a} }}"),
+                format!("if f.hit() > 4 {{ {a} }} else if f.hit() > 0 {{ {b} }} else {{ self.pie = !self.pie; if self.pie {{ Act::Grab }} else {{ Act::Throw }} }}"),
+            ]
+        })
+        .chain(
+            [
+                "self.pie = !self.pie; if f.hit() == 0 { if self.pie { Act::Grab } else { Act::Throw } } else if f.high() { Act::Duck } else { Act::Jump }",
+                "if f.hit() == 0 { self.pie = !self.pie; if self.pie { Act::Throw } else { Act::Grab } } else if f.high() { Act::Duck } else { Act::Jump }",
+                "self.pie = !self.pie; if self.pie { Act::Grab } else { Act::Throw }",
+            ]
+            .map(String::from),
+        )
+        .collect(),
         "soup" if fight.number == 1 => ["Act::Lid", "Act::Fish(KK)", "Act::Fish(0)", "Act::Fish(pot.len() - 1)", "Act::Fish(pot.len() / 2)", "if pot.len() % 2 == 0 { Act::Lid } else { Act::Fish(pot.len() / 2) }"].map(String::from).into(),
         "soup" if fight.number == 2 => [
             "vec![]",
@@ -500,6 +539,18 @@ fn nobody_brings_code_that_nobody_needs() {
     }
 }
 
+/// In the file, the first option is the right one. So if Rust refuses the code, that's the one that has to say so.
+#[test]
+fn the_first_option_is_the_right_one() {
+    for lesson in floors().into_iter().flat_map(|f| f.lessons) {
+        for beat in &lesson.beats {
+            if let Beat::Guess { options, error, .. } = beat {
+                assert_eq!(options[0].contains("refuse"), error.is_some(), "{}: {options:?}", lesson.id);
+            }
+        }
+    }
+}
+
 /// "Your turn" in a lesson: it isn't done before you've done something.
 #[test]
 fn no_exercise_is_done_from_the_start() {
@@ -528,17 +579,23 @@ fn a_lazy_answer_beats_nobody() {
         assert!(!answers.is_empty() || fight.id == "ring-straw", "{}: think of some lazy answers for it", place(&fight));
         // Not too many at once: a program may only tell so much.
         // And a golem that walks into a wall ends its whole program, so it goes alone.
-        let many = if fight.role == Role::Golem { 1 } else { 8 };
+        let many = match fight.role {
+            Role::Golem => 1,
+            Role::Ring => 4,
+            _ => 8,
+        };
         jobs.extend(answers.chunks(many).map(|some| (fight.clone(), some.to_vec())));
     }
     check_all(jobs, |shop, (fight, answers)| {
         // All of them in one program: many battles with other numbers each, one after the other.
-        let open = fight.start.rfind("fn ").and_then(|at| Some(at + fight.start[at..].find("{\n")?)).unwrap();
-        let inner = fight.start[..open].lines().last().unwrap().starts_with(' ');
+        // Everything up to where the function begins. Some want you to write its first line yourself.
+        let code = if fight.start.contains("fn ") { &fight.start } else { &fight.answer };
+        let open = code.rfind("fn ").and_then(|at| Some(at + code[at..].find("{\n")?)).unwrap();
+        let inner = code[..open].lines().last().unwrap().starts_with(' ');
         let arms: String = answers.iter().enumerate().map(|(i, a)| format!("{i} => {{ {a} }}\n")).collect();
-        let code = format!(
+        let lazy = format!(
             "{}{{ match LAZY.load(std::sync::atomic::Ordering::Relaxed) {{ {arms} _ => unreachable!() }} }}{}\nstatic LAZY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);",
-            &fight.start[..open],
+            &code[..open],
             if inner { "}" } else { "" },
         );
         let mut arena = String::new();
@@ -549,7 +606,7 @@ fn a_lazy_answer_beats_nobody() {
         }
         arena += &format!("pub fn fight() {{ for n in 0..{} {{ LAZY.store(n, std::sync::atomic::Ordering::Relaxed); say(format!(\"lazy {{n}}\")); {calls} }} }}", answers.len());
         let given = format!("{}\n{}", fight.given, fight.hidden);
-        match shop.judge(&Job::Arena { given, code, files: Vec::new(), arena }) {
+        match shop.judge(&Job::Arena { given, code: lazy, files: Vec::new(), arena }) {
             Verdict::Ran(run) => {
                 let (mut now, mut wins) = (0, vec![0; answers.len()]);
                 for event in &run.events {

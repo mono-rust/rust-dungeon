@@ -946,7 +946,7 @@ role = "forge"
 name = "Tea tray"
 sprite = "anvil"
 enter = "Before you may hit things with it, you have to show that you can carry tea on it."
-goal = "On each spot of the tray stands a cup with some tea in it, or nothing. Give back how much tea there is in all. But no cup holds more than 9: if there's one with more in it, you've spilled, and then it's `None` for the whole tray."
+goal = "On each spot of the tray there's a cup with some tea in it, or nothing. Give back how much tea there is in all. But no cup holds more than 9: if there's one with more in it, you've spilled, and then it's `None` for the whole tray."
 start = '''
 fn carry(cups: &[Option<i32>])
     -> Option<i32>
@@ -1484,7 +1484,324 @@ stars = 2
 from = "strays"
 what = "It fell in. It would like you to stop looking at it like that."
 
+# ----------------------------------------------------------------------------- floor 6, at the forge
+
+[[gear]]
+id = "paper-crown"
+floor = 6
+slot = "head"
+name = "Paper crown"
+sprite = "hat-crown-paper"
+stars = 1
+from = "forge"
+what = "For kings in the first act. In the second act, usually somebody else is wearing it."
+
+[gear.puzzle]
+id = "forge-paper-crown"
+role = "forge"
+name = "Paper crown"
+sprite = "anvil"
+enter = "The forge has a pair of scissors. It's very bad with them, but it's having a wonderful time."
+goal = "A crown should look like a crown when you write it down with `{}`: `[^^^]`, with one `^` for each of its `points`, and a bracket on both sides. The part for that is `Display`, and it's nearly finished. Do you remember `repeat`?"
+given = '''
+use std::fmt::{Display, Formatter, Result};
+struct Crown { points: usize }
+'''
+start = '''
+impl Display for Crown {
+    fn fmt(&self, f: &mut Formatter)
+        -> Result
+    {
+        write!(f, "?")
+    }
+}
+'''
+answer = '''
+impl Display for Crown {
+    fn fmt(&self, f: &mut Formatter)
+        -> Result
+    {
+        let all = "^".repeat(self.points);
+        write!(f, "[{all}]")
+    }
+}
+'''
+hints = [
+  "`write!(f, ...)` works like `println!`, only without the first bracket being empty: the text, and then what goes into its `{}`.",
+  "`\"^\".repeat(3)` is `^^^`. How many there have to be is in `self.points`.",
+  "`let all = \"^\".repeat(self.points);` and then `write!(f, \"[{all}]\")`",
+]
+par = 40
+win = "It's crooked, and one of the points is missing. You're a king. Lint kneels, as far as a moth can."
+
+[[gear.puzzle.turns]]
+show = "3 points"
+run = "Crown { points: 3 }.to_string()"
+
+[[gear.puzzle.turns]]
+show = "{4..9} points"
+run = "Crown { points: {4..9} }.to_string()"
+
+[[gear.puzzle.turns]]
+show = "no points"
+run = "Crown { points: 0 }.to_string()"
+
+[[gear]]
+id = "tambourine"
+floor = 6
+slot = "shield"
+name = "Tambourine"
+sprite = "shield-tambourine"
+stars = 2
+from = "forge"
+what = "Whatever hits it makes a very cheerful noise. It takes all the drama out of a fight."
+
+[gear.puzzle]
+id = "forge-tambourine"
+role = "forge"
+name = "Tambourine"
+sprite = "anvil"
+enter = "Two broken ones make a whole one, says the forge. You only have to be able to add them up."
+goal = "`a + b` should work for two tambourines: the new one has the `bells` of both, but never more than 12, because there's no room for them. And it only counts as `loud` if both of them were. What `+` does is written in the part `Add`."
+given = '''
+use std::ops::Add;
+#[derive(Debug)]
+struct Ring { bells: i32, loud: bool }
+'''
+start = '''
+impl Add for Ring {
+    type Output = Ring;
+
+    fn add(self, other: Ring) -> Ring {
+        self
+    }
+}
+'''
+answer = '''
+impl Add for Ring {
+    type Output = Ring;
+
+    fn add(self, other: Ring) -> Ring {
+        let sum = self.bells + other.bells;
+        Ring {
+            bells: sum.min(12),
+            loud: self.loud && other.loud,
+        }
+    }
+}
+'''
+hints = [
+  "In `a + b`, `a` is `self` and `b` is `other`. Out of these two you make a new `Ring { ... }`.",
+  "The smaller one of two numbers is `x.min(12)`, and for \"both of them\" there's `&&`.",
+  "`Ring { bells: (self.bells + other.bells).min(12), loud: self.loud && other.loud }`",
+]
+par = 57
+win = "Ting. The forge has tears in its eyes. It wants to play it at your wedding."
+
+[[gear.puzzle.turns]]
+show = "{2..5} loud + 4 loud"
+run = "Ring { bells: {2..5}, loud: true } + Ring { bells: 4, loud: true }"
+
+[[gear.puzzle.turns]]
+show = "9 loud + {5..9} quiet"
+run = "Ring { bells: 9, loud: true } + Ring { bells: {5..9}, loud: false }"
+
+[[gear.puzzle.turns]]
+show = "0 quiet + {1..9} loud"
+run = "Ring { bells: 0, loud: false } + Ring { bells: {1..9}, loud: true }"
+
+[[gear]]
+id = "rubber-sword"
+floor = 6
+slot = "weapon"
+name = "Rubber sword"
+sprite = "rubber-sword"
+stars = 2
+from = "forge"
+what = "It bends when you hit something. The monsters fall over anyway. They're professionals."
+
+[gear.puzzle]
+id = "forge-rubber-sword"
+role = "forge"
+name = "Rubber sword"
+sprite = "anvil"
+enter = "There's a whole chest full of them. The forge has squeezed every single one, and now it can't decide."
+goal = "`max()` finds the best one, but only if swords can be compared. For that they need four parts, and you can order them all: `#[derive(PartialEq, Eq, PartialOrd, Ord)]`. Then the fields count from the top down: the first one decides, and the next one only if it's a tie. What should decide is how far it bends, the `bend`. Only if that's the same, the `length`."
+start = '''
+struct Sword {
+    length: i32,
+    bend: i32,
+}
+
+fn best(all: Vec<Sword>) -> Option<Sword> {
+    all.into_iter().max()
+}
+'''
+answer = '''
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct Sword {
+    bend: i32,
+    length: i32,
+}
+
+fn best(all: Vec<Sword>) -> Option<Sword> {
+    all.into_iter().max()
+}
+'''
+error = "E0277"
+hints = [
+  "The `derive` goes above the `struct`. After that it works, but it still takes the longest one.",
+  "Which of the two fields is on top? That's the one that decides.",
+  "`bend` has to stand above `length`.",
+]
+par = 51
+win = "Boing. It's the best one. The forge squeezes it once more, to say goodbye."
+
+[[gear.puzzle.turns]]
+show = "30 long, bends 2 | {10..20}, 9"
+run = "best(vec![Sword { length: 30, bend: 2 }, Sword { length: {10..20}, bend: 9 }]).map(|s| (s.bend, s.length))"
+
+[[gear.puzzle.turns]]
+show = "{10..20}, 5 | {21..30}, 5"
+run = "best(vec![Sword { length: {10..20}, bend: 5 }, Sword { length: {21..30}, bend: 5 }]).map(|s| (s.bend, s.length))"
+
+[[gear.puzzle.turns]]
+show = "no swords"
+run = "best(vec![]).map(|s| (s.bend, s.length))"
+
+[[gear]]
+id = "soprano-helmet"
+floor = 6
+slot = "head"
+name = "The soprano's helmet"
+sprite = "hat-soprano"
+stars = 3
+from = "forge"
+skill = "shout"
+what = "It comes with two braids. If you put it on, you have a very big voice, whether you want to or not."
+
+[gear.puzzle]
+id = "forge-soprano-helmet"
+role = "forge"
+name = "The soprano's helmet"
+sprite = "anvil"
+enter = "It only fits whoever is the loudest. The forge has invited everybody it knows to try out. Even the kettle came."
+goal = "`loudest` should find the loudest one in a list, in a box, because the list may be empty. Not only among hens: whoever's a `Singer` may take part. `max_by_key` works like `max`, and its note says what to go by. For now, only hens may take part, and the first one always wins."
+given = '''
+trait Singer { fn loud(&self) -> i32; }
+struct Hen { eggs: i32 }
+struct Kettle { steam: i32 }
+'''
+hidden = '''
+impl Singer for Hen { fn loud(&self) -> i32 { self.eggs } }
+impl Singer for Kettle { fn loud(&self) -> i32 { self.steam * 10 } }
+'''
+start = '''
+fn loudest(all: &[Hen]) -> Option<&Hen> {
+    all.first()
+}
+'''
+answer = '''
+fn loudest<T: Singer>(all: &[T])
+    -> Option<&T>
+{
+    all.iter().max_by_key(|s| s.loud())
+}
+'''
+error = "E0308"
+hints = [
+  "First the door: an open place, and the condition that whoever comes in is a `Singer`.",
+  "`fn loudest<T: Singer>(all: &[T]) -> Option<&T>`. Inside, everybody has a `loud()`, and more you don't need to know.",
+  "`all.iter().max_by_key(|s| s.loud())`",
+]
+par = 40
+win = "You put it on, and take a deep breath. Lint puts its feet in its ears. From now on your code can `shout()`."
+
+[[gear.puzzle.turns]]
+show = "hens: 3, {5..9}, 4"
+run = "loudest(&[Hen { eggs: 3 }, Hen { eggs: {5..9} }, Hen { eggs: 4 }]).map(|s| s.loud())"
+
+[[gear.puzzle.turns]]
+show = "kettles: {1..4}, {5..9}"
+run = "loudest(&[Kettle { steam: {1..4} }, Kettle { steam: {5..9} }]).map(|s| s.loud())"
+
+[[gear.puzzle.turns]]
+show = "nobody came"
+run = "loudest::<Hen>(&[]).map(|s| s.loud())"
+
+# ----------------------------------------------------------------------------- floor 6, from fights
+
+[[gear]]
+id = "frog-scarf"
+floor = 6
+slot = "scarf"
+name = "Scarf of the choir"
+colors = { 7 = "8fb04a", 5 = "566f2e", 6 = "3c4f1f" }
+stars = 2
+from = "fight:choir"
+what = "To keep your throat warm. It's a little damp, but it means well."
+
+[[gear]]
+id = "turncoat"
+floor = 6
+slot = "coat"
+name = "Coat for two people"
+colors = { 3 = "e8894a", 4 = "8f4a22", 5 = "4a9ab8", 6 = "255a70" }
+stars = 2
+from = "fight:quickchange"
+what = "Left one person, right another. If you turn around quickly, nobody notices anything."
+
+[[gear]]
+id = "glitter-hair"
+floor = 6
+slot = "hair"
+name = "Glitter in your hair"
+colors = { 1 = "d9b8f0", 2 = "8f6ab8" }
+stars = 2
+from = "fight:golem-dance"
+what = "From the big finish. You'll still be finding it on floor nine."
+
+[[gear]]
+id = "hat-on-top"
+floor = 6
+slot = "head"
+name = "The hat on top"
+sprite = "hat-coat-hat"
+stars = 2
+from = "fight:coat"
+what = "Now it's on one person. It took it a while to get used to that."
+
+[[gear]]
+id = "lead-costume"
+floor = 6
+slot = "coat"
+name = "Costume of the lead"
+colors = { 3 = "c23a4a", 4 = "7a1f35", 5 = "f8d65b", 6 = "b8862d" }
+stars = 3
+from = "stars"
+what = "For somebody who beat every guard of the sixth floor without a hint, and in as few pieces as it gets."
+
+[[gear]]
+id = "stage-lint"
+floor = 6
+slot = "lint"
+name = "Lint, in the limelight"
+colors = { a = "fff3b0", A = "f0b850" }
+stars = 2
+from = "strays"
+what = "It says it hates being looked at. It has been sitting in that light for an hour."
+
 # ----------------------------------------------------------------------------- the ring
+
+[[gear]]
+id = "red-bow"
+floor = 6
+slot = "head"
+name = "A bow, red"
+sprite = "hat-bow"
+stars = 3
+from = "fight:ring-mime"
+what = "The Mime gave it to you without a word."
 
 [[gear]]
 id = "tomato-hair"
@@ -1801,3 +2118,35 @@ hints = [
 ]
 par = 44
 win = "Rrrring. \"Done,\" it says. Nobody has put any eggs on."
+
+[[ring]]
+id = "ring-mime"
+role = "ring"
+floor = 6
+name = "The Mime"
+sprite = "mime"
+skills = true
+enter = "It doesn't say anything. It puts both hands on a wall that isn't there, and then it does exactly what you do."
+goal = "Its blow is always as hard as your last punch, and in round 1 it hasn't seen one yet. You don't get to see any of it: `incoming` is always 0. `shout()` takes a whole round, without a shield and without a punch. But in the round after that, it holds its ears: no blow, and your punch counts double. You have 10 health, it has 100, 15 rounds."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    5
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    match round % 3 {
+        1 => shout(),
+        2 => 0,
+        _ => 10,
+    }
+}
+'''
+arena = "pub fn fight() { ring::bout(ring::Rules { me: 10, foe: 100, mimes: true, hidden: true, ..ring::PLAIN }, &[0; 15], turn); }"
+hints = [
+  "A shield of 5 every time goes on forever: you punch with 5, it hits with 5. For 100 health that's too slow. When would a shout cost you nothing?",
+  "When it doesn't hit you, so when your last punch was a 0. After that, you punch with everything, and after that everything comes back at you.",
+  "It's a dance in three steps: `shout()`, then a shield of 0, then a shield of 10. `round % 3` tells you which one it is.",
+]
+par = 35
+win = "It bows. You bow. It bows. You try to stop, and so does it."

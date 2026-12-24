@@ -273,7 +273,28 @@ them are mended:
 - **Decided:** what you can't guess, such as `rev()` or `insert`, is named in the task and not only in a hint.
 - Lazy answers are tried on golems too, where a room could be too kind: the one who can read has notes to run past now.
 
+## Round 13: floor six, the Old Theatre, and plainer words (24 December 2026)
+
+- Six lessons: traits, what a trait does for you by itself, code for any type (generics), what that type has to know,
+  a list of different things (`Box<dyn ...>`), and an iterator of your own. A trait is a part in a play here: whoever
+  has learned it can go on stage. Sixteen new fights with thirteen new monsters, and three small ones for scraps.
+- **The boss is played with a trait:** you write `impl Fighter for Me`, and what comes out of the coat is a `&dyn Foe`.
+- A sixth kind of wall, with curtains and a light that wanders about. Six new moves, four things to forge, a move for
+  your code called `shout()`, and somebody in the ring who copies you.
+- **Every text was read by somebody who only looked at the words**, and 159 lines were hard to understand, or said
+  something else than what happens. They're plainer now. The rules for new ones are in `docs/CHECKLIST.md`.
+- Found by playing it:
+  - When a monster brings a lot of code along, a small window only showed the start of it. `Ctrl+G` shows all of it now.
+  - In one guess the wrong answer was marked as the right one. A test looks at all of them now.
+  - A file to start with had calls in it that aren't Rust, only words that describe them.
+  - The list at the fire didn't show that it goes on, and long names ran into the text.
+- **Decided:** a task says what to do, and only the story around it may be a riddle.
+- The music and the evenings at the fire came in from the other branch. An older save still loads: it starts at the first
+  evening.
+- 187 tests.
+
 ## Ideas for later
 
-- Floors: traits and generics, lifetimes, smart pointers, threads.
+- Two more problems for each monster on floor six.
+- Floors: lifetimes, smart pointers, threads.
 - More little films for the lessons on the first four floors.

@@ -584,7 +584,7 @@ docs = [
 [[lesson.beat]]
 kind = "scene"
 say = """
-Two empty boxes stand on the desk. The first is just empty. In the second lies a note: "Eaten by a moth, 3 May.
+There are two empty boxes on the desk. The first is just empty. In the second there's a note: "Eaten by a moth, 3 May.
 Very sorry." Lint looks at the ceiling. "It was a very good scarf," it says after a while.
 """
 art = '''
@@ -895,7 +895,7 @@ lesson = "question"
 name = "The Telephone"
 sprite = "telephone"
 enter = "It rings. You pick up. \"Hello?\" says somebody very far away. \"Krrk. Four. Krrk.\""
-goal = "Three numbers come down the line, as text, and `total` adds them up. When one of them is only noise, your program falls over. Don't guess and don't fall over: pass the bad news on."
+goal = "Three numbers come down the line, as text, and `total` adds them up. When one of them is only noise, your program stops. Don't guess and don't stop: give the error back."
 given = '''
 type Noise = std::num::ParseIntError;
 '''
@@ -926,7 +926,7 @@ turns = [
   { show = "\"krrk\" \"krrk\" \"krrk\"", run = "total(\"krrk\", \"krrk\", \"krrk\").map_err(|_| \"noise\")" },
 ]
 hints = [
-  "`unwrap()` falls over when there's a note in the box. There's a much shorter way to open it.",
+  "`unwrap()` panics when there's a note in the box. There's a much shorter way to open it.",
   "One sign instead of `.unwrap()`, three times.",
   "`let a: i32 = a.parse()?;`, and the same for `b` and `c`.",
 ]
@@ -1076,7 +1076,7 @@ lesson = "oops"
 name = "The Old Teddy"
 sprite = "teddy"
 enter = "One ear, one button for an eye, and arms wide open. It's been waiting for a hug since somebody left it on a train."
-goal = "There are rules for a good hug. With fewer than 2 `arms` it's `TooFew`. If the `force` is above 10, it's `TooHard`, with how much it's above 10. Otherwise it's `Ok`, with arms times force. Check the arms first."
+goal = "There are rules for a good hug. With fewer than 2 `arms` it's `TooFew`. If the `force` is above 10, it's `TooHard`, and in the brackets you say by how much. Otherwise it's `Ok`, with arms times force. Check the arms first."
 start = '''
 #[derive(Debug)]
 enum Ouch {
@@ -1509,7 +1509,7 @@ turns = [
   { show = "it says \"\"", run = "read(Some(\"\"))" },
 ]
 hints = [
-  "Two `unwrap()`, and both of them fall over. The first one is about whether there's a label at all: `let Some(text) = label else { ... };`",
+  "There are two `unwrap()` in here, and both of them can panic. The first one is about whether there's a label at all: `let Some(text) = label else { ... };`",
   "Behind the `else`: `return Err(Oops::Blank);`",
   "And then open the second box: `match text.parse() { Ok(n) => Ok(n), Err(_) => Err(Oops::Smudged) }`",
 ]

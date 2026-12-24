@@ -26,6 +26,7 @@ design rules.
 - [ ] **No lazy answer beats a boss** or anybody in the ring: not the same number every time, and not one that only
       looks at half of what's going on. The list of lazy answers is in `tests/content.rs`.
 - [ ] **Every task and every hint can be read to the end** in every window size, also at 120 by 30. There's a test.
+- [ ] **The words are easy, and say exactly what a thing does.** The seven rules for that are below.
 - [ ] **A function that you can't guess is named in the task**, not only in a hint.
 - [ ] **You can fight everybody again**, and the game says so.
 - [ ] **What isn't self-explanatory is explained in the game**, in `content/guide.toml`: easy to find, short, and with
@@ -40,6 +41,19 @@ design rules.
 - [ ] **The place for code is easy to find:** type it, try it on a scratch pad, or hand in a file or a folder.
       The game never watches files.
 - [ ] **For a PC with a keyboard.** No phone version, and no tapping in place of typing.
+
+## Seven rules for words
+
+They come from somebody who read every line of the first five floors and found 159 that were hard to understand.
+
+1. A task says plainly what goes in, what to give back, and what's wrong with the code that's there.
+2. A picture word (a pen, a window, a note, a machine) comes with its Rust word at least once: "on loan, but you may
+   change it (`&mut`)".
+3. Riddles and jokes belong in the first and the last words of a fight. Never in a task, a hint, a button or an error.
+4. One thing has one name everywhere: the compiler, your code, a move, stronger, a borrow, to fix, energy.
+5. A button says what it does: "Quit", "Continue", "close".
+6. Numbers and rules in a text match the code: who acts, how much, when, and what it costs.
+7. The words stand in their usual order: "there's a stone in every room".
 
 ## How we check it
 

@@ -27,7 +27,7 @@ what = "Keeps the sun off. There's no sun down here, so it's doing very well."
 ```
 
 `from` says how you get it: `forge` means it has a puzzle of its own, `fight:ID` that you beat somebody, and
-`stars` that you beat every guard of the floor without hints and as short as it gets.
+`stars` that you got all three stars from every guard of the floor.
 
 Hats, blades and shields are pictures. Coats, scarves and hair only change colours: the clothes in
 `sprites.txt` are drawn with the numbers 1 to 9 as colours, and `colors = { 3 = "b8433f" }` says that a 3 is
@@ -35,8 +35,8 @@ now red. That's why everything fits everybody, in every pose.
 
 ## Skills: new moves for your code
 
-Six pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()`, `snatch()` and
-`foresee()`.
+Seven pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()`, `snatch()`,
+`foresee()` and `shout()`.
 It's not a gift either. `parry()` sends a blow back, but for that round you don't punch. Whether that's a good idea depends
 on the blow, and deciding that is your code's job.
 
@@ -58,6 +58,8 @@ that points behind the scenes.
 `Feint`. So you need what floor 3 teaches to use it at all. `snatch()` gives back an
 `Option`, and there you need floor 4. And `foresee()` gives back a `Vec` with all the blows that are still to come,
 for somebody who has been to floor 5.
+
+And `shout()` makes your enemy cover its ears: nobody hits anybody for a round, and your next punch counts double.
 
 By now there are more moves than fit next to your code in a small window. So only four are explained there: those
 that the task speaks of, and the newest. The rest is only named, and the wardrobe knows what each of them does.

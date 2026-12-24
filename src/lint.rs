@@ -11,18 +11,19 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0004", "A door left open", "Your `match` doesn't cover every case. Add an arm for the ones it names, or `_` for \"anything else\"."),
     ("E0005", "What if it's another?", "`let` with a pattern only works if the pattern always fits. This one may not. Add `else { ... }` for when it doesn't, or use `if let` or `match`."),
     ("E0015", "Too early", "A `const` is worked out while compiling, and this call only works while the program runs."),
-    ("E0023", "Wrong number of pockets", "The pattern takes out more or fewer values than the enum's case holds."),
-    ("E0026", "No such pocket", "The struct has no field with that name."),
-    ("E0027", "A pocket forgotten", "The pattern doesn't mention every field. Name them all, or end with `..`."),
+    ("E0023", "Wrong number of values", "The pattern takes out more or fewer values than the variant holds."),
+    ("E0026", "No such field", "The struct has no field with that name."),
+    ("E0027", "A field forgotten", "The pattern doesn't mention every field. Name them all, or end with `..`."),
     ("E0040", "Hands off drop", "You can't call `.drop()` yourself. Use `drop(value)`."),
     ("E0046", "Promise half kept", "The trait asks for more functions than you wrote in this `impl`."),
     ("E0053", "Not what was promised", "The function looks different from the one the trait describes. Compare the two lines."),
-    ("E0061", "Wrong number of things", "The machine wants a different number of things put in than it was given."),
-    ("E0063", "Empty pocket", "Every field of a struct needs a value when you make one."),
+    ("E0061", "Wrong number of things", "You gave this function too many values, or too few."),
+    ("E0063", "Empty field", "Every field of a struct needs a value when you make one."),
     ("E0069", "Nothing in return", "A bare `return;` in a function that promised a value."),
     ("E0072", "Endless box", "A type that contains itself would be endlessly big. Put a `Box` in between."),
     ("E0106", "Borrowed from whom?", "You hand back something borrowed, and Rust can't tell from which of the inputs. It wants a lifetime name such as `'a`."),
     ("E0107", "Wrong number of types", "Too many or too few types between the `< >`."),
+    ("E0117", "Not yours", "Neither the trait nor the type is yours, so you can't bring the two together. One of them has to come from your own code."),
     ("E0119", "Said twice", "Two `impl` blocks both give this trait to the same type."),
     ("E0133", "Unsafe", "This is only allowed inside `unsafe`. You shouldn't need it down here."),
     ("E0170", "A catch-all by mistake", "This arm looks like one of the cases, but it's a new name, and a new name catches everything. Write the enum's name in front: `State::Asleep`."),
@@ -78,8 +79,8 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0520", "Same promise twice", "Two `impl` blocks clash."),
     ("E0521", "Escaped", "Something borrowed gets out of the function that borrowed it."),
     ("E0533", "Not a pattern", "This can't be used in a pattern."),
-    ("E0559", "No such pocket", "The enum's case has no field with that name."),
-    ("E0560", "No such pocket", "The struct has no field with that name."),
+    ("E0559", "No such field", "The variant has no field with that name."),
+    ("E0560", "No such field", "The struct has no field with that name."),
     ("E0562", "Not here", "`impl Trait` can't be used in this place."),
     ("E0565", "Bad attribute", "Something in a `#[...]` line isn't right."),
     ("E0571", "Break with a gift", "Only `loop` can hand something back with `break`. `for` and `while` can't."),
@@ -87,7 +88,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0581", "Loose lifetime", "The lifetime in the return type doesn't appear in any input."),
     ("E0583", "Missing file", "`mod name;` looks for a file, and it isn't there."),
     ("E0594", "Written in ink", "You change something behind a plain `&` or without `mut`."),
-    ("E0596", "Not lent for writing", "You want to change something that you don't hold in pencil. It needs `mut`, or you need `&mut` instead of `&`."),
+    ("E0596", "Not lent for writing", "You want to change something that isn't allowed to change. It needs `mut`, or you need `&mut` instead of `&`."),
     ("E0597", "Gone too soon", "The thing you borrowed disappears while somebody still uses the borrow. Make it live longer, or let go earlier."),
     ("E0599", "It can't do that", "This type has no function with that name. Look for a typing mistake, or it's a job for another type."),
     ("E0600", "Can't do that sum", "You can't put `!` or `-` in front of this type."),
@@ -98,8 +99,8 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0606", "Can't pour that", "`as` can't go straight from the one to the other."),
     ("E0607", "Can't pour that", "`as` can't turn one kind of pointer into the other here."),
     ("E0608", "No numbers on the drawers", "You can only write `x[0]` on something with numbered places."),
-    ("E0609", "No such pocket", "This value has no field with that name."),
-    ("E0610", "No pockets at all", "This is a plain value, such as a number. It has no fields."),
+    ("E0609", "No such field", "This value has no field with that name."),
+    ("E0610", "No fields at all", "This is a plain value, such as a number. It has no fields."),
     ("E0614", "Nothing to follow", "`*` follows a borrow to the value behind it. This isn't a borrow."),
     ("E0615", "You forgot the brackets", "It's a function, so call it with `()`."),
     ("E0616", "Private", "The field exists, but it isn't `pub`."),
@@ -136,13 +137,13 @@ pub fn explain(problem: &Problem) -> String {
         return match problem.code.as_deref() {
             Some("E0425") => "The monster calls your function and can't find it. Look at the name you gave it.".into(),
             Some("E0061") => "The monster puts a different number of things in than your function takes. Look at the round brackets after its name.".into(),
-            _ => "Your function doesn't have the shape the monster calls. Compare what goes in and what comes out with the task.".into(),
+            _ => "The monster can't use your function the way you wrote it. Compare what goes in and what comes out with the task.".into(),
         };
     }
     if let Some((_, what)) = problem.code.as_deref().and_then(meaning) {
         // The most common mix-up of all deserves its own words.
         if problem.code.as_deref() == Some("E0308") && problem.label.contains("found `()`") {
-            return "The function promised a value, and nothing falls out at the end. Is there a `;` corking the last line, or is a line missing?".into();
+            return "The function should give back a value, but it gives back nothing. Is there a `;` at the end of the last line? Take it away. Or is a line missing?".into();
         }
         // Newer compilers use the same number for an unknown label and an unknown type.
         if problem.code.as_deref() == Some("E0425") && problem.text.contains("cannot find type") {
@@ -154,7 +155,7 @@ pub fn explain(problem: &Problem) -> String {
     if text.contains("unclosed delimiter") {
         "A bracket opens and never closes. Count the `{` and the `}`.".into()
     } else if text.contains("unexpected closing delimiter") || text.contains("mismatched closing") {
-        "There's a closing bracket too many, or of the wrong kind.".into()
+        "There's one closing bracket too many, or it's the wrong kind.".into()
     } else if text.contains("expected `;`") {
         "Two lines run into each other. The first one wants a `;` at its end.".into()
     } else if text.starts_with("expected") {

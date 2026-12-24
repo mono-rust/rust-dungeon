@@ -188,7 +188,7 @@ impl Screen for PadScreen {
         let inner = paint::panel(buf, Rect { height: area.height - 1, ..area }, "Scratch pad", paint::CYAN);
         self.pad.draw(buf, inner, game.clock);
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
-        paint::keys(buf, footer, &[("Ctrl+R", "run it"), ("Ctrl+L", "clean pad"), ("Esc", "put it away")]);
+        paint::keys(buf, footer, &[("Ctrl+R", "run it"), ("Ctrl+L", "empty the pad"), ("Esc", "close")]);
     }
 }
 

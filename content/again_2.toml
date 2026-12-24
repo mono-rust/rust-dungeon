@@ -5,7 +5,7 @@
 [[again]]
 of = "politest-knight"
 enter = "He has put down ten of the swords and picked up a shield. It isn't his either."
-goal = "`polish` takes your shield and hands back a shinier one. He'd like to know how many letters were on it before, so give back \"6 shield*\": the number, and then the shiny one. Right now somebody counts the letters on something that's gone already."
+goal = "`polish` takes your shield and hands back a shinier one. He'd like to know how many letters were on it before, so give back \"6 shield*\": the number, and then the shiny one. Right now the code counts the letters after `polish` has taken the shield."
 given = '''
 fn polish(shield: String) -> String {
     shield + "*"
@@ -41,7 +41,7 @@ win = "He sees his face in it. \"Good evening,\" he says to it, and waits for an
 
 [[again]]
 of = "politest-knight"
-goal = "He has something in each hand and wants to swap them. Give back what's in his left hand afterwards, then a comma, then what's in his right: \"cup, sword\". But if you put the one straight into the hand with the other, he's only holding one of them."
+goal = "He has something in each hand and wants to swap them. Give back what's in his left hand afterwards, then a comma, then what's in his right: \"cup, sword\". But after `let left = right;` you can't get at the old `left` any more."
 given = ""
 start = '''
 fn swap(
@@ -157,7 +157,7 @@ turns = [
 hints = [
   "Start with `let mut found = 0;`, and go through the bag.",
   "If it's the same, there's one more: `if item == what { found += 1; }`",
-  "And `found` at the very end, left open.",
+  "And `found` at the very end, without a `;`.",
 ]
 par = 44
 win = "\"Two axes,\" it notes. \"No corks.\" It seems to be worried about the corks."
@@ -167,7 +167,7 @@ win = "\"Two axes,\" it notes. \"No corks.\" It seems to be worried about the co
 [[again]]
 of = "leaky-imp"
 enter = "This time it has brought its sister along. She has no hole. She's insufferable about it."
-goal = "Pour everything `from` the one bucket `to` the other. But there's only room for 10 in there. What doesn't fit stays where it was. You have the pen for both of them."
+goal = "Pour the water out of the bucket `from` into the bucket `to`. But `to` only holds 10. What doesn't fit stays in `from`. Both are `&mut`, so you may change them."
 start = '''
 fn pour(from: &mut i32, to: &mut i32) {
 
@@ -200,7 +200,7 @@ win = "Both of them are quiet for a moment. Then one says: \"You've got a hole.\
 [[again]]
 of = "leaky-imp"
 enter = "It has told its friends about you. They're standing in a row, and all of them have a hole."
-goal = "Every bucket in the row loses 1. An empty one stays empty, though: no bucket goes below 0. `iter_mut()` hands you one after the other, each of them with the pen. Down there somebody only got them to look at."
+goal = "Every bucket in the row loses 1. An empty one stays empty, though: no bucket goes below 0. The code uses `iter()`, and that only lets you look. `iter_mut()` gives you each bucket as a `&mut`, so that you can change it."
 start = '''
 fn leak(row: &mut Vec<i32>) {
     for water in row.iter() {
@@ -226,7 +226,7 @@ turns = [
 ]
 hints = [
   "`water` isn't the number, it's a borrow of it. The number itself is `*water`.",
-  "`row.iter()` only lets you look. With the pen, it's `row.iter_mut()`.",
+  "`row.iter()` only lets you look. To change them, it's `row.iter_mut()`.",
   "`for water in row.iter_mut() { if *water > 0 { *water -= 1; } }`",
 ]
 par = 36
@@ -316,7 +316,7 @@ win = "On the photo there's one of you too few. In the row there's one too many.
 [[again]]
 of = "dangler"
 enter = "It has tied a bell to its string. If you pull on it, something happens, two floors up."
-goal = "How loud is it upstairs? Pulled harder than 3, the bell rings twice as loud as the `pull`. Otherwise just as loud. And the echo makes it 1 louder in the end. The label `loud` is made in the right places, but in both of them the light goes out."
+goal = "If `pull` is more than 3, `loud` is twice the `pull`. Otherwise it's the same as `pull`. Then the echo adds 1. The code makes `loud` inside the brackets of the `if`, so it's gone before the last line."
 start = '''
 fn ring(pull: i32) -> i32 {
     if pull > 3 {
@@ -349,7 +349,7 @@ win = "Two floors up, somebody shouts \"COMING!\" Nobody comes."
 
 [[again]]
 of = "dangler"
-goal = "The end of the string hangs on a `hook`. But the hook is in a room of its own, and when you leave that room, it's gone, and the string leads into the dark. Let the hook be somewhere where it's still there in the last line."
+goal = "`end` is a borrow of `hook`. But `hook` is made inside the inner brackets, so it's gone at their `}`, and the last line still needs it. Make `hook` in a place where it's still there in the last line."
 start = '''
 fn hang(knot: i32) -> i32 {
     let end;
@@ -373,7 +373,7 @@ fn hang(knot: i32) -> i32 {
 error = "E0597"
 turns = ["hang(1)", "hang({2..9})", "hang(0)"]
 hints = [
-  "`end` lives longer than `hook`, and `end` is only a string to it.",
+  "`end` lives longer than `hook`, and `end` is only a borrow of it.",
   "Which `}` turns off the light on `hook`? It has to be made outside of it.",
   "Move `let hook = knot * 3;` out of the inner brackets. Or take the inner brackets away.",
 ]
@@ -385,7 +385,7 @@ win = "It swings back and forth, very content. The hook holds. You hear a bell."
 [[again]]
 of = "mumbler"
 enter = "\"Mhm 4 8 15 mhm,\" it says. It has started mumbling in numbers."
-goal = "The first number and the last one are only throat-clearing. What it means is in between. Hand back a window on that. There are always at least two numbers."
+goal = "Leave out the first number and the last one. Give back a window on everything in between, so a slice, without copying. There are always at least two numbers."
 start = '''
 fn between(mumble: &[i32]) -> &[i32] {
 
@@ -412,7 +412,7 @@ win = "\"Four, eight,\" it says, loud and clear. Then it's startled by itself, a
 
 [[again]]
 of = "mumbler"
-goal = "This time it mumbles first and says the word at the very end. It's `long` letters long, but nobody knows how much mumbling comes before it. The window sits at the wrong end."
+goal = "This time it mumbles first and says the word at the very end. It's `long` letters long, but nobody knows how much mumbling comes before it. The code gives back the start of the text, and it should be the end."
 start = '''
 fn listen(
     mumble: &str,
@@ -482,7 +482,7 @@ win = "The left hand waits until the right one has finished. They look at each o
 
 [[again]]
 of = "scribe"
-goal = "Swap the first number on the page with the last one. The spell takes a pen in each hand, one for the first and one for the last. But there's only one page, and so only one pen. Places have numbers, though, and you may have as many of those as you like. There's always at least one number."
+goal = "Swap the first number on the page with the last one. The code makes two `&mut` into the same page, and Rust only allows one. But you can use the places by their number instead: `page[0]`, and the same for the last one. There's always at least one number."
 start = '''
 fn swap(page: &mut Vec<i32>) {
     let first = &mut page[0];
@@ -518,7 +518,7 @@ win = "One quill, one page, and nobody bumps into anybody. The ink on the floor 
 
 [[again]]
 of = "hoarder"
-goal = "You may take everything from the `pile` whose name is longer than 4 letters. Really take it, that is. The code only looks at the things and wants to put looks into your bag. And no `clone`, it would notice."
+goal = "You may take everything from the `pile` whose name is longer than 4 letters. Really take it, that is. The code only borrows the things, but your bag needs the things themselves. And no `clone`, it would notice."
 start = '''
 fn take(pile: Vec<String>) -> Vec<String> {
     let mut bag = vec![];
@@ -560,7 +560,7 @@ win = "It lets go of the teapot last, one finger at a time."
 [[again]]
 of = "hoarder"
 enter = "\"You can have something,\" it says, \"if you put something else in its place.\" There must not be a gap. It can't bear gaps."
-goal = "Take the thing at place `at` out of its pile, put the `new` one there, and give back the old one. The code tries to take it by just saying its name. `pile.remove(at)` really takes it out, and `pile.insert(at, new)` puts something there. No `clone`."
+goal = "Take the thing at place `at` out of its pile, put the `new` one there, and give back the old one. The code uses `pile[at]`, but you can't take a thing out that way. `pile.remove(at)` really takes it out, and `pile.insert(at, new)` puts something there. No `clone`."
 start = '''
 fn trade(
     pile: &mut Vec<String>,
@@ -651,7 +651,7 @@ win = "Clack, clack, clack. It would like to go back and do it again. You don't 
 [[again]]
 of = "golem-keys"
 enter = "Three doors around a corner, and only one key. The golem has been counting for a week, and it always comes to the same thing."
-goal = "These locks have manners: `open(key)` opens the door ahead and hands the key back to you. So one is enough, as long as somebody catches it. Three doors, and behind each of them it goes right."
+goal = "These locks have manners: `open(key)` opens the door ahead and hands the key back to you. So one key is enough, as long as you keep what `open` gives back. Three doors, and behind each of them it goes right."
 map = '''
 ######
 #>aA.#
@@ -841,7 +841,7 @@ win = "\"finally,\" she says, \"somebody who LISTENS.\""
 
 [[again]]
 of = "nope-sister"
-goal = "`E0505` this time: something is given away while it's still lent out. `drop(page)` throws the page away for good. Right now nobody minds, because nobody's looking at it any more. Change that."
+goal = "`E0505` this time: something is given away while it's still lent out. `drop(page)` throws the page away for good. Right now that's fine, because nobody uses the borrow after the `drop`. Make somebody use it after that."
 start = '''
 fn nope() {
     let page = String::from("a");
@@ -998,7 +998,7 @@ turns = [
 ]
 hints = [
   "`first` is a second name, made from the first. The one in the team never changes.",
-  "Borrow the one in the team, with the pen.",
+  "Borrow the one in the team with `&mut`.",
   "`let first = &mut team[0];`",
 ]
 par = 37
@@ -1062,7 +1062,7 @@ win = "\"nalÉ,\" it says, very slowly, and giggles. It has never been anybody e
 
 [[again]]
 of = "mineotaur-gate"
-goal = "It holds out your bag. \"ONE,\" it says. `take` should take out the thing at place `at` and report what it was and how many are left: \"rope, 2 left\". Mend it. The bag is only on loan. (`bag.remove(at)` takes something out.)"
+goal = "It holds out your bag. \"ONE,\" it says. `take` should take out the thing at place `at` and report what it was and how many are left: \"rope, 2 left\". Fix it. The bag is only borrowed. (`bag.remove(at)` takes something out.)"
 start = '''
 fn take(
     bag: &Vec<String>,
@@ -1091,7 +1091,7 @@ turns = [
 ]
 hints = [
   "`bag[at]` can't be taken away like that, because the bag still owns it.",
-  "`bag.remove(at)` takes it out. For that you need the bag with the pen.",
+  "`bag.remove(at)` takes it out. For that you need the bag as a `&mut`.",
   "`bag: &mut Vec<String>`, and then `let item = bag.remove(at);`",
 ]
 par = 44

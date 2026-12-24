@@ -165,7 +165,7 @@ lesson = "move"
 name = "The Politest Knight"
 sprite = "knight"
 enter = "He'd love to fight you, but he's already holding eleven swords, and he can't remember whose they are."
-goal = "`swing` takes your sword and hands it back with a notch in it. Swing three times. Right now you let go of the sword after the first swing and never catch it."
+goal = "`swing` takes your sword and hands it back with a notch in it. Swing three times. The code swings once, and doesn't keep the sword that `swing` hands back."
 given = '''
 fn swing(sword: String) -> String {
     sword + "!"
@@ -193,7 +193,7 @@ turns = [
 hints = [
   "`swing(sword);` hands you the sword back, and you drop it on the floor. Catch it: give what comes out a label.",
   "You may use the same name again: `let sword = swing(sword);`",
-  "`let sword = swing(sword);` twice, and then `swing(sword)` as the last line, left open.",
+  "`let sword = swing(sword);` twice, and then `swing(sword)` as the last line, without a `;`.",
 ]
 par = 31
 win = "\"Oh,\" he says, \"you can have it *back*?\" He looks at the other eleven. This will take him all day."
@@ -205,7 +205,7 @@ title = "Look, don't take"
 remember = "`&thing` lets others look at it while you keep it. As many as you like can look at once."
 words = [
   ["borrow", "to use something without owning it. You write `&`"],
-  ["reference", "what you hold when you've borrowed something: a string with the thing at the other end"],
+  ["reference", "what you hold when you've borrowed something: it isn't the thing, it only points to it"],
   ["Vec", "a list that can grow, such as `vec![3, 5, 8]`"],
 ]
 docs = [
@@ -231,7 +231,7 @@ art = '''
 kind = "watch"
 code = '''
 fn look(item: &String) {
-    println!("Hm. A {item}.");
+    println!("Hm. Nice {item}.");
 }
 
 fn main() {
@@ -241,12 +241,12 @@ fn main() {
     println!("I still have my {axe}");
 }
 '''
-prints = "Hm. A axe.\nHm. A axe.\nI still have my axe"
+prints = "Hm. Nice axe.\nHm. Nice axe.\nI still have my axe"
   [[lesson.beat.step]]
   say = "The `&` in the first line says: I only want to look. I promise I'm not taking it."
   lines = [1]
   [[lesson.beat.step]]
-  say = "And here you say it too: `&axe`. You hold it out, you don't hand it over. What goes into the function is only a string with your axe at the other end."
+  say = "And here you say it too: `&axe`. You hold it out, you don't hand it over. What goes into the function is only a borrow: it points to your axe."
   lines = [7]
   art = '''
   «axe» ──▶ ┌─────┐
@@ -255,7 +255,7 @@ prints = "Hm. A axe.\nHm. A axe.\nI still have my axe"
    ‹just looking›
 '''
   [[lesson.beat.step]]
-  say = "The look is over, the string is gone, and the axe never moved. So you can do it again."
+  say = "The look is over, the borrow is gone, and the axe never moved. So you can do it again."
   lines = [8, 9]
   art = '''
   «axe» ──▶ ┌─────┐
@@ -358,7 +358,7 @@ turns = [
 hints = [
   "Start with `let mut total = 0;` and go around the bag with a `for`.",
   "`bag` is borrowed already, so `for item in bag` only looks at each thing. `item.len()` is its weight.",
-  "`for item in bag { total += item.len(); }` and then `total`, left open.",
+  "`for item in bag { total += item.len(); }` and then `total`, without a `;`.",
 ]
 par = 36
 win = "It crosses out the 3 and writes \"7\". From an appraiser, that's a hug."
@@ -418,7 +418,7 @@ prints = "20"
    «hp in heal» ✎─▶ └────┘
 '''
   [[lesson.beat.step]]
-  say = "`hp` in here is a string, not a number. The star follows the string to the number at the other end, and changes that."
+  say = "In here, `hp` is a borrow, not a number. The star follows the borrow to the number it points to, and changes that."
   lines = [2]
   art = '''
    ‹hp in main› ──▶ ┌────┐
@@ -500,7 +500,7 @@ lesson = "lend"
 name = "Leaky Bucket"
 sprite = "bucket"
 enter = "A bucket with a hole and a grudge. You can't beat it. You can only empty it."
-goal = "`drain` gets the bucket's `water` on loan, with the pen. Take `by` out of it. But a bucket can't hold less than nothing: if there isn't enough, it ends at 0."
+goal = "`drain` gets the bucket's `water` as a `&mut`: on loan, but you may change it. Take `by` out of it. But a bucket can't hold less than nothing: if there isn't enough, it ends at 0."
 start = '''
 fn drain(water: &mut i32, by: i32) {
 
@@ -521,7 +521,7 @@ turns = [
   { show = "water 50, {2..5} times 9", run = "let mut w = 50; for _ in 0..{2..5} { drain(&mut w, 9); } w" },
 ]
 hints = [
-  "`water` is a string with the number at the other end. `*water` is the number itself.",
+  "`water` is a borrow of the number. `*water` is the number itself.",
   "First take `by` away from `*water`. Then look whether it fell below zero.",
   "`*water -= by;` and then `if *water < 0 { *water = 0; }`",
 ]
@@ -706,7 +706,7 @@ docs = [
 kind = "scene"
 say = """
 These rooms are strange. When you walk out, the light goes off, and everything that belongs to the
-room is gone. Not hidden. Gone. The knight left his map in here. He still has a string tied to it.
+room is gone. Not hidden. Gone. The knight left his map in here. He's still pointing at the place where it was.
 """
 art = '''
    ┌────────────┐              ┌┄┄┄┄┄┄┄┄┄┄┄┄┐
@@ -730,8 +730,8 @@ fn main() {
 }
 '''
 options = ["Rust refuses it", "map", "It crashes while running"]
-right = "Yes: \"`map` does not live long enough\". In C, this compiles, and the string leads to whatever is there now."
-wrong = "Rust sees that the string would lead into a dark room, and refuses. In C it compiles, and then the string leads to whatever happens to be there."
+right = "Yes: \"`map` does not live long enough\". In C, this compiles, and the borrow points to whatever is there now."
+wrong = "Rust sees that the borrow would point to something that's gone, and refuses. In C it compiles, and then it points to whatever happens to be there."
 error = "E0597"
 
 [[lesson.beat]]
@@ -758,7 +758,7 @@ prints = "RUN!"
   └───────────┘
 '''
   [[lesson.beat.step]]
-  say = "If you handed out `&loud`, a string to it, the string would lead into the dark. So hand out the thing itself. It moves to whoever called, and the room can go dark."
+  say = "If you handed out `&loud`, that borrow would point to something that's gone. So hand out the thing itself. It moves to whoever called, and the room can go dark."
   lines = [3]
   art = '''
   ┌── shout ──┐
@@ -821,7 +821,7 @@ lesson = "scope"
 name = "The Dangler"
 sprite = "dangler"
 enter = "It hangs from the ceiling on a string. The string goes up into a room that isn't there any more."
-goal = "Shout its name back at it: the name, and then an exclamation mark. The spell makes the right thing, and then hands out a string into the dark."
+goal = "Give back the name with an exclamation mark behind it: \"Bob\" becomes \"Bob!\". The code makes the right text, but then it gives back a borrow of it, and the text itself is gone when the function ends."
 start = '''
 fn shout(name: &String) -> &String {
     let loud = format!("{name}!");
@@ -980,7 +980,7 @@ lesson = "slice"
 name = "Mumbler"
 sprite = "mumbler"
 enter = "\"Mhrmbl the password mhmm hrm,\" it says. Somewhere in there is a word you need."
-goal = "In `mumble`, the real word starts at place `from` and is `long` letters long. Hand back a window on exactly that. No copying: it's all about the frame."
+goal = "In `mumble`, the real word starts at place `from` and is `long` letters long. Hand back a window on exactly that word: a slice, and no copy."
 start = '''
 fn listen(
     mumble: &str,
@@ -1024,7 +1024,7 @@ after = "lend"
 name = "Two-Quilled Scribe"
 sprite = "scribe"
 enter = "It writes with both hands and reads with neither. The floor is covered in ink."
-goal = "Add 1 to every number on the page. Then put the first number, as it was in the beginning, at the end. Rust stops the spell below, and it has a point: somebody is reading while somebody writes."
+goal = "Add 1 to every number on the page. Then put the first number, as it was in the beginning, at the end. Rust refuses the code below, and it's right: `first` is still reading the page while the loop writes on it."
 start = '''
 fn scribble(page: &mut Vec<i32>) {
     let first = &page[0];
@@ -1050,7 +1050,7 @@ turns = [
   { show = "[1, 2, 3], twice", run = "let mut p = vec![1, 2, 3]; scribble(&mut p); scribble(&mut p); p" },
 ]
 hints = [
-  "`first` is a string to the page itself, and it's still needed on the last line. But the first number is only a number. You can copy it.",
+  "`first` is a borrow of the page itself, and it's still needed on the last line. But the first number is only a number. You can copy it.",
   "`let first = page[0];`, without the `&`, copies the number. Then nobody is reading while the loop writes.",
   "At the end, `first` is a number and no longer a borrow, so the star goes: `page.push(first);`",
 ]
@@ -1419,7 +1419,7 @@ role = "boss"
 name = "The Mineotaur"
 sprite = "mineotaur"
 enter = "Half man, half bull, sitting on a mountain of things with tags on them. All the tags say the same. \"MINE,\" it says."
-goal = "It took your packing list apart. `pack` puts `item` in the bag and reports how many things are in it now and what went in: \"3: rope\". Mend it. The bag is only on loan."
+goal = "It took your packing list apart. `pack` puts `item` in the bag and reports how many things are in it now and what went in: \"3: rope\". Fix it. The bag is only borrowed."
 start = '''
 fn pack(
     bag: &Vec<String>,
@@ -1662,7 +1662,7 @@ println!("{b}");
 '''
 error = "E0505"
 decoys = ["map"]
-why = "`a` is given away while `b` still holds a string to it."
+why = "`a` is given away while `b` still borrows it."
 
 [[call]]
 lesson = "lend"
@@ -1674,7 +1674,7 @@ println!("{n}");
 '''
 prints = "7"
 decoys = ["3", "4"]
-why = "The star follows the string to `n` itself. After its last use, `n` is free again."
+why = "The star follows the borrow to `n` itself. After its last use, `n` is free again."
 
 [[call]]
 lesson = "lend"
@@ -1811,7 +1811,7 @@ println!("{word}");
 '''
 prints = "out"
 decoys = ["x"]
-why = "This hands over the text itself, not a string to it. So it gets out of the room in time."
+why = "This hands over the text itself, not a borrow of it. So it gets out of the room in time."
 
 [[call]]
 lesson = "slice"

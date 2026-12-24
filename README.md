@@ -29,7 +29,7 @@ cd rust-dungeon
 cargo run --release
 ```
 
-The game calls `rustc` each time you cast a spell, so Rust has to stay installed. That takes about a
+The game calls `rustc` each time you try your code, so Rust has to stay installed. That takes about a
 tenth of a second on a normal PC. It works without internet.
 
 | Where | Keys |
@@ -80,9 +80,9 @@ quiet, and everything else works the same.
 
 ![Things to wear, all won with Rust](docs/images/gear.png)
 
-So far there are five floors: variables and functions, then ownership, then structs, enums and `match`, then
+So far there are six floors: variables and functions, then ownership, then structs, enums and `match`, then
 things that may be missing or go wrong (`Option`, `Result` and `?`), then many things at once (lists, closures and
-iterators). More are being dug.
+iterators), then abilities that different things can share (traits and generics). More are being dug.
 
 ## Learn from the code
 
@@ -92,8 +92,8 @@ iterators). More are being dug.
 
 ## Is it safe to run?
 
-Your spells are normal programs that run on your PC with your rights, exactly like `cargo run`. The game
-only runs what you typed or handed in yourself, and the examples that ship with it. A spell that never ends
+Your answers are normal programs that run on your PC with your rights, exactly like `cargo run`. The game
+only runs what you typed or handed in yourself, and the examples that ship with it. One that never ends
 is stopped after three seconds, and one that eats memory at 256 megabytes.
 
 ## License

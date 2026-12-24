@@ -547,7 +547,7 @@ impl Lesson {
                     paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), lines);
                     paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
                 } else {
-                    paint::keys(buf, footer, &[("↑ ↓", "point"), ("Enter", "that one"), ("Esc", "leave")]);
+                    paint::keys(buf, footer, &[("↑ ↓", "point"), ("Enter", "choose this line"), ("Esc", "leave")]);
                 }
             }
             (Beat::Try { say, .. }, State::Trying { editor, note, solved }) => {
@@ -566,7 +566,7 @@ impl Lesson {
                 let place = Rect::new(body.x + 1, y, body.width - 2, body.bottom().saturating_sub(y));
                 if self.running.is_some() {
                     let dots = ".".repeat((clock * 6.0) as usize % 4);
-                    paint::write(buf, place, vec![Line::styled(format!("The judge reads your code{dots}"), fg(paint::SOFT))]);
+                    paint::write(buf, place, vec![Line::styled(format!("The compiler reads your code{dots}"), fg(paint::SOFT))]);
                 } else if let Note::Lines(lines) = note {
                     paint::write(buf, place, lines.clone());
                 }
@@ -643,7 +643,7 @@ impl Lesson {
             game.sprite("lint").draw(buf, Rect::new(left, body.y, width, 6), Effect { drop: bob, ..Effect::default() });
             top = body.y + 7;
         }
-        let mut lines = vec![Line::styled("Keep this one", fg(paint::SOFT)), Line::default()];
+        let mut lines = vec![Line::styled("Remember this", fg(paint::SOFT)), Line::default()];
         lines.extend(paint::wrap(&self.lesson.remember, width - 4, bold(paint::TEXT)));
         let high = lines.len() as u16 + 2;
         let inner = paint::panel(buf, Rect::new(left, top, width, high), "", paint::GOLD);

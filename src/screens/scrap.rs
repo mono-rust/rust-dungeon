@@ -151,8 +151,10 @@ impl Scrap {
                 "mut" => How::Throw((244, 239, 226)),
                 "move" => How::Grab((248, 218, 90)),
                 "scope" => How::Over,
-                "slice" | "iflet" | "result" => How::Stab,
+                "slice" | "iflet" | "result" | "bound" => How::Stab,
                 "option" => How::Throw((116, 207, 82)),
+                "next" => How::Throw((248, 218, 90)),
+                "dyn" => How::Spin,
                 "oops" => How::Over,
                 "struct" => How::Over,
                 "inside" => How::Grab((123, 228, 228)),
@@ -229,9 +231,11 @@ impl Scrap {
         // What the stage doesn't make a sound for itself.
         match &happening {
             Happening::Flipped { .. } => game.sound.play(Noise::Paper),
-            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) => game.sound.play(Noise::Boost),
+            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) => game.sound.play(Noise::Boost),
             Happening::Dripping(_) => game.sound.play(Noise::Pop.loud(0.8).pitch(0.7)),
             Happening::Rises { .. } => game.sound.play(Noise::Split.loud(0.7).pitch(0.8)),
+            Happening::Counts(n) => game.sound.play(Noise::Pop.loud(0.8).pitch(1.3 - 0.2 * *n as f32)),
+            Happening::Trips { .. } => game.sound.play(Noise::Bump),
             Happening::Won => game.sound.play(Noise::Win),
             _ => {}
         }
@@ -380,6 +384,43 @@ impl Scrap {
                 self.stage.foes[foe].health = left(self, foe);
                 0.5
             }
+            Happening::Promised(n) => {
+                self.line = format!("You promise it. Your next turn begins with {n} guard.");
+                self.stage.over_hero("promised", paint::CYAN);
+                0.35
+            }
+            Happening::StandsBy(n) => {
+                self.line = format!("Somebody waits behind the curtain. Without guard, you'll get {n} at the end.");
+                self.stage.over_hero("just in case", paint::CYAN);
+                0.35
+            }
+            Happening::StandsIn(n) => {
+                self.line = format!("You had no guard, so somebody stands in for you: {n}.");
+                self.stage.guard(n as f32 / 14.0);
+                self.stage.over_hero(format!("+{n} guard"), paint::CYAN);
+                0.45
+            }
+            Happening::Counts(n) => {
+                self.line = if n == 1 { "One more, and it goes off.".into() } else { format!("It counts: {n} more.") };
+                self.stage.over_hero(format!("{n}..."), paint::GOLD);
+                0.35
+            }
+            Happening::Bows { foe } => {
+                self.line = format!("{} takes a bow, and your hit goes over its head.", name(self, foe));
+                let how = self.how.unwrap_or_else(|| self.stage.next_swing());
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text: "missed".into(), color: paint::SOFT, left, weight: 0.0, stopped: true })
+            }
+            Happening::Boos { foe } => {
+                self.line = format!("\"BOO! We've seen that one!\" {} hits harder now.", name(self, foe));
+                self.stage.over_foe(foe, "BOO!", paint::RED);
+                0.45
+            }
+            Happening::Trips { foe, amount } => {
+                self.line = format!("{} opens under you. {amount} energy less next turn.", name(self, foe));
+                self.stage.over_hero(format!("-{amount} energy"), paint::RED);
+                0.45
+            }
             Happening::NewTurn => 0.0,
             Happening::Won => {
                 self.stage.shards(self.rules.shards);
@@ -506,7 +547,7 @@ impl Screen for Scrap {
                             game.faint();
                         } else {
                             game.save.hp = self.rules.hp;
-                            game.tell("You run. Something bites you on the way out.");
+                            game.tell("You run, and they get one last move.");
                         }
                         return Go::Close;
                     }
@@ -584,7 +625,7 @@ impl Screen for Scrap {
             Phase::Showing => paint::keys(buf, footer, &[]),
             Phase::Hello => {
                 let inner = paint::popup(buf, area, 62, 14, "Your first scrap", paint::GOLD);
-                let text = "No code this time. This one is quick and dirty.\n\nAbove its head you see what it will do «next». You go first, and you have «3 energy». Each move says what it does right now, with the numbers filled in.\n\nWhen your energy is gone, or you press `Space`, it does what it said. Then it's your turn again.\n\nEvery idea you learn down here becomes one more move.";
+                let text = "No code this time. This is a quick fight, with the moves you've learned.\n\nAbove its head you see what it will do «next». You go first, and you have «3 energy». Each move says what it does right now, with the numbers filled in.\n\nWhen your energy is gone, or you press `Space`, it does what it said. Then it's your turn again.\n\nEvery idea you learn down here becomes one more move.";
                 paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), paint::wrap(text, inner.width - 2, fg(paint::TEXT)));
                 paint::keys(buf, footer, &[("Enter", "let's go")]);
             }
@@ -598,7 +639,7 @@ impl Screen for Scrap {
                 let inner = paint::popup(buf, area, 56, 6, "Your legs give way", paint::RED);
                 let lines = paint::wrap("Nothing you've learned is lost. You just need a lie-down.", inner.width - 2, fg(paint::TEXT));
                 paint::write(buf, Rect::new(inner.x + 1, inner.y + 1, inner.width - 2, 3), lines);
-                paint::keys(buf, footer, &[("Enter", "close your eyes")]);
+                paint::keys(buf, footer, &[("Enter", "go on")]);
             }
         }
     }
@@ -668,13 +709,13 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0;
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0;
         let mut spans = if more {
             // There's little room, so the sparks have to do without words.
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
             vec![Span::styled(sparks, bold(if ready { paint::CYAN } else { paint::FAINT }))]
         } else if ready {
-            vec![Span::styled("✦✦ The next rune sparks!", bold(paint::CYAN))]
+            vec![Span::styled("✦✦ Your next move sparks!", bold(paint::CYAN))]
         } else {
             let sparks = "✦".repeat(self.sparks) + &"✧".repeat(SPARKS - self.sparks);
             vec![Span::styled("spark  ", fg(paint::SOFT)), Span::styled(sparks, bold(paint::FAINT))]
@@ -684,6 +725,12 @@ impl Scrap {
         }
         if self.rules.note > 0 {
             spans.push(Span::styled(format!("  next +{}", self.rules.note), bold(paint::PURPLE)));
+        }
+        if self.rules.stand_in > 0 {
+            spans.push(Span::styled(format!("  stand-in {}", self.rules.stand_in), bold(paint::CYAN)));
+        }
+        if self.rules.promised > 0 {
+            spans.push(Span::styled(format!("  promised {}", self.rules.promised), bold(paint::CYAN)));
         }
         if self.rules.drip.0 > 0 {
             spans.push(Span::styled(format!("  drips {}x{}", self.rules.drip.0, self.rules.drip.1), bold(paint::PURPLE)));
@@ -741,7 +788,7 @@ fn draw_question(buf: &mut Buffer, area: Rect, q: &Question) {
     let code = paint::code(q.call.code.trim_matches('\n'));
     let why = q.picked.map(|p| {
         let right = q.options[p].1;
-        let start = if right { "⟨Yes! The rune works twice as hard.⟩" } else { "⟦Not quite. The rune still works, just not harder.⟧" };
+        let start = if right { "⟨Yes! Your move is twice as strong.⟩" } else { "⟦Not quite. Your move still works, just not stronger.⟧" };
         paint::wrap(&format!("{start} {}", q.call.why), 56, fg(paint::TEXT))
     });
     let high = code.len() + q.options.len() + 4 + why.as_ref().map_or(3, Vec::len);

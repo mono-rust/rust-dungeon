@@ -185,7 +185,7 @@ impl Robot {
 fn play_through(seed: u64, width: u16, height: u16) {
     let mut robot = Robot::new(seed, width, height);
     robot.press(KeyCode::Enter);
-    assert!(robot.words().contains("Who falls in?"));
+    assert!(robot.words().contains("Choose who you are"));
     robot.press(KeyCode::Right);
     robot.press(KeyCode::Enter);
     assert_eq!(robot.game.save.hero, "him");
@@ -311,6 +311,16 @@ fn every_task_and_every_hint_can_be_read_to_the_end() {
             let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
             robot.pile = Pile::new(screen);
             robot.tick(0.1);
+            // The code that's already there: next to yours, or below it after a Ctrl+G.
+            if robot.words().contains("more: Ctrl+G") {
+                robot.ctrl('g');
+                for line in fight.given.lines().filter(|l| !l.trim().is_empty()) {
+                    if !robot.rows().iter().any(|r| r.contains(line.trim())) {
+                        missing.push(format!("{} {} at {width}x{height}: {line:?}\n{}", fight.id, fight.number + 1, robot.rows().join("\n")));
+                    }
+                }
+                robot.ctrl('g');
+            }
             let mut expect = |robot: &Robot, text: &str| {
                 let text = &without_marks(text);
                 if !robot.words().contains(text) && !robot.words_in_halves().contains(text) {
@@ -418,14 +428,14 @@ fn robot_notebook(_game: &mut Game) -> Box<dyn rust_dungeon::screens::Screen> {
 #[test]
 fn everything_at_the_forge_can_be_won() {
     let mut robot = Robot::new(8, 80, 24);
-    robot.game.enter_floor(5);
+    robot.game.enter_floor(robot.game.floors.len());
     for _ in 0..80 {
         robot.pile = Pile::new(rust_dungeon::screens::forge(&robot.game));
         robot.tick(0.1);
         let all: Vec<String> = robot.game.wardrobe.fights().map(|f| f.id.clone()).collect();
         let Some(next) = all.iter().find(|id| !robot.game.save.beaten.contains_key(*id)) else { break };
         let name = robot.game.fight(next).unwrap().name.clone();
-        for _ in 0..30 {
+        for _ in 0..all.len() + 2 {
             if robot.rows().iter().any(|r| r.contains('▶') && r.contains(&name)) {
                 break;
             }
@@ -439,7 +449,7 @@ fn everything_at_the_forge_can_be_won() {
     let own = &robot.game.save.gear;
     let missing: Vec<_> = robot.game.wardrobe.gear.iter().filter(|g| g.puzzle.is_some() && !own.contains(&g.id)).map(|g| &g.id).collect();
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(robot.game.skills().len(), 6);
+    assert_eq!(robot.game.skills().len(), 7);
     assert_eq!(robot.game.save.hp, 30, "nothing of it makes you stronger");
 }
 
@@ -447,7 +457,7 @@ fn everything_at_the_forge_can_be_won() {
 #[test]
 fn every_stray_can_be_beaten() {
     let mut robot = Robot::new(9, 80, 24);
-    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint"), (3, "stamped-lint"), (4, "returned-lint"), (5, "floury-lint")] {
+    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint"), (3, "stamped-lint"), (4, "returned-lint"), (5, "floury-lint"), (6, "stage-lint")] {
         robot.game.enter_floor(number);
         let floor = robot.game.floors[number - 1].clone();
         for stray in floor.fights.iter().filter(|f| f.role == rust_dungeon::content::Role::Stray) {
@@ -470,7 +480,7 @@ fn nope_wants_its_own_error() {
     let mut robot = Robot::new(9, 80, 24);
     let nope = robot.game.fight("nope").unwrap().clone();
     robot.pile = Pile::new(rust_dungeon::screens::fight(nope.clone(), &mut robot.game));
-    for (code, says) in [(nope.start.as_str(), "delighted"), ("fn nope() { let a: i32 = true; }", "It wants E0384")] {
+    for (code, says) in [(nope.start.as_str(), "delighted"), ("fn nope() { let a: i32 = true; }", "You need E0384")] {
         robot.write_code(code);
         robot.ctrl('r');
         let started = Instant::now();

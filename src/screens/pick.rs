@@ -1,4 +1,4 @@
-//! Who falls in? Two fighters, and you're one of them.
+//! Choose who you are: two fighters, and you're one of them.
 
 use super::{Go, Screen, arrive::Arrive, go_on, map::Map};
 use crate::game::Game;
@@ -69,8 +69,8 @@ impl Screen for Pick {
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let top = area.y + area.height.saturating_sub(24) / 3;
         let line = |y: u16| Rect::new(area.x, y, area.width, 1);
-        paint::center(buf, line(top + 1), Line::styled("Who falls in?", bold(paint::GOLD)));
-        let words = "Only the looks. Everything you'll wear down here fits you either way.";
+        paint::center(buf, line(top + 1), Line::styled("Choose who you are", bold(paint::GOLD)));
+        let words = "This only changes how you look. All the things you find to wear fit both.";
         paint::center(buf, line(top + 2), Line::styled(words, fg(paint::SOFT)));
         let high = area.height.saturating_sub(top - area.y + 7).min(24);
         let wide = 44.min(area.width / 2 - 2);
@@ -82,6 +82,6 @@ impl Screen for Pick {
             stage.draw(&game.sprites, buf, inner, 1);
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
-        paint::keys(buf, footer, &[("← →", "look"), ("Enter", "that's me"), ("Esc", "back")]);
+        paint::keys(buf, footer, &[("← →", "look"), ("Enter", "choose"), ("Esc", "back")]);
     }
 }

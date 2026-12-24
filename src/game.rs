@@ -183,7 +183,7 @@ impl Game {
             wardrobe: content::wardrobe()?,
             sprites: pixels::load(),
             palette: pixels::palette(),
-            shop: Workshop::open().map_err(|e| format!("Can't make a folder for your spells: {e}"))?,
+            shop: Workshop::open().map_err(|e| format!("Can't make a folder for your code: {e}"))?,
             compiler: judge::find_compiler(),
             rng,
             save,
@@ -300,7 +300,7 @@ impl Game {
         if self.save.bag.len() >= BAG {
             let honed = |id: &String| self.save.runes.iter().any(|(rune, honed)| rune == id && *honed);
             let Some(oldest) = self.save.bag.iter().position(|id| !honed(id)) else {
-                self.tell("Your bag only holds six moves, and you honed them all. Press `b` to swap.");
+                self.tell("Your bag only holds six moves, and you've made them all stronger. Press `b` to swap.");
                 return;
             };
             let out = self.save.bag.remove(oldest);

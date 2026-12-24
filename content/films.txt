@@ -573,3 +573,140 @@ film handover
       ╱ ╲                    ╱ ╲
     ⟦(nothing)⟧               ⟨sword⟩
 % 2
+
+film costume
+~
+       ╭─◠─╮
+      ╱  «T»  ╲
+     ╱▏     ▕╲
+      ▏     ▕
+      ▔▔▔▔▔▔▔
+  ‹a place left open›
+% 5
+        (42)
+       ╭───╮
+      ╱ «i32» ╲
+     ╱▏     ▕╲
+      ▏     ▕
+      ▔▔▔▔▔▔▔
+  ⟨it fits a number⟩
+% 6
+~
+       ╭─◠─╮
+      ╱  «T»  ╲
+     ╱▏     ▕╲
+      ▏     ▕
+      ▔▔▔▔▔▔▔
+  ‹and back again›
+% 3
+      ("tall")
+       ╭───╮
+      ╱ «&str» ╲
+     ╱▏      ▕╲
+      ▏      ▕
+      ▔▔▔▔▔▔▔▔
+  ⟨it fits a word⟩
+% 6
+
+film door
+                 ┌───────┐
+                 │ STAGE │
+                 │ ‹DOOR›  │
+ (duck)          │       │
+                 │       │
+─────────────────┴───────┴──
+~
+% 2
+                 ┌───────┐
+                 │ STAGE │
+                 │ ‹DOOR›  │
+     (duck)      │       │
+                 │       │
+─────────────────┴───────┴──
+~
+% 2
+                 ┌───────┐
+                 │ STAGE │
+                 │ ‹DOOR›  │
+         (duck)  │       │
+                 │       │
+─────────────────┴───────┴──
+  «Do you know the part?»
+% 6
+                 ┌───────┐
+                 │ STAGE │
+                 │ ‹DOOR›  │
+         (duck)  │       │
+                 │       │
+─────────────────┴───────┴──
+  "Quack!"  ⟨In you go.⟩
+% 6
+                 ┌───────┐
+                 │ STAGE │
+                 │ ‹DOOR›  │
+                 │ (duck)│
+                 │       │
+─────────────────┴───────┴──
+~
+% 3
+                 ┌───────┐
+                 │ STAGE │
+                 │ ‹DOOR›  │
+                 │       │
+                 │       │
+─────────────────┴───────┴──
+~
+% 4
+
+film boxes
+  duck        broom
+              ╽
+  (°>         ║
+  /_)         ╨
+~
+‹two sizes, one list›
+~
+% 6
+ ┌─────┐     ┌─────┐
+ │ «dyn» │     │ «dyn» │
+ └──┬──┘     └──┬──┘
+    ╰▸(°>       ╰▸ ║
+      /_)          ╨
+⟨two boxes, one size⟩
+~
+% 8
+ ┌─────┬─────┬─────┐
+ │ «dyn» │ «dyn» │     │
+ └──┬──┴──┬──┴─────┘
+    ╰▸(°> ╰▸ ║
+      /_)    ╨
+⟨now they fit⟩
+~
+% 9
+
+film countdown
+  left: «3»
+~
+  ‹who's next?›
+~
+% 4
+  left: «2»
+~
+  who's next?   ⟨Some(3)⟩
+~
+% 5
+  left: «1»
+~
+  who's next?   ⟨Some(2)⟩
+~
+% 5
+  left: «0»
+~
+  who's next?   ⟨Some(1)⟩
+~
+% 5
+  left: «0»
+~
+  who's next?   ⟦None⟧
+~
+% 8

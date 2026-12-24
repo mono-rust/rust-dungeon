@@ -48,7 +48,7 @@ win = "One big ball with two faces rolls away. They're arguing about which way."
 [[again]]
 of = "loose-ends"
 enter = "It has seen your scissors. It wraps itself up a little tighter."
-goal = "`snip` cuts `by` off the wool. If there isn't enough wool for that, what's left over goes off its `hp`, and then there's 0 wool. With 5 wool and a cut of 8, that's 3 off its `hp`. You have the form on loan, with the pen, but the boxes are in the form and not just lying around."
+goal = "`snip` cuts `by` off the wool. If there isn't enough wool for that, what's left over goes off its `hp`, and then there's 0 wool. With 5 wool and a cut of 8, that's 3 off its `hp`. `foe` is a `&mut`, so you may change it. But you only get at a box through its form: `foe.wool`."
 start = '''
 #[derive(Debug)]
 struct Foe {
@@ -95,7 +95,7 @@ win = "It looks at the pile of wool on the floor. \"Has anybody seen my left sid
 [[again]]
 of = "hiccup"
 enter = "It has calmed down. It has also been put back on the stove."
-goal = "`warm` makes the kettle hotter, `by` so many degrees. It never gets hotter than 100, no matter how long you go on. Give back whether it's boiling now, so whether it's at 100. A kettle doesn't know its own boxes by name, though. It only knows them through `self`."
+goal = "`warm` makes the kettle hotter, `by` so many degrees. It never gets hotter than 100, no matter how long you go on. Give back whether it's boiling now, so whether it's at 100. Inside `impl`, you only get at a box through `self`, and the code forgot that."
 start = '''
 struct Kettle {
     heat: i32,
@@ -141,7 +141,7 @@ win = "It whistles. It has a beautiful voice, and it's very embarrassed about it
 [[again]]
 of = "hiccup"
 enter = "Its lid goes up and down, up and down. It says it can't help it."
-goal = "`lift` turns the lid around: an open kettle is shut after it, a shut one is open. And `pour` says how much comes out: all of the `water` if the lid's open, and 0 if it isn't. (It doesn't get any less. Nobody knows why.) In both of them, something isn't right yet."
+goal = "`lift` opens a shut lid and shuts an open one. And `pour` says how much comes out: all of the `water` if the lid's open, and 0 if it isn't. (It doesn't get any less. Nobody knows why.) There's one mistake in each of them."
 start = '''
 struct Kettle {
     water: i32,
@@ -447,7 +447,7 @@ win = "It inspects the bow, very strictly. \"I've seen worse,\" it says. It has 
 [[again]]
 of = "wrong-parcel"
 enter = "\"Do NOT shake me,\" it says. Of course, now you have to."
-goal = "`shake` changes what's inside. A coin falls out of the `Gold`, so there's 1 less in there. A `Snake` gets angrier and has 1 more bite. Nothing happens to `Socks`. The parcel is on loan with the pen, and so is what you find in it. Two dots, `Parcel::Snake { bites, .. }`, mean: the other boxes don't matter now."
+goal = "`shake` changes what's inside. A coin falls out of the `Gold`, so there's 1 less in there. A `Snake` gets angrier and has 1 more bite. Nothing happens to `Socks`. The parcel is a `&mut`, and so is what you find in it: you may change it. Two dots, `Parcel::Snake { bites, .. }`, mean: the other boxes don't matter now."
 start = '''
 #[derive(Debug)]
 enum Parcel {
@@ -552,7 +552,7 @@ win = "It sneezes, and there's the key on your nose. \"Room service,\" it says."
 [[again]]
 of = "junk-mail"
 enter = "It has written its own bills. They're outrageous."
-goal = "No `Bill` in the pile may ask for more than 100. If one does, cross out the number and write 100. Smaller bills stay as they are, and so does everything else. `iter_mut()` hands out the letters with the pen."
+goal = "No `Bill` in the pile may ask for more than 100. If one does, cross out the number and write 100. Smaller bills stay as they are, and so does everything else. `iter_mut()` hands out the letters as `&mut`, so you can change them."
 start = '''
 #[derive(Debug)]
 enum Mail {
@@ -595,7 +595,7 @@ turns = [
   { show = "no post", run = "let mut p = vec![]; haggle(&mut p); p" },
 ]
 hints = [
-  "`iter()` only lends you the letters to look at. There's another one, with the pen.",
+  "`iter()` only lends you the letters to look at. There's another one, with `mut` in its name, that lets you change them.",
   "And not every bill is too high. Look at the number before you cross it out.",
   "`for mail in pile.iter_mut()`, and in the middle: `if *n > 100 { *n = 100; }`",
 ]
@@ -687,7 +687,7 @@ win = "Click, click, click. It's open. The door behind it was open too."
 [[again]]
 of = "hound"
 enter = "It sniffs at you from far away. \"Is that you?\" it asks a flowerpot."
-goal = "`far` says how many steps it still needs to `to`. It may walk in any direction, also diagonally, so it's the larger of the two distances, in `x` or in `y`. And a distance is never below zero: `.abs()` takes the minus away. From 3 steps on, it `smells` you, and that already works, once `far` is right."
+goal = "`far` says how many steps it still needs to `to`. It may walk in any direction, also diagonally, so it's the larger of the two distances, in `x` or in `y`. And a distance is never below zero: `.abs()` takes the minus away. At 3 steps or closer, it `smells` you. That part works already, once `far` is right."
 start = '''
 struct Pos {
     x: i32,
