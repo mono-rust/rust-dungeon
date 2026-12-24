@@ -9,11 +9,13 @@
 
 pub mod content;
 pub mod dungeon;
+pub mod dust;
 pub mod editor;
 pub mod game;
 pub mod gear;
 pub mod judge;
 pub mod lint;
+pub mod moves;
 pub mod paint;
 pub mod pixels;
 pub mod rank;
@@ -21,6 +23,7 @@ pub mod rng;
 pub mod scenery;
 pub mod scrap;
 pub mod screens;
+pub mod shade;
 pub mod sound;
 pub mod spell;
 pub mod stage;

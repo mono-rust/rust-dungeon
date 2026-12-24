@@ -381,6 +381,7 @@ impl Scrap {
             }
             Happening::NewTurn => 0.0,
             Happening::Won => {
+                self.stage.shards(self.rules.shards);
                 self.stage.cheer();
                 0.7
             }

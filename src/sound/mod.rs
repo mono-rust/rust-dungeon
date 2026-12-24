@@ -70,6 +70,29 @@ impl Default for Settings {
     }
 }
 
+/// Plays into a list and not into a speaker: each sound with the second it starts at. That's how to
+/// check, or to film, what a whole fight sounds like.
+pub fn record(plays: &[(f32, Play)], seconds: f32) -> Vec<[f32; 2]> {
+    let (send, inbox) = channel();
+    let mut mixer = mixer::Mixer::new(inbox, RATE);
+    let _ = send.send(Order::Volume(1.0));
+    let mut out = Vec::new();
+    let mut left: Vec<&(f32, Play)> = plays.iter().collect();
+    while (out.len() as f32) < seconds * RATE {
+        let now = out.len() as f32 / RATE;
+        left.retain(|(at, play)| {
+            if *at <= now {
+                let _ = send.send(Order::Play { samples: play.noise.make().into(), loud: play.loud, pitch: play.pitch, side: play.side });
+            }
+            *at > now
+        });
+        let mut piece = [[0.0; 2]; 256];
+        mixer.fill(&mut piece);
+        out.extend(piece);
+    }
+    out
+}
+
 enum State {
     /// Nobody has asked for a speaker yet. Tests stay like this.
     Closed,
@@ -82,7 +105,7 @@ pub struct Speaker {
     file: Option<PathBuf>,
     state: State,
     /// What has been played, when somebody wants to know. The tests do.
-    heard: Option<Vec<Noise>>,
+    heard: Option<Vec<Play>>,
     dice: u32,
     /// The last few sounds, and when they were played.
     recent: Vec<(Noise, Instant)>,
@@ -131,14 +154,14 @@ impl Speaker {
         self.heard = Some(Vec::new());
     }
 
-    pub fn heard(&self) -> &[Noise] {
+    pub fn heard(&self) -> &[Play] {
         self.heard.as_deref().unwrap_or_default()
     }
 
     pub fn play(&mut self, play: impl Into<Play>) {
         let mut play = play.into();
         if let Some(heard) = &mut self.heard {
-            heard.push(play.noise);
+            heard.push(play);
         }
         if !self.settings.on {
             return;

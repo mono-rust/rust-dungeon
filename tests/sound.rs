@@ -55,11 +55,11 @@ impl Ear {
     }
 
     fn heard(&self, noise: Noise) -> bool {
-        self.game.sound.heard().contains(&noise)
+        self.game.sound.heard().iter().any(|p| p.noise == noise)
     }
 
     fn voices(&self, mood: Mood) -> usize {
-        self.game.sound.heard().iter().filter(|n| matches!(n, Noise::Voice(_, m) if *m == mood)).count()
+        self.game.sound.heard().iter().filter(|p| matches!(p.noise, Noise::Voice(_, m) if m == mood)).count()
     }
 
     fn screen(&self) -> String {
@@ -152,4 +152,28 @@ fn the_volume_is_remembered() {
     let again = start();
     assert_eq!((again.sound.settings.on, again.sound.settings.volume), (false, game.sound.settings.volume));
     std::fs::remove_dir_all(folder).unwrap();
+}
+
+/// The loudest moment of a fight, with everything at once, still fits.
+#[test]
+fn a_whole_fight_is_neither_too_loud_nor_too_soft() {
+    let mut ear = Ear::new(6, |game| screens::fight(game.floors[0].fights[0].clone(), game));
+    let fight = ear.game.floors[0].fights[0].clone();
+    ear.cast(&fight.answer);
+    let (mut plays, mut time) = (Vec::new(), 0.0);
+    let started = Instant::now();
+    while !ear.heard(Noise::Win) || time < 2.0 {
+        assert!(started.elapsed() < Duration::from_secs(30));
+        let before = ear.game.sound.heard().len();
+        ear.tick(1.0 / 30.0);
+        // While the compiler thinks, no time passes in the recording.
+        if ear.heard(Noise::Right(0)) {
+            time += 1.0 / 30.0;
+        }
+        plays.extend(ear.game.sound.heard()[before..].iter().map(|p| (time, *p)));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let sound = rust_dungeon::sound::record(&plays, time + 1.0);
+    let peak = sound.iter().flatten().fold(0.0_f32, |most, v| most.max(v.abs()));
+    assert!((0.4..=1.0).contains(&peak), "{peak}");
 }

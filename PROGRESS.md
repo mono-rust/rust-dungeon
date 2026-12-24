@@ -35,6 +35,16 @@ Done next to the work on new floors: better graphics, and sound effects.
 - Recorded and measured on Linux with a sound card that isn't real. Not heard on a real speaker, and not
   tried on Windows or macOS, where it only has been compiled.
 
+### Fights (24 December 2026)
+
+- Monsters aren't flat any more: light from above, a dark line around them, and eyes that blink and look at you.
+  All of it is worked out from the picture, so nobody has to draw it for a new one.
+- Five ways to attack instead of one: leap, charge, roll, stomp and spit. Four habits while they wait.
+- Two torches with real flames, a flash that lights the room when something hits, smoke when somebody falls, and
+  shards that fly to you after a scrap.
+- You turn red when you're hit and monsters turn white, so it's clear who it was.
+- **Decided:** a monster still needs only one picture.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).
