@@ -4,6 +4,7 @@ use super::{Go, Screen, go_on, map::Map, pick::Pick};
 use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
 use crate::pixels::{self, Effect, Sprite};
+use crate::rank;
 use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
@@ -106,6 +107,11 @@ impl Screen for Title {
                 Line::styled(option.to_string(), fg(paint::SOFT))
             };
             paint::center(buf, Rect::new(area.x, top + 15 + i as u16, area.width, 1), line);
+        }
+        if let Some(dungeon) = &game.save.dungeon {
+            let text = format!("Floor {}  ·  {}  ·  {} played", dungeon.floor, game.title(), rank::time(game.save.played));
+            let below = top + 16 + Self::options(game).len() as u16;
+            paint::center(buf, Rect::new(area.x, below, area.width, 1), Line::styled(text, fg(paint::SOFT)));
         }
         let (text, color) = match &game.compiler {
             Ok(version) => (format!("The judge is awake: {version}"), paint::FAINT),

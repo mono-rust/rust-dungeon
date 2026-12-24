@@ -340,12 +340,14 @@ impl Screen for Lesson {
         };
         match (beat, &mut self.state) {
             (Beat::Scene { say, art }, _) => {
-                let art = paint::picture(art);
+                let (art_wide, art_high) = paint::film_size(art);
+                let art = paint::film(art, self.voice.age());
                 let words = self.voice.cut(paint::wrap(say, body.width.min(70), fg(paint::TEXT)));
-                let high = art.len() as u16 + 2 + words.len() as u16;
+                let high = art_high + 2 + words.len() as u16;
                 let mut y = body.y + body.height.saturating_sub(high) / 2;
-                put_picture(buf, Rect::new(body.x, y, body.width, art.len() as u16), art.clone());
-                y += art.len() as u16 + 2;
+                let left = body.x + body.width.saturating_sub(art_wide) / 2;
+                paint::write(buf, Rect::new(left, y, body.right() - left, art_high), art);
+                y += art_high + 2;
                 let left = body.x + (body.width - body.width.min(70)) / 2;
                 paint::write(buf, Rect::new(left, y, body.width.min(70), body.bottom().saturating_sub(y)), words);
                 paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
@@ -371,6 +373,9 @@ impl Screen for Lesson {
                 }
                 y = draw_code(buf, Rect::new(body.x, y, code_width(code), 0), code, &[], None) + !tight as u16;
                 for (i, (text, good)) in options.iter().enumerate() {
+                    if y >= body.bottom() {
+                        break;
+                    }
                     let (mark, style) = match picked {
                         None if i == *at => ("▶", bold(paint::GOLD)),
                         None => (" ", fg(paint::TEXT)),
@@ -546,12 +551,6 @@ fn draw_code(buf: &mut Buffer, at: Rect, code: &str, lit: &[usize], bad: Option<
 }
 
 /// Draws a picture in the middle, keeping its lines under each other.
-fn put_picture(buf: &mut Buffer, area: Rect, art: Vec<Line<'static>>) {
-    let width = art.iter().map(Line::width).max().unwrap_or(0) as u16;
-    let left = area.x + area.width.saturating_sub(width) / 2;
-    paint::write(buf, Rect::new(left, area.y, area.width, area.height), art);
-}
-
 /// Where the code, the picture and the words go in a "watch" beat.
 /// Next to each other if the picture fits there, otherwise the picture goes under the code.
 struct WatchPlan {
@@ -561,9 +560,9 @@ struct WatchPlan {
 }
 
 fn plan_watch(body: Rect, code: &str, steps: &[Step]) -> WatchPlan {
-    let arts: Vec<Vec<Line>> = steps.iter().map(|s| paint::picture(&s.art)).collect();
-    let art_width = arts.iter().flatten().map(Line::width).max().unwrap_or(0) as u16;
-    let art_height = arts.iter().map(Vec::len).max().unwrap_or(0) as u16;
+    let sizes: Vec<(u16, u16)> = steps.iter().map(|s| paint::film_size(&s.art)).collect();
+    let art_width = sizes.iter().map(|s| s.0).max().unwrap_or(0);
+    let art_height = sizes.iter().map(|s| s.1).max().unwrap_or(0);
     WatchPlan { beside: code_width(code) + 2 + art_width <= body.width, art_width, art_height }
 }
 
@@ -597,7 +596,7 @@ fn draw_watch(
         // No room under the code, so the picture and the words go next to it.
         draw_code(buf, Rect::new(body.x, body.y, wide, body.height), code, &now.lines, None);
         let side = Rect::new(body.x + wide + 2, body.y + 1, body.width - wide - 2, body.height - 2);
-        let used = if now.art.is_empty() { 0 } else { paint::write(buf, side, paint::picture(&now.art)) + 1 };
+        let used = if now.art.is_empty() { 0 } else { paint::write(buf, side, paint::film(&now.art, voice.age())) + 1 };
         let words = voice.cut(paint::wrap(&now.say, side.width, fg(paint::TEXT)));
         let rest = Rect { y: side.y + used, height: side.height.saturating_sub(used), ..side };
         let used = paint::write(buf, rest, words) + 1;
@@ -611,7 +610,7 @@ fn draw_watch(
         return;
     }
     let below = draw_code(buf, Rect::new(body.x, body.y, wide, 0), code, &now.lines, None);
-    let art = paint::picture(&now.art);
+    let art = paint::film(&now.art, voice.age());
     let mut y = if plan.beside {
         let room = Rect::new(body.x + wide + 2, body.y + 1, body.width - wide - 2, plan.art_height);
         let left = room.x + (room.width.saturating_sub(plan.art_width)) / 2;

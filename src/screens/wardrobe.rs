@@ -58,7 +58,7 @@ pub(super) fn draw_figure(stage: &mut Stage, look: Look, game: &Game, buf: &mut 
 pub(super) fn about(piece: &Gear, width: u16) -> Vec<Line<'static>> {
     let mut lines = paint::wrap(&piece.what, width, fg(paint::TEXT));
     if !piece.skill.is_empty() {
-        let text = format!("«New move for your code:» `{}()`. It works in every fight where you write `turn`, whatever you wear.", piece.skill);
+        let text = format!("«New move for your code:» `{}()`, {}. It works wherever you write `turn`, whatever you wear.", piece.skill, gear::what(&piece.skill));
         lines.extend(paint::wrap(&text, width, fg(paint::SOFT)));
     }
     lines
@@ -99,7 +99,7 @@ impl Screen for Wardrobe {
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let all = pieces(game);
-        let wide = (area.width * 2 / 5).min(48);
+        let wide = (area.width * 3 / 8).min(48);
         let left = Rect { width: wide, height: area.height - 1, ..area };
         let look = self.stage.look.clone();
         draw_figure(&mut self.stage, look, game, buf, left, "You");

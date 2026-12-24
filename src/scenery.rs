@@ -1,0 +1,204 @@
+//! What a floor looks like: the colours of its map, and the wall behind a fight.
+//!
+//! A floor file says which wall it wants and in which two colours. Everything else follows from
+//! that, so a new floor looks like a place of its own with four lines of text.
+
+use crate::pixels::{Rgb, mix};
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Wall {
+    /// Big rough stones.
+    #[default]
+    Stones,
+    /// Columns, and a banner between them.
+    Columns,
+    /// Shelves full of files.
+    Shelves,
+    /// A rail with hooks, and what people left on them.
+    Hooks,
+    /// Tiles, and a belt with plates on it that never stops.
+    Tiles,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenery {
+    pub wall: Wall,
+    /// The walls in full light.
+    #[serde(deserialize_with = "color")]
+    pub stone: Rgb,
+    /// The ground in full light.
+    #[serde(deserialize_with = "color")]
+    pub ground: Rgb,
+}
+
+/// The first floor's, and what you see where there's no floor at all.
+impl Default for Scenery {
+    fn default() -> Self {
+        Self { wall: Wall::Stones, stone: (146, 108, 90), ground: (71, 48, 43) }
+    }
+}
+
+/// Reads a colour such as `"926c5a"`.
+fn color<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Rgb, D::Error> {
+    let text = String::deserialize(from)?;
+    crate::gear::hex(&text).ok_or_else(|| serde::de::Error::custom(format!("{text} isn't a colour like 926c5a")))
+}
+
+/// The same number for the same place, every time: which file stands here, and how tall is it?
+fn dice(x: i32, y: i32) -> u32 {
+    let n = (x as u32).wrapping_mul(374761393).wrapping_add((y as u32).wrapping_mul(668265263));
+    let n = (n ^ (n >> 13)).wrapping_mul(1274126177);
+    n ^ (n >> 16)
+}
+
+const NIGHT: Rgb = (20, 15, 28);
+
+impl Scenery {
+    /// One dot of the wall behind a fight. `x` and `y` are counted in the dots of the monsters,
+    /// `high` is where the wall ends and the ground begins, and `glow` is how much light there is.
+    pub fn dot(&self, x: f32, y: f32, high: f32, glow: f32, clock: f32) -> Rgb {
+        let wall = mix(self.stone, (16, 10, 22), 0.52);
+        if y >= high {
+            let ground = mix(self.ground, (255, 236, 200), 0.12);
+            let odd = self.wall == Wall::Tiles && (x / 6.0) as i32 % 2 == 0;
+            return mix((36, 27, 37), if odd { mix(ground, (20, 12, 18), 0.35) } else { ground }, glow);
+        }
+        let color = match self.wall {
+            Wall::Stones => {
+                let row = (y / 6.0) as i32;
+                let along = x + if row % 2 == 0 { 0.0 } else { 6.0 };
+                if y % 6.0 < 0.5 || along % 12.0 < 0.5 { mix(wall, (12, 9, 17), 0.35) } else { wall }
+            }
+            Wall::Columns => columns(x, y, high, wall),
+            Wall::Shelves => shelves(x, y, wall),
+            Wall::Hooks => hooks(x, y, high, wall),
+            Wall::Tiles => tiles(x, y, high, wall, clock),
+        };
+        mix(mix(NIGHT, color, 0.16), color, glow)
+    }
+}
+
+fn columns(x: f32, y: f32, high: f32, wall: Rgb) -> Rgb {
+    let along = x.rem_euclid(26.0);
+    let from_ground = high - y;
+    if along < 6.0 {
+        // Round: bright in the middle, dark at the edges. And a foot to stand on.
+        let round = 1.0 - ((along - 2.4) / 3.6).abs();
+        return if from_ground < 1.5 { mix(wall, (255, 255, 255), 0.12) } else { mix(mix(wall, (8, 6, 14), 0.45), mix(wall, (255, 255, 255), 0.16), round) };
+    }
+    let banner = (along - 16.0).abs();
+    let end = high * 0.62 - banner * 0.7;
+    if banner < 3.6 && y < end {
+        return if banner > 2.8 || y > end - 1.2 { mix(wall, (150, 116, 60), 0.6) } else { mix(wall, (112, 38, 58), 0.62) };
+    }
+    if from_ground < 4.0 { mix(wall, (8, 6, 14), 0.28) } else { mix(wall, (8, 6, 14), 0.42) }
+}
+
+fn shelves(x: f32, y: f32, wall: Rgb) -> Rgb {
+    let (row, inside) = ((y / 8.0) as i32, y % 8.0);
+    if inside >= 7.0 {
+        return mix(wall, (255, 220, 170), 0.12);
+    }
+    if x.rem_euclid(30.0) < 1.0 {
+        return mix(wall, (255, 220, 170), 0.05);
+    }
+    let back = mix(wall, (8, 6, 12), 0.62);
+    let (file, across) = ((x / 2.0) as i32, x % 2.0);
+    let roll = dice(file, row);
+    let tall = 3.0 + (roll % 4) as f32;
+    if roll % 9 < 2 || 7.0 - inside > tall {
+        return back;
+    }
+    let color = [(120, 104, 82), (72, 96, 100), (118, 62, 56), (96, 84, 116), (130, 112, 64)][roll as usize / 16 % 5];
+    let color = mix(mix(color, wall, 0.35), (8, 6, 12), if across < 0.5 { 0.45 } else { 0.18 });
+    // A small label on the back of some of them.
+    if roll.is_multiple_of(5) && (3.0..4.0).contains(&(7.0 - inside)) { mix(color, (230, 220, 200), 0.4) } else { color }
+}
+
+fn hooks(x: f32, y: f32, high: f32, wall: Rgb) -> Rgb {
+    let back = if x.rem_euclid(5.0) < 0.5 { mix(wall, (8, 6, 14), 0.5) } else { mix(wall, (8, 6, 14), 0.34) };
+    let rail = high * 0.22;
+    if (rail..rail + 1.0).contains(&y) {
+        return mix(wall, (200, 160, 110), 0.3);
+    }
+    // Boxes on the ground, some of them on top of each other.
+    let (stack, across) = ((x / 9.0) as i32, x % 9.0);
+    let boxes = (dice(stack, 3) % 3) as f32 * 4.0;
+    let up = high - y;
+    if up <= boxes && across < 8.0 {
+        let edge = !(0.5..=7.4).contains(&across) || up % 4.0 < 0.5;
+        return mix(mix((112, 84, 54), wall, 0.3), (10, 7, 14), if edge { 0.6 } else { 0.32 });
+    }
+    // One hook every seven dots, and usually something on it.
+    let (hook, off) = ((x / 7.0) as i32, x % 7.0 - 3.5);
+    let (roll, down) = (dice(hook, 1), y - rail - 1.0);
+    if down < 0.0 {
+        return back;
+    }
+    let color = [(120, 60, 60), (64, 90, 128), (124, 104, 58), (86, 64, 110), (66, 104, 84)][roll as usize / 8 % 5];
+    let color = mix(mix(color, wall, 0.25), (10, 7, 14), 0.12);
+    let on = match roll % 5 {
+        // A coat, an umbrella, a hat, a scarf, and nothing.
+        0 => (0.0..high * 0.36).contains(&down) && off.abs() < 1.2 + (down * 0.32).min(1.8),
+        1 => down < high * 0.34 && off.abs() < 1.3 - (down / (high * 0.34)) * 1.0,
+        2 => (0.5..2.5).contains(&down) && off.abs() < if down > 1.4 { 2.8 } else { 1.6 },
+        3 => down < high * 0.3 && (off + (down * 0.9).sin() * 0.5).abs() < 0.9,
+        _ => down < 1.0 && off.abs() < 0.5,
+    };
+    if on { color } else { back }
+}
+
+fn tiles(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
+    // The belt, and the plates that ride on it, from right to left.
+    let belt = high * 0.4;
+    if (belt..belt + 1.5).contains(&y) {
+        let link = (x + clock * 5.0).rem_euclid(4.0) < 0.7;
+        return if link { mix(wall, (8, 6, 12), 0.65) } else { mix((74, 70, 86), (8, 6, 12), 0.35) };
+    }
+    let (plate, across) = (((x + clock * 5.0) / 13.0).floor() as i32, (x + clock * 5.0).rem_euclid(13.0) - 6.0);
+    let (roll, up) = (dice(plate, 7), belt - y);
+    if (0.0..1.0).contains(&up) && across.abs() < 3.2 {
+        return mix((196, 190, 200), (16, 10, 20), 0.42);
+    }
+    let food = [(170, 96, 60), (110, 140, 70), (176, 140, 72), (160, 70, 74)][roll as usize / 8 % 4];
+    let round = (across / 2.3).powi(2) + ((up - 1.0) / 2.4).powi(2);
+    if roll % 5 > 0 && up >= 1.0 && round < 1.0 {
+        return mix(food, (16, 10, 20), if across < -0.6 { 0.3 } else { 0.45 });
+    }
+    let under = y > belt;
+    let base = if under { mix(wall, (8, 6, 14), 0.3) } else { mix(wall, (8, 6, 14), 0.46) };
+    if y % 4.0 < 0.5 || x % 4.0 < 0.5 {
+        return mix(base, (8, 6, 14), 0.22);
+    }
+    // One row in another colour, as every old kitchen has.
+    if ((belt + 5.0) / 4.0) as i32 == (y / 4.0) as i32 { mix(base, (50, 110, 116), 0.4) } else { base }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::content;
+
+    #[test]
+    fn every_floor_looks_like_a_place_of_its_own() {
+        let floors = content::load().unwrap();
+        for (i, a) in floors.iter().enumerate() {
+            for b in &floors[i + 1..] {
+                assert!(a.scenery != b.scenery, "floors {} and {} look the same", a.number, b.number);
+            }
+        }
+    }
+
+    /// The wall may be pretty, but the monster stands in front of it. So it stays dark.
+    #[test]
+    fn no_wall_outshines_a_monster() {
+        for floor in content::load().unwrap() {
+            for (x, y) in (0..160).flat_map(|x| (0..40).map(move |y| (x as f32 / 2.0, y as f32 / 2.0))) {
+                let (r, g, b) = floor.scenery.dot(x, y, 18.0, 1.0, 1.3);
+                assert!(r as u32 + g as u32 + b as u32 <= 400, "floor {}: ({r}, {g}, {b}) at {x}, {y}", floor.number);
+            }
+        }
+    }
+}

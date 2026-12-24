@@ -62,6 +62,7 @@ pub enum Noise {
     WindUp,
     Crumble,
     Split,
+    Pop,
     Boost,
     Spark,
     Anvil,
@@ -82,7 +83,7 @@ impl Noise {
         use Noise::*;
         let mut all = vec![
             Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
-            Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Boost, Spark, Anvil, Win, Down, Treasure, FloorDone,
+            Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Down, Treasure, FloorDone,
         ];
         all.extend((0..3).map(Lint));
         all.extend((0..3).map(Step));
@@ -100,7 +101,7 @@ impl Noise {
             Page | Paper | Back => 0.2,
             Pick | Bump | Nope => 0.26,
             Swing | Stab | Throw | Grab => 0.3,
-            Fire | Land | Guard => 0.32,
+            Fire | Land | Guard | Pop => 0.32,
             Spin | Cast | Fizzle | Sleep => 0.36,
             Voice(_, Mood::Rest) => 0.26,
             Voice(..) => 0.4,
@@ -337,6 +338,10 @@ impl Noise {
                 Layer { fall: 4.0, ..l(Sine, 0.2, 0.09, 900.0, 420.0, 1.0) },
                 Layer { fall: 4.0, ..l(Sine, 0.27, 0.11, 1150.0, 520.0, 1.0) },
             ]),
+            Noise::Pop => Sheet::new(&[
+                Layer { rise: 0.002, fall: 2.5, ..l(Sine, 0.0, 0.07, 380.0, 1250.0, 1.0) },
+                Layer { fall: 5.0, ..l(Hiss, 0.05, 0.05, 3400.0, 2200.0, 0.6) },
+            ]),
             Noise::Boost => tune(&[(0.0, 0.16, 587.3), (0.06, 0.16, 740.0), (0.12, 0.4, 987.8)], pluck),
             Noise::Spark => tune(&[(0.0, 0.2, 1318.5), (0.045, 0.2, 1760.0), (0.09, 0.24, 2093.0), (0.135, 0.5, 2637.0)], glass),
             Noise::Anvil => {
@@ -444,7 +449,7 @@ impl Noise {
     /// Sounds of things vary a little each time. Notes and voices don't.
     pub(super) fn varies(self) -> bool {
         use Noise::*;
-        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Anvil)
+        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil)
     }
 }
 

@@ -24,6 +24,9 @@ design rules.
       looks like a pole or a post, and nothing that's disturbing to look at.
 - [ ] **Gear is for the looks, and it's earned.** No extra damage, no extra health. All of it comes from
       solving a Rust problem. Some of it teaches your code a new move, and that takes a puzzle too.
+- [ ] **A rank, but no levels.** A title grows with the ideas you've proven. It's only for show: it changes nothing in
+      a fight, because what wins fights is the Rust you know.
+- [ ] **The time you've played** adds up from one evening to the next, and it's easy to find.
 - [ ] **The place for code is easy to find:** type it, try it on a scratch pad, or hand in a file or a folder.
       The game never watches files.
 - [ ] **For a PC with a keyboard.** No phone version, and no tapping in place of typing.
@@ -35,6 +38,9 @@ design rules.
 - [ ] Every new word is explained in the same breath, in plain words.
 - [ ] There's a guess that most people get wrong. That's the one they'll remember.
 - [ ] At least one example comes from a game server or something else that's real.
+- [ ] If something moves in the story, it moves in the picture too.
+- [ ] Every floor hands out its own titles.
+- [ ] A floor looks like a place of its own, on the map and behind the fights.
 - [ ] The wrong answer is never made fun of.
 - [ ] The guard needs this idea, and nothing that hasn't been shown yet.
 - [ ] A person who already knows the idea is through it in two minutes.

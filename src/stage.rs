@@ -10,6 +10,7 @@
 
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
+use crate::scenery::Scenery;
 use crate::sound::{Mood, Noise, Play, Speaker, Throat};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
@@ -25,11 +26,13 @@ pub struct Look {
     pub hat: Option<String>,
     /// Colours to swap: from the sprite's own to the ones you wear.
     pub colors: Vec<(Rgb, Rgb)>,
+    /// Where you are.
+    pub scenery: Scenery,
 }
 
 impl Look {
     pub fn plain(head: &str) -> Self {
-        Self { head: head.into(), weapon: "sword".into(), shield: "shield".into(), hat: None, colors: Vec::new() }
+        Self { head: head.into(), weapon: "sword".into(), shield: "shield".into(), hat: None, colors: Vec::new(), scenery: Scenery::default() }
     }
 
     fn repaint(&self, color: Rgb) -> Rgb {
@@ -124,6 +127,17 @@ struct Spark {
     heavy: bool,
 }
 
+/// Something round that drifts from the monster towards you, with a number in it.
+struct Bubble {
+    id: i32,
+    size: i32,
+    /// How many rounds until it bursts. The fewer, the closer it is.
+    wait: i32,
+    /// Where it is: 0 is right in front of you, 1 is at the monster. And how high.
+    way: f32,
+    high: f32,
+}
+
 /// A number or a word that floats up. `foe` says over whose head.
 struct Float {
     foe: Option<usize>,
@@ -140,6 +154,7 @@ pub struct Stage {
     pub foes: Vec<FoeActor>,
     sparks: Vec<Spark>,
     floats: Vec<Float>,
+    bubbles: Vec<Bubble>,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
@@ -161,6 +176,7 @@ impl Stage {
             foes: foes.iter().map(|s| FoeActor::new(s)).collect(),
             sparks: Vec::new(),
             floats: Vec::new(),
+            bubbles: Vec::new(),
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
@@ -317,6 +333,45 @@ impl Stage {
         0.5
     }
 
+    /// Something hits you, without anybody jumping at you.
+    pub fn splash(&mut self, blow: Blow) -> f32 {
+        self.land_hero_blow();
+        self.hero_is_hit(blow);
+        0.5
+    }
+
+    /// The bubbles that are in the air now: (its number, how big, how many rounds it lasts).
+    /// New ones come out of the monster, and those that aren't in the list any more burst.
+    pub fn set_bubbles(&mut self, all: &[(i32, i32, i32)]) {
+        let gone: Vec<(f32, f32)> =
+            self.bubbles.iter().filter(|b| !all.iter().any(|(id, ..)| *id == b.id)).map(|b| self.bubble_place(b)).collect();
+        if !gone.is_empty() {
+            self.noise(0.0, Noise::Pop, 0.0);
+        }
+        if all.iter().any(|(id, ..)| !self.bubbles.iter().any(|b| b.id == *id)) {
+            self.noise(0.1, Noise::Pop.loud(0.5).pitch(0.6), 0.3);
+        }
+        for (x, y) in gone {
+            self.burst(x, y, 14, &[(143, 176, 74), (244, 239, 226), (248, 218, 90)]);
+        }
+        let old = std::mem::take(&mut self.bubbles);
+        self.bubbles = all
+            .iter()
+            .map(|&(id, size, wait)| match old.iter().find(|b| b.id == id) {
+                Some(b) => Bubble { id, size, wait, way: b.way, high: b.high },
+                None => Bubble { id, size, wait, way: 1.0, high: 12.0 },
+            })
+            .collect();
+    }
+
+    fn bubble_place(&self, bubble: &Bubble) -> (f32, f32) {
+        let scale = self.size.2;
+        let near = self.hero_home() + 9.0 * scale;
+        let far = self.foes.first().map_or(self.size.0, |f| self.foe_home(0) - (f.wide / 2.0 + 1.0) * scale);
+        let wave = (self.clock * 2.0 + bubble.id as f32 * 1.9).sin() * 0.7;
+        (near + (far - near).max(0.0) * bubble.way, self.ground() - (bubble.high + wave) * scale)
+    }
+
     pub fn cheer(&mut self) {
         self.land_hero_blow();
         self.hero_says(0.1, Mood::Hello);
@@ -385,6 +440,15 @@ impl Stage {
             }
         }
         self.sparks.retain(|s| s.age < s.life);
+        for i in 0..self.bubbles.len() {
+            let wait = self.bubbles[i].wait;
+            let below = self.bubbles[..i].iter().filter(|b| b.wait == wait).count();
+            let (way, high) = (((wait - 1) as f32 / 3.0).clamp(0.0, 1.0), 5.0 + below as f32 * 8.0);
+            let ease = (dt * 5.0).min(1.0);
+            let b = &mut self.bubbles[i];
+            b.way += (way - b.way) * ease;
+            b.high += (high - b.high) * ease;
+        }
         self.tick_hero(dt);
         for i in 0..self.foes.len() {
             self.tick_foe(i, dt);
@@ -438,7 +502,12 @@ impl Stage {
         if now >= LEAP_OVER {
             foe.leap = None;
         }
-        let Some(blow) = blow else { return };
+        if let Some(blow) = blow {
+            self.hero_is_hit(blow);
+        }
+    }
+
+    fn hero_is_hit(&mut self, blow: Blow) {
         self.shake = self.shake.max(blow.weight * 0.6);
         self.freeze = 0.03 + blow.weight * 0.05;
         self.hero.health = blow.left;
@@ -573,8 +642,19 @@ impl Stage {
             let fade = 1.0 - s.age / s.life;
             canvas.dot(s.x, s.y, if s.heavy { scale } else { (scale * 0.7).max(1.0) }, s.color, fade.sqrt());
         }
+        self.draw_bubbles(&mut canvas);
         self.draw_shot(&mut canvas);
         canvas.show(buf, area);
+        for b in &self.bubbles {
+            let (x, y) = self.bubble_place(b);
+            let number = b.size.to_string();
+            let left = area.x + (x as u16).saturating_sub(number.len() as u16 / 2);
+            let row = area.y + (y / 2.0).max(top as f32) as u16;
+            if left + (number.len() as u16) < area.right() && row < area.bottom() {
+                let (r, g, blue) = bubble_color(b.wait);
+                buf.set_string(left, row, &number, paint::bold(paint::NIGHT).bg(Color::Rgb(r, g, blue)));
+            }
+        }
         for f in &self.floats {
             let x = match f.foe {
                 Some(i) if i < self.foes.len() => self.foe_home(i),
@@ -588,7 +668,7 @@ impl Stage {
         }
     }
 
-    /// A dark hall with a floor and two torches.
+    /// The wall behind you, the ground, and the light of two torches.
     fn draw_hall(&self, canvas: &mut Canvas) {
         let (w, h, scale) = self.size;
         let floor = h - scale * 2.0;
@@ -604,19 +684,7 @@ impl Stage {
                         (1.0 - (dx * dx + dy * dy).sqrt()).max(0.0) * flame
                     })
                     .fold(0.0, f32::max);
-                // Big stones: every second row is moved by half a stone.
-                let (stone_w, stone_h) = (12.0 * scale, 6.0 * scale);
-                let row = (fy / stone_h) as i32;
-                let along = fx + if row % 2 == 0 { 0.0 } else { stone_w / 2.0 };
-                let gap = fy % stone_h < 1.0 || along % stone_w < 1.0;
-                let mut color = mix((20, 15, 28), (74, 50, 56), glow);
-                if gap {
-                    color = mix(color, (12, 9, 17), 0.35);
-                }
-                if fy >= floor {
-                    color = mix((40, 29, 38), (112, 78, 66), glow);
-                }
-                canvas.put(x, y, color);
+                canvas.put(x, y, self.look.scenery.dot(fx / scale, fy / scale, floor / scale, glow, self.clock));
             }
         }
     }
@@ -839,6 +907,33 @@ impl Stage {
         }
     }
 
+    fn draw_bubbles(&self, canvas: &mut Canvas) {
+        let scale = self.size.2;
+        for b in &self.bubbles {
+            let (x, y) = self.bubble_place(b);
+            // Just over a whole number of dots, because only then it looks round.
+            let far = ((2.4 + b.size as f32 * 0.28) * scale).floor() + 0.35;
+            // About to burst: it trembles.
+            let x = if b.wait <= 1 { x + (self.clock * 30.0).sin() * 0.3 * scale } else { x };
+            let color = bubble_color(b.wait);
+            for dy in -(far as i32) - 1..=far as i32 + 1 {
+                for dx in -(far as i32) - 1..=far as i32 + 1 {
+                    let away = ((dx * dx + dy * dy) as f32).sqrt() / far;
+                    if away > 1.0 {
+                        continue;
+                    }
+                    let shine = (dx as f32 + far * 0.4).hypot(dy as f32 + far * 0.45) < far * 0.28;
+                    let (color, strength) = match away {
+                        _ if shine => ((255, 255, 255), 0.85),
+                        a if a > 0.78 => (mix(color, (255, 255, 255), 0.45), 0.95),
+                        _ => (color, 0.72),
+                    };
+                    canvas.blend(x as i32 + dx, y as i32 + dy, color, strength);
+                }
+            }
+        }
+    }
+
     /// Things in the air.
     fn draw_shot(&self, canvas: &mut Canvas) {
         let Act::Attack(how, foe) = self.hero.act else { return };
@@ -866,6 +961,15 @@ impl Stage {
 impl FoeActor {
     fn new(sprite: &str) -> Self {
         Self { sprite: sprite.into(), voice: sprite.into(), leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+    }
+}
+
+/// Green while there's time, yellow when it gets close, and red in the last round.
+fn bubble_color(wait: i32) -> Rgb {
+    match wait {
+        ..=1 => (238, 104, 74),
+        2 => (248, 218, 90),
+        _ => (143, 196, 94),
     }
 }
 
@@ -916,10 +1020,11 @@ mod tests {
     #[test]
     fn it_can_always_be_drawn() {
         let sprites = pixels::load();
-        for (w, h) in [(80, 11), (31, 8), (200, 60), (20, 3), (5, 1)] {
-            let area = Rect::new(0, 0, w, h);
-            let mut buf = Buffer::empty(area);
-            for name in sprites.keys() {
+        let sizes = [(80, 11), (31, 8), (200, 60), (20, 3), (5, 1)];
+        crate::side_by_side(sprites.keys().collect(), |name| {
+            for (w, h) in sizes {
+                let area = Rect::new(0, 0, w, h);
+                let mut buf = Buffer::empty(area);
                 let mut stage = Stage::new(Look::plain("head-him"), &[name, "rat"]);
                 stage.draw(&sprites, &mut buf, area, 1);
                 for how in [How::Over, How::Under, How::Stab, How::Spin, How::Throw((1, 2, 3)), How::Grab((1, 2, 3))] {
@@ -940,6 +1045,6 @@ mod tests {
                     stage.draw(&sprites, &mut buf, area, 1);
                 }
             }
-        }
+        });
     }
 }

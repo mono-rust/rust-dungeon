@@ -200,6 +200,15 @@ fn play_through(seed: u64, width: u16, height: u16) {
             robot.act();
         }
     }
+    // The last thing they call you comes after the last boss, back on the map.
+    for _ in 0..20 {
+        if robot.footer().contains("next thing") {
+            break;
+        }
+        robot.act();
+    }
+    let ranks = robot.game.ranks().len();
+    assert_eq!((robot.game.rank(), robot.game.save.rank_seen), (ranks, ranks), "every rank was handed out");
 }
 
 impl Drop for Robot {
@@ -378,7 +387,7 @@ fn robot_notebook(_game: &mut Game) -> Box<dyn rust_dungeon::screens::Screen> {
 #[test]
 fn everything_at_the_forge_can_be_won() {
     let mut robot = Robot::new(8, 80, 24);
-    robot.game.enter_floor(4);
+    robot.game.enter_floor(5);
     for _ in 0..80 {
         robot.pile = Pile::new(rust_dungeon::screens::forge(&robot.game));
         robot.tick(0.1);
@@ -399,7 +408,7 @@ fn everything_at_the_forge_can_be_won() {
     let own = &robot.game.save.gear;
     let missing: Vec<_> = robot.game.wardrobe.gear.iter().filter(|g| g.puzzle.is_some() && !own.contains(&g.id)).map(|g| &g.id).collect();
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(robot.game.skills().len(), 5);
+    assert_eq!(robot.game.skills().len(), 6);
     assert_eq!(robot.game.save.hp, 30, "nothing of it makes you stronger");
 }
 
@@ -407,7 +416,7 @@ fn everything_at_the_forge_can_be_won() {
 #[test]
 fn every_stray_can_be_beaten() {
     let mut robot = Robot::new(9, 80, 24);
-    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint"), (3, "stamped-lint"), (4, "returned-lint")] {
+    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint"), (3, "stamped-lint"), (4, "returned-lint"), (5, "floury-lint")] {
         robot.game.enter_floor(number);
         let floor = robot.game.floors[number - 1].clone();
         for stray in floor.fights.iter().filter(|f| f.role == rust_dungeon::content::Role::Stray) {

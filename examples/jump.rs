@@ -37,6 +37,7 @@ fn main() -> Result<(), String> {
     }
     game.save.bag = game.save.runes.iter().rev().take(6).map(|(id, _)| id.clone()).collect();
     game.save.hp = game.save.max_hp;
+    game.save.rank_seen = game.rank();
     game.enter_floor(number);
     println!("Done. Now start it with that folder:\n\n  RUST_DUNGEON_HOME={} cargo run", folder.display());
     println!("\nIn PowerShell:\n\n  $env:RUST_DUNGEON_HOME = \"{}\"; cargo run", folder.display());

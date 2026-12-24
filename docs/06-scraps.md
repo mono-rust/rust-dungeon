@@ -49,6 +49,12 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `Ok(n)` | Attempt | a hard hit, or an `Err`: its guard was in the way, but now it's gone |
 | `?` | Pass on | what it does to you now lands a turn later |
 | `Err(e)` | Learn | hits harder for every hit that got through to you |
+| `push` | Pile | one more plate each time, and then the whole pile flies |
+| `entry` | Tally | counts how many different moves you've made, and hits that hard |
+| closure | Note | changes whatever you do next: every number of it gets bigger |
+| `map` | Belt | does the same to everybody |
+| `take(3)` | Drip | nothing happens now, but at the end of the next three turns |
+| `sum()` | Sum | adds up your damage of this turn, and does it once more |
 
 Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
 to try it, and the one you've had the longest steps out. Moves that you honed stay.

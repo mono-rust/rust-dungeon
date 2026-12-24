@@ -3,6 +3,7 @@
 number = 4
 name = "The Lost and Found"
 tagline = "Option, Result and ?"
+scenery = { wall = "hooks", stone = "688a72", ground = "43402f" }
 arrive = [
   "Hooks on every wall, and boxes up to the ceiling. An umbrella. Half a chess set. A box that says \"probably a hat\".",
   "\"Everything that anybody ever lost ends up down here,\" says Lint. \"Or it doesn't. That's the trouble. You never know before you've looked.\"",
@@ -12,6 +13,10 @@ pages = [
   "Day 33. Looked for my left glove. The man at the desk looked in his book and said: \"There's either a glove, or there isn't.\" I've never been helped so precisely.",
   "Day 36. Somebody down here answers every question with \"maybe\". It has teeth, but it's shy. I asked it whether it would bite me, and it said that it wanted to know that too.",
   "Day 39. I've left something for whoever comes next. If it's still there, they'll find it. If it isn't, they'll find the box, and that's not nothing either.",
+]
+ranks = [
+  { name = "Expecter of Nothing", says = "\"You open a box, nothing is in it, and you just go on. That isn't sad,\" says Lint. \"That's a skill.\"" },
+  { name = "Asker of Questions", says = "\"One small `?`, and somebody further up has to deal with it. You'd do well in an office.\"" },
 ]
 
 # ---------------------------------------------------------------------------------------------

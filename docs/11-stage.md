@@ -70,6 +70,20 @@ looks(if lid.is_none() { "maybe-shut" } else { "maybe" });
 That's only another name from `content/sprites.txt`. The treasure chest shuts its lid that way, and the
 Structopus closes its eyes when it takes a nap.
 
+## Bubbles
+
+The Soup doesn't jump at you. It sends bubbles, and you should see at a glance which of them is about to burst. So a
+battle can say what's in the air:
+
+```rust
+bubbles(air.iter().copied());   // (its number, how big it is, how many rounds it lasts)
+```
+
+The stage compares that list with the one before. A new number is a new bubble, and it comes out of the pot. A
+number that's gone has burst, so there's a splash where it was. All the others drift to their new place. The battle
+never says "move" or "pop". It only says how things are, and the stage works out what must have happened. If you
+know React: it's the same idea, and the number is the `key`.
+
 ## Try it
 
 - In `stage.rs`, make `freeze` zero in `land_hero_blow`, and watch how soft the hits get.

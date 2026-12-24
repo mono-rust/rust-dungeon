@@ -6,6 +6,7 @@
 number = 1
 name = "The Named Halls"
 tagline = "variables and functions"
+scenery = { wall = "stones", stone = "926c5a", ground = "47302b" }
 arrive = [
   "You fall for a while. You land on something soft. It says sorry.",
   "A moth crawls out of your lantern. \"I'm Lint. I read what the walls say. Mostly they complain about code.\"",
@@ -15,6 +16,10 @@ pages = [
   "Day 1. Fell in. Soft landing, no idea on what. There's a moth in my lantern that corrects my grammar. I've called it Lint.",
   "Day 3. The monsters down here aren't bad. They're sentences that somebody started and never finished. You finish them, they sigh, and they let you through.",
   "Day 6. The big stone one asked me why everything has to end. I left the last line open for it, and it cried a little. I'm going further down. There's something at the bottom that is holding its breath.",
+]
+ranks = [
+  { name = "Namer of Things", says = "\"You name things now, and they stay named,\" says Lint. \"That's how it starts. After that come hats.\"" },
+  { name = "Caller of Functions", says = "\"You call, and they come. The last one who could do that only used it to have the lights switched off.\"" },
 ]
 
 # ---------------------------------------------------------------------------------------------

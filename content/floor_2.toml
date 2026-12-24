@@ -3,6 +3,7 @@
 number = 2
 name = "The Hall of One Sword"
 tagline = "ownership and borrowing"
+scenery = { wall = "columns", stone = "6f7ca4", ground = "343a52" }
 arrive = [
   "It's quiet here, and very tidy. Everything on the shelves has a name tag. One tag each.",
   "\"Ah,\" says Lint, and flies a little lower. \"This is the floor people talk about. The one where Rust stops being like the others.\"",
@@ -12,6 +13,10 @@ pages = [
   "Day 9. Lent my good knife to a knight. It turns out he had never heard of lending. I'm learning a lot about knives.",
   "Day 12. It's colder here. At night I hear somebody say \"after you\". And then somebody else: \"no, no, after you.\" It never stops.",
   "Day 15. I thought about it. If every thing has one owner, then who owns a moth? I opened the lantern and said it could go. It hasn't moved. It never does what I say.",
+]
+ranks = [
+  { name = "Keeper of One Sword", says = "\"One sword, one owner, and it's you,\" says Lint. \"Most people leave this floor with none. Some of them had brought two.\"" },
+  { name = "Careful Borrower", says = "\"You look at things, and then you give them back. Do you know how rare that is? Somebody down here still has my umbrella.\"" },
 ]
 
 # ---------------------------------------------------------------------------------------------
@@ -35,13 +40,7 @@ say = """
 You have one sword. A knight at the door holds out his hand, and because you're polite, you give it
 to him. Something growls behind you. You reach for your sword.
 """
-art = '''
-      you                    knight
-      ╲o╱                      o╱
-       │     «───†───▶»        │
-      ╱ ╲                     ╱ ╲
-   ⟦(nothing)⟧                ⟨sword⟩
-'''
+art = "@handover"
 
 [[lesson.beat]]
 kind = "guess"

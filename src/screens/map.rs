@@ -1,11 +1,13 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, lesson::Lesson, notebook::Notebook, pad::PadScreen, scrap::Scrap, wardrobe::Wardrobe};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels::{color, mix};
+use crate::rank::time;
+use crate::scenery::Wall;
 use crate::scrap;
 use crate::sound::Noise;
 use ratatui::{
@@ -344,7 +346,7 @@ impl Screen for Map {
         }
         self.beaten = game.save.beaten.len();
         game.store();
-        Go::Stay
+        promotion::due(game)
     }
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
@@ -371,9 +373,10 @@ impl Screen for Map {
             &[("arrows", "walk"), ("Tab", "next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
         );
         if self.menu {
-            let inner = paint::popup(buf, area, 52, 11, "A quiet moment", paint::GOLD);
+            let inner = paint::popup(buf, area, 52, 14, "A quiet moment", paint::GOLD);
+            let played = time(game.save.played);
             let text = format!(
-                "Your adventure is saved.\n\n`q`  leave the game\n\n`t`  back to the title\n\n`m`  sound: {}\n\n`-` `+`  softer, louder",
+                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the title\n\n`m`  sound: {}\n\n`-` `+`  softer, louder",
                 game.sound.status()
             );
             paint::write(buf, inner, paint::wrap(&text, inner.width, fg(paint::TEXT)));
@@ -454,9 +457,22 @@ fn blink(game: &Game, thing: &Thing, open: &'static str, shut: &'static str) -> 
     if (game.clock + own) % 4.3 < 0.14 { shut } else { open }
 }
 
+/// What lies around on the ground, a little of it here and there.
+fn litter(wall: Wall) -> (&'static str, &'static str) {
+    match wall {
+        Wall::Stones => ("· ", " ,"),
+        Wall::Columns => ("  ", " ·"),
+        Wall::Shelves => ("= ", " -"),
+        Wall::Hooks => ("  ", " ?"),
+        Wall::Tiles => ("° ", " ,"),
+    }
+}
+
 fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade: f32) {
     let (cols, rows) = (area.width as i32 / 2, area.height as i32);
     let hero = dungeon.hero;
+    let scenery = game.floor().scenery;
+    let (stone, ground) = (scenery.stone, scenery.ground);
     let flicker = (game.clock * 6.1).sin() * 0.03 + (game.clock * 13.7).sin() * 0.02;
     for row in 0..rows {
         for col in 0..cols {
@@ -473,19 +489,22 @@ fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade
             let (text, front, back) = match tile {
                 Tile::Rock => continue,
                 Tile::Wall => {
-                    let top = mix(mix((30, 25, 40), (44, 36, 54), grain), (146, 108, 90), light * 0.8);
-                    let face = mix(mix((22, 18, 30), (28, 23, 36), grain), (104, 70, 62), light * 0.9);
+                    let top = mix(mix((30, 25, 40), (44, 36, 54), grain), stone, light * 0.8);
+                    let face = mix(mix((22, 18, 30), (28, 23, 36), grain), mix(stone, (24, 8, 16), 0.32), light * 0.9);
                     // A wall with floor below it shows its front.
                     if dungeon.tile((at.0, at.1 + 1)) == Tile::Floor { ("▀▀", top, face) } else { ("  ", top, top) }
                 }
                 Tile::Pillar => {
-                    let stone = mix((38, 33, 50), (176, 146, 124), light);
-                    ("▐▌", stone, mix((18, 14, 24), (66, 46, 42), light))
+                    let round = mix((38, 33, 50), mix(stone, (255, 240, 220), 0.3), light);
+                    ("▐▌", round, mix((18, 14, 24), ground, light))
                 }
                 Tile::Floor => {
-                    let ground = mix(mix((19, 15, 25), (23, 18, 29), grain), mix((66, 45, 42), (76, 52, 44), grain), light);
-                    let dot = mix((34, 29, 42), (120, 86, 66), light);
-                    (if grain > 0.8 { "· " } else if grain < 0.15 { " ," } else { "  " }, dot, ground)
+                    let checked = scenery.wall == Wall::Tiles && (at.0 + at.1) % 2 == 0;
+                    let own = if checked { mix(ground, (18, 10, 16), 0.3) } else { mix(ground, (255, 230, 200), grain * 0.05) };
+                    let dot = mix((34, 29, 42), mix(own, (255, 230, 190), 0.25), light);
+                    let own = mix(mix((19, 15, 25), (23, 18, 29), grain), own, light);
+                    let (left, right) = litter(scenery.wall);
+                    (if grain > 0.8 { left } else if grain < 0.15 { right } else { "  " }, dot, own)
                 }
             };
             for (i, letter) in text.chars().enumerate() {
@@ -571,8 +590,6 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
         .filter_map(|id| game.wardrobe.piece(id))
         .map(|g| Line::styled(format!("· {}", g.name), fg(paint::SOFT)))
         .collect();
-    if !worn.is_empty() {
-        put(buf, vec![Line::styled("You wear", fg(paint::SOFT))], 0);
-        put(buf, worn, 0);
-    }
+    put(buf, vec![Line::styled(game.title(), fg(paint::GOLD))], 0);
+    put(buf, worn, 0);
 }

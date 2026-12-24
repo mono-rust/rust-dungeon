@@ -90,8 +90,8 @@ pub enum Event {
     Say(String),
     /// Its attack did nothing, thanks to your shield.
     Block(String),
-    /// You save your strength for the next round.
-    Dig(String),
+    /// You do nothing but hold on. `word` floats over your head.
+    Dig { text: String, word: String },
     /// Your attack did nothing. `what` is the thing you threw, if any.
     Miss { text: String, what: String },
     /// A room with a golem in it, see `mod golem` in `harness.rs`.
@@ -100,7 +100,10 @@ pub enum Event {
     Looks(String),
     /// `what` is the thing you threw, or nothing for your weapon.
     HurtFoe { damage: i32, left: i32, text: String, what: String },
-    HurtHero { damage: i32, left: i32, text: String },
+    /// `splash`: nobody jumped at you, it just hit you.
+    HurtHero { damage: i32, left: i32, text: String, splash: bool },
+    /// What floats between you and the monster: a number, how big it is, and how long it lasts.
+    Bubbles(Vec<(i32, i32, i32)>),
     Win(String),
     Lose(String),
 }
@@ -362,14 +365,25 @@ fn read_line(line: &str) -> Option<Event> {
         "looks" => Event::Looks(text(1)),
         "say" => Event::Say(text(1)),
         "block" => Event::Block(text(1)),
-        "dig" => Event::Dig(text(1)),
+        "dig" => Event::Dig { text: text(1), word: text(2) },
+        "bubbles" => Event::Bubbles(read_bubbles(&text(1))),
         "miss" => Event::Miss { text: text(1), what: text(2) },
         "foe" => Event::HurtFoe { damage: number(1), left: number(2), text: text(3), what: text(4) },
-        "hero" => Event::HurtHero { damage: number(1), left: number(2), text: text(3) },
+        "hero" => Event::HurtHero { damage: number(1), left: number(2), text: text(3), splash: text(4) == "splash" },
         "win" => Event::Win(text(1)),
         "lose" => Event::Lose(text(1)),
         _ => Event::Printed(line.to_string()),
     })
+}
+
+/// "7:5:2,8:3:1" is a bubble with number 7, 5 big, that lasts 2 rounds, and another one.
+fn read_bubbles(text: &str) -> Vec<(i32, i32, i32)> {
+    text.split(',')
+        .filter_map(|one| {
+            let mut numbers = one.split(':').map(|n| n.parse().ok());
+            Some((numbers.next()??, numbers.next()??, numbers.next()??))
+        })
+        .collect()
 }
 
 /// Finds the message and the line in the text Rust prints when a program panics.

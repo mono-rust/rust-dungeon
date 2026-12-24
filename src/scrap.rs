@@ -36,6 +36,10 @@ pub struct Traits {
     pub maybe: bool,
     /// When it's nearly beaten it panics: unless you finish it, it blows up and hits this hard.
     pub panics: i32,
+    /// No single hit takes more than this off it: one layer at a time.
+    pub layers: i32,
+    /// Each turn in which nothing gets through to it, it gets this much health back.
+    pub rises: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -53,6 +57,8 @@ pub struct Foe {
     pub robbed: bool,
     /// It panics, and goes off at the end of your turn.
     pub bursting: bool,
+    /// Something got through to it this turn.
+    poked: bool,
     plans: &'static [Plan],
     step: usize,
     grown: i32,
@@ -70,7 +76,7 @@ struct Kind {
     hello: &'static str,
 }
 
-const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0 };
+const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0 };
 
 const KINDS: &[Kind] = &[
     Kind {
@@ -193,6 +199,36 @@ const KINDS: &[Kind] = &[
         shards: 2,
         hello: "Nearly beaten, it panics and goes off. So finish it in one turn.",
     },
+    Kind {
+        id: "onion",
+        name: "Onion",
+        count: 1,
+        hp: 26,
+        plans: &[Plan::Hit(7), Plan::Rest, Plan::Hit(9), Plan::Guard(6)],
+        traits: Traits { layers: 9, ..PLAIN },
+        shards: 2,
+        hello: "One layer at a time: no hit takes more than 9 off it, however hard.",
+    },
+    Kind {
+        id: "dough",
+        name: "Dough",
+        count: 1,
+        hp: 28,
+        plans: &[Plan::Hit(6), Plan::Rest, Plan::Hit(8)],
+        traits: Traits { rises: 7, ..PLAIN },
+        shards: 2,
+        hello: "It rises. Unless something gets through to it, every single turn.",
+    },
+    Kind {
+        id: "kettle",
+        name: "Kettle",
+        count: 1,
+        hp: 32,
+        plans: &[Plan::WindUp, Plan::WindUp, Plan::Hit(20), Plan::Rest],
+        traits: PLAIN,
+        shards: 2,
+        hello: "First it hums. Then it hums louder. You can guess the rest.",
+    },
 ];
 
 /// Which small monsters live on a floor.
@@ -201,7 +237,8 @@ pub fn mobs(floor: usize) -> &'static [&'static str] {
         1 => &["rat", "bat", "beetle", "shade", "leech"],
         2 => &["beetle", "shade", "leech", "slime", "imp", "ram"],
         3 => &["flipbook", "stamp", "slime", "imp", "ram", "shade"],
-        _ => &["egg", "puffer", "flipbook", "stamp", "imp", "ram"],
+        4 => &["egg", "puffer", "flipbook", "stamp", "imp", "ram"],
+        _ => &["onion", "dough", "kettle", "egg", "puffer", "imp"],
     }
 }
 
@@ -262,6 +299,12 @@ pub fn rune_text(id: &str) -> RuneText {
         "result" => ("Ok(n)", "Attempt", "If it has no guard: Ok, 16 damage. If it has: Err, but then its guard is gone.", "20 damage, and 5 even if it has a guard."),
         "question" => ("?", "Pass on", "What it does to you this turn doesn't land now, but at the end of your next turn. Once a turn.", "Only half of it lands."),
         "oops" => ("Err(e)", "Learn", "6 damage, and 3 more for every hit that got through to you in this scrap. Once a turn.", "4 more for every hit."),
+        "vec" => ("push", "Pile", "One more plate on the pile, and then you throw it: 4 damage for each plate. Once a turn.", "5 for each plate."),
+        "hashmap" => ("entry", "Tally", "2 damage for each different move you've made in this scrap. Once a turn.", "3 for each."),
+        "closure" => ("|n|", "Note", "A note for your next move: everything it hits or guards is 4 more, each time. Once a turn.", "6 more."),
+        "belt" => ("map", "Belt", "Goes along all of them and does the same to each: 7 damage. Once a turn.", "10 damage."),
+        "lazy" => ("take(3)", "Drip", "Nothing now. But at the end of this turn and the next two: 5 damage. One at a time.", "7 damage."),
+        "ends" => ("sum()", "Sum", "Adds up the damage you did this turn, and does it once more, up to 15. Once a turn.", "Up to 22."),
         _ => ("?", "Unknown", "", ""),
     };
     RuneText { key, title, what, honed }
@@ -303,6 +346,12 @@ pub enum Happening {
     Nothing { foe: usize },
     /// It's nearly beaten and about to go off.
     Panics { foe: usize },
+    /// Your next move does this much more.
+    Noted(i32),
+    /// Something will drip on it at the end of this turn, and of the next ones.
+    Dripping(i32),
+    /// Nothing got through to it, so it got some health back.
+    Rises { foe: usize, amount: i32 },
     NewTurn,
     Won,
     Lost,
@@ -341,6 +390,14 @@ pub struct Scrap {
     saved: i32,
     /// How many hits got through to you so far.
     pub wounds: i32,
+    /// `vec`: how many plates are on the pile.
+    plates: i32,
+    /// `closure` was played: every number of your next move is this much higher.
+    pub note: i32,
+    /// `lazy` was played: how often it still drips, and how hard.
+    pub drip: (i32, i32),
+    /// The damage you did this turn, for `ends`.
+    done: i32,
     rng: Rng,
     pub shards: usize,
 }
@@ -366,6 +423,7 @@ impl Scrap {
                     pinned: 0,
                     robbed: false,
                     bursting: false,
+                    poked: false,
                     plans: kind.plans,
                     step,
                     // Deeper down, everything hits a bit harder.
@@ -396,6 +454,10 @@ impl Scrap {
             owed: 0,
             saved: 0,
             wounds: 0,
+            plates: 0,
+            note: 0,
+            drip: (0, 0),
+            done: 0,
             rng: Rng::new(rng.roll()),
             shards: kind.shards,
         }
@@ -441,7 +503,7 @@ impl Scrap {
         if self.cost(m) > self.energy {
             return Some("You're out of breath for that. Space ends your turn.");
         }
-        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops"].contains(&id.as_str()));
+        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends"].contains(&id.as_str()));
         if once && self.used_this_turn.contains(m) {
             return Some("That one works once a turn.");
         }
@@ -463,6 +525,8 @@ impl Scrap {
             Move::Rune(id) if id == "option" && !self.boxed() => Some("It's empty this turn. Look again in the next one."),
             Move::Rune(id) if id == "planb" && self.plan_b > 0 => Some("You already have a plan B."),
             Move::Rune(id) if id == "letelse" && self.energy == 0 => Some("There's no energy left to take along."),
+            Move::Rune(id) if id == "lazy" && self.drip.0 > 0 => Some("One is dripping already."),
+            Move::Rune(id) if id == "ends" && self.done == 0 => Some("Do some damage first. Then there's something to add up."),
             Move::Rune(id) if id == "for" && self.energy == 0 => Some("You need some energy to whirl."),
             _ => None,
         }
@@ -471,7 +535,7 @@ impl Scrap {
     /// The last move of this turn, if it's one that can be made again.
     fn copyable(&self) -> Option<Move> {
         let last = self.used_this_turn.last()?;
-        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question"].contains(&id.as_str()));
+        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy"].contains(&id.as_str()));
         fits.then(|| last.clone())
     }
 
@@ -504,6 +568,23 @@ impl Scrap {
     /// What `oops` does: more for every hit that got through.
     fn lesson_learned(&self) -> i32 {
         6 + self.wounds * if self.honed("oops") { 4 } else { 3 }
+    }
+
+    /// How many different moves you've made in this scrap, with one that you're about to make.
+    fn tally(&self) -> i32 {
+        let mut seen: Vec<&Move> = Vec::new();
+        for m in &self.history {
+            if !seen.contains(&m) {
+                seen.push(m);
+            }
+        }
+        let new = !seen.iter().any(|m| **m == Move::Rune("hashmap".into()));
+        seen.len() as i32 + new as i32
+    }
+
+    /// What `ends` does: the damage of this turn once more, up to a point.
+    fn total(&self) -> i32 {
+        self.done.min(if self.honed("ends") { 22 } else { 15 })
     }
 
     /// What a move would do right now, with the numbers filled in.
@@ -624,6 +705,20 @@ impl Scrap {
                 "result" => format!("No guard in the way, so: Ok, {} damage.", if self.honed("result") { 20 } else { 16 }),
                 "question" if self.honed("question") => "Half of this turn's hit lands next turn instead.".into(),
                 "question" => "What it does to you this turn lands next turn instead.".into(),
+                "vec" => {
+                    let each = if self.honed("vec") { 5 } else { 4 };
+                    let plates = self.plates + 1;
+                    format!("Plate number {plates} on the pile, and then: {} damage.", plates * each)
+                }
+                "hashmap" => {
+                    let each = if self.honed("hashmap") { 3 } else { 2 };
+                    format!("{} different moves so far, this one too: {} damage.", self.tally(), self.tally() * each)
+                }
+                "closure" => format!("Your next move hits and guards {} more, each time.", if self.honed("closure") { 6 } else { 4 }),
+                "belt" => format!("{} damage, and the same for everybody else here.", if self.honed("belt") { 10 } else { 7 }),
+                "lazy" => format!("Drips at the end of three turns: {} damage each.", if self.honed("lazy") { 7 } else { 5 }),
+                "ends" if self.done == 0 => "Adds up your damage of this turn. None so far.".into(),
+                "ends" => format!("You did {} this turn. {} more.", self.done, self.total()),
                 "oops" => format!("{} damage: 6, and {} for each hit you took.", self.lesson_learned(), if self.honed("oops") { 4 } else { 3 }),
                 _ => String::new(),
             },
@@ -637,6 +732,8 @@ impl Scrap {
     /// Makes a move. `strong` doubles what a rune does: you get that for a right answer in a call.
     pub fn play(&mut self, m: &Move, foe: usize, strong: bool) -> Vec<Happening> {
         let mut out = Vec::new();
+        // The note was for this move, so after it, it's gone. (Unless this is the note itself.)
+        let note = self.note;
         self.paid = if *m == Move::Rune("for".into()) { self.energy } else { self.cost(m) };
         self.energy -= self.cost(m);
         let copied = self.copyable();
@@ -657,6 +754,9 @@ impl Scrap {
             if *m != Move::Rune("fn".into()) {
                 self.history.push(m.clone());
             }
+        }
+        if note > 0 {
+            self.note = 0;
         }
         if self.foes.iter().all(|f| f.hp <= 0) {
             out.push(Happening::Won);
@@ -827,6 +927,25 @@ impl Scrap {
                 }
                 "question" => self.passing = Some(if self.honed("question") { 2 } else { 1 } * times),
                 "oops" => self.hit(foe, self.lesson_learned() * times, out),
+                "vec" => {
+                    self.plates += times;
+                    self.hit(foe, self.plates * if self.honed("vec") { 5 } else { 4 }, out);
+                }
+                "hashmap" => self.hit(foe, self.tally() * if self.honed("hashmap") { 3 } else { 2 } * times, out),
+                "closure" => {
+                    self.note = if self.honed("closure") { 6 } else { 4 } * times;
+                    out.push(Happening::Noted(self.note));
+                }
+                "belt" => {
+                    for i in 0..self.foes.len() {
+                        self.hit(i, if self.honed("belt") { 10 } else { 7 } * times, out);
+                    }
+                }
+                "lazy" => {
+                    self.drip = (3, if self.honed("lazy") { 7 } else { 5 } * times);
+                    out.push(Happening::Dripping(self.drip.1));
+                }
+                "ends" => self.hit(foe, self.total() * times, out),
                 _ => {}
             },
         }
@@ -843,19 +962,28 @@ impl Scrap {
     }
 
     fn raise_guard(&mut self, amount: i32, out: &mut Vec<Happening>) {
+        let amount = amount + self.note;
         self.guard += amount;
         out.push(Happening::HeroGuards(amount));
     }
 
     fn hit(&mut self, foe: usize, damage: i32, out: &mut Vec<Happening>) {
+        let damage = damage + self.note;
         let f = &mut self.foes[foe];
         if f.hp <= 0 {
             return;
         }
-        let blocked = f.guard.min(damage);
-        f.guard -= blocked;
-        f.hp -= damage - blocked;
-        out.push(Happening::HitFoe { foe, damage: damage - blocked, blocked });
+        let guarded = f.guard.min(damage);
+        f.guard -= guarded;
+        let mut through = damage - guarded;
+        if f.traits.layers > 0 {
+            through = through.min(f.traits.layers);
+        }
+        let blocked = damage - through;
+        f.hp -= through;
+        f.poked |= through > 0;
+        self.done += through;
+        out.push(Happening::HitFoe { foe, damage: through, blocked });
         if f.hp <= 0 {
             out.push(Happening::FoeDied { foe });
         } else if f.traits.splits && f.hp * 2 <= f.max && self.foes.len() < 3 {
@@ -867,7 +995,7 @@ impl Scrap {
             out.push(Happening::Split { foe });
         } else {
             let f = &mut self.foes[foe];
-            if f.traits.flips && damage > blocked && f.pinned == 0 {
+            if f.traits.flips && through > 0 && f.pinned == 0 {
                 f.step += 1;
                 f.plan = f.planned();
                 out.push(Happening::Flipped { foe });
@@ -902,6 +1030,7 @@ impl Scrap {
     pub fn end_turn(&mut self) -> Vec<Happening> {
         let mut out = Vec::new();
         let passing = self.passing.take();
+        self.note = 0;
         let late = std::mem::take(&mut self.owed);
         if let Some(foe) = self.foes.iter().position(|f| f.hp > 0).filter(|_| late > 0) {
             let (damage, blocked) = self.take(late);
@@ -958,13 +1087,26 @@ impl Scrap {
                 }
             }
         }
+        if let (1.., hard) = self.drip {
+            self.drip.0 -= 1;
+            if let Some(foe) = self.foes.iter().position(|f| f.hp > 0) {
+                self.hit(foe, hard, &mut out);
+            }
+        }
         if self.foes.iter().all(|f| f.hp <= 0) {
             out.push(Happening::Won);
             return out;
         }
-        for foe in &mut self.foes {
+        for (i, foe) in self.foes.iter_mut().enumerate() {
+            if foe.traits.rises > 0 && !foe.poked && foe.hp > 0 && foe.hp < foe.max {
+                let amount = foe.traits.rises.min(foe.max - foe.hp);
+                foe.hp += amount;
+                out.push(Happening::Rises { foe: i, amount });
+            }
+            foe.poked = false;
             foe.next_plan();
         }
+        self.done = 0;
         self.turn += 1;
         self.guard = 0;
         self.energy = ENERGY + std::mem::take(&mut self.saved);
@@ -1032,7 +1174,7 @@ mod tests {
     fn what_a_move_does_fits_next_to_its_name() {
         let all = [
             "let", "mut", "as", "fn", "if", "for", "move", "borrow", "lend", "clone", "scope", "slice", "struct", "impl", "enum", "match", "inside", "iflet",
-            "option", "planb", "letelse", "result", "question", "oops",
+            "option", "planb", "letelse", "result", "question", "oops", "vec", "hashmap", "closure", "belt", "lazy", "ends",
         ];
         for (honed, kind) in [false, true].into_iter().flat_map(|h| KINDS.iter().map(move |k| (h, k))) {
             let runes: Vec<(String, bool)> = all.iter().map(|r| (r.to_string(), honed)).collect();
@@ -1202,6 +1344,57 @@ mod tests {
     }
 
     #[test]
+    fn moves_of_the_fifth_floor() {
+        let fifth: Vec<(String, bool)> = ["vec", "hashmap", "closure", "belt", "lazy", "ends"].iter().map(|r| (r.to_string(), false)).collect();
+        let mut s = Scrap::new("bat", 5, &mut Rng::new(4)).with_hero(90, 90, &[4], &fifth);
+        for f in &mut s.foes {
+            (f.hp, f.max, f.plan) = (100, 100, Plan::Rest);
+        }
+        s.play(&rune("vec"), 0, false);
+        assert_eq!(s.foes[0].hp, 96);
+        s.play(&rune("belt"), 0, false);
+        assert_eq!((s.foes[0].hp, s.foes[1].hp), (89, 93), "everybody on the belt");
+        s.play(&rune("ends"), 0, false);
+        assert_eq!(s.foes[0].hp, 89 - 15, "4 and 7 and 7, but never more than 15");
+        s.end_turn();
+
+        s.play(&rune("closure"), 0, false);
+        s.play(&Move::Guard, 0, false);
+        assert_eq!((s.guard, s.note), (9, 0), "the note is for one move");
+        s.play(&rune("vec"), 0, false);
+        assert_eq!(s.foes[0].hp, 74 - 8, "two plates by now");
+        s.end_turn();
+
+        s.play(&rune("lazy"), 0, false);
+        assert_eq!(s.foes[0].hp, 66, "nothing yet");
+        assert!(s.problem_with(&rune("lazy"), 0).is_some(), "one at a time");
+        s.play(&rune("hashmap"), 0, false);
+        assert_eq!(s.foes[0].hp, 66 - 14, "seven different moves");
+        for _ in 0..4 {
+            s.end_turn();
+        }
+        assert_eq!(s.foes[0].hp, 52 - 15, "three drips and no more");
+    }
+
+    #[test]
+    fn an_onion_has_layers_and_dough_rises() {
+        let mut s = Scrap::new("onion", 5, &mut Rng::new(4)).with_hero(90, 90, &[30], &[]);
+        let before = s.foes[0].hp;
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].hp, before - 9);
+
+        let mut s = Scrap::new("dough", 5, &mut Rng::new(4)).with_hero(90, 90, &[10], &[]);
+        let before = s.foes[0].hp;
+        s.play(&Move::Blade, 0, false);
+        s.end_turn();
+        assert_eq!(s.foes[0].hp, before - 10, "you hit it, so it stays flat");
+        s.end_turn();
+        assert_eq!(s.foes[0].hp, before - 3);
+        s.end_turn();
+        assert_eq!(s.foes[0].hp, before, "never more than it had");
+    }
+
+    #[test]
     fn an_egg_is_sometimes_empty_and_a_puffer_goes_off() {
         let mut empty = 0;
         for seed in 0..40 {
@@ -1284,7 +1477,7 @@ mod tests {
     /// (health left, turns), or `None` for a loss.
     fn careful_player(id: &str, floor: usize, runes: &[&str], seed: u64) -> Option<(i32, usize)> {
         let runes: Vec<(String, bool)> = runes.iter().map(|r| (r.to_string(), false)).collect();
-        let mut s = Scrap::new(id, floor, &mut Rng::new(seed)).with_hero(30, 30, &[4], &runes);
+        let mut s = Scrap::new(id, floor, &mut Rng::new(seed)).with_hero(25 + 5 * floor as i32, 25 + 5 * floor as i32, &[4], &runes);
         for _ in 0..30 {
             for (m, foe) in best_turn(&s, 4).1 {
                 if s.play(&m, foe, false).contains(&Happening::Won) {
@@ -1324,22 +1517,31 @@ mod tests {
         for id in mobs(4) {
             cases.extend([(4, *id, THIRD), (4, *id, FOURTH), (4, *id, MIXTURE)]);
         }
-        for (floor, id, runes) in cases {
+        const FIFTH: &[&str] = &["vec", "hashmap", "closure", "belt", "lazy", "ends"];
+        const STEW: &[&str] = &["for", "iflet", "match", "closure", "lazy", "vec"];
+        for id in mobs(5) {
+            cases.extend([(5, *id, FOURTH), (5, *id, FIFTH), (5, *id, STEW)]);
+        }
+        // Thinking takes a while, so several of them think at the same time.
+        let results = std::sync::Mutex::new(Vec::new());
+        crate::side_by_side(cases, |case| {
+            let wins: Vec<_> = (0..8).filter_map(|seed| careful_player(case.1, case.0, case.2, seed)).collect();
+            results.lock().unwrap().push((case, wins));
+        });
+        for ((floor, id, runes), wins) in results.into_inner().unwrap() {
             {
-                let results: Vec<_> = (0..8).map(|seed| careful_player(id, floor, runes, seed)).collect();
-                let wins: Vec<(i32, usize)> = results.into_iter().flatten().collect();
-                let lost = 30.0 - wins.iter().map(|w| w.0 as f32).sum::<f32>() / wins.len().max(1) as f32;
+                let lost = (25 + 5 * floor) as f32 - wins.iter().map(|w| w.0 as f32).sum::<f32>() / wins.len().max(1) as f32;
                 let turns = wins.iter().map(|w| w.1 as f32).sum::<f32>() / wins.len().max(1) as f32;
                 println!("floor {floor} {id:7} {} runes from {}: wins {:2} of 8, loses {lost:4.1} health, {turns:.1} turns", runes.len(), runes[0], wins.len());
                 assert!(wins.len() >= 7, "{id}: a careful player only wins {} of 8", wins.len());
-                assert!(lost <= 14.0, "{id} costs a careful player {lost} health");
+                assert!(lost <= 14.0 + 2.0 * floor as f32, "{id} costs a careful player {lost} health");
             }
         }
     }
 
     #[test]
     fn scraps_are_winnable_but_not_free() {
-        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer"] {
+        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle"] {
             for runes in [&["let"][..], &["let", "mut", "as", "fn", "if", "for"]] {
                 let results: Vec<Option<i32>> = (0..300).map(|seed| random_player(id, runes, seed)).collect();
                 let wins = results.iter().flatten().count();

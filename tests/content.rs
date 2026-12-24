@@ -225,7 +225,7 @@ fn the_code_shown_in_the_guide_is_in_the_game() {
 #[test]
 fn the_compiler_does_not_give_moves_away() {
     let ring = floors()[0].fights.iter().find(|f| f.skills).cloned().expect("a fight with a turn");
-    let jobs = ["parry()", "peek()", "dig_in()", "match look() { Blow::Real(n) => n, Blow::Feint => 0 }", "snatch().unwrap_or(0)"];
+    let jobs = ["parry()", "peek()", "dig_in()", "match look() { Blow::Real(n) => n, Blow::Feint => 0 }", "snatch().unwrap_or(0)", "foresee()[0]"];
     check_all(jobs.to_vec(), |shop, call| {
         let code = format!("fn turn(round: i32, incoming: i32) -> i32 {{ {call} }}");
         let (Verdict::Refused(problems), _) = judge(shop, &ring, &code, 1) else {

@@ -1189,7 +1189,312 @@ stars = 2
 from = "strays"
 what = "Somebody handed it in. It was very offended, and then it liked the paint."
 
+# ----------------------------------------------------------------------------- floor 5, at the forge
+
+[[gear]]
+id = "chef-hat"
+floor = 5
+slot = "head"
+name = "Chef's hat"
+sprite = "hat-chef"
+stars = 1
+from = "forge"
+what = "The higher the hat, the more important the cook. This one has given up halfway."
+
+[gear.puzzle]
+id = "forge-chef-hat"
+role = "forge"
+name = "Chef's hat"
+sprite = "anvil"
+enter = "It has to be folded, and there's a rule for that. In a kitchen there's a rule for everything."
+goal = "A hat is as high as its folds, all added up. But a fold that's smaller than 2 falls flat, and doesn't count. How high does it get?"
+start = '''
+fn height(folds: &[i32]) -> i32 {
+    folds.iter().sum()
+}
+'''
+answer = '''
+fn height(folds: &[i32]) -> i32 {
+    folds.iter().filter(|f| **f > 1).sum()
+}
+'''
+hints = [
+  "One station is missing, between the folds and the sum.",
+  "`filter` wants to know which ones may stay: those that are 2 or more.",
+  "`.filter(|f| **f > 1)`. Two stars, because `iter` lends and `filter` only shows.",
+]
+par = 35
+win = "It stands up straight, looks around, and lies down again. That's as good as it gets."
+
+[[gear.puzzle.turns]]
+show = "{2..9}, 1, {2..9}"
+run = "height(&[{2..9}, 1, {2..9}])"
+
+[[gear.puzzle.turns]]
+show = "1, 1, 1"
+run = "height(&[1, 1, 1])"
+
+[[gear.puzzle.turns]]
+show = "2, 0, {10..20}"
+run = "height(&[2, 0, {10..20}])"
+
+[[gear]]
+id = "waffle-iron"
+floor = 5
+slot = "shield"
+name = "Waffle iron"
+sprite = "shield-waffle"
+stars = 2
+from = "forge"
+what = "Everything that hits it gets a nice pattern. It smells wonderful, and it's very bad for your concentration."
+
+[gear.puzzle]
+id = "forge-waffle-iron"
+role = "forge"
+name = "Waffle iron"
+sprite = "anvil"
+enter = "It burns one side and leaves the other one raw. That's not a flaw, says the forge, that's character."
+goal = "Each waffle has a left half and a right half, and they come from two belts. A waffle is fine if both halves are baked equally long. How many are fine? If one belt is shorter, the leftover halves don't count. `zip` puts two belts together, and its pairs look like this: `(l, r)`."
+start = '''
+fn fine(left: &[i32], right: &[i32])
+    -> usize
+{
+    left.iter()
+        .count()
+}
+'''
+answer = '''
+fn fine(left: &[i32], right: &[i32])
+    -> usize
+{
+    left.iter()
+        .zip(right)
+        .filter(|(l, r)| l == r)
+        .count()
+}
+'''
+hints = [
+  "First get both halves onto one belt: `.zip(right)`.",
+  "Then let only those past that are the same on both sides.",
+  "`.zip(right)` and `.filter(|(l, r)| l == r)`, and then count.",
+]
+par = 49
+win = "Golden brown, on both sides. The forge has never seen anything like it."
+
+[[gear.puzzle.turns]]
+show = "3 5 {6..9} | 3 4 {6..9}"
+run = "fine(&[3, 5, {6..9}], &[3, 4, {6..9}])"
+
+[[gear.puzzle.turns]]
+show = "2 2 2 | 2"
+run = "fine(&[2, 2, 2], &[2])"
+
+[[gear.puzzle.turns]]
+show = "nothing | 4 4"
+run = "fine(&[], &[4, 4])"
+
+[[gear.puzzle.turns]]
+show = "7 8 | 8 7"
+run = "fine(&[7, 8], &[8, 7])"
+
+[[gear]]
+id = "rolling-pin"
+floor = 5
+slot = "weapon"
+name = "Rolling pin"
+sprite = "rolling-pin"
+stars = 2
+from = "forge"
+what = "For dough, and for people who come into the kitchen without knocking."
+
+[gear.puzzle]
+id = "forge-rolling-pin"
+role = "forge"
+name = "Rolling pin"
+sprite = "anvil"
+enter = "Before you may roll, you have to know who's having what. The forge has a list. It's a mess."
+goal = "Everybody has called out what they'd like. Which dish has been called most often? No two will ever have the same number of votes. Nobody hungry: an empty text. Count them in the map first, and then look through it for the best one."
+given = '''
+use std::collections::HashMap;
+'''
+start = '''
+fn dish(calls: &[&str]) -> String {
+    let mut seen = HashMap::new();
+    for c in calls {
+        *seen.entry(c).or_insert(0) += 1;
+    }
+
+    String::new()
+}
+'''
+answer = '''
+fn dish(calls: &[&str]) -> String {
+    let mut seen = HashMap::new();
+    for c in calls {
+        *seen.entry(c).or_insert(0) += 1;
+    }
+    let mut best = String::new();
+    let mut most = 0;
+    for (name, n) in seen {
+        if n > most {
+            most = n;
+            best = name.to_string();
+        }
+    }
+    best
+}
+'''
+hints = [
+  "The counting is done already. What's missing is the walk through the map: `for (name, n) in seen { ... }`",
+  "Remember two things on the way: the most votes so far, and whose they were.",
+  "`if n > most { most = n; best = name.to_string(); }`. There's also a short way: `seen.into_iter().max_by_key(|(_, n)| *n)`.",
+]
+par = 91
+win = "It rolls over your foot. It likes you."
+
+[[gear.puzzle.turns]]
+show = "pie, soup, pie"
+run = "dish(&[\"pie\", \"soup\", \"pie\"])"
+
+[[gear.puzzle.turns]]
+show = "stew"
+run = "dish(&[\"stew\"])"
+
+[[gear.puzzle.turns]]
+show = "nobody"
+run = "dish(&[])"
+
+[[gear.puzzle.turns]]
+show = "bun pie tea tea pie tea"
+run = "dish(&[\"bun\", \"pie\", \"tea\", \"tea\", \"pie\", \"tea\"])"
+
+[[gear]]
+id = "tea-cosy"
+floor = 5
+slot = "head"
+name = "Tea cosy"
+sprite = "hat-cosy"
+stars = 3
+from = "forge"
+skill = "foresee"
+what = "It's a hat for teapots. If you put it on, it's warm and dark, and you see things that haven't happened yet."
+
+[gear.puzzle]
+id = "forge-tea-cosy"
+role = "forge"
+name = "Tea cosy"
+sprite = "anvil"
+enter = "Whoever wants to see what's coming has to look at the tea leaves. All of them, in order."
+goal = "The numbers are the days ahead, and how bad each of them gets. When do two bad days come one right after the other, both of them over 5? Give back the number of the first of the two, counted from 0. `windows(2)` puts every pair of neighbours on the belt, and a pair looks like this: `w[0]` and `w[1]`."
+start = '''
+fn storm(days: &[i32]) -> Option<usize> {
+    days.iter()
+        .position(|d| *d > 5)
+}
+'''
+answer = '''
+fn storm(days: &[i32]) -> Option<usize> {
+    days.windows(2)
+        .position(|w| w[0] > 5 && w[1] > 5)
+}
+'''
+hints = [
+  "The start finds the first bad day. You need the first bad pair, so there should be pairs on the belt.",
+  "`days.windows(2)` instead of `days.iter()`. Then the note gets two days at once.",
+  "`.position(|w| w[0] > 5 && w[1] > 5)`",
+]
+par = 43
+win = "You put it on, and it goes dark. \"You're going to ask what I see,\" says Lint. From now on your code can `foresee()`."
+
+[[gear.puzzle.turns]]
+show = "3, 7, 2, 8, {6..9}, 1"
+run = "storm(&[3, 7, 2, 8, {6..9}, 1])"
+
+[[gear.puzzle.turns]]
+show = "9, 5, 9, 5"
+run = "storm(&[9, 5, 9, 5])"
+
+[[gear.puzzle.turns]]
+show = "{6..9}"
+run = "storm(&[{6..9}])"
+
+[[gear.puzzle.turns]]
+show = "6, 6, 6"
+run = "storm(&[6, 6, 6])"
+
+# ----------------------------------------------------------------------------- floor 5, from fights
+
+[[gear]]
+id = "pea-coat"
+floor = 5
+slot = "coat"
+name = "Pea coat"
+colors = { 3 = "74cf52", 4 = "3f8f3a", 5 = "f8d65a", 6 = "b8862c" }
+stars = 2
+from = "fight:peas"
+what = "That's really what they're called. This one takes it a bit too seriously."
+
+[[gear]]
+id = "gravy-scarf"
+floor = 5
+slot = "scarf"
+name = "Scarf with gravy on it"
+colors = { 7 = "a2714a", 5 = "5c3b2c", 6 = "3f281e" }
+stars = 2
+from = "fight:cookbook"
+what = "Page 112. You can still taste it."
+
+[[gear]]
+id = "flour-hair"
+floor = 5
+slot = "hair"
+name = "Flour in your hair"
+colors = { 1 = "e8dfd2", 2 = "b9ab98" }
+stars = 2
+from = "fight:golem-list"
+what = "The golem patted you on the head. It had been baking."
+
+[[gear]]
+id = "soup-pot"
+floor = 5
+slot = "head"
+name = "A pot of soup"
+sprite = "hat-pot"
+stars = 2
+from = "fight:soup"
+what = "A small one, to go. It's still warm, and there's still something in it."
+
+[[gear]]
+id = "kitchen-whites"
+floor = 5
+slot = "coat"
+name = "The head cook's whites"
+colors = { 3 = "f4efe2", 4 = "b8b2c4", 5 = "e0524d", 6 = "8c2a3e" }
+stars = 3
+from = "stars"
+what = "For somebody who beat every guard of the fifth floor without a hint, and in as few pieces as it gets."
+
+[[gear]]
+id = "floury-lint"
+floor = 5
+slot = "lint"
+name = "Lint, breaded"
+colors = { a = "e2b36a", A = "a2714a" }
+stars = 2
+from = "strays"
+what = "It fell in. It would like you to stop looking at it like that."
+
 # ----------------------------------------------------------------------------- the ring
+
+[[gear]]
+id = "tomato-hair"
+floor = 5
+slot = "hair"
+name = "Tomato hair"
+colors = { 1 = "d8443c", 2 = "93262b" }
+stars = 3
+from = "fight:ring-timer"
+what = "It rings when it's done. Nobody knows what that means for hair."
 
 [[gear]]
 id = "seal-hair"
@@ -1452,3 +1757,43 @@ hints = [
 ]
 par = 32
 win = "It claps with both flippers. Then it looks into the crate, and the crate is empty."
+
+[[ring]]
+id = "ring-timer"
+role = "ring"
+floor = 5
+name = "The Egg Timer"
+sprite = "timer"
+skills = true
+enter = "It's a tomato. It insists that it's an egg timer. Tick, tick, tick, and then it rings with its whole body."
+goal = "Most of the time it only ticks. But when it rings, 10 strength isn't enough, and `parry()` slips off. `dig_in()` lets you save up: no shield now, but 20 strength in the next round. So you'd have to know what comes next. `foresee()` gives you a `Vec` with all its blows, this one first. You have 10 health, it has 34, 10 rounds."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    incoming
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    match foresee().get(1) {
+        Some(n) if *n > 10 => dig_in(),
+        _ => incoming,
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let blows = match {0..2} {
+        0 => [3, 2, {15..18}, 3, 2, {15..18}, 1, {15..18}, 1, {1..3}],
+        1 => [1, {15..18}, {1..3}, 2, {15..18}, 1, 2, {15..18}, {1..3}, 1],
+        _ => [1, {15..18}, 2, {15..18}, {1..3}, 1, {15..18}, 1, 2, {1..3}],
+    };
+    ring::bout(ring::Rules { me: 10, foe: 34, heavy: true, ..ring::PLAIN }, &blows, turn);
+}
+'''
+hints = [
+  "`foresee()` is a list. This round's blow is number 0, and the one that matters is number 1.",
+  "In the last round there's no number 1 any more. `foresee().get(1)` gives you a box, so nothing falls over.",
+  "`match foresee().get(1) { Some(n) if *n > 10 => dig_in(), _ => incoming }`",
+]
+par = 44
+win = "Rrrring. \"Done,\" it says. Nobody has put any eggs on."

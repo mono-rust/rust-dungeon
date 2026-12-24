@@ -15,6 +15,7 @@ mod map;
 mod notebook;
 mod pad;
 mod pick;
+mod promotion;
 mod reader;
 mod scrap;
 mod title;
@@ -106,7 +107,15 @@ impl Pile {
         }
     }
 
+    /// The time you've played goes up everywhere but on the title.
+    pub fn count_time(&self, game: &mut Game, seconds: f32) {
+        if self.screens.len() > 1 {
+            game.count_time(seconds);
+        }
+    }
+
     pub fn key(&mut self, key: KeyEvent, game: &mut Game) {
+        game.still = 0.0;
         // The one key that works everywhere, also where letters are for writing code.
         if key.code == KeyCode::F(4) {
             return game.sound.toggle();
@@ -198,6 +207,8 @@ pub(crate) struct Voice {
     /// How many letters there are to say. Only known after they've been drawn.
     all: Cell<usize>,
     said: usize,
+    /// Seconds since it began.
+    age: f32,
 }
 
 impl Voice {
@@ -207,12 +218,17 @@ impl Voice {
 
     pub fn tick(&mut self, dt: f32, game: &mut Game) {
         self.shown += dt * Self::SPEED;
+        self.age += dt;
         let now = self.shown as usize / Self::BREATH;
         if now > self.said && (self.shown as usize) < self.all.get() {
             // Not the same tone again and again, or it would be a machine and not a moth.
             game.sound.play(Noise::Lint((now * 7 % 5 % 3) as u8));
         }
         self.said = now;
+    }
+
+    pub fn age(&self) -> f32 {
+        self.age
     }
 
     /// Show the rest at once.

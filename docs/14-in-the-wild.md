@@ -105,5 +105,55 @@ let info = std::fs::metadata(&start).map_err(|_| format!("There's nothing at `{}
 while let Some(c) = at(i) {
 ```
 
+## Floor 5: many things at once
+
+**A belt, from one end to the other.** All the little films of the lessons are in one text file. This line cuts it
+into pieces, throws away what stands before the first one, cuts each piece into its name and the rest, and puts it all
+into a map. Read it station by station.
+
+`src/content.rs`
+
+```rust
+include_str!("../content/films.txt").split("\nfilm ").skip(1).filter_map(|one| one.split_once('\n')).collect()
+```
+
+**`position`.** Your move was meant for a monster that's gone already. Who's the first one that's still standing?
+
+`src/screens/scrap.rs`
+
+```rust
+self.foe = self.rules.foes.iter().position(|f| f.hp > 0).unwrap_or(0);
+```
+
+**Counting under a label.** For every idea the game remembers how often you were right and how often you weren't. If
+there's nothing under that label yet, `or_default` puts zeros there. It's `or_insert(0)` for people who don't want to
+say which zero.
+
+`src/screens/scrap.rs`
+
+```rust
+let count = game.save.calls.entry(q.call.lesson.clone()).or_default();
+```
+
+**A note that says "leave it as it is".** Whoever draws a sprite can hand in a note that changes its colours. Your
+clothes need that. A monster doesn't, so its note gives back every colour the way it came in.
+
+`src/stage.rs`
+
+```rust
+canvas.sprite(sprite, place, &|c| c);
+```
+
+**And one that Rust refused.** While floor 5 was being built, a loop needed to stop at the lower edge of the window.
+The first try was a `take_while` with a note that looked at `y`. But the loop itself moves `y` down, and a note
+borrows what it uses for as long as it lives. `E0506`: you can't write on something that somebody is looking at. So
+now there's a plain `if` with a `break` in it. Sometimes the loop is the better answer.
+
+`src/screens/lesson.rs`
+
+```rust
+if y >= body.bottom() {
+```
+
 **Check yourself:** search the whole of `src/` for `unwrap()`. For each one, ask how sure it is. Do you find one you'd
 rather replace?

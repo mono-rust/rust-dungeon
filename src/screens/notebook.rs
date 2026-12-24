@@ -1,11 +1,12 @@
 //! Your notebook: the ideas you've read about, the errors you've met, and the spells you wrote.
 
-use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, reader::Reader};
+use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, promotion::what_is_next, reader::Reader};
 use crate::content::{DOCS_HOME, Role};
 use crate::game::Game;
 use crate::lint;
 use crate::sound::Noise;
 use crate::paint::{self, bold, fg};
+use crate::rank;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -13,7 +14,7 @@ use ratatui::{
     text::{Line, Span},
 };
 
-const TABS: [&str; 4] = ["Ideas", "Errors", "Spells", "Diary"];
+const TABS: [&str; 5] = ["Ideas", "Errors", "Spells", "Diary", "You"];
 
 pub struct Notebook {
     tab: usize,
@@ -46,6 +47,14 @@ impl Notebook {
                 let mut pages = game.save.pages.clone();
                 pages.sort();
                 pages.iter().map(|(f, p)| (format!("{f}/{p}"), format!("Floor {f}, page {}", p + 1))).collect()
+            }
+            4 => {
+                let now = ("now".to_string(), "Your adventure".to_string());
+                let first = ("0".to_string(), format!("★ {}", rank::FIRST));
+                let ranks = game.ranks();
+                let mine = ranks.iter().take(game.rank()).enumerate().map(|(i, (_, r))| ((i + 1).to_string(), format!("★ {}", r.name)));
+                let next = game.to_next_rank().map(|_| ("next".to_string(), "☆ ?".to_string()));
+                [now, first].into_iter().chain(mine).chain(next).collect()
             }
             _ => game
                 .floors
@@ -91,6 +100,15 @@ impl Notebook {
                 let text = place.and_then(|(f, p)| game.floors.get(f - 1)?.pages.get(p).cloned()).unwrap_or_default();
                 paint::wrap(&text, width, fg(paint::TEXT))
             }
+            4 => match id {
+                "now" => numbers(game),
+                "next" => paint::wrap(&format!("{} A rank doesn't make you stronger. It just sounds good.", what_is_next(game)), width, fg(paint::SOFT)),
+                _ => {
+                    let rank = id.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| game.ranks().get(n).map(|(_, r)| r.says.clone()));
+                    let says = rank.unwrap_or("\"That's what it says on the sign next to the hole,\" says Lint. \"They put it up after the first hundred.\"".into());
+                    paint::wrap(&says, width, fg(paint::TEXT))
+                }
+            },
             _ => {
                 let Some(fight) = game.fight(id) else { return Vec::new() };
                 let mut lines = paint::wrap(&fight.goal, width, fg(paint::SOFT));
@@ -102,6 +120,43 @@ impl Notebook {
             }
         }
     }
+}
+
+/// Everything about you that can be counted.
+fn numbers(game: &Game) -> Vec<Line<'static>> {
+    let save = &game.save;
+    // A boss has two fights, but it's one monster.
+    let monsters = || game.floors.iter().flat_map(|f| &f.fights).filter(|f| !matches!(f.role, Role::Golem | Role::Boss));
+    let beaten = monsters().filter(|f| save.beaten.contains_key(&f.id)).count() + save.cleared.len();
+    let (right, asked) = save.calls.values().fold((0, 0), |(r, all), (right, wrong)| (r + right, all + right + wrong));
+    let (known, ideas) = game.ideas();
+    let floor = game.floor();
+    let rows = [
+        ("They call you", game.title()),
+        ("Time played", rank::time(save.played)),
+        ("Where", format!("floor {}, {}", floor.number, floor.name)),
+        ("Ideas proven", format!("{known} of {ideas}")),
+        ("Monsters", format!("{beaten} of {}", monsters().count() + game.floors.len())),
+        ("Scraps won", save.scraps_won.to_string()),
+        ("Quick answers", if asked == 0 { "none yet".into() } else { format!("{right} of {asked} right") }),
+        ("Errors met", format!("{} kinds, {} in all", save.errors.len(), save.errors.values().sum::<usize>())),
+        ("Things to wear", format!("{} of {}", save.gear.len(), game.wardrobe.gear.len())),
+        ("Diary pages", format!("{} of {}", save.pages.len(), game.floors.iter().map(|f| f.pages.len()).sum::<usize>())),
+        ("Fainted", match save.faints {
+            0 => "never".into(),
+            1 => "once. It happens".into(),
+            n => format!("{n} times. Poor Lint"),
+        }),
+    ];
+    let mut lines = Vec::new();
+    for (i, (name, value)) in rows.into_iter().enumerate() {
+        let style = if i < 2 { bold(paint::GOLD) } else { fg(paint::TEXT) };
+        lines.push(Line::from(vec![Span::styled(format!("{name:<16}"), fg(paint::SOFT)), Span::styled(value, style)]));
+        if i == 1 {
+            lines.push(Line::default());
+        }
+    }
+    lines
 }
 
 impl Screen for Notebook {
@@ -185,6 +240,7 @@ impl Screen for Notebook {
                     "No errors yet! Don't worry, they're coming. Each new one is worth a shard, so go and break something.",
                     "No spells yet. The first monster is waiting.",
                     "Somebody was here before you, and kept a diary. The pages are all over the place.",
+                    "",
                 ][self.tab];
                 paint::write(buf, page, paint::wrap(text, page.width, fg(paint::SOFT)));
             }
