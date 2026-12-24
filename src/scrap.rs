@@ -165,7 +165,7 @@ const KINDS: &[Kind] = &[
         plans: &[Plan::Hit(6), Plan::Hit(8), Plan::Rest],
         traits: Traits { stamps: 3, ..PLAIN },
         shards: 2,
-        hello: "If it gets through your guard once, that's approved. From then on it presses harder.",
+        hello: "Once it gets through your guard, that's approved, and it presses harder.",
     },
 ];
 
@@ -228,7 +228,7 @@ pub fn rune_text(id: &str) -> RuneText {
         "enum" => ("enum", "Pick", "Exactly one of three, and it changes every turn: hit for 10, guard 10, or 2 more energy. Once a turn.", "13, 13, or 3 energy."),
         "match" => ("match", "Answer", "An arm for everything. It hits: guard 8. It guards: tear that down. It winds up: stop it. It rests: 10 damage. Once a turn.", "Guard 11, and 4 more damage."),
         "inside" => ("Hit(n)", "Unpack", "Takes the number out of its plan. If it hits for n, you guard n. If it guards n, you hit for n.", "Costs 1 instead of 2."),
-        "iflet" => ("if let", "Only when", "Only when it rests or winds up: 15 damage. Once a turn.", "20 damage."),
+        "iflet" => ("if let", "Only if", "Only when it rests or winds up: 15 damage. Once a turn.", "20 damage."),
         _ => ("?", "Unknown", "", ""),
     };
     RuneText { key, title, what, honed }
@@ -467,14 +467,13 @@ impl Scrap {
                 "for" => {
                     let step = if self.honed("for") { 4 } else { 3 };
                     let hits: Vec<String> = (1..=self.energy.max(1)).map(|n| (n * step).to_string()).collect();
-                    let times = if hits.len() == 1 { "once" } else { "for each energy" };
-                    format!("Uses all energy, hits {times}: {}.", hits.join(", "))
+                    format!("Uses all energy. Hits for {}.", hits.join(", "))
                 }
                 "move" => match foe.plan {
                     _ if in_the_dark => "Whatever it plans: you do it, and it can't.".into(),
                     Plan::Hit(n) => format!("Its plan is yours: {n} damage to it, none to you."),
                     Plan::Guard(n) => format!("Its plan is yours: you guard {n}, and it doesn't."),
-                    Plan::WindUp => "Its run-up is yours: 1 more energy, and it stands still.".into(),
+                    Plan::WindUp => "Its run-up is yours: 1 more energy. It stands still.".into(),
                     Plan::Rest => "Takes its plan. Right now it has none.".into(),
                 },
                 "borrow" => {
@@ -524,7 +523,7 @@ impl Scrap {
                     _ if in_the_dark => "Takes out the number, whatever it is.".into(),
                     Plan::Hit(n) => format!("There's a {n} in it: you guard {n}."),
                     Plan::Guard(n) => format!("There's a {n} in it: you hit for {n}."),
-                    _ => "Takes the number out of its plan. Right now there's none.".into(),
+                    _ => "Takes the number out of its plan. There's none now.".into(),
                 },
                 "iflet" => {
                     let n = if self.honed("iflet") { 20 } else { 15 };
@@ -859,6 +858,38 @@ mod tests {
 
     fn rune(id: &str) -> Move {
         Move::Rune(id.into())
+    }
+
+    #[test]
+    fn what_a_monster_does_fits_above_the_moves() {
+        for kind in KINDS {
+            assert!(kind.hello.chars().count() <= 74, "{}: {}", kind.id, kind.hello.chars().count());
+        }
+    }
+
+    /// The window can be 80 wide, and then there are 54 letters for what a move does.
+    #[test]
+    fn what_a_move_does_fits_next_to_its_name() {
+        let all = ["let", "mut", "as", "fn", "if", "for", "move", "borrow", "lend", "clone", "scope", "slice", "struct", "impl", "enum", "match", "inside", "iflet"];
+        for (honed, kind) in [false, true].into_iter().flat_map(|h| KINDS.iter().map(move |k| (h, k))) {
+            let runes: Vec<(String, bool)> = all.iter().map(|r| (r.to_string(), honed)).collect();
+            for seed in 0..20 {
+                let mut rng = Rng::new(seed);
+                let mut s = Scrap::new(kind.id, 3, &mut rng).with_hero(500, 500, &[4], &runes);
+                for _ in 0..30 {
+                    for m in s.moves() {
+                        let what: String = s.describe(&m, 0).chars().filter(|c| *c != '`').collect();
+                        assert!(what.chars().count() <= 54, "{}: {}: {what}", name(&m), what.chars().count());
+                        assert!(name(&m).chars().count() + honed as usize <= 9, "{} touches what it does", name(&m));
+                    }
+                    let ready: Vec<Move> = s.moves().into_iter().filter(|m| s.problem_with(m, 0).is_none()).collect();
+                    let over = if ready.is_empty() { s.end_turn() } else { s.play(&rng.pick(&ready).clone(), 0, false) };
+                    if over.iter().any(|h| matches!(h, Happening::Won | Happening::Lost)) {
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     #[test]

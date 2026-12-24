@@ -131,6 +131,8 @@ struct Float {
 
 pub struct Stage {
     pub look: Look,
+    /// Holds the shield in front instead of on the back, for when you want to see it.
+    pub shows_shield: bool,
     hero: Hero,
     pub foes: Vec<FoeActor>,
     sparks: Vec<Spark>,
@@ -149,6 +151,7 @@ impl Stage {
     pub fn new(look: Look, foes: &[&str]) -> Self {
         Self {
             look,
+            shows_shield: false,
             hero: Hero { act: Act::Idle, t: 0.0, from: 0.0, way: 0.0, blow: None, flash: 0.0, push: 0.0, health: 1.0, shown: 1.0, guard: 0.0 },
             foes: foes.iter().map(|s| FoeActor::new(s)).collect(),
             sparks: Vec::new(),
@@ -605,11 +608,12 @@ impl Stage {
 
         // Which body, where the hand is (seen from the shoulder), and how the weapon lies in it.
         let breath = (self.clock * 2.2).sin();
+        let act = if self.shows_shield && matches!(hero.act, Act::Idle) { Act::Brace } else { hero.act };
         let (mut body, mut hand, mut angle) = ("body-stand", (3.5, 1.5 + breath * 0.3), -1.05 + breath * 0.06);
         // From where to where the blade has just been, for the streak of light behind it.
         let mut streak: Option<(f32, f32, f32)> = None;
         let mut lift = 0.0;
-        match hero.act {
+        match act {
             Act::Idle => {}
             Act::Attack(how, foe) => {
                 let there = self.foe_home(foe) - 15.0 * scale;
@@ -663,7 +667,7 @@ impl Stage {
         let ground = ground - lift;
         let (Some(body), Some(head)) = (sprites.get(body), sprites.get(&look.head)) else { return };
         let hurt = ((255, 235, 225), hero.flash * 0.85);
-        let bob = if matches!(hero.act, Act::Idle) && breath > 0.3 { scale } else { 0.0 };
+        let bob = if matches!(act, Act::Idle) && breath > 0.3 { scale } else { 0.0 };
         self.draw_shadow(canvas, x, 11.0 * scale);
 
         // Back to front: scarf end, shield on the back, body, head, weapon, arm, shield in front.
@@ -674,7 +678,7 @@ impl Stage {
             let (sx, sy) = (x - (3.0 + i as f32) * scale, neck + (0.6 + wave) * scale);
             canvas.dot(sx, sy, scale, repaint(if i < 5 { (240, 180, 74) } else { (189, 127, 98) }), 1.0);
         }
-        let braced = matches!(hero.act, Act::Brace);
+        let braced = matches!(act, Act::Brace);
         let shield = sprites.get(&look.shield);
         if let Some(shield) = shield.filter(|_| !braced) {
             let mut place = Place::new(x - 5.0 * scale, neck + 7.5 * scale, scale);

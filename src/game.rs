@@ -249,17 +249,24 @@ impl Game {
         self.store();
     }
 
-    /// A new rune. It goes into the bag too, if there's room.
+    /// A new rune. It goes into the bag too, so that you get to try it. If the bag is full, the
+    /// move you've had the longest steps out, unless you honed it: those are your favourites.
     pub fn learn(&mut self, rune: &str) {
         if self.knows(rune) {
             return;
         }
         self.save.runes.push((rune.to_string(), false));
-        if self.save.bag.len() < BAG {
-            self.save.bag.push(rune.to_string());
-        } else {
-            self.tell("Your bag only holds six moves. Press `b` to swap a new one in.");
+        if self.save.bag.len() >= BAG {
+            let honed = |id: &String| self.save.runes.iter().any(|(rune, honed)| rune == id && *honed);
+            let Some(oldest) = self.save.bag.iter().position(|id| !honed(id)) else {
+                self.tell("Your bag only holds six moves, and you honed them all. Press `b` to swap.");
+                return;
+            };
+            let out = self.save.bag.remove(oldest);
+            let title = |id: &str| crate::scrap::rune_text(id).title;
+            self.tell(format!("«{}» is in your bag now, and {} stepped out. Press `b` to swap.", title(rune), title(&out)));
         }
+        self.save.bag.push(rune.to_string());
     }
 
     /// The boss is beaten: you know everything on this floor, and the stairs appear.
@@ -322,6 +329,24 @@ pub fn save_path() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_move_goes_into_the_bag_and_honed_ones_stay() {
+        let mut game = Game::new(None, Rng::new(1)).unwrap();
+        for rune in ["let", "mut", "as", "fn", "if", "for"] {
+            game.learn(rune);
+        }
+        game.save.runes[0].1 = true;
+        game.learn("move");
+        assert_eq!(game.save.bag, ["let", "as", "fn", "if", "for", "move"], "the oldest one that isn't honed steps out");
+        assert!(game.knows("mut"), "it's out of the bag, not forgotten");
+        for rune in &mut game.save.runes {
+            rune.1 = true;
+        }
+        game.learn("struct");
+        assert!(!game.save.bag.contains(&"struct".to_string()));
+        assert!(game.knows("struct"));
+    }
 
     #[test]
     fn an_adventure_survives_a_restart() {

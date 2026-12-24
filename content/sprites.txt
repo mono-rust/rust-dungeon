@@ -1168,23 +1168,25 @@ yYyyyyyk
 .YYYyykk
 ...YYYYY
 
-hound full
-................
-..nnnnn.........
-.nnnnnnNN.......
-.nnnnnnNNN....n.
-kkkkkkkkNN...nn.
-kwwwkwwwNN...n..
-kwkwkkwwNNnnnn..
-kkkkkkkkNnnnnn..
-nnnnnnnnnnnnnn..
-kknnnnnnnnnnnn..
-knnnnnnnnnnnnn..
-.kkkknnnnnnnnn..
-..iinnnnnnnnnn..
-..iinnn.nn.nnn..
-....nn..nn..nn..
-....kk..kk..kk..
+hound half
+........
+....nnnn
+..nnnnnn
+.NNnnnnn
+NNNkkkkn
+NNkwwwwk
+NNkwwwwk
+NNkwwkkk
+NNkwwkkn
+NNNkkkkn
+.NNnwwww
+..nnwwkk
+..nwwwwk
+..nwkwww
+..nnwkkk
+...nnnii
+....nnii
+...NN..i
 
 same-same full
 ...ss......ss...

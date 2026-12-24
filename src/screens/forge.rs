@@ -1,7 +1,7 @@
 //! The forge: your blade, things to make, and the ring in the yard behind it.
 
 use super::{Go, Screen, duel::Duel, go_on, wardrobe::{about, draw_figure, stars}};
-use crate::content::{Fight, Gear};
+use crate::content::{Fight, Gear, Slot};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::stage::Stage;
@@ -73,6 +73,7 @@ impl Screen for Forge {
             Row::Make(piece) => game.look_with(piece),
             _ => game.look(),
         };
+        self.stage.shows_shield = matches!(&all[self.at], Row::Make(piece) if piece.slot == Slot::Shield);
         draw_figure(&mut self.stage, look, game, buf, left, "You");
         let right = Rect { x: left.right(), width: area.width - wide, ..left };
         let inner = paint::panel(buf, right, "The forge", paint::EMBER);
@@ -110,7 +111,7 @@ impl Screen for Forge {
         }
         let text = match &all[self.at] {
             Row::Blade => paint::wrap("Your code says how hard each swing hits in a scrap. The iron is always the same amount, so it's all about where you put it.", inner.width, fg(paint::TEXT)),
-            Row::Make(piece) => about(piece, game, inner.width),
+            Row::Make(piece) => about(piece, inner.width),
             Row::Ring(f) => {
                 let mut lines = paint::wrap(&f.enter, inner.width, fg(paint::TEXT));
                 let skills: Vec<String> = game.skills().iter().map(|(s, _)| format!("`{s}()`")).collect();
@@ -119,7 +120,7 @@ impl Screen for Forge {
                 lines
             }
         };
-        let low = 6.min(inner.height / 2);
+        let low = (text.len() as u16).max(6).min(inner.height / 2);
         let high = (inner.height - low) as usize;
         let now = lines.iter().position(|(i, _)| *i == Some(self.at)).unwrap_or(0);
         let first = (now + 2).saturating_sub(high).min((lines.len() + 1).saturating_sub(high));

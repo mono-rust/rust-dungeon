@@ -1000,7 +1000,7 @@ turns = [
   "listen(\"mhrOPENmhm\", 3, 4)",
   "listen(\"hmmmSESAMEh\", 4, 6)",
   "listen(\"RUSTmbl\", 0, 4)",
-  "listen(\"mblmblPLEASE\", 6, 6)",
+  "listen(\"mblmblPSST\", 6, 4)",
 ]
 hints = [
   "A frame is `&text[start..wall]`. You know the start. Where's the wall?",

@@ -70,7 +70,8 @@ Every fight has three tabs. `Ctrl+N` goes from one to the next.
 
 ![Things to wear, all won with Rust](docs/images/gear.png)
 
-So far there are two floors: variables and functions, and ownership. More are being dug.
+So far there are three floors: variables and functions, then ownership, then structs, enums and `match`.
+More are being dug.
 
 ## Learn from the code
 

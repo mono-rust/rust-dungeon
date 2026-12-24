@@ -69,7 +69,26 @@ The aim: new monsters also mean new problems to solve.
   goofy snail called Almost has that problem.
 - 89 tests.
 
+## Round 6: floor three, the Office of Shapes (24 December 2026)
+
+- Six lessons: `struct`, `impl`, `enum`, `match`, taking things out of an enum, and `if let`. Fourteen monsters, a
+  golem in a maze that asks you before every step, and an eight-armed boss who tells you its next move, so that
+  your code has to remember something.
+- Six new moves in a scrap, and two monsters that make them useful. Four more pieces at the forge, one of them
+  with a new move for your code, `look()`, and somebody in the ring who bluffs.
+- Found by playing it:
+  - New moves never got used, because the bag was full and only a small line said so. Now a new one goes in by
+    itself.
+  - The compiler gave moves away for free, by suggesting where to import them from. That advice is left out now.
+  - Long lines in a fight, some calls and some moves were cut off at the edge. Now they fit, and tests look at
+    all three.
+  - "0 of 0 lines changed" says "move whole lines, change none" now.
+  - You couldn't see a shield before you made it, because it was on your back.
+  - The hound's face was hard to read, so it's drawn from the front now.
+- **Decided:** monsters are round and friendly, and nothing looks like a pole. It's on the checklist.
+- 98 tests. Not tried yet: Windows, macOS, and a person who hasn't seen the code.
+
 ## Ideas for later
 
-- Floors: structs and enums, `Option` and `Result`, lists and iterators, traits, lifetimes, smart pointers,
+- Floors: `Option` and `Result`, lists and iterators, traits, lifetimes, smart pointers,
   threads.

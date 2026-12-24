@@ -88,6 +88,30 @@ pub fn read(output: &str) -> Vec<Problem> {
     problems
 }
 
+/// The modules of `harness.rs`, which your code is compiled together with. The compiler sees them
+/// and would like to help: "consider importing this: `use crate::skill::parry`". That would be a
+/// move you haven't earned, and a look behind the scenes.
+const BACKSTAGE: [&str; 5] = ["crate::dungeon", "crate::stage", "crate::skill", "crate::ring", "crate::golem"];
+
+fn backstage(text: &str) -> bool {
+    BACKSTAGE.iter().any(|path| text.contains(path))
+}
+
+/// The compiler's own words, without the bits of advice that point backstage.
+fn without_backstage(full: &str) -> String {
+    let mut parts: Vec<String> = vec![String::new()];
+    for line in full.lines() {
+        if line.starts_with("help:") || line.trim().is_empty() {
+            parts.push(String::new());
+        }
+        let part = parts.last_mut().expect("never empty");
+        part.push_str(line);
+        part.push('\n');
+    }
+    parts.retain(|part| !(part.starts_with("help:") && backstage(part)));
+    parts.concat()
+}
+
 fn boil_down(m: Message) -> Problem {
     let mine = |s: &&Span| s.file_name != super::WRAPPER && !s.file_name.starts_with(['/', '<']) && !s.file_name.contains(":\\");
     let place = m
@@ -98,7 +122,8 @@ fn boil_down(m: Message) -> Problem {
     let help = m
         .children
         .iter()
-        .filter(|c| c.level == "help")
+        .filter(|c| c.level == "help" && !backstage(&c.message))
+        .filter(|c| !c.spans.iter().any(|s| s.suggested_replacement.as_deref().is_some_and(backstage)))
         .map(|c| match c.spans.first().and_then(|s| s.suggested_replacement.as_deref()) {
             // "add `;` here" already says it all. "consider importing this" does not.
             Some(new) if !new.trim().is_empty() && c.spans.len() == 1 && !c.message.contains(new.trim()) => {
@@ -118,6 +143,6 @@ fn boil_down(m: Message) -> Problem {
         end_column: place.map_or(0, |s| if s.line_end == s.line_start { s.column_end } else { usize::MAX }),
         text: m.message,
         help,
-        full: m.rendered.unwrap_or_default(),
+        full: without_backstage(&m.rendered.unwrap_or_default()),
     }
 }

@@ -9,7 +9,7 @@ starts the next thing in a list.
 ```toml
 [[fight]]
 id = "nameless-blob"
-role = "guard"             # "guard", "elite" (on a treasure), "stray" or "boss"
+role = "guard"             # "guard", "elite" (on a treasure), "golem", "stray" or "boss"
 lesson = "let"             # the lesson it belongs to
 name = "Nameless Blob"
 sprite = "blob"            # a picture from content/sprites.txt
@@ -88,15 +88,19 @@ A stray is a monster that walks around instead of standing in a door. The rule f
 means a new problem.** No lesson has told you about it. Mostly it's code that looks right and isn't, the way
 you'd find it at work.
 
-![The ten strays](images/strays.png)
+![Ten of them](images/strays.png)
 
 Two extra words in the file make such problems possible:
 
 - `edits = 1` means that you may only change one line. So you have to find the mistake, and can't just write
   it all again. `changed_lines` in `src/spell.rs` counts: lines that are new, or lines that are gone,
   whichever is more.
+- `edits = 0` means that not a single line may change, only the order. In a `match` that can be the whole
+  mistake.
 - `wants = "E0384"` turns the fight upside down. This one only gives up when the compiler refuses your code,
   with exactly that error. To break code on purpose you have to know why it worked.
+
+![Everybody on floor three](images/floor-three.png)
 
 | Stray | What's wrong with the code |
 | --- | --- |
@@ -110,3 +114,16 @@ Two extra words in the file make such problems possible:
 | Weeder | Takes things out of a list while walking through it from the front. |
 | Carbon | Heals a copy and throws it away. |
 | Accent | Cuts a text after one byte, in the middle of an É. |
+| Same Same | Compares two structs with `==`, and nobody has told Rust how. |
+| Teacup | Pours into a copy: `mut self` where it should say `&mut self`. |
+| The Golden Goose | `Gold =>` in a `match` without `Coin::` in front is a new label, and a label fits everything. |
+| Nope's Baby Brother | Nothing. Break it with `E0004`: leave a gap in a `match`. |
+| Me First | The widest arm of the `match` stands first, so the others never get a turn. |
+
+## Look at a floor without playing there
+
+```
+cargo run --example jump 3 /tmp/try
+```
+
+makes a save that stands at the start of floor 3 and says how to open it. Your own game isn't touched.

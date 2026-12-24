@@ -163,6 +163,11 @@ pub fn wrap_spans(spans: Vec<Span<'static>>, width: usize) -> Vec<Line<'static>>
     lines
 }
 
+/// The number keys for a question with this many answers: "1 2 3".
+pub fn numbers(answers: usize) -> String {
+    (1..=answers).map(|n| n.to_string()).collect::<Vec<_>>().join(" ")
+}
+
 /// Writes lines into an area and returns how many rows were used.
 pub fn write(buf: &mut Buffer, area: Rect, lines: Vec<Line>) -> u16 {
     let rows = (lines.len() as u16).min(area.height);

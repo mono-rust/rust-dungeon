@@ -277,7 +277,7 @@ fn longest(pile: &[i32]) -> i32 {
     best
 }
 '''
-turns = ["longest(&[4])", "longest(&[2, {5..9}, 3])", "longest(&[{1..9}, {1..9}, {1..9}, {1..9}])", "longest(&[{10..99}, {10..99}, {10..99}, {10..99}, {10..99}])"]
+turns = ["longest(&[4])", "longest(&[2, {5..9}, 3])", "longest(&[{1..9}, {1..9}, {1..9}, {1..9}])", "longest(&[{10..99}, {10..99}, {10..99}, {10..99}])"]
 hints = [
   "Keep the best one so far in a box you can change, and hold every piece against it.",
   "`for piece in pile` lends you each piece, so `piece` is a `&i32`. A `*` in front gives the number itself.",
@@ -321,7 +321,7 @@ fn softest(log: &[i32]) -> usize {
     at
 }
 '''
-turns = ["softest(&[5, 2, 7])", "softest(&[4, 4, 4])", "softest(&[{5..9}, {5..9}, {1..4}, {1..4}, {5..9}])", "softest(&[{1..99}, {1..99}, {1..99}, {1..99}, {1..99}, {1..99}])"]
+turns = ["softest(&[5, 2, 7])", "softest(&[4, 4, 4])", "softest(&[{5..9}, {5..9}, {1..4}, {5..9}])", "softest(&[{10..99}, {10..99}, {10..99}, {10..99}])"]
 hints = [
   "You need the place and not the number, so go through the places: `for i in 0..log.len()`.",
   "Compare each spot with the best one so far: `log[i]` with `log[at]`.",
@@ -655,8 +655,8 @@ show = "Flip, Flip"
 run = "layers(&[Fold::Flip, Fold::Flip])"
 
 [[gear.puzzle.turns]]
-show = "Thirds, Flip, Thirds, Half, Half"
-run = "layers(&[Fold::Thirds, Fold::Flip, Fold::Thirds, Fold::Half, Fold::Half])"
+show = "Thirds, Flip, Thirds, Half"
+run = "layers(&[Fold::Thirds, Fold::Flip, Fold::Thirds, Fold::Half])"
 
 [[gear]]
 id = "pot-lid"
@@ -804,7 +804,7 @@ show = "Rain(3), Wind({7..9}), Rain(4)"
 run = "wet(&[Sky::Rain(3), Sky::Wind({7..9}), Sky::Rain(4)])"
 
 [[gear.puzzle.turns]]
-show = "Rain(2), Sun, Rain({1..5}), Rain(8)"
+show = "Rain 2, Sun, Rain {1..5}, Rain 8"
 run = "wet(&[Sky::Rain(2), Sky::Sun, Sky::Rain({1..5}), Sky::Rain(8)])"
 
 # ----------------------------------------------------------------------------- floor 3, from fights

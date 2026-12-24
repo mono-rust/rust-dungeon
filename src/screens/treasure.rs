@@ -61,7 +61,7 @@ impl Screen for Treasure {
         let top = area.y + (area.height - 1).saturating_sub(high + 9) / 2;
         draw_figure(&mut self.stage, game.look_with(piece), game, buf, Rect::new(left, top, wide, high), "Yours now");
         paint::center(buf, Rect::new(left, top + high, wide, 1), Line::styled(piece.name.clone(), bold(paint::GOLD)));
-        let lines = about(piece, game, wide - 4);
+        let lines = about(piece, wide - 4);
         paint::write(buf, Rect::new(left + 2, top + high + 2, wide - 4, 7), lines);
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
         paint::keys(buf, footer, &[("Enter", "put it on"), ("Esc", "keep it for later")]);

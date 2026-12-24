@@ -479,8 +479,8 @@ impl Screen for Scrap {
             Phase::Choose => paint::keys(buf, footer, &[("1-9", "move"), ("Space", "end turn"), ("Esc", "run away")]),
             Phase::Asking(q) => {
                 draw_question(buf, area, q);
-                let keys: &[_] = if q.picked.is_some() { &[("Enter", "go on")] } else { &[("1 2 3", "answer")] };
-                paint::keys(buf, footer, keys);
+                let numbers = paint::numbers(q.options.len());
+                paint::keys(buf, footer, &[if q.picked.is_some() { ("Enter", "go on") } else { (&numbers, "answer") }]);
             }
             Phase::Showing => paint::keys(buf, footer, &[]),
             Phase::Hello => {
@@ -603,8 +603,8 @@ impl Scrap {
                 Span::styled(format!("{} ", "●".repeat(self.rules.cost(m).max(0) as usize)), tone(paint::GOLD)),
             ];
             let used: usize = spans.iter().map(Span::width).sum();
-            spans.push(Span::raw(" ".repeat(8usize.saturating_sub(used))));
-            spans.push(Span::styled(format!("{key:6}"), tone(paint::PURPLE)));
+            spans.push(Span::raw(" ".repeat(7usize.saturating_sub(used))));
+            spans.push(Span::styled(format!("{key:6} "), tone(paint::PURPLE)));
             spans.push(Span::styled(format!("{title:10}"), tone(paint::TEXT)));
             buf.set_line(area.x, y, &Line::from(spans), area.width);
             let words = Line::from(paint::marked(&what, fg(if ready { paint::SOFT } else { paint::FAINT })));

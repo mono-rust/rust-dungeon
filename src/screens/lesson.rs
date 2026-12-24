@@ -370,7 +370,7 @@ impl Screen for Lesson {
                     y += 1;
                 }
                 if picked.is_none() {
-                    paint::keys(buf, footer, &[("1 2 3", "guess"), ("Esc", "leave")]);
+                    paint::keys(buf, footer, &[(&paint::numbers(options.len()), "guess"), ("Esc", "leave")]);
                     return;
                 }
                 y += 1;

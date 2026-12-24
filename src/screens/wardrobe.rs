@@ -37,6 +37,7 @@ impl Wardrobe {
     fn try_on(&mut self, game: &Game) {
         if let Some(piece) = pieces(game).get(self.at) {
             self.stage.look = game.look_with(piece);
+            self.stage.shows_shield = piece.slot == Slot::Shield;
         }
     }
 }
@@ -53,14 +54,11 @@ pub(super) fn draw_figure(stage: &mut Stage, look: Look, game: &Game, buf: &mut 
 }
 
 /// What there is to say about a piece.
-pub(super) fn about(piece: &Gear, game: &Game, width: u16) -> Vec<Line<'static>> {
+pub(super) fn about(piece: &Gear, width: u16) -> Vec<Line<'static>> {
     let mut lines = paint::wrap(&piece.what, width, fg(paint::TEXT));
     if !piece.skill.is_empty() {
         let text = format!("«New move for your code:» `{}()`. It works in every fight where you write `turn`, whatever you wear.", piece.skill);
         lines.extend(paint::wrap(&text, width, fg(paint::SOFT)));
-    }
-    if !game.owns(&piece.id) {
-        lines.extend(paint::wrap(&gear::how(piece, game), width, fg(paint::CYAN)));
     }
     lines
 }
@@ -126,8 +124,14 @@ impl Screen for Wardrobe {
             }
             rows.push((Some(i), Line::from(spans)));
         }
-        let text = all.get(self.at).map(|p| about(p, game, inner.width)).unwrap_or_default();
-        let low = 6.min(inner.height / 2);
+        let mut text = Vec::new();
+        if let Some(piece) = all.get(self.at) {
+            text = about(piece, inner.width);
+            if !game.owns(&piece.id) {
+                text.extend(paint::wrap(&gear::how(piece, game), inner.width, fg(paint::CYAN)));
+            }
+        }
+        let low = (text.len() as u16).max(6).min(inner.height / 2);
         let high = (inner.height - low) as usize;
         let now = rows.iter().position(|(i, _)| *i == Some(self.at)).unwrap_or(0);
         let first = (now + 2).saturating_sub(high).min((rows.len() + 1).saturating_sub(high));

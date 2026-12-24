@@ -37,6 +37,15 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `clone` | Copy | your last move once more, but copies cost |
 | `{ }` | Drop | when the turn ends, your guard falls on them |
 | `[..]` | Cut | takes a part of the health it has |
+| `struct` | Bundle | a hit and a guard, in one |
+| `impl` | Teach | your blade learns something: every swing guards too |
+| `enum` | Pick | one of three things, never two: damage, then guard, then energy |
+| `match` | Answer | has an answer for whatever it plans |
+| `Hit(n)` | Unpack | takes the number out of its plan and uses it against it |
+| `if let` | Only if | one hard hit, but only if it rests or winds up |
+
+Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
+to try it, and the one you've had the longest steps out. Moves that you honed stay.
 
 ## Is it fair?
 

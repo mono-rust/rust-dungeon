@@ -118,10 +118,15 @@ pub fn meaning(code: &str) -> Option<(&'static str, &'static str)> {
     ERRORS.iter().find(|(c, _, _)| *c == code).map(|(_, name, what)| (*name, *what))
 }
 
+/// The move from your gear that this problem is about, if the compiler didn't find one.
+pub fn missing_move(problem: &Problem) -> Option<&'static str> {
+    SKILLS.iter().map(|(skill, _)| *skill).find(|s| problem.text.contains(&format!("cannot find function `{s}`")))
+}
+
 /// What Lint says about a message from the compiler.
 pub fn explain(problem: &Problem) -> String {
     // A move that comes with gear you don't have yet.
-    if let Some((skill, _)) = SKILLS.iter().find(|(s, _)| problem.text.contains(&format!("cannot find function `{s}`"))) {
+    if let Some(skill) = missing_move(problem) {
         return format!("Your code doesn't know `{skill}()` yet. It's a move that comes with something you make at the forge.");
     }
     if !problem.yours {

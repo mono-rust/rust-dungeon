@@ -19,6 +19,10 @@ fn main() -> Result<(), String> {
         return Err(format!("{} is already there, and I won't write over it.", path.display()));
     }
     let mut game = Game::new(Some(path), Rng::new(number as u64))?;
+    let last = game.floors.len();
+    if !(1..=last).contains(&number) {
+        return Err(format!("There are floors 1 to {last}."));
+    }
     game.save.hero = "her".into();
     for floor in game.floors.clone().iter().filter(|f| f.number < number) {
         for lesson in &floor.lessons {
@@ -34,5 +38,7 @@ fn main() -> Result<(), String> {
     game.save.bag = game.save.runes.iter().rev().take(6).map(|(id, _)| id.clone()).collect();
     game.save.hp = game.save.max_hp;
     game.enter_floor(number);
+    println!("Done. Now start it with that folder:\n\n  RUST_DUNGEON_HOME={} cargo run", folder.display());
+    println!("\nIn PowerShell:\n\n  $env:RUST_DUNGEON_HOME = \"{}\"; cargo run", folder.display());
     Ok(())
 }

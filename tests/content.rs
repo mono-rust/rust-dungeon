@@ -17,6 +17,8 @@ use std::sync::Mutex;
 const WIDEST_FIGHT: usize = 43;
 const WIDEST_LESSON: usize = 60;
 const WIDEST_CALL: usize = 54;
+/// What a monster asks your code, in the list under its picture.
+const WIDEST_TURN: usize = 27;
 
 fn floors() -> Vec<Floor> {
     content::load().unwrap_or_else(|e| panic!("{e}"))
@@ -196,6 +198,24 @@ fn no_monster_loses_to_its_starting_code() {
     });
 }
 
+/// Rust likes to help: "consider importing this: `use crate::skill::parry`". That would be a move
+/// you haven't earned, so the game keeps such advice to itself.
+#[test]
+fn the_compiler_does_not_give_moves_away() {
+    let ring = floors()[0].fights.iter().find(|f| f.skills).cloned().expect("a fight with a turn");
+    let jobs = ["parry()", "peek()", "dig_in()", "match look() { Blow::Real(n) => n, Blow::Feint => 0 }"];
+    check_all(jobs.to_vec(), |shop, call| {
+        let code = format!("fn turn(round: i32, incoming: i32) -> i32 {{ {call} }}");
+        let (Verdict::Refused(problems), _) = judge(shop, &ring, &code, 1) else {
+            return Err(format!("{call} isn't refused"));
+        };
+        match problems.iter().flat_map(|p| p.help.iter().chain([&p.full])).find(|text| text.contains("crate::")) {
+            Some(text) => Err(format!("{call}: {text}")),
+            None => Ok(()),
+        }
+    });
+}
+
 /// A skill is one more thing to use well. None of them wins a fight on its own.
 #[test]
 fn no_skill_wins_by_itself() {
@@ -236,6 +256,11 @@ fn everything_fits_and_nothing_is_missing() {
         assert_eq!(ways.iter().filter(|w| **w).count(), 1, "{}: turns, arena or wants", fight.id);
         for line in [&fight.start, &fight.answer, &fight.given].into_iter().flat_map(|c| c.lines()) {
             assert!(line.chars().count() <= WIDEST_FIGHT, "{}: too wide ({}): {line}", fight.id, line.chars().count());
+        }
+        for seed in 0..20 {
+            for (show, _) in &Prepared::new(&fight, &mut Rng::new(seed)).turns {
+                assert!(show.chars().count() <= WIDEST_TURN, "{}: the list cuts this off: {show}", fight.id);
+            }
         }
         ids.push(fight.id);
     }

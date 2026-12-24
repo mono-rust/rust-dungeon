@@ -269,7 +269,10 @@ impl Duel {
                 let first = &problems[0];
                 let mut lines = vec![problem_line(first)];
                 lines.extend(new.iter().map(|code| found_line(code)));
-                let mut text = vec![lint::explain(first)];
+                let mut text = vec![match lint::missing_move(first) {
+                    Some(skill) if game.skills().iter().any(|(s, _)| *s == skill) => format!("You know `{skill}()`, but it only works where you write `turn`: in the ring, and against the big ones that hit back."),
+                    _ => lint::explain(first),
+                }];
                 if let Some(wants) = &self.fight().wants {
                     text.insert(0, format!("«It wants `{wants}`, and this is something else.»"));
                 }
@@ -902,23 +905,24 @@ impl Duel {
         let row = Rect { height: 1, ..area };
         let foe = &self.stage.foes[0];
         let (mine, its) = match self.arena {
-            Some((me, it, _, _)) => (Some(me), format!(" {it}")),
+            Some((me, it, _, _)) => (Some(me), format!(" {it} ")),
             None => (None, String::new()),
         };
         if let Some(me) = mine {
-            buf.set_string(row.x + 1, row.y, "you", bold(paint::TEXT));
+            buf.set_string(row.x, row.y, " you ", bold(paint::TEXT).bg(paint::PANEL));
             paint::bar(buf, Rect::new(row.x + 5, row.y, 16, 1), self.stage.hero_health(), paint::GREEN);
-            buf.set_string(row.x + 22, row.y, me.to_string(), bold(paint::TEXT));
+            buf.set_string(row.x + 21, row.y, format!(" {me} "), bold(paint::TEXT).bg(paint::PANEL));
         }
         if self.is_forge {
             return;
         }
         let bar = Rect::new(row.right() - 22, row.y, 16, 1);
         let name = &self.fight().name;
-        let left = bar.x.saturating_sub(name.chars().count() as u16 + 1);
-        buf.set_string(left, row.y, name, bold(paint::EMBER));
+        // On a dark strip, because a big monster that jumps gets as high as its own name.
+        let left = bar.x.saturating_sub(name.chars().count() as u16 + 2);
+        buf.set_string(left, row.y, format!(" {name} "), bold(paint::EMBER).bg(paint::PANEL));
         paint::bar(buf, bar, foe.shown, paint::EMBER);
-        buf.set_string(bar.right(), row.y, its, bold(paint::TEXT));
+        buf.set_string(bar.right(), row.y, its, bold(paint::TEXT).bg(paint::PANEL));
     }
 
     fn draw_foe(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
@@ -957,7 +961,7 @@ impl Duel {
             };
             let line = Line::from(vec![
                 Span::styled(format!(" {mark} "), style),
-                Span::styled(show.clone(), fg(paint::TEXT)),
+                Span::styled(shorten(show, (area.width as usize).saturating_sub(4 + end.chars().count())), fg(paint::TEXT)),
                 Span::styled(end, style),
             ]);
             buf.set_line(area.x, y, &line, area.width - 1);
@@ -971,6 +975,9 @@ impl Duel {
         } else {
             self.fight().edits.map(|most| {
                 let changed = spell::changed_lines(&self.fight().start, &self.editor.text());
+                if most == 0 {
+                    return (" move whole lines, change none ".to_string(), changed == 0);
+                }
                 (format!(" {changed} of {most} {} changed ", if most == 1 { "line" } else { "lines" }), changed <= most)
             })
         };
@@ -1149,6 +1156,11 @@ impl Duel {
         let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4, title, paint::GOLD);
         paint::write(buf, Rect::new(inner.x + 2, inner.y + 1, inner.width - 4, inner.height - 1), lines);
     }
+}
+
+/// The question makes way for what your code said to it, which is the part you want to see.
+fn shorten(text: &str, room: usize) -> String {
+    if text.chars().count() <= room { text.to_string() } else { text.chars().take(room.saturating_sub(1)).chain(['…']).collect() }
 }
 
 /// The golem's room, seen from above. Each letter of the map is one tile, two cells wide.
