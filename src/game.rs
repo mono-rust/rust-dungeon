@@ -10,7 +10,7 @@ use crate::scrap;
 use crate::sound::Speaker;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// What a won code fight is worth.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -128,6 +128,8 @@ pub struct Game {
     pub clock: f32,
     /// Seconds since you last pressed a key.
     pub still: f32,
+    /// Your save file couldn't be read. This says where it is now.
+    pub lost_save: Option<String>,
     /// Lines at the bottom of the map, newest last.
     pub news: Vec<String>,
     /// The last questions in scraps, so the same one doesn't come back at once.
@@ -135,13 +137,31 @@ pub struct Game {
     pub sound: Speaker,
 }
 
+/// Your adventure, or a new one. A file that's there but can't be read is put aside, never written
+/// over: perhaps a newer version of the game wrote it, or somebody can still mend it.
+fn read_save(path: &Path) -> (Save, Option<String>) {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Default::default(),
+        Err(_) => String::new(),
+    };
+    if let Ok(save) = serde_json::from_str(&text) {
+        return (save, None);
+    }
+    let aside = (1..)
+        .map(|n| path.with_extension(format!("broken-{n}.json")))
+        .find(|p| !p.exists())
+        .expect("there's always a next number");
+    let name = aside.file_name().unwrap_or_default().to_string_lossy().to_string();
+    match std::fs::rename(path, &aside) {
+        Ok(()) => (Save::default(), Some(format!("I couldn't read your saved game. I've kept it: it's called {name} now."))),
+        Err(_) => (Save::default(), Some("I couldn't read your saved game.".into())),
+    }
+}
+
 impl Game {
     pub fn new(path: Option<PathBuf>, rng: Rng) -> Result<Self, String> {
-        let mut save: Save = path
-            .as_ref()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
+        let (mut save, lost_save) = path.as_deref().map_or_else(Default::default, read_save);
         // There's iron for 32 damage, and older adventures may have had more.
         if save.blade.iter().sum::<i32>() > IRON {
             save.blade = FIRST_BLADE.to_vec();
@@ -167,6 +187,7 @@ impl Game {
             path,
             clock: 0.0,
             still: 0.0,
+            lost_save,
             news: Vec::new(),
             recent_calls: VecDeque::new(),
         })
@@ -378,6 +399,24 @@ mod tests {
         assert!(again.knows("let"));
         assert!(again.save.beaten["nameless-blob"].alone);
         assert_eq!(again.save.dungeon.unwrap().things, game.save.dungeon.as_ref().unwrap().things);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// Perhaps a newer version of the game wrote it. It's never thrown away.
+    #[test]
+    fn a_save_that_cannot_be_read_is_kept() {
+        let folder = std::env::temp_dir().join(format!("rust-dungeon-broken-{}", std::process::id()));
+        let path = folder.join("save.json");
+        std::fs::create_dir_all(&folder).unwrap();
+        for (n, text) in ["{\"hero\": \"her\", \"shards\": ", "not even close"].iter().enumerate() {
+            std::fs::write(&path, text).unwrap();
+            let mut game = Game::new(Some(path.clone()), Rng::new(1)).unwrap();
+            assert!(game.lost_save.as_ref().unwrap().contains(&format!("save.broken-{}.json", n + 1)), "{:?}", game.lost_save);
+            game.enter_floor(1);
+            game.store();
+            assert_eq!(std::fs::read_to_string(folder.join(format!("save.broken-{}.json", n + 1))).unwrap(), *text);
+            assert!(Game::new(Some(path.clone()), Rng::new(1)).unwrap().lost_save.is_none(), "the new one is fine");
+        }
         std::fs::remove_dir_all(folder).unwrap();
     }
 

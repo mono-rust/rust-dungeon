@@ -231,7 +231,7 @@ fn strike(armour: i32) -> i32 {
     }
 }
 '''
-turns = ["strike(3)", "strike(15)", "strike(20)", "strike(21)", "strike({22..90})", "strike(10)"]
+turns = ["strike(3)", "strike(15)", "strike(20)", "strike(21)", "strike({22..90})", "strike(10)", "strike(11)"]
 hints = [
   "Now there are three ways to go. Between `if` and `else` there's room for an `else if`.",
   "The order matters: 30 is also more than 10. So ask the bigger question first.",
@@ -272,7 +272,7 @@ win = "It holds out its own two fists, compares them, and hides both of them beh
 
 [[again]]
 of = "hundredfoot"
-goal = "It has bought boots, but only for every second leg. The legs 2, 4, 6 and so on wear one, and they kick for 10. The others kick for 3. Add up all the kicks, from leg 1 up to and including `legs`."
+goal = "It has bought boots, but only for every second leg. The legs 2, 4, 6 and so on wear one, and they kick for 10. The others kick for 3. Add up all the kicks, from leg 1 up to and including `legs`. There's a sign for that, `%`: `leg % 2` is what's left over when you divide by 2."
 start = '''
 fn strike(legs: i32) -> i32 {
     let mut total = 0;
@@ -298,7 +298,7 @@ fn strike(legs: i32) -> i32 {
 turns = ["strike(1)", "strike(2)", "strike({5..9})", "strike(100)"]
 hints = [
   "The loop is right. But inside, it has to look at which leg it is.",
-  "`leg % 2` is what's left over when you divide by 2. For every second leg that's 0.",
+  "For the legs 2, 4 and 6 nothing is left over, so `leg % 2 == 0` is the question.",
   "`if leg % 2 == 0 { total += 10; } else { total += 3; }`",
 ]
 par = 46
@@ -361,7 +361,7 @@ fn sing(hour: i32) -> &'static str {
 }
 '''
 error = "E0308"
-turns = ["sing(3)", "sing(6)", "sing(11)", "sing(12)", "sing(13)", "sing({14..17})", "sing(18)"]
+turns = ["sing(5)", "sing(6)", "sing(11)", "sing(12)", "sing(13)", "sing({14..17})", "sing(18)"]
 hints = [
   "Go through the day from the morning on. Whoever gets as far as the second question is past 6 already.",
   "\"On the dot\" is `==`, with two of them. One `=` would put something in.",
@@ -373,7 +373,7 @@ win = "\"Cake,\" it sings, very softly, and looks at you with hope."
 [[again]]
 of = "chanter"
 enter = "It sings a song for every year there has ever been. It's at 1652, and it's hoarse."
-goal = "It wants to know which years have a 29th of February. Every 4th year is \"long\", so 1996. But not the full hundreds, such as 1900: those are \"short\". Unless you can divide them by 400, as with 2000: \"long\" again. All the others are \"short\"."
+goal = "It wants to know which years have a 29th of February. Every 4th year is \"long\", so 1996. But not the full hundreds, such as 1900: those are \"short\". Unless you can divide them by 400, as with 2000: \"long\" again. All the others are \"short\". (`year % 4` is what's left over when you divide by 4. If that's 0, it comes out even.)"
 start = '''
 fn sing(year: i32) -> &'static str {
     if year % 4 == 0 {
@@ -407,7 +407,7 @@ win = "\"So I have a birthday this year?\" it asks. It was born on the 29th of F
 
 [[again]]
 of = "mould"
-goal = "It starts at `size` and doubles every day, and this time nothing stops it. After how many days is it at least as big as the `cave`? If it is already, that's 0 days. You don't know beforehand how often you'll go around, so take a `while`: it goes on as long as its question is true."
+goal = "It starts at `size` and doubles every day, and this time nothing stops it. After how many days is it at least as big as the `cave`? If it is already, that's 0 days. You don't know beforehand how often you'll go around, so take a `while`: `while a < b { ... }` goes around for as long as the answer is yes."
 start = '''
 fn strike(size: i32, cave: i32) -> i32 {
     let mut days = 0;
@@ -437,7 +437,7 @@ win = "\"Eight days,\" it says, and nods. It's going to need a bigger calendar."
 
 [[again]]
 of = "mould"
-goal = "It starts at `size`, and every day it grows by 3. But every 7th day somebody comes and cleans, and after that only half of it is left: whole numbers, so half of 7 is 3. How big is it after `days` days?"
+goal = "It starts at `size`, and every day it grows by 3. But every 7th day somebody comes and cleans, and after that only half of it is left: whole numbers, so half of 7 is 3. How big is it after `days` days? `day % 7` is what's left over when you divide by 7, and on every 7th day that's nothing."
 start = '''
 fn strike(size: i32, days: i32) -> i32 {
     let mut now = size;
@@ -473,12 +473,12 @@ win = "It has hidden behind the radiator. That's where they never clean."
 [[again]]
 of = "golem-stairs"
 enter = "The golem has been standing in the corner since you last saw it, with its face to the wall. It thought that was part of it."
-goal = "This time it goes around the block. Every side of it is `size` tiles long. Walk it along three sides, and turn right at every corner. At the end of the third side, there's the star. It does what you write, all of it, and nothing else."
+goal = "This time it goes around the block. Every side of it is `size` tiles long, and one of them is walled up. Walk it along the other three, and turn right at every corner. At the end of the third side, there's the star. It does what you write, all of it, and nothing else."
 map = '''
 ######
 #>...#
-#.##.#
-#.##.#
+####.#
+####.#
 #*...#
 ######
 '''
@@ -500,7 +500,7 @@ arena = '''
 fn room(size: usize) -> String {
     let mut rows = vec![vec!['#'; size + 3]; size + 3];
     for i in 1..=size + 1 {
-        for (y, x) in [(1, i), (i, 1), (size + 1, i), (i, size + 1)] {
+        for (y, x) in [(1, i), (size + 1, i), (i, size + 1)] {
             rows[y][x] = '.';
         }
     }
@@ -890,7 +890,7 @@ fn cry(breath: i32, people: i32) -> i32 {
 }
 '''
 error = "E0308"
-turns = ["cry(4, 2)", "cry({3..9}, {3..9})", "cry(20, {6..9})", "cry(7, 0)", "cry(9, 1)"]
+turns = ["cry(4, 2)", "cry({3..9}, {3..9})", "cry(20, {6..9})", "cry(7, 0)", "cry(9, 1)", "cry(101, 1)"]
 hints = [
   "One word is missing, one character is too many, and somebody in the crowd stays quiet.",
   "The `;` at the very end swallows the answer. And something that grows needs a `mut`.",
@@ -922,7 +922,7 @@ fn cry(breath: i32, rest: f64) -> i32 {
 }
 '''
 error = "E0277"
-turns = ["cry(10, 1.5)", "cry({5..9}, 2.25)", "cry({40..60}, 3.5)", "cry(0, 9.9)"]
+turns = ["cry(10, 1.5)", "cry({5..9}, 2.25)", "cry({40..60}, 3.5)", "cry(0, 9.9)", "cry(17, 3.0)"]
 hints = [
   "Start with the first line: an `i32` times an `f64` doesn't go. Pour it one way, and at the end pour it back.",
   "The `let` inside the `if` makes a second `loud`, and that one's gone at the `}`.",
@@ -937,7 +937,7 @@ Each round you have 10 strength. `turn` says how much goes into your shield (0 t
 your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
 
 This time it doesn't count to three. But whenever it swings for 8 or more, it leans so far forward
-that its guard is down: your punch counts three times. You have 20 health, it has 80, and there are
+that its guard is down: your punch counts three times. You have 18 health, it has 80, and there are
 9 rounds.
 """
 start = '''
@@ -957,11 +957,11 @@ fn turn(round: i32, incoming: i32) -> i32 {
 arena = '''
 pub fn fight() {
     let blows = match {0..2} {
-        0 => [{4..6}, 8, {3..6}, {4..6}, 9, {4..6}, {3..5}, {4..7}, {4..6}],
-        1 => [{4..6}, {3..6}, {4..7}, 9, {4..6}, {3..5}, {4..6}, 8, {4..6}],
-        _ => [{4..6}, {3..5}, 8, {4..7}, {4..6}, {3..6}, 9, {4..6}, {4..6}],
+        0 => [{6..7}, 8, {6..7}, {6..7}, 9, {6..7}, {6..7}, {6..7}, {6..7}],
+        1 => [{6..7}, {6..7}, {6..7}, 9, {6..7}, {6..7}, {6..7}, 8, {6..7}],
+        _ => [{6..7}, {6..7}, 8, {6..7}, {6..7}, {6..7}, 9, {6..7}, {6..7}],
     };
-    ring::bout(ring::Rules { me: 20, foe: 80, gap: |_, blow| blow >= 8, ..ring::PLAIN }, &blows, turn);
+    ring::bout(ring::Rules { me: 18, foe: 80, gap: |_, blow| blow >= 8, ..ring::PLAIN }, &blows, turn);
 }
 '''
 hints = [

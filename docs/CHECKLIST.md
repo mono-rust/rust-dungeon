@@ -23,6 +23,8 @@ design rules.
 - [ ] **Three problems for each monster**, all of them about the same idea, and each of them really something else to
       do. A new one comes when you've beaten it or fainted, and never while you're still busy with one. Quitting
       halfway loses nothing.
+- [ ] **No lazy answer beats a boss** or anybody in the ring: not the same number every time, and not one that only
+      looks at half of what's going on. The list of lazy answers is in `tests/content.rs`.
 - [ ] **You can fight everybody again**, and the game says so.
 - [ ] **What isn't self-explanatory is explained in the game**, in `content/guide.toml`: easy to find, short, and with
       an example where it helps. A new feature brings its own entry.

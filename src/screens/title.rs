@@ -1,6 +1,7 @@
 //! The first screen.
 
 use super::{Go, Screen, go_on, guide::Guide, map::Map, pick::Pick};
+use crate::again::Meeting;
 use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
 use crate::parade;
@@ -65,7 +66,11 @@ impl Screen for Title {
             self.sure = false;
             if key.code == KeyCode::Char('y') {
                 // Whoever you met has had time to think, so they won't ask the same again.
-                game.save = Save { meetings: std::mem::take(&mut game.save.meetings), ..Save::default() };
+                let mut meetings = std::mem::take(&mut game.save.meetings);
+                for meeting in meetings.values_mut() {
+                    *meeting = Meeting { open: meeting.open, ..Meeting::default() };
+                }
+                game.save = Save { meetings, ..Save::default() };
                 self.choice = 0;
                 return Go::Open(Box::new(Pick::new(game)));
             }
@@ -129,9 +134,10 @@ impl Screen for Title {
             let below = top + 8 + count;
             paint::center(buf, Rect::new(area.x, below, area.width, 1), Line::styled(text, fg(paint::SOFT)));
         }
-        let (text, color) = match &game.compiler {
-            Ok(version) => (format!("The judge is awake: {version}"), paint::FAINT),
-            Err(e) => (e.clone(), paint::RED),
+        let (text, color) = match (&game.compiler, &game.lost_save) {
+            (Err(e), _) => (e.clone(), paint::RED),
+            (_, Some(lost)) => (lost.clone(), paint::GOLD),
+            (Ok(version), _) => (format!("The judge is awake: {version}"), paint::FAINT),
         };
         paint::center(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), Line::styled(text, fg(color)));
         if self.sure {

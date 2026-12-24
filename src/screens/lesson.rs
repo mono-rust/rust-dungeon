@@ -149,7 +149,7 @@ impl Lesson {
 
     /// The verdict on code you typed yourself in a "try" beat.
     fn tried(&mut self, verdict: Verdict, game: &mut Game) {
-        let Some(Beat::Try { prints, done, .. }) = self.lesson.beats.get(self.beat) else { return };
+        let Some(Beat::Try { prints, done, ban, .. }) = self.lesson.beats.get(self.beat) else { return };
         let State::Trying { editor, note, solved } = &mut self.state else { return };
         let mut lines = Vec::new();
         match verdict {
@@ -166,8 +166,12 @@ impl Lesson {
             }
             Verdict::Ran(run) => {
                 let got = printed(&run.events);
-                game.sound.play(if got == *prints { Noise::Win } else { Noise::Wrong });
-                if got == *prints {
+                let still = ban.iter().find(|w| crate::tokens::uses(&editor.text(), w)).filter(|_| got == *prints);
+                game.sound.play(if got == *prints && still.is_none() { Noise::Win } else { Noise::Wrong });
+                if let Some(word) = still {
+                    let text = format!("It prints the right thing, but there's still a `{word}` in it. Can you do it without?");
+                    lines.extend(paint::wrap(&text, 74, fg(paint::TEXT)));
+                } else if got == *prints {
                     *solved = true;
                     lines.extend(paint::wrap(&format!("⟨It prints: {}⟩", got.replace('\n', ", ")), 74, fg(paint::TEXT)));
                     lines.extend(paint::wrap(done, 74, fg(paint::TEXT)));

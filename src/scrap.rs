@@ -607,6 +607,7 @@ impl Scrap {
                     match foe.plan {
                         Plan::Hit(n) | Plan::Guard(n) if !in_the_dark => format!("Rewrites its number: {n} becomes {}.", n / part),
                         Plan::Rest if !in_the_dark => "Rewrites its number. Resting has no number.".into(),
+                        Plan::WindUp if !in_the_dark => "Rewrites its run-up: nothing of it is left.".into(),
                         _ => format!("Rewrites its number: only 1/{part} of it is left."),
                     }
                 }

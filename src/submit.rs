@@ -165,7 +165,32 @@ fn read_folder(folder: &Path, wanted: &[String], given: &str) -> Result<Submissi
             Some((near, t))
         })
         .collect();
+    let files = asked_for(&code, files);
     Ok(Submission { code: ready(&code, given), yours: code, files, name })
+}
+
+/// Only the files that belong to the first one, because it says `mod name;`, or because one of those
+/// does. A folder may be full of answers for other monsters, and their rules have nothing to do with
+/// this one.
+fn asked_for(first: &str, mut rest: Vec<(String, String)>) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    // Text, and the folder in which its modules are.
+    let mut open = vec![(first.to_string(), String::new())];
+    while let Some((text, folder)) = open.pop() {
+        let words: Vec<_> = tokenize(&text).into_iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).collect();
+        let word = |i: usize| words.get(i).map_or("", |t: &crate::tokens::Token| &text[t.start..t.end]);
+        for i in (0..words.len()).filter(|&i| word(i) == "mod" && word(i + 2) == ";") {
+            let name = word(i + 1);
+            let names = [format!("{folder}{name}.rs"), format!("{folder}{name}/mod.rs")];
+            if let Some(at) = rest.iter().position(|(n, _)| names.contains(n)) {
+                let file = rest.remove(at);
+                open.push((file.1.clone(), format!("{folder}{name}/")));
+                found.push(file);
+            }
+        }
+    }
+    found.sort();
+    found
 }
 
 fn collect(base: &Path, folder: &Path, depth: usize, found: &mut Vec<String>) {
@@ -349,6 +374,30 @@ mod tests {
             let at = folder.put(&format!("{}.rs", f.id), &text);
             assert!(wins(f, &read(&at, f).unwrap()), "{}", f.id);
         });
+    }
+
+    /// The file has a `main` in it to play with. That's not one of the lines you changed.
+    #[test]
+    fn no_starting_file_breaks_a_rule_with_the_answer_in_it() {
+        let folder = Folder::new("rules");
+        for f in content::load().unwrap().iter().flat_map(|f| &f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n))) {
+            let prepared = Prepared::new(&f, &mut Rng::new(1));
+            let text = starter(&f, &prepared.turns).replace(f.start.trim_matches('\n'), f.answer.trim_matches('\n'));
+            let handed = read(&folder.put(&format!("{}-{}.rs", f.id, f.number), &text), &f).unwrap();
+            assert_eq!(prepared.broken_rule(&handed.code), None, "{} {}", f.id, f.number);
+        }
+    }
+
+    #[test]
+    fn files_that_nothing_asks_for_stay_outside() {
+        let folder = Folder::new("many");
+        folder.put("main.rs", "mod plan;\nfn turn(round: i32, incoming: i32) -> i32 { plan::shield(incoming) }\n");
+        folder.put("plan.rs", "mod deep;\npub fn shield(incoming: i32) -> i32 { incoming }\n");
+        folder.put("plan/deep.rs", "");
+        folder.put("boo.rs", "fn shout(name: String) { name.clone(); }\n");
+        let handed = read(&folder.path(), &fight("semicolossus")).unwrap();
+        let names: Vec<&str> = handed.files.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["plan.rs", "plan/deep.rs"]);
     }
 
     #[test]

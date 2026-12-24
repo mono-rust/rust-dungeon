@@ -203,6 +203,24 @@ All of this was asked for.
 - The tests check every problem of every monster, and they aren't slower for it: the moves of four runs go into one
   program.
 - 120 tests.
+- Floor two's 32 followed the same day.
+
+## Round 11: what a careful check turned up (24 December 2026)
+
+Somebody else solved every puzzle and read every lesson, and wrote down 24 things. All of them were real, and all of
+them are mended:
+
+- **Two bosses and one in the ring lost to lazy answers.** The Maybe fell to "hit it when it yawns, or else duck", and
+  the Semicolossus to the number 4. They hit harder now, and there's a test that tries lazy answers on everybody.
+- **A save file that can't be read was lost.** Now it's put aside, and the first screen says where it is.
+- **A right answer from your own file was refused** by monsters that only allow a few changed lines, because the `main`
+  in it counted too. And in a folder with many answers, the rules looked at all the files. Now only at those that belong
+  to the answer.
+- Hints stay open when you walk away. Before, you could read all of them, come back, and still get the star for none.
+- The scratch pad shows a mistake in your answer on the right line.
+- The Hound never had to walk up, the Appraiser counted wrong, and in one exercise you could press Ctrl+R without having
+  done anything. The rest is words: things that were used before they were explained, or numbers that weren't quite right.
+- 128 tests.
 
 ## Ideas for later
 

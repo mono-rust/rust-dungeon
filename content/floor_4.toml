@@ -118,7 +118,8 @@ prints = "20 coins\nan empty hook"
 kind = "try"
 say = """
 On a game server you look up players by their number, and sometimes one has just left. This `find` promises a
-box, but in one place it hands out the bare name. Put it in a box.
+box, but in one place it hands out the bare name. Put it in a box. (`{:?}` in the last line prints the box
+and all.)
 """
 code = '''
 fn find(id: u32) -> Option<String> {
@@ -207,7 +208,7 @@ fn partner(n: i32) -> Option<i32> {
 }
 '''
 error = "E0308"
-turns = ["partner({3..8})", "partner(10)", "partner({11..40})", "partner(1)", "partner(0)"]
+turns = ["partner({3..8})", "partner(10)", "partner(11)", "partner({12..40})", "partner(1)", "partner(0)"]
 hints = [
   "The sums are right already. They only need a box around them: `Some(...)`.",
   "Before anything else, look whether the number is outside: `if n < 1 || n > 10`. The two bars mean \"or\".",
@@ -311,8 +312,8 @@ fn main() {
 }
 '''
 line = 5
-right = "Yes. `get` counts from 0, so number 3 would be the fourth, and there are only three. `ages[3]` would have stopped too. `get` at least gives you a box, and with that you'd have had a choice."
-wrong = "It's line 5. `get` counts from 0, so number 3 would be the fourth, and there are only three. `ages[3]` would have stopped too. `get` at least gives you a box, and with that you'd have had a choice."
+right = "Yes. `get` counts from 0, so number 3 would be the fourth, and there are only three. The honest thing is to look at the box: `get` gave you one, so you did have a choice."
+wrong = "It's line 5. `get` counts from 0, so number 3 would be the fourth, and there are only three. The honest thing is to look at the box: `get` gave you one, so you did have a choice."
 prints = "panic: called `Option::unwrap()` on a `None` value"
 
 [[lesson.more]]
@@ -637,8 +638,8 @@ fn main() {
 }
 '''
 options = ["true, and then false", "true, and then true", "Rust refuses it"]
-right = "Right. Remember the small cups from the first floor? A `u8` ends at 255. So what's good text for one type isn't for another, and the note says that the number is too large."
-wrong = "It's true, and then false. Remember the small cups from the first floor? A `u8` ends at 255. So what's good text for one type isn't for another, and the note says that the number is too large."
+right = "Right. Remember the small box from the first floor? A `u8` ends at 255. So what's good text for one type isn't for another, and the note says that the number is too large."
+wrong = "It's true, and then false. Remember the small box from the first floor? A `u8` ends at 255. So what's good text for one type isn't for another, and the note says that the number is too large."
 prints = "true\nfalse"
 
 [[lesson.beat]]
@@ -768,6 +769,9 @@ prints = "Ok(5)\ntrue"
   [[lesson.beat.step]]
   say = "`add` is that cook. It wants two numbers out of two texts, and it has no idea what to do if one of them isn't a number. How should it know?"
   lines = [3]
+  [[lesson.beat.step]]
+  say = "`ParseIntError` is the note that `parse` writes. `use` fetches that name from Rust's own store room, the standard library, so that you can write it down here."
+  lines = [1]
   [[lesson.beat.step]]
   say = "So there's a `?` behind the box. If it's `Ok`, you get what's in it, a plain number, and on you go."
   lines = [4, 5]
@@ -1105,7 +1109,7 @@ fn hug(arms: i32, force: i32)
     }
 }
 '''
-turns = ["hug(2, {3..10})", "hug(1, 5)", "hug(2, {12..30})", "hug(1, 50)"]
+turns = ["hug(2, {3..9})", "hug(2, 10)", "hug(3, 11)", "hug(1, 5)", "hug(2, {12..30})", "hug(1, 50)"]
 hints = [
   "Two things can go wrong, so there are two ways out in front of the `Ok`.",
   "`if arms < 2 { return Err(Ouch::TooFew); }` is the first one.",
@@ -1268,7 +1272,7 @@ after = "planb"
 name = "Shrug"
 sprite = "shrug"
 enter = "\"I don't know,\" it says, before you've asked anything. In its books, not knowing counts as zero."
-goal = "People answer how many stars the inn deserves, and some don't answer at all. `average` should only count those who did. Somebody who says nothing isn't somebody who says zero. If nobody answers, it's 0. You may change two lines."
+goal = "People answer how many stars the inn deserves, and some don't answer at all. `average` should only count those who did. Somebody who says nothing isn't somebody who says zero. If nobody answers, it's 0. You may change three lines."
 start = '''
 fn average(stars: &[Option<i32>]) -> i32 {
     let (mut sum, mut people) = (0, 0);
@@ -1289,7 +1293,7 @@ fn average(stars: &[Option<i32>]) -> i32 {
     sum / people.max(1)
 }
 '''
-edits = 2
+edits = 3
 turns = [
   { show = "4, nothing, 4", run = "average(&[Some(4), None, Some(4)])" },
   { show = "5, 3", run = "average(&[Some(5), Some(3)])" },
@@ -1335,7 +1339,7 @@ fn key(mine: Option<i32>, gold: &mut i32)
     }
 }
 '''
-edits = 4
+edits = 5
 turns = [
   { show = "key 3, {20..60} gold", run = "let mut gold = {20..60}; (key(Some(3), &mut gold), gold)" },
   { show = "no key, {20..60} gold", run = "let mut gold = {20..60}; (key(None, &mut gold), gold)" },
@@ -1570,7 +1574,7 @@ fn act(lid: Option<&str>) -> Act {
 '''
 arena = '''
 pub fn fight() {
-    let (mut me, mut boss) = (18, 26);
+    let (mut me, mut boss) = (18, 34);
     begin(me, boss);
     let lids: [Option<&str>; 12] = match {0..2} {
         0 => [None, Some("2x3"), Some("yawn"), Some("?!"), None, Some("yawn"), Some("3x{2..4}"), Some("4xx"), Some("yawn"), Some("2x5"), Some("yawn"), Some("yawn")],

@@ -9,6 +9,7 @@ use crate::judge::Problem;
 /// (code, short name, what it means and what usually helps)
 pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0004", "A door left open", "Your `match` doesn't cover every case. Add an arm for the ones it names, or `_` for \"anything else\"."),
+    ("E0005", "What if it's another?", "`let` with a pattern only works if the pattern always fits. This one may not. Add `else { ... }` for when it doesn't, or use `if let` or `match`."),
     ("E0015", "Too early", "A `const` is worked out while compiling, and this call only works while the program runs."),
     ("E0023", "Wrong number of pockets", "The pattern takes out more or fewer values than the enum's case holds."),
     ("E0026", "No such pocket", "The struct has no field with that name."),
@@ -24,6 +25,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0107", "Wrong number of types", "Too many or too few types between the `< >`."),
     ("E0119", "Said twice", "Two `impl` blocks both give this trait to the same type."),
     ("E0133", "Unsafe", "This is only allowed inside `unsafe`. You shouldn't need it down here."),
+    ("E0170", "A catch-all by mistake", "This arm looks like one of the cases, but it's a new name, and a new name catches everything. Write the enum's name in front: `State::Asleep`."),
     ("E0200", "Unsafe promise", "This trait needs an `unsafe impl`."),
     ("E0252", "Same name twice", "Two `use` lines bring in the same name."),
     ("E0255", "Same name twice", "You define a name that a `use` line already brought in."),
@@ -38,6 +40,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0308", "Expected one thing, got another", "Rust needs one type here and found a different one. If it found `()`, look for a `;` that stops the value from coming out."),
     ("E0310", "Might not live long enough", "The type could hold something borrowed. Add a lifetime bound such as `T: 'static`."),
     ("E0317", "Half an if", "An `if` that hands back a value needs an `else` too."),
+    ("E0368", "Can't do that sum", "You want to change something with `+=` or `-=`, and this type can't. If it's a borrow, you mean what it leads to: put a `*` in front."),
     ("E0369", "Can't do that sum", "The type doesn't know this sign, such as `+` or `==`. For your own types, `#[derive(PartialEq)]` gives you `==`."),
     ("E0373", "It might outlive you", "A thread or closure borrows something that may be gone before it's done. Write `move` in front, so it takes the value along."),
     ("E0381", "Empty label", "The label exists, but nothing was put on it before you used it."),
@@ -141,6 +144,10 @@ pub fn explain(problem: &Problem) -> String {
         if problem.code.as_deref() == Some("E0308") && problem.label.contains("found `()`") {
             return "The function promised a value, and nothing falls out at the end. Is there a `;` corking the last line, or is a line missing?".into();
         }
+        // Newer compilers use the same number for an unknown label and an unknown type.
+        if problem.code.as_deref() == Some("E0425") && problem.text.contains("cannot find type") {
+            return "Nobody has heard of this type. Look for a typing mistake. Types start with a capital letter, except for the small ones such as `i32`, `bool` and `char`.".into();
+        }
         return what.into();
     }
     let text = &problem.text;
@@ -185,5 +192,17 @@ mod tests {
     #[test]
     fn the_list_is_in_order() {
         assert!(ERRORS.windows(2).all(|w| w[0].0 < w[1].0));
+    }
+
+    /// Whatever a monster or a lesson starts with, Lint has something to say about it.
+    #[test]
+    fn every_error_in_the_dungeon_is_in_the_book() {
+        let game = crate::game::Game::new(None, crate::rng::Rng::new(1)).unwrap();
+        let fights = game.floors.iter().flat_map(|f| &f.fights).chain(game.wardrobe.fights());
+        for fight in fights.flat_map(|f| (0..f.problems()).map(|n| f.problem(n))) {
+            for code in fight.error.iter().chain(&fight.wants) {
+                assert!(meaning(code).is_some(), "{} starts with {code}", fight.id);
+            }
+        }
     }
 }
