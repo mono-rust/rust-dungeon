@@ -59,6 +59,11 @@ fn dice(x: i32, y: i32) -> u32 {
 const NIGHT: Rgb = (20, 15, 28);
 
 impl Scenery {
+    /// A stage has a light that follows whoever matters right now. And people who clap.
+    pub fn is_stage(&self) -> bool {
+        self.wall == Wall::Curtains
+    }
+
     /// One dot of the wall behind a fight. `x` and `y` are counted in the dots of the monsters,
     /// `high` is where the wall ends and the ground begins, and `glow` is how much light there is.
     pub fn dot(&self, x: f32, y: f32, high: f32, glow: f32, clock: f32) -> Rgb {

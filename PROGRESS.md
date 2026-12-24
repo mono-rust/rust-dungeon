@@ -89,6 +89,13 @@ The aim: quiet background music, relaxing music where you rest, and more animati
 - **Decided:** the melodies for the first screen and the fire are written by hand, because you hear them most.
 - Measured, and compared with the notes it should be. Not heard on a real speaker.
 
+### Floor six is a theatre (24 December 2026)
+
+- In a fight a big light follows whoever does something. When you win, they clap and throw flowers.
+- On the map there are little lamps along the edge of the stage, and every big monster has a spot of its own.
+- Its music is the kind that every old theatre has played: four chords, round and round.
+- **Decided:** all of it hangs on one question, `scenery.is_stage()`. Another floor with curtains gets it for nothing.
+
 ### Lessons at the stone (24 December 2026)
 
 - Lessons were the plainest screens. Now you stand in front of the glowing stone while it explains.

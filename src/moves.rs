@@ -60,8 +60,22 @@ pub enum Style {
 /// Those that would look wrong with their feet on the ground.
 const FLYING: [&str; 5] = ["bat", "boo", "shade", "moody", "hush"];
 /// Those that are too heavy, or too full, to go head over heels.
-const NEVER_ROLL: [&str; 12] =
-    ["soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
+const NEVER_ROLL: [&str; 16] =
+    ["coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
+
+/// For some there's only one right way to stand about.
+const OWN_WAY: [(&str, Habit); 9] = [
+    ("popcorn", Habit::Hop),
+    ("horse", Habit::Hop),
+    ("drumroll", Habit::Hop),
+    ("psst", Habit::Hop),
+    ("swan", Habit::Sway),
+    ("choir", Habit::Sway),
+    ("faces", Habit::Sway),
+    ("extra", Habit::Sway),
+    // Three of them, one on top of the other. It's a miracle that they stand at all.
+    ("coat", Habit::Sway),
+];
 
 /// A number that belongs to a name.
 fn number(name: &str) -> u32 {
@@ -72,6 +86,9 @@ fn number(name: &str) -> u32 {
 pub fn habit(name: &str) -> Habit {
     if FLYING.contains(&name) {
         return Habit::Float;
+    }
+    if let Some((_, own)) = OWN_WAY.iter().find(|(who, _)| *who == name) {
+        return *own;
     }
     [Habit::Breathe, Habit::Hop, Habit::Sway][number(name) as usize % 3]
 }
