@@ -47,6 +47,8 @@ pub struct Map {
     warned: Option<String>,
     menu: bool,
     help: bool,
+    /// A diary page you've just picked up.
+    page: Option<String>,
     /// The mob you're fighting, to take it off the map if you win.
     mob: Option<Pos>,
     scraps_before: usize,
@@ -62,6 +64,7 @@ impl Map {
             warned: None,
             menu: false,
             help: false,
+            page: None,
             mob: None,
             scraps_before: 0,
             light: 0.0,
@@ -130,6 +133,31 @@ impl Map {
                 game.tell(text);
                 self.move_to(game, thing.at)
             }
+            What::Page(n) => {
+                let floor = game.floor();
+                let text = floor.pages.get(*n).cloned().unwrap_or_default();
+                let page = (floor.number, *n);
+                if let Some(d) = &mut game.save.dungeon {
+                    d.remove(&thing.what);
+                }
+                if !game.save.pages.contains(&page) {
+                    game.save.pages.push(page);
+                }
+                game.store();
+                self.page = Some(text);
+                self.move_to(game, thing.at)
+            }
+            What::Hole => {
+                if self.warned.as_deref() != Some("hole") {
+                    self.warned = Some("hole".into());
+                    let boss = game.floor().with_role(Role::Boss).next().map(|f| f.name.clone()).unwrap_or_default();
+                    game.tell(format!("A hole in the floor. Far below, {boss} is snoring. \"If you know all of this already, that's the quick way,\" says Lint. Step on it again to jump."));
+                    return Go::Stay;
+                }
+                self.warned = None;
+                let stages: Vec<_> = game.floor().with_role(Role::Boss).cloned().collect();
+                Go::Open(Box::new(Duel::boss(stages, game)))
+            }
             What::Stairs => {
                 let next = game.save.dungeon.as_ref().map_or(1, |d| d.floor) + 1;
                 if next <= game.floors.len() {
@@ -181,6 +209,9 @@ impl Screen for Map {
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         if self.help {
             self.help = false;
+            return Go::Stay;
+        }
+        if self.page.take().is_some() {
             return Go::Stay;
         }
         if self.menu {
@@ -285,11 +316,17 @@ impl Screen for Map {
         if self.help {
             draw_help(buf, area);
         }
+        if let Some(text) = &self.page {
+            let lines = paint::wrap(text, 48, fg(paint::TEXT));
+            let inner = paint::popup(buf, area, 54, lines.len() as u16 + 4, "A page from a diary", paint::EMBER);
+            paint::write(buf, Rect::new(inner.x + 2, inner.y + 1, inner.width - 4, inner.height - 1), lines);
+            paint::keys(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), &[("Enter", "put it in the notebook")]);
+        }
     }
 }
 
 fn draw_help(buf: &mut Buffer, area: Rect) {
-    let inner = paint::popup(buf, area, 66, 19, "What's what", paint::GOLD);
+    let inner = paint::popup(buf, area, 68, 22, "What's what", paint::GOLD);
     let rows: &[(&str, ratatui::style::Color, &str)] = &[
         ("@†", paint::GOLD, "you"),
         ("▟▙", paint::CYAN, "a glowing stone: a new idea, with a story and a try-out"),
@@ -298,6 +335,9 @@ fn draw_help(buf: &mut Buffer, area: Rect) {
         ("••", paint::RED, "something small: a quick scrap with the moves you know"),
         ("◢◣", paint::EMBER, "a fire: rest, or make a move stronger"),
         ("▀┳", paint::SOFT, "the forge: write the code for your own blade"),
+        ("▣▣", paint::BLUE, "a golem: it walks exactly as your code tells it to"),
+        ("▤ ", paint::GOLD, "a page from somebody's diary"),
+        ("()", paint::SOFT, "a hole: jump straight to the boss, if you know it all"),
         ("~~", paint::FAINT, "something scratched in the floor"),
         ("▚▚", paint::GREEN, "the stairs down"),
     ];
@@ -324,6 +364,7 @@ fn sign(game: &Game, thing: &Thing) -> (&'static str, (u8, u8, u8)) {
         }
         What::Fight(id) => match game.fight(id).map(|f| f.role) {
             Some(Role::Elite) => (blink(game, thing, "ÒÓ", "──"), (188, 138, 236)),
+            Some(Role::Golem) => ("▣▣", (150, 190, 220)),
             _ => (blink(game, thing, "òó", "──"), (242, 158, 80)),
         },
         What::Boss => (blink(game, thing, "◣◢", "▂▂"), (250, 80, 70)),
@@ -334,6 +375,8 @@ fn sign(game: &Game, thing: &Thing) -> (&'static str, (u8, u8, u8)) {
         }
         What::Forge => ("▀┳", (170, 176, 196)),
         What::Scribble(_) => ("~~", (120, 106, 120)),
+        What::Page(_) => ("▤ ", (244, 226, 180)),
+        What::Hole => ("()", (110, 90, 130)),
         What::Stairs => ("▚▚", (130, 214, 112)),
     }
 }

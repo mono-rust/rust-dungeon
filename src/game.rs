@@ -1,7 +1,7 @@
 //! Everything the screens share: the floors, the pictures, and your saved adventure.
 
 use crate::content::{self, Fight, Floor, Lesson};
-use crate::dungeon::{Dungeon, What};
+use crate::dungeon::{Dungeon, Thing, What};
 use crate::judge::{self, Problem, Workshop};
 use crate::pixels::{self, Sprite};
 use crate::rng::Rng;
@@ -42,7 +42,10 @@ pub struct Save {
     pub errors: BTreeMap<String, usize>,
     /// Quick calls you got right and wrong, by lesson. Weak spots come back more often.
     pub calls: BTreeMap<String, (usize, usize)>,
+    /// Diary pages you've found: (floor, page).
+    pub pages: Vec<(usize, usize)>,
     pub scraps_won: usize,
+    pub scraps_seen: usize,
     pub faints: usize,
     /// Floors whose boss is beaten.
     pub cleared: Vec<usize>,
@@ -70,7 +73,9 @@ impl Default for Save {
             spells: BTreeMap::new(),
             errors: BTreeMap::new(),
             calls: BTreeMap::new(),
+            pages: Vec::new(),
             scraps_won: 0,
+            scraps_seen: 0,
             faints: 0,
             cleared: Vec::new(),
             dungeon: None,
@@ -200,17 +205,49 @@ impl Game {
         let best = before.unwrap_or_default();
         let stars = Stars { alone: stars.alone || best.alone, sharp: stars.sharp || best.sharp };
         self.save.beaten.insert(fight.id.clone(), stars);
-        if !fight.lesson.is_empty() && !self.knows(&fight.lesson) {
-            self.save.runes.push((fight.lesson.clone(), false));
-            if self.save.bag.len() < BAG {
-                self.save.bag.push(fight.lesson.clone());
-            } else {
-                self.tell("Your bag only holds six moves. Press `b` to swap the new one in.");
-            }
+        if !fight.lesson.is_empty() {
+            self.learn(&fight.lesson);
         }
         if let Some(d) = &mut self.save.dungeon {
             d.remove(&What::Fight(fight.id.clone()));
         }
+        self.store();
+    }
+
+    /// A new rune. It goes into the bag too, if there's room.
+    pub fn learn(&mut self, rune: &str) {
+        if self.knows(rune) {
+            return;
+        }
+        self.save.runes.push((rune.to_string(), false));
+        if self.save.bag.len() < BAG {
+            self.save.bag.push(rune.to_string());
+        } else {
+            self.tell("Your bag only holds six moves. Press `b` to swap a new one in.");
+        }
+    }
+
+    /// The boss is beaten: you know everything on this floor, and the stairs appear.
+    pub fn clear_floor(&mut self) {
+        let floor = self.floor().clone();
+        for lesson in &floor.lessons {
+            self.learn(&lesson.id);
+        }
+        if let Some(d) = &mut self.save.dungeon
+            && let Some(boss) = d.find(&What::Boss).map(|t| t.at)
+        {
+            let hole = d.find(&What::Hole).map(|t| t.at);
+            // If the doors are still shut you came through the hole, so the stairs must be there.
+            let at = if d.way_to(boss, false).is_some() { boss } else { hole.unwrap_or(boss) };
+            d.remove(&What::Boss);
+            d.remove(&What::Hole);
+            d.things.push(Thing { what: What::Stairs, at });
+        }
+        if !self.save.cleared.contains(&floor.number) {
+            self.save.cleared.push(floor.number);
+            self.save.max_hp += 5;
+        }
+        self.save.hp = self.save.max_hp;
         self.store();
     }
 

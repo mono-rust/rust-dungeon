@@ -8,6 +8,11 @@ arrive = [
   "\"Ah,\" says Lint, and flies a little lower. \"This is the floor people talk about. The one where Rust stops being like the others.\"",
   "\"It has one rule. Every thing has one owner. That's it. The rest is just what happens when you try to cheat.\"",
 ]
+pages = [
+  "Day 9. Lent my good knife to a knight. It turns out he had never heard of lending. I'm learning a lot about knives.",
+  "Day 12. It's colder here. At night I hear somebody say \"after you\". And then somebody else: \"no, no, after you.\" It never stops.",
+  "Day 15. I thought about it. If every thing has one owner, then who owns a moth? I opened the lantern and said it could go. It hasn't moved. It never does what I say.",
+]
 
 # ---------------------------------------------------------------------------------------------
 [[lesson]]
@@ -1088,6 +1093,111 @@ hints = [
 ]
 par = 49
 win = "It watches you carry off the lantern, and it doesn't even blink. You left everything else, after all."
+
+[[fight]]
+id = "golem-keys"
+role = "golem"
+after = "move"
+name = "The Golem With One Hand"
+sprite = "semicolossus"
+enter = "Two doors, two keys. The golem had a plan for this once. Somebody wrote it down for him, and got the keys mixed up."
+goal = "Get it to the star. `grab()` picks up the key it's standing on, and `open(key)` puts it in the door ahead, where it stays. Blue fits blue, red fits red. The plan below uses one key twice, and then it stops halfway."
+map = '''
+##########
+#>..a..b.#
+########B#
+########.#
+########A#
+#*.......#
+##########
+'''
+given = '''
+// let key = grab();
+// open(key);
+// go(1); left(); right();
+'''
+hidden = '''
+struct Key(char);
+fn grab() -> Key {
+    let tile = golem::here();
+    if tile != 'a' && tile != 'b' {
+        stage::lose("The golem grabs a handful of nothing. There's no key on this tile.");
+        stage::stop();
+    }
+    golem::put('.');
+    Key(tile)
+}
+fn open(key: Key) {
+    let door = golem::ahead();
+    if door != 'A' && door != 'B' {
+        stage::lose("The golem tries to unlock the air in front of it.");
+        stage::stop();
+    }
+    if door.to_ascii_lowercase() != key.0 {
+        stage::lose("The key doesn't fit. Wrong colour.");
+        stage::stop();
+    }
+    golem::put_ahead('.');
+}
+fn go(steps: i32) {
+    for _ in 0..steps {
+        golem::step();
+    }
+}
+fn right() {
+    golem::turn(1);
+}
+fn left() {
+    golem::turn(3);
+}
+'''
+start = '''
+fn walk() {
+    go(3);
+    let key = grab();
+    go(3);
+    let key = grab();
+    go(1);
+    right();
+    open(key);
+    go(2);
+    open(key);
+}
+'''
+answer = '''
+fn walk() {
+    go(3);
+    let blue = grab();
+    go(3);
+    let red = grab();
+    go(1);
+    right();
+    open(red);
+    go(2);
+    open(blue);
+    go(2);
+    right();
+    go(7);
+}
+'''
+error = "E0382"
+arena = '''
+const ROOM: &str = "##########\n#>..a..b.#\n########B#\n########.#\n########A#\n#*.......#\n##########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    walk();
+    golem::check();
+    win("It has never been on this side of the doors before. It pats one of them.");
+}
+'''
+hints = [
+  "The first key is blue, the second red, and both are called `key`. The second label hides the first one, so there's no way back to the blue key.",
+  "Give each its own name: `let blue = grab();` and `let red = grab();`. The first door is red.",
+  "After the second door: `go(2);`, then `right();`, then `go(7);`",
+]
+par = 68
+win = "It has never been on this side of the doors before. It pats one of them, gently, with its one hand."
 
 # ---------------------------------------------------------------------------------------------
 # The boss.

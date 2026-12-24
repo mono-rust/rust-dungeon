@@ -40,6 +40,8 @@ struct Float {
 }
 
 enum Phase {
+    /// The very first scrap: a few words before it starts.
+    Hello,
     /// Your turn.
     Choose,
     Asking(Box<Question>),
@@ -72,6 +74,8 @@ pub struct Scrap {
 impl Scrap {
     pub fn new(kind: &str, game: &mut Game) -> Self {
         let runes = game.carried();
+        let first = game.save.scraps_seen == 0;
+        game.save.scraps_seen += 1;
         let save = &game.save;
         let floor = save.dungeon.as_ref().map_or(1, |d| d.floor);
         let rules = scrap::Scrap::new(kind, floor, &mut game.rng).with_hero(
@@ -86,7 +90,7 @@ impl Scrap {
             shown: rules.foes.iter().map(|f| f.hp as f32).collect(),
             shown_hp: rules.hp,
             rules,
-            phase: Phase::Choose,
+            phase: if first { Phase::Hello } else { Phase::Choose },
             queue: VecDeque::new(),
             wait: 0.0,
             at: 0,
@@ -307,6 +311,11 @@ impl Scrap {
 impl Screen for Scrap {
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         match &mut self.phase {
+            Phase::Hello => {
+                if go_on(&key) || key.code == KeyCode::Esc {
+                    self.phase = Phase::Choose;
+                }
+            }
             Phase::Won => {
                 if go_on(&key) || key.code == KeyCode::Esc {
                     return Go::Close;
@@ -450,6 +459,12 @@ impl Screen for Scrap {
                 paint::keys(buf, footer, keys);
             }
             Phase::Showing => paint::keys(buf, footer, &[]),
+            Phase::Hello => {
+                let inner = paint::popup(buf, area, 62, 14, "Your first scrap", paint::GOLD);
+                let text = "No code this time. This one is quick and dirty.\n\nAbove its head you see what it will do «next». You go first, and you have «3 energy». Each move says what it does right now, with the numbers filled in.\n\nWhen your energy is gone, or you press `Space`, it does what it said. Then it's your turn again.\n\nEvery idea you learn down here becomes one more move.";
+                paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), paint::wrap(text, inner.width - 2, fg(paint::TEXT)));
+                paint::keys(buf, footer, &[("Enter", "let's go")]);
+            }
             Phase::Won => {
                 let inner = paint::popup(buf, area, 56, 6, "It's over", paint::GOLD);
                 let lines = paint::wrap(&format!("On the floor: «{}».", self.prize), inner.width - 2, fg(paint::TEXT));

@@ -17,6 +17,9 @@ pub struct Floor {
     pub tagline: String,
     /// What Lint says when you arrive.
     pub arrive: Vec<String>,
+    /// Pages from the diary of somebody who was here before you.
+    #[serde(default)]
+    pub pages: Vec<String>,
     #[serde(rename = "lesson")]
     pub lessons: Vec<Lesson>,
     #[serde(rename = "fight")]
@@ -149,6 +152,8 @@ pub enum Role {
     Guard,
     /// Sits on a treasure in a side room. Harder, and you may skip it.
     Elite,
+    /// A stone golem in a side room. It does exactly what your code tells it to do.
+    Golem,
     /// One stage of the fight at the end of the floor.
     Boss,
 }
@@ -174,6 +179,12 @@ pub struct Fight {
     /// Code the dungeon gives you and you can't change, such as a struct.
     #[serde(default)]
     pub given: String,
+    /// More code around yours that isn't worth showing.
+    #[serde(default)]
+    pub hidden: String,
+    /// For golems: the room as you see it before the golem starts.
+    #[serde(default)]
+    pub map: String,
     /// What is in the editor when the fight starts.
     pub start: String,
     /// One answer that wins. Its results are what the monster compares yours with.

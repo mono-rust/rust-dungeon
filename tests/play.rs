@@ -202,6 +202,40 @@ fn a_robot_finishes_the_game_in_a_big_window() {
     play_through(2, 140, 45);
 }
 
+/// Somebody who knows Rust jumps down the hole and fights the boss at once.
+#[test]
+fn the_hole_leads_to_the_boss_and_out_again() {
+    let mut robot = Robot::new(4, 100, 30);
+    robot.press(KeyCode::Enter);
+    while !robot.footer().contains("to the next thing") {
+        robot.act();
+    }
+    let d = robot.game.save.dungeon.as_mut().unwrap();
+    let hole = d.find(&What::Hole).unwrap().at;
+    let way = d.way_to(hole, false).unwrap();
+    d.hero = if way.len() > 1 { way[way.len() - 2] } else { d.hero };
+    let key = match (hole.0 - d.hero.0, hole.1 - d.hero.1) {
+        (1, _) => KeyCode::Right,
+        (-1, _) => KeyCode::Left,
+        (_, 1) => KeyCode::Down,
+        _ => KeyCode::Up,
+    };
+    robot.press(key);
+    assert!(robot.footer().contains("to the next thing"), "the first step only warns");
+    robot.press(key);
+    for _ in 0..40 {
+        if robot.game.save.cleared.contains(&1) {
+            break;
+        }
+        robot.act();
+    }
+    let floor = robot.game.floors[0].clone();
+    assert!(floor.lessons.iter().all(|l| robot.game.knows(&l.id)), "you know the whole floor");
+    let d = robot.game.save.dungeon.as_ref().unwrap();
+    let stairs = d.find(&What::Stairs).expect("there are stairs").at;
+    assert!(d.way_to(stairs, false).is_some(), "and you can get to them");
+}
+
 fn without_marks(text: &str) -> String {
     let plain: String = text.chars().filter(|c| !"`«»‹›⟦⟧⟨⟩".contains(*c)).collect();
     plain.split_whitespace().collect::<Vec<_>>().join(" ")

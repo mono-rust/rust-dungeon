@@ -80,6 +80,8 @@ pub enum Event {
     Round(String),
     Called { call: String, gave: String },
     Say(String),
+    /// A room with a golem in it, see `mod golem` in `harness.rs`.
+    Picture(String),
     HurtFoe { damage: i32, left: i32, text: String },
     HurtHero { damage: i32, left: i32, text: String },
     Win(String),
@@ -311,6 +313,7 @@ fn read_line(line: &str) -> Option<Event> {
         "begin" => Event::Begin { hero: number(1), foe: number(2) },
         "round" => Event::Round(text(1)),
         "called" => Event::Called { call: text(1), gave: text(2) },
+        "picture" => Event::Picture(text(1)),
         "say" => Event::Say(text(1)),
         "foe" => Event::HurtFoe { damage: number(1), left: number(2), text: text(3) },
         "hero" => Event::HurtHero { damage: number(1), left: number(2), text: text(3) },

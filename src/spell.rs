@@ -71,7 +71,7 @@ impl Prepared {
     }
 
     pub fn job(&self, code: &str) -> Job {
-        let given = self.fight.given.clone();
+        let given = format!("{}\n{}", self.fight.given, self.fight.hidden);
         let code = code.to_string();
         if self.arena.is_empty() {
             Job::Duel { given, code, answer: self.fight.answer.clone(), turns: self.turns.clone() }

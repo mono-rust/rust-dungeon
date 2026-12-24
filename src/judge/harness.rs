@@ -107,10 +107,139 @@ mod stage {
     pub fn hurt_hero(damage: i32, left: i32, text: impl AsRef<str>) {
         send("hero", &[&damage.to_string(), &left.to_string(), text.as_ref()]);
     }
+    /// Show a room with a golem in it, one letter per tile.
+    pub fn picture(rows: &str) {
+        send("picture", &[rows]);
+    }
+    /// Stop here, whatever your code still wants to do.
+    pub fn stop() -> ! {
+        send("done", &[]);
+        std::process::exit(0)
+    }
     pub fn win(text: impl AsRef<str>) {
         send("win", &[text.as_ref()]);
     }
     pub fn lose(text: impl AsRef<str>) {
         send("lose", &[text.as_ref()]);
+    }
+}
+
+/// A stone golem in a room. `#` is a wall, `*` is where it should go, `a` and `b` are keys, and
+/// `A` and `B` the doors they fit. Your code calls `go`, `left` and `right`, and each step is
+/// shown on the screen.
+#[allow(warnings)]
+mod golem {
+    use super::stage;
+    use std::cell::RefCell;
+
+    struct World {
+        tiles: Vec<Vec<char>>,
+        x: usize,
+        y: usize,
+        dir: usize,
+        steps: usize,
+    }
+
+    thread_local! {
+        static WORLD: RefCell<World> = const { RefCell::new(World { tiles: Vec::new(), x: 0, y: 0, dir: 0, steps: 0 }) };
+    }
+
+    const ARROWS: [char; 4] = ['>', 'v', '<', '^'];
+
+    /// Puts the golem into a room. One of `>`, `v`, `<` and `^` in the map is the golem.
+    pub fn enter(map: &str) {
+        WORLD.with_borrow_mut(|w| {
+            w.tiles = map.trim_matches('\n').lines().map(|l| l.chars().collect()).collect();
+            w.steps = 0;
+            for y in 0..w.tiles.len() {
+                for x in 0..w.tiles[y].len() {
+                    if let Some(dir) = ARROWS.iter().position(|a| *a == w.tiles[y][x]) {
+                        (w.x, w.y, w.dir) = (x, y, dir);
+                        w.tiles[y][x] = '.';
+                    }
+                }
+            }
+        });
+        show();
+    }
+
+    fn show() {
+        let text = WORLD.with_borrow(|w| {
+            let mut rows = w.tiles.clone();
+            rows[w.y][w.x] = ARROWS[w.dir];
+            rows.into_iter().map(|r| r.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n")
+        });
+        stage::picture(&text);
+    }
+
+    fn fail(text: &str) -> ! {
+        stage::lose(text);
+        stage::stop()
+    }
+
+    /// The tile right in front of the golem.
+    pub fn ahead() -> char {
+        WORLD.with_borrow(|w| {
+            let (x, y) = next(w);
+            w.tiles.get(y).and_then(|r| r.get(x)).copied().unwrap_or('#')
+        })
+    }
+
+    fn next(w: &World) -> (usize, usize) {
+        match w.dir {
+            0 => (w.x + 1, w.y),
+            1 => (w.x, w.y + 1),
+            2 => (w.x.wrapping_sub(1), w.y),
+            _ => (w.x, w.y.wrapping_sub(1)),
+        }
+    }
+
+    pub fn here() -> char {
+        WORLD.with_borrow(|w| w.tiles[w.y][w.x])
+    }
+
+    pub fn put(tile: char) {
+        WORLD.with_borrow_mut(|w| {
+            let (x, y) = (w.x, w.y);
+            w.tiles[y][x] = tile;
+        });
+        show();
+    }
+
+    /// Changes the tile in front, for example when a door opens.
+    pub fn put_ahead(tile: char) {
+        WORLD.with_borrow_mut(|w| {
+            let (x, y) = next(w);
+            w.tiles[y][x] = tile;
+        });
+        show();
+    }
+
+    pub fn step() {
+        match ahead() {
+            '#' => fail("The golem walks into a wall. It apologises to the wall."),
+            'A' | 'B' => fail("The golem walks into a closed door. Clonk."),
+            _ => {}
+        }
+        WORLD.with_borrow_mut(|w| {
+            (w.x, w.y) = next(w);
+            w.steps += 1;
+        });
+        if WORLD.with_borrow(|w| w.steps) > 400 {
+            fail("The golem has walked 400 steps and sits down. It isn't getting anywhere.");
+        }
+        show();
+    }
+
+    pub fn turn(by: usize) {
+        WORLD.with_borrow_mut(|w| w.dir = (w.dir + by) % 4);
+        show();
+    }
+
+    /// Call this when your code is done: is the golem where it should be?
+    pub fn check() {
+        if here() != '*' {
+            fail("The golem stops here. It looks at the star, and then at you.");
+        }
     }
 }

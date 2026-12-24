@@ -45,6 +45,10 @@ pub enum What {
     Forge,
     /// A line somebody left on the floor. The number picks which.
     Scribble(usize),
+    /// A page from an old diary.
+    Page(usize),
+    /// A hole in the floor of the first room: straight to the boss, for those who know it all.
+    Hole,
     /// The way down. Appears when the boss is beaten.
     Stairs,
 }
@@ -138,7 +142,9 @@ impl Dungeon {
         let lessons: Vec<&str> = floor.lessons.iter().map(|l| l.id.as_str()).collect();
         let place = |id: &str| lessons.iter().position(|l| *l == id).unwrap_or(0);
         let mut extras: Vec<Extra> = floor
-            .with_role(Role::Elite)
+            .fights
+            .iter()
+            .filter(|f| matches!(f.role, Role::Elite | Role::Golem))
             .map(|f| Extra { what: What::Fight(f.id.clone()), from: place(&f.after) })
             .collect();
         extras.push(Extra { what: What::Camp, from: lessons.len() / 2 });
@@ -226,6 +232,14 @@ impl Dungeon {
         }
         d.hero = d.free_spot(main_rooms[0], rng)?;
         d.start = d.hero;
+        // The diary: one page in the first room, so that you know there are more.
+        for page in 0..floor.pages.len() {
+            let rooms = if page == 0 { vec![main_rooms[0]] } else { [&side_rooms[..], &main_rooms[1..lessons.len()]].concat() };
+            let at = d.free_spot(*rng.pick(&rooms), rng)?;
+            d.things.push(Thing { what: What::Page(page), at });
+        }
+        let hole = d.free_spot(main_rooms[0], rng)?;
+        d.things.push(Thing { what: What::Hole, at: hole });
         // Small monsters live anywhere but in the first room and with the boss.
         if !mobs.is_empty() {
             for i in 0..6 {
@@ -243,12 +257,16 @@ impl Dungeon {
         Some(d)
     }
 
-    /// A floor tile in the room with nothing on it and nothing right next to it.
+    /// A floor tile in the room with nothing on it and nothing right next to it. The middle row
+    /// and column stay free, because that's where the tunnels come in.
     fn free_spot(&self, room: Room, rng: &mut Rng) -> Option<Pos> {
+        let (cx, cy) = room.center();
         (0..60)
             .map(|_| (room.x + rng.below(room.w as usize) as i32, room.y + rng.below(room.h as usize) as i32))
             .find(|&(x, y)| {
                 self.tile((x, y)) == Tile::Floor
+                    && x != cx
+                    && y != cy
                     && (x, y) != self.hero
                     && self.things.iter().all(|t| (t.at.0 - x).abs() > 1 || (t.at.1 - y).abs() > 1)
             })
@@ -442,7 +460,7 @@ mod tests {
                     let next = d.find(&What::Stone(next.id.clone())).unwrap().at;
                     assert!(d.way_to(next, false).is_none(), "seed {seed}: {} can be skipped", lesson.id);
                 }
-                for elite in floor.with_role(Role::Elite) {
+                for elite in floor.fights.iter().filter(|f| matches!(f.role, Role::Elite | Role::Golem)) {
                     let known = floor.lessons[..=i].iter().any(|l| l.id == elite.after);
                     let at = d.find(&What::Fight(elite.id.clone())).unwrap().at;
                     assert!(known || d.way_to(at, false).is_none(), "seed {seed}: {} comes too early", elite.id);

@@ -11,6 +11,11 @@ arrive = [
   "A moth crawls out of your lantern. \"I'm Lint. I read what the walls say. Mostly they complain about code.\"",
   "\"Monsters down here only fear one thing: Rust that compiles. Find a glowing stone, and I'll show you what I mean.\"",
 ]
+pages = [
+  "Day 1. Fell in. Soft landing, no idea on what. There's a moth in my lantern that corrects my grammar. I've called it Lint.",
+  "Day 3. The monsters down here aren't bad. They're sentences that somebody started and never finished. You finish them, they sigh, and they let you through.",
+  "Day 6. The big stone one asked me why everything has to end. I left the last line open for it, and it cried a little. I'm going further down. There's something at the bottom that is holding its breath.",
+]
 
 # ---------------------------------------------------------------------------------------------
 [[lesson]]
@@ -1024,6 +1029,88 @@ hints = [
 ]
 par = 44
 win = "You explain how big it will get. It thinks about the rent, and shrinks."
+
+[[fight]]
+id = "golem-stairs"
+role = "golem"
+after = "for"
+name = "The Obedient Golem"
+sprite = "semicolossus"
+enter = "A stone golem stands at the top of a staircase, covered in dust. It has been waiting for instructions since the last ones ran out."
+goal = "Walk it down to the star. There are `stairs` steps, each one tile ahead and one tile down, and you don't know beforehand how many. It does what you write, all of it, and nothing else."
+map = '''
+######
+#>.###
+##..##
+###..#
+####*#
+######
+'''
+given = '''
+// go(1);     one tile ahead
+// right();   turn to the right
+// left();    turn to the left
+'''
+hidden = '''
+fn go(steps: i32) {
+    for _ in 0..steps {
+        golem::step();
+    }
+}
+fn right() {
+    golem::turn(1);
+}
+fn left() {
+    golem::turn(3);
+}
+'''
+start = '''
+fn walk(stairs: i32) {
+    go(1);
+    right();
+    go(1);
+}
+'''
+answer = '''
+fn walk(stairs: i32) {
+    for _ in 0..stairs {
+        go(1);
+        right();
+        go(1);
+        left();
+    }
+}
+'''
+arena = '''
+fn room(stairs: usize) -> String {
+    let mut rows = vec![vec!['#'; stairs + 3]; stairs + 3];
+    for i in 1..=stairs {
+        rows[i][i] = '.';
+        rows[i][i + 1] = '.';
+    }
+    rows[1][1] = '>';
+    rows[stairs + 1][stairs + 1] = '*';
+    rows.into_iter().map(|r| r.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n")
+}
+
+pub fn fight() {
+    for stairs in [3, {4..5}, {7..9}] {
+        round(format!("A staircase with {stairs} steps."));
+        golem::enter(&room(stairs));
+        walk(stairs as i32);
+        golem::check();
+        say("It stands on the star, and waits.");
+    }
+    win("It bows, and a pebble falls out of its ear.");
+}
+'''
+hints = [
+  "Run it once and watch. The first step goes well. Which way does the golem look after that?",
+  "Before the next step it has to look to the right-hand side of the screen again: `left();`",
+  "Put `go(1); right(); go(1); left();` inside `for _ in 0..stairs { ... }`",
+]
+par = 35
+win = "It bows, and a pebble falls out of its ear. In its chest, something small begins to glow."
 
 # ---------------------------------------------------------------------------------------------
 # The boss.

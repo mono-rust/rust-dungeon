@@ -5,7 +5,6 @@
 
 use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, treasure::Treasure};
 use crate::content::{Fight, Role};
-use crate::dungeon::{Thing, What};
 use crate::editor::Editor;
 use crate::game::{FIRST_BLADE, Game, Stars};
 use crate::judge::{End, Event, Problem, Run, Verdict};
@@ -92,6 +91,8 @@ pub struct Duel {
     turns: Vec<Turn>,
     /// The story of a boss battle, line by line.
     log: Vec<Line<'static>>,
+    /// The golem's room as it looks right now.
+    room: String,
     /// The compiler's complete message, when you ask for it.
     full: Option<(String, usize)>,
     last_problems: Vec<Problem>,
@@ -128,7 +129,9 @@ impl Duel {
         let prepared = Prepared::new(&stages[stage], &mut game.rng);
         let code = game.save.spells.get(&stages[stage].id).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
+        let room = stages[stage].map.clone();
         Self {
+            room,
             stages,
             stage,
             prepared,
@@ -177,6 +180,7 @@ impl Duel {
         self.editor.problems.clear();
         self.last_problems.clear();
         self.log.clear();
+        self.room = self.fight().map.clone();
         self.arena = None;
         self.foe = 1.0;
         self.fast = false;
@@ -262,6 +266,10 @@ impl Duel {
                     Span::styled(gave, bold(paint::TEXT)),
                 ]));
                 0.2
+            }
+            Event::Picture(room) => {
+                self.room = room;
+                0.09
             }
             Event::Say(text) => {
                 self.log.push(Line::styled(format!("  {text}"), fg(paint::SOFT)));
@@ -403,20 +411,14 @@ impl Duel {
         match fight.role {
             Role::Guard => Go::Close,
             Role::Elite => Go::Swap(Box::new(Treasure::new("The treasure is yours", game))),
-            Role::Boss => {
-                let number = game.floor().number;
-                if let Some(d) = &mut game.save.dungeon
-                    && let Some(at) = d.find(&What::Boss).map(|t| t.at)
-                {
-                    d.remove(&What::Boss);
-                    d.things.push(Thing { what: What::Stairs, at });
-                }
-                if !game.save.cleared.contains(&number) {
-                    game.save.cleared.push(number);
-                    game.save.max_hp += 5;
-                }
-                game.save.hp = game.save.max_hp;
+            Role::Golem => {
+                game.save.shards += 3;
+                game.tell("The golem digs in its chest and holds out three shards.");
                 game.store();
+                Go::Close
+            }
+            Role::Boss => {
+                game.clear_floor();
                 Go::Swap(Box::new(Treasure::new("You feel stronger: 5 more health, and all of it back", game)))
             }
         }
@@ -632,6 +634,9 @@ impl Duel {
     }
 
     fn draw_foe(&self, game: &Game, buf: &mut Buffer, area: Rect) {
+        if !self.room.is_empty() {
+            return draw_room(&self.room, buf, area, game.clock);
+        }
         let sprite = game.sprite(&self.fight().sprite);
         let high = (sprite.rows() + 1).min(area.height.saturating_sub(4));
         let stage = Rect::new(area.x, area.y, area.width, high);
@@ -698,6 +703,13 @@ impl Duel {
         // During a boss battle its story takes the place of the code.
         let playing = matches!(self.phase, Phase::Playing { .. });
         if playing && !self.prepared.arena.is_empty() || playing && !self.log.is_empty() {
+            // With enough room, your code stays on the screen next to what it does.
+            if area.width >= 100 && self.room.is_empty() {
+                let half = area.width / 2;
+                let inner = paint::panel(buf, Rect { width: half, ..area }, "your code", paint::EDGE);
+                self.editor.draw(buf, inner, false);
+                area = Rect { x: area.x + half, width: area.width - half, ..area };
+            }
             let inner = paint::panel(buf, area, if self.is_forge { "the anvil" } else { "the fight" }, paint::EMBER);
             let skip = self.log.len().saturating_sub(inner.height as usize);
             paint::write(buf, inner, self.log.iter().skip(skip).cloned().collect());
@@ -809,6 +821,42 @@ impl Duel {
     }
 }
 
+/// The golem's room, seen from above. Each letter of the map is one tile, two cells wide.
+fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
+    backdrop(buf, area, 0.0);
+    let rows: Vec<&str> = room.trim_matches('\n').lines().collect();
+    let wide = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0) as u16 * 2;
+    let left = area.x + area.width.saturating_sub(wide) / 2;
+    let top = area.y + area.height.saturating_sub(rows.len() as u16) / 2;
+    for (y, row) in rows.iter().enumerate() {
+        for (x, tile) in row.chars().enumerate() {
+            let at = (left + x as u16 * 2, top + y as u16);
+            if at.0 + 1 >= area.right() || at.1 >= area.bottom() {
+                continue;
+            }
+            let floor = if (x + y) % 2 == 0 { (58, 44, 52) } else { (64, 49, 56) };
+            let glow = pixels::color(pixels::mix((200, 150, 60), (255, 230, 140), (clock * 4.0).sin() * 0.5 + 0.5));
+            let (text, front, back) = match tile {
+                '#' => ("  ", paint::NIGHT, (116, 86, 78)),
+                '>' => ("▐▶", paint::NIGHT, (248, 200, 96)),
+                '<' => ("◀▌", paint::NIGHT, (248, 200, 96)),
+                '^' => ("▲▲", paint::NIGHT, (248, 200, 96)),
+                'v' => ("▼▼", paint::NIGHT, (248, 200, 96)),
+                '*' => ("★ ", glow, floor),
+                'a' => ("o╼", paint::BLUE, floor),
+                'b' => ("o╼", paint::RED, floor),
+                'A' => ("▒▒", paint::BLUE, (40, 60, 110)),
+                'B' => ("▒▒", paint::RED, (110, 40, 40)),
+                ' ' => continue,
+                _ => ("  ", paint::NIGHT, floor),
+            };
+            for (i, letter) in text.chars().enumerate() {
+                buf[(at.0 + i as u16, at.1)].set_char(letter).set_style(bold(front)).set_bg(pixels::color(back));
+            }
+        }
+    }
+}
+
 /// The dark hall behind a monster: a soft light in the middle and a floor.
 pub(super) fn backdrop(buf: &mut Buffer, area: Rect, hurt: f32) {
     let (w, h) = (area.width as f32, area.height as f32);
@@ -845,6 +893,8 @@ fn forge_fight(game: &Game) -> Fight {
             "Your code becomes your blade. `blade` says how hard swing 1, 2, 3 and so on hits, from 0 to 9. There is iron for {budget} damage over 8 swings, and then it starts over. Hard at the start for short fights? One huge swing every third time? It's your blade, and it will hit exactly like this in every scrap."
         ),
         given: String::new(),
+        hidden: String::new(),
+        map: String::new(),
         start,
         answer: String::new(),
         error: None,

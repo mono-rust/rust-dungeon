@@ -12,7 +12,7 @@ use ratatui::{
     text::{Line, Span},
 };
 
-const TABS: [&str; 3] = ["Ideas", "Errors", "Spells"];
+const TABS: [&str; 4] = ["Ideas", "Errors", "Spells", "Diary"];
 
 pub struct Notebook {
     tab: usize,
@@ -41,6 +41,11 @@ impl Notebook {
                 .keys()
                 .map(|code| (code.clone(), format!("{code}  {}", lint::meaning(code).map_or("?", |(n, _)| n))))
                 .collect(),
+            3 => {
+                let mut pages = game.save.pages.clone();
+                pages.sort();
+                pages.iter().map(|(f, p)| (format!("{f}/{p}"), format!("Floor {f}, page {}", p + 1))).collect()
+            }
             _ => game
                 .floors
                 .iter()
@@ -79,6 +84,11 @@ impl Notebook {
                 let times = if count == 1 { "once".to_string() } else { format!("{count} times") };
                 lines.push(Line::styled(format!("You've met it {times}."), fg(paint::SOFT)));
                 lines
+            }
+            3 => {
+                let place = id.split_once('/').and_then(|(f, p)| Some((f.parse::<usize>().ok()?, p.parse::<usize>().ok()?)));
+                let text = place.and_then(|(f, p)| game.floors.get(f - 1)?.pages.get(p).cloned()).unwrap_or_default();
+                paint::wrap(&text, width, fg(paint::TEXT))
             }
             _ => {
                 let Some(fight) = game.fight(id) else { return Vec::new() };
@@ -167,6 +177,7 @@ impl Screen for Notebook {
                     "Nothing here yet. Glowing stones fill this page.",
                     "No errors yet! Don't worry, they're coming. Each new one is worth a shard, so go and break something.",
                     "No spells yet. The first monster is waiting.",
+                    "Somebody was here before you, and kept a diary. The pages are all over the place.",
                 ][self.tab];
                 paint::write(buf, page, paint::wrap(text, page.width, fg(paint::SOFT)));
             }
@@ -176,7 +187,8 @@ impl Screen for Notebook {
         match self.tab {
             0 => keys.extend([("Enter", "again"), ("m", "read more"), ("r", "reference")]),
             1 => keys.push(("r", "official page")),
-            _ => keys.push(("Enter", "fight a guard again")),
+            2 => keys.push(("Enter", "fight a guard again")),
+            _ => {}
         }
         keys.push(("Esc", "close"));
         paint::keys(buf, footer, &keys);
