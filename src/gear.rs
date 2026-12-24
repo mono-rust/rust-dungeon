@@ -21,6 +21,25 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("shout", "// shout()   once. Then no blow, punch x2"),
 ];
 
+/// What the file to start with has in place of the skills. In your own editor they only have to be
+/// there, they don't have to do anything.
+pub const STAND_INS: &[(&str, &str)] = &[
+    ("parry", "fn parry() -> i32 { 10 }"),
+    ("peek", "fn peek() -> i32 { 0 }"),
+    ("dig_in", "fn dig_in() -> i32 { 0 }"),
+    ("look", "#[derive(Debug, Clone, Copy, PartialEq)]\nenum Blow { Real(i32), Feint }\nfn look() -> Blow { Blow::Real(0) }"),
+    ("snatch", "fn snatch() -> Option<i32> { None }"),
+    ("foresee", "fn foresee() -> Vec<i32> { vec![0] }"),
+    ("shout", "fn shout() -> i32 { 0 }"),
+];
+
+/// How a skill gets into a fight. Through a module of its own, so that a `fn parry` that you write
+/// yourself wins over it.
+pub fn door(id: &str) -> String {
+    let names = if id == "look" { "{look, Blow}" } else { id };
+    format!("\nmod my_{id} {{ pub use crate::skill::{names}; }}\nuse my_{id}::*;")
+}
+
 /// How many skills are explained next to your code. All of them don't fit in a small window.
 const EXPLAINED: usize = 4;
 
@@ -166,9 +185,7 @@ impl Game {
         lines.reverse();
         fight.given += &format!("\n{}", lines.join("\n"));
         for (id, _) in skills {
-            // Through a module of its own, so that a `fn parry` you write yourself wins over it.
-            let names = if *id == "look" { "{look, Blow}" } else { id };
-            fight.hidden += &format!("\nmod my_{id} {{ pub use crate::skill::{names}; }}\nuse my_{id}::*;");
+            fight.hidden += &door(id);
         }
         fight
     }

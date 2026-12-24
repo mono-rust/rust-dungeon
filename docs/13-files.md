@@ -17,12 +17,32 @@ whole project.
      no error message points to the wrong place.
    - Lines such as `#![allow(dead_code)]`, which may only stand at the very top of a program. They turn into
      spaces.
-   - Code that the monster brings along, if your file has it too. It turns into empty lines.
+   - Code that the game brings along, if your file has it too. It turns into empty lines.
 5. **Judge it,** exactly like code you typed. Errors come with your own line numbers, and with the name of the
    file if it's another one.
+
+## When your editor tidies up
+
+Many editors run `rustfmt` whenever you save, a program that lays out code the way most people like it. One line
+turns into three, and a comma appears at the end of a list. So the game must not go by how something looks.
+
+`tokens::bare` takes a piece of code and leaves only the parts that mean something: names, numbers, words such as
+`fn`. Spaces, brackets and commas are gone. `struct Hen { eggs: i32 }` and the same thing on three lines give the
+same list. With that, two questions have an answer that doesn't depend on the layout:
+
+- **Which code is the game's own?** `tokens::items` cuts your file into the things at its top, one `struct`, `fn` or
+  `impl` each. If the list of one of them is the same as for something the game brings, it goes.
+- **How many lines did you change?** Some monsters allow only one. For each line that you got, the game looks for its
+  list somewhere in yours. What it can't find was changed.
+
+A test puts the right answer into every starting file, runs `rustfmt` on it and hands it in.
 
 ## The starting file
 
 If there's nothing at your path yet, `Ctrl+S` puts a file there with the task, the starting code, and a
 `main` to play with. It opens the file with `create_new`, which fails if somebody else made a file there in
 the meantime. So it can't ever write over something of yours.
+
+If the monster needs code that you don't see in the game, that's at the end of the file, so your editor doesn't
+complain. Your skills from the forge are in there as small stand-ins: `fn parry() -> i32 { 10 }`. In a fight the
+real ones take over.

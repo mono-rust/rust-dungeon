@@ -5,7 +5,8 @@
 //! starting code, when you ask for it and nothing is there yet.
 
 use crate::content::{Fight, Turn};
-use crate::tokens::{Kind, tokenize};
+use crate::gear;
+use crate::tokens::{self, Kind, tokenize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -220,10 +221,7 @@ fn collect(base: &Path, folder: &Path, depth: usize, found: &mut Vec<String>) {
 /// are only allowed at the very top of a program, so they go. And code that the monster brings
 /// along itself would be there twice, so that goes too.
 fn ready(code: &str, fight: &Fight) -> String {
-    let mut code = code.to_string();
-    for own in [fight.given.trim(), fight.hidden.trim()].into_iter().filter(|own| !own.is_empty()) {
-        code = code.replacen(own, &"\n".repeat(own.matches('\n').count()), 1);
-    }
+    let code = without_the_games_own(code, fight);
     let mut out = String::with_capacity(code.len());
     let mut depth = 0i32;
     let mut before = "";
@@ -253,6 +251,30 @@ fn ready(code: &str, fight: &Fight) -> String {
             out += text;
         }
         before = text;
+    }
+    out
+}
+
+/// Your editor may have tidied up the file, and then nothing looks as it did. So this compares the
+/// pieces of the code, and not the letters.
+fn without_the_games_own(code: &str, fight: &Fight) -> String {
+    fn meaning(item: &str) -> Vec<&str> {
+        let mut all = tokens::bare(item);
+        // The lines with `use` get sorted when somebody tidies up, also inside the brackets.
+        if all.first().is_some_and(|w| *w == "use" || *w == "pub") {
+            all.sort_unstable();
+        }
+        all
+    }
+    let stand_ins: String = gear::STAND_INS.iter().map(|(_, code)| format!("{code}\n")).collect();
+    // In files from an older version there may be this in place of a stand-in.
+    let doors: String = gear::SKILLS.iter().map(|(id, _)| gear::door(id)).collect();
+    let own = [fight.given.as_str(), &fight.hidden, &stand_ins, &doors];
+    let own: Vec<Vec<&str>> = own.iter().flat_map(|text| tokens::items(text).into_iter().map(|r| meaning(&text[r]))).collect();
+    let mut out = code.to_string();
+    for item in tokens::items(code).into_iter().rev().filter(|r| own.contains(&meaning(&code[r.clone()]))) {
+        let empty: String = code[item.clone()].chars().map(|c| if c == '\n' { '\n' } else { ' ' }).collect();
+        out.replace_range(item, &empty);
     }
     out
 }
@@ -297,9 +319,20 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
     }
     out += "}\n";
     // Without that, the file would be full of errors in your own editor. A golem's `go()` only works in its room.
-    let hidden = fight.hidden.trim();
+    let mut hidden = fight.hidden.clone();
+    let mut stand_ins = String::new();
+    for (id, code) in gear::STAND_INS {
+        if hidden.contains(&gear::door(id)) {
+            hidden = hidden.replace(&gear::door(id), "");
+            stand_ins += &format!("{code}\n");
+        }
+    }
+    let hidden = hidden.trim();
     if !hidden.is_empty() && !hidden.contains("golem::") {
         out += &format!("\n// The game's own code, so that this file works by itself.\n{hidden}\n");
+    }
+    if !stand_ins.is_empty() {
+        out += &format!("\n// Stand-ins for your skills, so that your editor knows them. In a fight, the real ones take over.\n{stand_ins}");
     }
     out
 }
@@ -364,6 +397,36 @@ mod tests {
         content::load().unwrap().iter().find_map(|f| f.fight(id).cloned()).unwrap()
     }
 
+    /// Every problem in the game, the ones at the forge and in the ring too, for somebody who has all the skills.
+    fn everything() -> Vec<Fight> {
+        let mut game = crate::game::Game::new(None, Rng::new(1)).unwrap();
+        game.save.gear = game.wardrobe.gear.iter().map(|g| g.id.clone()).collect();
+        let fights = game.floors.iter().flat_map(|f| f.fights.clone()).chain(game.wardrobe.fights().cloned());
+        fights.flat_map(|f| (0..f.problems()).map(move |n| f.problem(n))).map(|f| game.with_skills(f)).collect()
+    }
+
+    /// You start a file, get a new skill at the forge, and then you hand the file in.
+    #[test]
+    fn a_new_skill_does_not_spoil_a_file_from_before() {
+        let folder = Folder::new("skills");
+        let mut game = crate::game::Game::new(None, Rng::new(1)).unwrap();
+        let sergeant = game.wardrobe.fights().find(|f| f.id == "ring-sergeant").unwrap().clone();
+        let all: Vec<String> = game.wardrobe.gear.iter().filter(|g| !g.skill.is_empty()).map(|g| g.id.clone()).collect();
+        for some in [0, 1, all.len()] {
+            game.save.gear = all[..some].to_vec();
+            let early = game.with_skills(sergeant.clone());
+            let text = starter(&early, &[]).replace(early.start.trim_matches('\n'), early.answer.trim_matches('\n'));
+            // And one from before there were stand-ins.
+            let old = format!("{}{}", text, "\nmod my_parry { pub use crate::skill::parry; }\nuse my_parry::*;\n");
+            game.save.gear = all.clone();
+            let now = game.with_skills(sergeant.clone());
+            for (i, text) in [text, old].iter().enumerate() {
+                let handed = read(&folder.put(&format!("s{some}{i}.rs"), text), &now).unwrap();
+                assert!(wins(&now, &handed), "{}", handed.code);
+            }
+        }
+    }
+
     fn wins(fight: &Fight, handed: &Submission) -> bool {
         let prepared = Prepared::new(fight, &mut Rng::new(5));
         match Workshop::open().unwrap().judge(&prepared.job(&handed.code, &handed.files)) {
@@ -389,8 +452,7 @@ mod tests {
     #[test]
     fn a_starting_file_with_the_answer_in_it_compiles_by_itself() {
         let folder = Folder::new("alone");
-        let floors = content::load().unwrap();
-        let all: Vec<Fight> = floors.iter().flat_map(|f| &f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n))).collect();
+        let all = everything();
         let brings: Vec<&Fight> = all.iter().filter(|f| !f.hidden.trim().is_empty() && !f.hidden.contains("golem::") && f.wants.is_none()).collect();
         assert!(brings.len() > 10);
         crate::side_by_side(brings, |f| {
@@ -401,6 +463,29 @@ mod tests {
             let out = std::process::Command::new("rustc").args(["--edition", "2024", "--emit", "metadata", "-A", "warnings", "--out-dir", &folder.path(), &at]).output().unwrap();
             assert!(out.status.success(), "{name}\n{text}\n{}", String::from_utf8_lossy(&out.stderr));
             assert!(wins(f, &read(&at, f).unwrap()), "{name}");
+        });
+    }
+
+    /// Many editors tidy up a file whenever it's saved. The answer in it is still right after that.
+    #[test]
+    fn a_right_answer_stays_right_when_the_editor_tidies_it_up() {
+        let all = everything();
+        assert!(all.len() > 300);
+        let folder = Folder::new("tidy");
+        crate::side_by_side(all.into_iter().enumerate().collect(), |(i, f)| {
+            let prepared = Prepared::new(&f, &mut Rng::new(1));
+            let text = starter(&f, &prepared.turns).replace(f.start.trim_matches('\n'), f.answer.trim_matches('\n'));
+            let at = folder.put(&format!("{i}-{}.rs", f.id), &text);
+            // Not everybody likes the same width.
+            let taste = ["max_width=100", "max_width=60", "max_width=100,hard_tabs=true"][i % 3];
+            // Without the program, somebody who tidies up by hand has to do.
+            let Ok(done) = std::process::Command::new("rustfmt").args(["--edition", "2024", "--config", taste, &at]).status() else { return };
+            assert!(done.success(), "{text}");
+            let handed = read(&at, &f).unwrap();
+            assert_eq!(prepared.broken_rule(&handed.code), None, "{} {}\n{}", f.id, f.number, handed.yours);
+            let length = tokens::length(&answer_only(&handed.code));
+            assert!(length <= f.par + 6, "{} {}: {length} is much longer than {}", f.id, f.number, f.par);
+            assert!(wins(&f, &handed), "{} {}\n{}", f.id, f.number, handed.code);
         });
     }
 
@@ -501,7 +586,7 @@ mod tests {
         fight.given = "struct A;".into();
         fight.hidden = String::new();
         let out = ready(code, &fight);
-        assert_eq!(out, "            \n           \n    \n\nfn ma1n() { fn main() {} }\nfn b() {}\n");
+        assert_eq!(out, "            \n           \n    \n         \nfn ma1n() { fn main() {} }\nfn b() {}\n");
         assert_eq!(out.lines().count(), code.lines().count());
         assert_eq!(answer_only(&out).trim(), "fn b() {}");
     }

@@ -102,9 +102,37 @@ impl Prepared {
     }
 }
 
-/// How many lines are different, whichever is more: lines that are new or lines that are gone.
-/// Empty lines, remarks and spaces at the edges don't count.
+/// How many lines are different. A program that tidies up your file may break a line into three, and
+/// that's not a change. So there are two ways to count, and the kinder one wins.
 pub fn changed_lines(before: &str, after: &str) -> usize {
+    lines_that_look_different(before, after).min(lines_that_mean_something_else(before, after))
+}
+
+/// Looks for the pieces of each old line in the new code, wherever they are and however they're laid
+/// out. Whatever is left over at the end is new.
+fn lines_that_mean_something_else(before: &str, after: &str) -> usize {
+    let mut old: Vec<Vec<&str>> = before.lines().map(tokens::bare).filter(|l| !l.is_empty()).collect();
+    // The long ones first, because a short one may be found inside of another.
+    old.sort_by_key(|l| std::cmp::Reverse(l.len()));
+    let new = tokens::bare(after);
+    let ends = tokens::ends(after);
+    let mut taken = vec![false; new.len()];
+    let mut gone = 0;
+    for line in old {
+        let place = (0..(new.len() + 1).saturating_sub(line.len())).find(|&i| new[i..i + line.len()] == line[..] && !taken[i..i + line.len()].contains(&true));
+        match place {
+            Some(i) => taken[i..i + line.len()].fill(true),
+            None => gone += 1,
+        }
+    }
+    // What's new counts once for each place, and once more for each `;` in the middle of it.
+    let new_ones = (0..new.len()).filter(|&i| !taken[i] && (i + 1 == new.len() || taken[i + 1] || ends[i])).count();
+    new_ones.max(gone)
+}
+
+/// Whichever is more: lines that are new or lines that are gone. Empty lines, remarks and spaces at
+/// the edges don't count.
+fn lines_that_look_different(before: &str, after: &str) -> usize {
     fn lines(code: &str) -> Vec<&str> {
         code.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).collect()
     }

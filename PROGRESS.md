@@ -306,7 +306,11 @@ them are mended:
 - A file to start with has the game's own code at its end if you need it, so your editor doesn't show false errors.
 - From the other branch: somebody stands at the glowing stone during a lesson, the theatre has a spotlight, applause and
   a tune, and the golem rooms are bigger.
-- 192 tests.
+- **A file that your editor had tidied up was refused**, in 84 problems, although the answer was right. The game looked
+  for its own code letter by letter. Now it compares what the code means. See chapter 13 of the notes.
+- The sergeant, Hush and the Egg Timer could be beaten by doing one thing in odd rounds and another in even ones. They
+  have three different orders of blows now, and a test tries 64 such rhythms on everybody in the ring.
+- 198 tests.
 
 ## Polish: every boss makes an entrance (24 December 2026)
 
