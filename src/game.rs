@@ -65,6 +65,8 @@ pub struct Save {
     pub evenings: usize,
     /// Floors whose boss has made its entrance.
     pub entrances: Vec<usize>,
+    /// Floors where everybody has said goodbye.
+    pub farewells: Vec<usize>,
     /// Seconds you've played, over all evenings.
     pub played: f64,
     /// How many ranks you've been told about. See `rank.rs`.
@@ -110,6 +112,7 @@ impl Default for Save {
             faints: 0,
             evenings: 0,
             entrances: Vec::new(),
+            farewells: Vec::new(),
             played: 0.0,
             rank_seen: 0,
             cleared: Vec::new(),

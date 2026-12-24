@@ -2,9 +2,10 @@
 
 use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, promotion::what_is_next, reader::Reader};
 use crate::content::{DOCS_HOME, Role};
+use crate::friends;
 use crate::game::Game;
 use crate::lint;
-use crate::sound::Noise;
+use crate::sound::{Mood, Noise, Throat};
 use crate::paint::{self, bold, fg};
 use crate::rank;
 use ratatui::{
@@ -20,11 +21,14 @@ pub struct Notebook {
     tab: usize,
     at: usize,
     scroll: usize,
+    /// How long you've been looking at this line, and whether it has said hello.
+    since: f32,
+    greeted: bool,
 }
 
 impl Notebook {
     pub fn new() -> Self {
-        Self { tab: 0, at: 0, scroll: 0 }
+        Self { tab: 0, at: 0, scroll: 0, since: 0.0, greeted: false }
     }
 
     /// The names on the left side of the open tab: (id, what to show).
@@ -67,6 +71,23 @@ impl Notebook {
                     Some((f.id.clone(), format!("{}{} {}{part}", "★".repeat(count), "☆".repeat(3 - count), f.name)))
                 })
                 .collect(),
+        }
+    }
+
+    /// Whoever it's about, under the words, if there's room for them.
+    fn picture(&self, game: &Game, buf: &mut Buffer, page: Rect, words: u16, id: &str) {
+        let free = page.height.saturating_sub(words + 1);
+        let area = |high: u16| Rect::new(page.x, page.bottom() - high, page.width, high);
+        match self.tab {
+            2 => {
+                let Some((floor, fight)) = game.floors.iter().find_map(|f| f.fights.iter().find(|x| x.id == id).map(|x| (f, x))) else { return };
+                let least = game.sprites.get(&fight.sprite).map_or(11, |s| s.rows() + 3);
+                if free >= least {
+                    friends::portrait(game, buf, area(free.min(least * 2).min(24)), &fight.sprite, floor.scenery, self.since);
+                }
+            }
+            4 if id == "now" && free >= 14 => friends::photo(game, buf, area(free.min(28))),
+            _ => {}
         }
     }
 
@@ -164,6 +185,7 @@ impl Screen for Notebook {
 
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let rows = self.rows(game);
+        (self.since, self.greeted) = (0.0, false);
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 'n') => return Go::Close,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
@@ -203,6 +225,20 @@ impl Screen for Notebook {
         Go::Stay
     }
 
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        self.since += dt;
+        // It says hello when you stop at it, and not to somebody who only leafs through.
+        if self.tab == 2 && !self.greeted && self.since > 0.35 {
+            self.greeted = true;
+            let rows = self.rows(game);
+            if let Some(fight) = rows.get(self.at).and_then(|(id, _)| game.fight(id)) {
+                let voice = Throat::of(&fight.sprite, fight.role == Role::Boss);
+                game.sound.play(Noise::Voice(voice, Mood::Hello).loud(0.6));
+            }
+        }
+        Go::Stay
+    }
+
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let mut spans = vec![Span::styled("  Notebook   ", bold(paint::GOLD))];
         for (i, tab) in TABS.iter().enumerate() {
@@ -227,6 +263,7 @@ impl Screen for Notebook {
         match rows.get(self.at) {
             Some((id, _)) => {
                 let lines = self.page(game, id, page.width);
+                self.picture(game, buf, page, lines.len() as u16, id);
                 paint::write(buf, page, lines);
             }
             None => {

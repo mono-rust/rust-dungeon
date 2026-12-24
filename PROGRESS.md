@@ -330,6 +330,14 @@ them are mended:
 - **Everybody can blink now.** The game finds eyes by itself, but 42 of 111 monsters glow under a hood, or have no white
   in their eyes, and just stared. `content/eyes.txt` says where to look for these.
 
+## Polish: friends (24 December 2026)
+
+- **When you leave a floor for the first time, everybody has come to the stairs.** They hop when you walk past, each says
+  goodbye in its own voice, and Lint looks back once. Under it stands what you've done on this floor, and the boss has the
+  last word.
+- **The notebook has pictures.** Under "Fights" you see who it was, and it says hello when you stop at it. Under "You"
+  there's a photo of you with the monsters you've beaten, and it gets fuller all the time. It needs a window of about 30 rows.
+
 ## Ideas for later
 
 - Floors: lifetimes, smart pointers, threads.
