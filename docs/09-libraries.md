@@ -18,3 +18,14 @@ And what we wrote ourselves, although there are crates for it:
 - **The code editor** (`src/editor.rs`): the ready-made ones can't mark compiler errors the way we want.
 - **Colouring code** (`src/tokens.rs`): the well-known crates are bigger than the whole game.
 - **Pixel pictures** (`src/pixels.rs`): two pixels in one cell, and that's it.
+
+## Their licenses
+
+The game is under the MIT license, and every crate it's built from (these four, and the ones they bring
+along) goes with that. Nearly all of them are MIT, or MIT and Apache 2.0, and you may pick. Three are a bit
+different, and just as easy: `foldhash` (Zlib), `ryu` (Apache 2.0 or Boost) and `unicode-ident` (MIT plus
+the Unicode license, for its tables of letters).
+
+This repo holds only our own code, and Cargo fetches the crates from their own pages. So nothing extra is
+needed here. If you ever hand out a finished program, the license texts of the crates inside it belong next
+to it. `cargo tree -e normal -f "{p} {l}"` lists them all.

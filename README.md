@@ -81,3 +81,7 @@ So far there are two floors: variables and functions, and ownership. More are be
 Your spells are normal programs that run on your PC with your rights, exactly like `cargo run`. The game
 only runs what you typed or handed in yourself, and the examples that ship with it. A spell that never ends
 is stopped after three seconds, and one that eats memory at 256 megabytes.
+
+## License
+
+[MIT](LICENSE): use it, change it and share it, as long as the license text stays with it.
