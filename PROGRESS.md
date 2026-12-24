@@ -102,7 +102,27 @@ The aim: new monsters also mean new problems to solve.
   lines on that page are still in the files.
 - 101 tests.
 
+## Round 8: floor five, the Long Kitchen (24 December 2026)
+
+- Six lessons: `Vec`, `HashMap`, closures, `iter` with `map`, `filter` and `collect`, why a belt that nobody asks
+  doesn't move, and what can stand at its end. Fourteen monsters, a golem that wants the whole plan in writing, and a
+  soup that has been on the stove for too long.
+- The Soup sends bubbles, and you see them drift: green while there's time, red when they're about to burst.
+- Six new moves in a scrap, an onion with layers, dough that rises when you leave it alone, and a kettle.
+- Eleven more things to wear, a sixth move for your code (`foresee()`), and an egg timer in the ring.
+- **What was dull:** every floor looked the same. Now each has its own colours on the map and its own wall behind the
+  fights: stones, columns, shelves full of files, hooks with lost coats, and tiles with a belt that never stops.
+- **What was dull, too:** pictures in lessons stood still, even if they told of something that moves. Now they can be
+  little films. Floor five has them, and the sword on floor two flies from hand to hand.
+- Found by playing it:
+  - A question with a long example crashed the smallest window. It's shorter now, and such a thing can't crash any more.
+  - Long results in the list of calls were cut off without a sign. Now you see that there's more.
+  - Six moves didn't fit next to your code, so the newest one was hidden, and that's the one you need.
+  - In the wardrobe the names of moves were cut off.
+- **Decided:** dumplings aren't brown.
+- 106 tests.
+
 ## Ideas for later
 
-- Floors: lists, iterators and closures, traits, lifetimes, smart pointers,
-  threads.
+- Floors: traits and generics, lifetimes, smart pointers, threads.
+- More little films for the lessons on the first four floors.

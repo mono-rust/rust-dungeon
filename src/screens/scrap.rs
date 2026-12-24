@@ -227,7 +227,10 @@ impl Scrap {
                 self.shown[foe] = (self.shown[foe] - damage).max(0);
                 let (text, color) = if damage == 0 { ("blocked".to_string(), paint::SOFT) } else { (format!("-{damage}"), paint::GOLD) };
                 if blocked > 0 && damage > 0 {
-                    self.line = format!("Its guard takes {blocked}, the rest goes through.");
+                    self.line = match self.rules.foes[foe].traits.layers {
+                        0 => format!("Its guard takes {blocked}, the rest goes through."),
+                        _ => format!("Only the top layer comes off: {damage}."),
+                    };
                 }
                 let how = self.how.unwrap_or_else(|| self.stage.next_swing());
                 let weight = (damage as f32 / 14.0).min(1.0);
@@ -344,6 +347,23 @@ impl Scrap {
                 self.line = format!("{} panics! Finish it now, or it goes off.", name(self, foe));
                 self.stage.over_foe(foe, "!!!", paint::RED);
                 self.stage.foe_winds_up(foe)
+            }
+            Happening::Noted(n) => {
+                self.line = format!("The note says: your next move does {n} more, each time.");
+                self.stage.over_hero(format!("|n| n + {n}"), paint::PURPLE);
+                0.3
+            }
+            Happening::Dripping(n) => {
+                self.line = format!("Nothing happens. But when this turn ends, and twice more, it drips: {n}.");
+                self.stage.over_hero("later", paint::PURPLE);
+                0.4
+            }
+            Happening::Rises { foe, amount } => {
+                self.shown[foe] += amount;
+                self.line = format!("Nobody has hit {}, so it rises. {amount} health back.", name(self, foe));
+                self.stage.over_foe(foe, format!("+{amount}"), paint::GREEN);
+                self.stage.foes[foe].health = left(self, foe);
+                0.5
             }
             Happening::NewTurn => 0.0,
             Happening::Won => {
@@ -612,7 +632,7 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let more = self.rules.plan_b > 0 || self.rules.owed > 0;
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0;
         let mut spans = if more {
             // There's little room, so the sparks have to do without words.
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
@@ -625,6 +645,12 @@ impl Scrap {
         };
         if self.rules.plan_b > 0 {
             spans.push(Span::styled(format!("  plan B {}", self.rules.plan_b), bold(paint::CYAN)));
+        }
+        if self.rules.note > 0 {
+            spans.push(Span::styled(format!("  next +{}", self.rules.note), bold(paint::PURPLE)));
+        }
+        if self.rules.drip.0 > 0 {
+            spans.push(Span::styled(format!("  drips {}x{}", self.rules.drip.0, self.rules.drip.1), bold(paint::PURPLE)));
         }
         if self.rules.owed > 0 {
             spans.push(Span::styled(format!("  later {}", self.rules.owed), bold(paint::RED)));

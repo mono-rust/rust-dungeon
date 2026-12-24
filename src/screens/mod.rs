@@ -166,6 +166,8 @@ pub(crate) fn go_on(key: &KeyEvent) -> bool {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Voice {
     shown: f32,
+    /// Seconds since it began.
+    age: f32,
 }
 
 impl Voice {
@@ -173,6 +175,11 @@ impl Voice {
 
     pub fn tick(&mut self, dt: f32) {
         self.shown += dt * Self::SPEED;
+        self.age += dt;
+    }
+
+    pub fn age(&self) -> f32 {
+        self.age
     }
 
     /// Show the rest at once.

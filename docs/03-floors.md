@@ -52,8 +52,27 @@ A lesson is a list of **beats**. There are five kinds, and a good lesson mixes t
 | `point` | "which line is the trouble?" |
 | `try` | a few lines to change and run, with no monster around |
 
+A picture is made of letters. It can also move: `art = "@belt1"` asks for a little film from
+`content/films.txt`, where the pictures stand one below the other with a `%` in between. If something moves in
+the story, such as potatoes on a belt or a sword from one hand to another, show it moving.
+
 Behind the beats come `more` (the deeper explanation) and `docs` (where the official documentation
 explains it). [CHECKLIST.md](CHECKLIST.md) says what makes a lesson good.
+
+## A place of its own
+
+One line in a floor file says how it looks there:
+
+```toml
+scenery = { wall = "tiles", stone = "a4b0a8", ground = "5e3a32" }
+```
+
+`stone` and `ground` colour the map. `wall` is what you see behind a fight, and there are five to choose from:
+`stones`, `columns`, `shelves`, `hooks` and `tiles`. They're painted by `src/scenery.rs`, dot by dot, with a bit
+of arithmetic and no pictures. The kitchen has a belt with food on it that never stops, because a floor about
+iterators should have one.
+
+A test makes sure that no two floors look the same, and that no wall outshines the monster in front of it.
 
 ## How text becomes structs
 
@@ -104,6 +123,8 @@ Two extra words in the file make such problems possible:
 
 ![Everybody on floor four](images/floor-four.png)
 
+![Everybody on floor five](images/floor-five.png)
+
 | Stray | What's wrong with the code |
 | --- | --- |
 | Nope | Nothing. Break it with `E0384`: change something that isn't `mut`. |
@@ -126,6 +147,11 @@ Two extra words in the file make such problems possible:
 | Crumb | Reads a number from a line that still has its line end. |
 | Gulp | `if let Ok(n)` without an `else` swallows every error. |
 | Nope's Grandpa | Nothing. Break it with `E0277`: a `?` that has nowhere to go. |
+| Fuzz | Takes things out of a list while the loop still counts to the old end. |
+| The Sieve | A `map` that nobody asks for anything, so it never runs. |
+| Upside-Down Cake | `map` before `filter`, so the filter sees the wrong numbers. |
+| The Empty Bowl | `max().unwrap()` works until the evening when the list is empty. |
+| Nope's Aunt | Nothing. Break it with `E0502`: change a list while somebody looks at it. |
 
 ## Look at a floor without playing there
 

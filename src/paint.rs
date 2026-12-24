@@ -105,9 +105,49 @@ pub fn marked(text: &str, base: Style) -> Vec<Span<'static>> {
     out
 }
 
-/// A picture made of letters: each line stays as it is.
-pub fn picture(art: &str) -> Vec<Line<'static>> {
-    art.trim_matches('\n').lines().map(|l| Line::from(marked(l, fg(TEXT)))).collect()
+/// How many ticks of a film there are in a second, and for how many the last picture stays
+/// before it starts again.
+const TICKS: f32 = 5.0;
+const HOLD: usize = 9;
+
+/// The pictures of a film, and for how many ticks each of them stays. See `films.txt`: a line
+/// with `%` or `% 3` ends a picture, and `~` is an empty line. A picture that doesn't move is a
+/// film too, with only one picture in it.
+fn frames(art: &str) -> Vec<(Vec<Line<'static>>, usize)> {
+    let mut out = Vec::new();
+    let mut now: Vec<&str> = Vec::new();
+    for line in art.trim_matches('\n').lines() {
+        match line.strip_prefix('%') {
+            Some(ticks) => out.push((std::mem::take(&mut now), ticks.trim().parse().unwrap_or(1))),
+            None => now.push(if line == "~" { "" } else { line }),
+        }
+    }
+    if !now.is_empty() || out.is_empty() {
+        out.push((now, HOLD));
+    }
+    out.into_iter().map(|(lines, ticks)| (lines.into_iter().map(|l| Line::from(marked(l, fg(TEXT)))).collect(), ticks)).collect()
+}
+
+/// A picture that may move. `age` is how long you've been looking at it, in seconds.
+pub fn film(art: &str, age: f32) -> Vec<Line<'static>> {
+    let all = frames(art);
+    let around: usize = all.iter().map(|(_, ticks)| ticks).sum();
+    let mut left = (age * TICKS) as usize % around.max(1);
+    for (picture, ticks) in all {
+        if left < ticks {
+            return picture;
+        }
+        left -= ticks;
+    }
+    Vec::new()
+}
+
+/// How much room a picture needs, all of its film counted.
+pub fn film_size(art: &str) -> (u16, u16) {
+    let all = frames(art);
+    let wide = all.iter().flat_map(|(lines, _)| lines).map(Line::width).max().unwrap_or(0);
+    let high = all.iter().map(|(lines, _)| lines.len()).max().unwrap_or(0);
+    (wide as u16, high as u16)
 }
 
 /// A text of one or more paragraphs, broken into lines of at most `width` letters.

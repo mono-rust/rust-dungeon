@@ -141,6 +141,7 @@ fn thrown(what: &str) -> pixels::Rgb {
         "torch" => (242, 145, 61),
         "bucket" => (85, 150, 238),
         "teapot" => (224, 82, 77),
+        "soup" => (143, 176, 74),
         "hammer" => (184, 178, 196),
         _ => (248, 218, 90),
     }
@@ -327,7 +328,7 @@ impl Duel {
                 let hit = got == wanted;
                 let done = self.turns.iter().filter(|t| **t != Turn::Waiting).count() + 1;
                 self.now.1 = Some((self.now.0.clone(), got.clone()));
-                let text: String = got.chars().take(18).collect();
+                let text = shorten(&got, 18);
                 if let Some(i) = now {
                     self.turns[i] = if hit { Turn::Hit(got) } else { Turn::Missed { got, wanted } };
                 }
@@ -396,11 +397,15 @@ impl Duel {
                 let left = self.arena.map_or(1.0, |a| part(a.0, a.2));
                 self.stage.foe_attacks(0, Blow { text: "blocked".into(), color: paint::CYAN, left, weight: 0.3, stopped: true })
             }
-            Event::Dig(text) => {
+            Event::Bubbles(all) => {
+                self.stage.set_bubbles(&all);
+                0.3
+            }
+            Event::Dig { text, word } => {
                 self.log.push(Line::styled(format!("  {text}"), fg(paint::CYAN)));
                 self.now.0 = text;
                 self.stage.guard(0.3);
-                self.stage.over_hero("saving up", paint::CYAN);
+                self.stage.over_hero(word, paint::CYAN);
                 0.6
             }
             Event::Miss { text, what } => {
@@ -429,7 +434,7 @@ impl Duel {
                 };
                 self.stage.attack(0, how, Blow { text: format!("-{damage}"), color: paint::GOLD, left, weight, stopped: false })
             }
-            Event::HurtHero { damage, left, text } => {
+            Event::HurtHero { damage, left, text, splash } => {
                 self.log.push(Line::from(vec![
                     Span::styled(format!("  {text} "), fg(paint::TEXT)),
                     Span::styled(format!("-{damage}"), bold(paint::RED)),
@@ -441,7 +446,8 @@ impl Duel {
                     weight = (part(damage, a.2) * 3.0).clamp(0.2, 1.0);
                 }
                 let left = self.arena.map_or(1.0, |a| part(a.0, a.2));
-                self.stage.foe_attacks(0, Blow { text: format!("-{damage}"), color: paint::RED, left, weight, stopped: false })
+                let blow = Blow { text: format!("-{damage}"), color: paint::RED, left, weight, stopped: false };
+                if splash { self.stage.splash(blow) } else { self.stage.foe_attacks(0, blow) }
             }
             Event::Win(text) => {
                 self.log.push(Line::styled(text.clone(), bold(paint::GREEN)));
@@ -964,11 +970,11 @@ impl Duel {
                 Turn::Hit(got) => ("✓", bold(paint::GREEN), format!(" {got}")),
                 Turn::Missed { got, .. } => ("✗", bold(paint::RED), format!(" {got}")),
             };
-            let line = Line::from(vec![
-                Span::styled(format!(" {mark} "), style),
-                Span::styled(shorten(show, (area.width as usize).saturating_sub(4 + end.chars().count())), fg(paint::TEXT)),
-                Span::styled(end, style),
-            ]);
+            // Both of them may be long. The question gets at least half of the room.
+            let room = (area.width as usize).saturating_sub(4);
+            let show = shorten(show, (room / 2).max(room.saturating_sub(end.chars().count())));
+            let end = shorten(&end, room.saturating_sub(show.chars().count()));
+            let line = Line::from(vec![Span::styled(format!(" {mark} "), style), Span::styled(show, fg(paint::TEXT)), Span::styled(end, style)]);
             buf.set_line(area.x, y, &line, area.width - 1);
         }
     }

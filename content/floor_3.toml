@@ -3,6 +3,7 @@
 number = 3
 name = "The Office of Shapes"
 tagline = "structs, enums and match"
+scenery = { wall = "shelves", stone = "96744a", ground = "2c4644" }
 arrive = [
   "Shelves up to the ceiling, and a form on every one of them. Somewhere in the dark, somebody stamps something. Eight times, very quickly.",
   "\"Until now you've had loose things,\" says Lint. \"A number here, a name there. Down here you put them together until they have a shape.\"",

@@ -35,6 +35,8 @@ design rules.
 - [ ] Every new word is explained in the same breath, in plain words.
 - [ ] There's a guess that most people get wrong. That's the one they'll remember.
 - [ ] At least one example comes from a game server or something else that's real.
+- [ ] If something moves in the story, it moves in the picture too.
+- [ ] A floor looks like a place of its own, on the map and behind the fights.
 - [ ] The wrong answer is never made fun of.
 - [ ] The guard needs this idea, and nothing that hasn't been shown yet.
 - [ ] A person who already knows the idea is through it in two minutes.

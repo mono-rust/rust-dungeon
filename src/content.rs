@@ -7,6 +7,7 @@
 //! To add a monster you only touch those files. `tests/content.rs` then checks your work with the
 //! real compiler: does the answer win, does the starting code fail, is every quoted output true.
 
+use crate::scenery::Scenery;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -16,6 +17,8 @@ pub struct Floor {
     pub number: usize,
     pub name: String,
     pub tagline: String,
+    /// How it looks here.
+    pub scenery: Scenery,
     /// What Lint says when you arrive.
     pub arrive: Vec<String>,
     /// Pages from the diary of somebody who was here before you.
@@ -367,12 +370,32 @@ const FILES: &[&str] = &[
     include_str!("../content/floor_2.toml"),
     include_str!("../content/floor_3.toml"),
     include_str!("../content/floor_4.toml"),
+    include_str!("../content/floor_5.toml"),
 ];
 
+/// The little films of `films.txt`, by name.
+fn films() -> BTreeMap<&'static str, &'static str> {
+    include_str!("../content/films.txt").split("\nfilm ").skip(1).filter_map(|one| one.split_once('\n')).collect()
+}
+
 pub fn load() -> Result<Vec<Floor>, String> {
-    FILES
-        .iter()
-        .enumerate()
-        .map(|(i, text)| toml::from_str(text).map_err(|e| format!("content/floor_{}.toml: {e}", i + 1)))
-        .collect()
+    let films = films();
+    let mut floors = Vec::new();
+    for (i, text) in FILES.iter().enumerate() {
+        let mut floor: Floor = toml::from_str(text).map_err(|e| format!("content/floor_{}.toml: {e}", i + 1))?;
+        for beat in floor.lessons.iter_mut().flat_map(|l| &mut l.beats) {
+            let arts: Vec<&mut String> = match beat {
+                Beat::Scene { art, .. } => vec![art],
+                Beat::Watch { steps, .. } => steps.iter_mut().map(|s| &mut s.art).collect(),
+                _ => Vec::new(),
+            };
+            for art in arts {
+                if let Some(name) = art.strip_prefix('@') {
+                    *art = films.get(name).ok_or(format!("There's no film called {name} in films.txt"))?.to_string();
+                }
+            }
+        }
+        floors.push(floor);
+    }
+    Ok(floors)
 }

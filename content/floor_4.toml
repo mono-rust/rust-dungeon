@@ -3,6 +3,7 @@
 number = 4
 name = "The Lost and Found"
 tagline = "Option, Result and ?"
+scenery = { wall = "hooks", stone = "688a72", ground = "43402f" }
 arrive = [
   "Hooks on every wall, and boxes up to the ceiling. An umbrella. Half a chess set. A box that says \"probably a hat\".",
   "\"Everything that anybody ever lost ends up down here,\" says Lint. \"Or it doesn't. That's the trouble. You never know before you've looked.\"",

@@ -35,7 +35,8 @@ now red. That's why everything fits everybody, in every pose.
 
 ## Skills: new moves for your code
 
-Five pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()` and `snatch()`.
+Six pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()`, `snatch()` and
+`foresee()`.
 It's not a gift either. `parry()` sends a blow back, but for that round you don't punch. Whether that's a good idea depends
 on the blow, and deciding that is your code's job.
 
@@ -55,7 +56,11 @@ that points behind the scenes.
 
 `look()` is the first one that gives back a type of its own, an enum called `Blow`: either `Real(n)`, or
 `Feint`. So you need what floor 3 teaches to use it at all. `snatch()` gives back an
-`Option`, and there you need floor 4.
+`Option`, and there you need floor 4. And `foresee()` gives back a `Vec` with all the blows that are still to come,
+for somebody who has been to floor 5.
+
+By now there are more moves than fit next to your code in a small window. So only four are explained there: those
+that the task speaks of, and the newest. The rest is only named, and the wardrobe knows what each of them does.
 
 Why the little module with the star? If you write a function called `parry` yourself, both would have the same
 name, and Rust would complain. Things that came in through a star step aside for your own.

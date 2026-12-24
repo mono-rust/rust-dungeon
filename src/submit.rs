@@ -342,12 +342,13 @@ mod tests {
     #[test]
     fn every_starting_file_with_the_answer_in_it_wins() {
         let folder = Folder::new("starters");
-        for f in content::load().unwrap().iter().flat_map(|f| &f.fights) {
+        let floors = content::load().unwrap();
+        crate::side_by_side(floors.iter().flat_map(|f| &f.fights).collect(), |f| {
             let prepared = Prepared::new(f, &mut Rng::new(1));
             let text = starter(f, &prepared.turns).replace(f.start.trim_matches('\n'), f.answer.trim_matches('\n'));
             let at = folder.put(&format!("{}.rs", f.id), &text);
             assert!(wins(f, &read(&at, f).unwrap()), "{}", f.id);
-        }
+        });
     }
 
     #[test]

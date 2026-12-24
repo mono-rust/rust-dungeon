@@ -3,6 +3,7 @@
 number = 2
 name = "The Hall of One Sword"
 tagline = "ownership and borrowing"
+scenery = { wall = "columns", stone = "6f7ca4", ground = "343a52" }
 arrive = [
   "It's quiet here, and very tidy. Everything on the shelves has a name tag. One tag each.",
   "\"Ah,\" says Lint, and flies a little lower. \"This is the floor people talk about. The one where Rust stops being like the others.\"",
@@ -35,13 +36,7 @@ say = """
 You have one sword. A knight at the door holds out his hand, and because you're polite, you give it
 to him. Something growls behind you. You reach for your sword.
 """
-art = '''
-      you                    knight
-      ╲o╱                      o╱
-       │     «───†───▶»        │
-      ╱ ╲                     ╱ ╲
-   ⟦(nothing)⟧                ⟨sword⟩
-'''
+art = "@handover"
 
 [[lesson.beat]]
 kind = "guess"

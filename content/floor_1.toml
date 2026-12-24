@@ -6,6 +6,7 @@
 number = 1
 name = "The Named Halls"
 tagline = "variables and functions"
+scenery = { wall = "stones", stone = "926c5a", ground = "47302b" }
 arrive = [
   "You fall for a while. You land on something soft. It says sorry.",
   "A moth crawls out of your lantern. \"I'm Lint. I read what the walls say. Mostly they complain about code.\"",

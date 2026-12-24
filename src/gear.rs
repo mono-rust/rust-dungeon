@@ -17,7 +17,16 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("dig_in", "// dig_in()  wait now, 20 next round"),
     ("look", "// look()    Blow::Real(n), Blow::Feint"),
     ("snatch", "// snatch()  Some(n) if it throws, or None"),
+    ("foresee", "// foresee() a Vec of all blows to come"),
 ];
+
+/// How many skills are explained next to your code. All of them don't fit in a small window.
+const EXPLAINED: usize = 4;
+
+/// What a skill does, in a few words.
+pub fn what(skill: &str) -> &'static str {
+    SKILLS.iter().find(|(id, _)| *id == skill).and_then(|(_, text)| text.split_once("()")).map_or("", |(_, what)| what.trim())
+}
 
 /// How to get a piece, in words.
 pub fn how(gear: &Gear, game: &Game) -> String {
@@ -102,6 +111,7 @@ impl Game {
 
     fn look_in(&self, worn: &[&Gear]) -> Look {
         let mut look = Look::plain(if self.save.hero == "him" { "head-him" } else { "head-her" });
+        look.scenery = self.floor().scenery;
         // A scarf's cape goes over the one that came with the coat.
         let mut worn = worn.to_vec();
         worn.sort_by_key(|g| g.slot);
@@ -134,8 +144,27 @@ impl Game {
         if !fight.skills || skills.is_empty() {
             return fight;
         }
-        for (id, text) in skills {
-            fight.given += &format!("\n{text}");
+        // There's room for a few of them with their explanation: those that the task speaks of,
+        // and the newest. The others are only named, and the wardrobe knows the rest.
+        let spoken: Vec<bool> = skills.iter().map(|(id, _)| fight.goal.contains(&format!("`{id}()`"))).collect();
+        let mut room = EXPLAINED.saturating_sub(spoken.iter().filter(|s| **s).count());
+        let mut only_named = Vec::new();
+        let mut lines = Vec::new();
+        for ((id, text), spoken) in skills.iter().zip(spoken).rev() {
+            if spoken || room > 0 {
+                room -= !spoken as usize;
+                lines.push(text.to_string());
+            } else {
+                only_named.push(format!("{id}()"));
+            }
+        }
+        if !only_named.is_empty() {
+            only_named.reverse();
+            lines.push(format!("// {}", only_named.join(" ")));
+        }
+        lines.reverse();
+        fight.given += &format!("\n{}", lines.join("\n"));
+        for (id, _) in skills {
             // Through a module of its own, so that a `fn parry` you write yourself wins over it.
             let names = if *id == "look" { "{look, Blow}" } else { id };
             fight.hidden += &format!("\nmod my_{id} {{ pub use crate::skill::{names}; }}\nuse my_{id}::*;");
@@ -220,6 +249,21 @@ mod tests {
             let new = game.earn(g);
             assert_eq!(new.iter().any(|n| n.id == "star-scarf"), i + 1 == guards.len());
         }
+    }
+
+    #[test]
+    fn many_skills_still_fit_next_to_your_code() {
+        let mut game = Game::new(None, Rng::new(1)).unwrap();
+        game.save.gear = game.wardrobe.gear.iter().map(|g| g.id.clone()).collect();
+        for fight in game.wardrobe.ring.clone() {
+            let given = game.with_skills(fight.clone()).given;
+            assert!(given.trim().lines().count() <= EXPLAINED + 1, "{}:\n{given}", fight.id);
+            for (id, text) in SKILLS {
+                assert!(given.contains(&format!("{id}()")), "{} hides {id}", fight.id);
+                assert!(!fight.goal.contains(&format!("`{id}()`")) || given.contains(text), "{} doesn't explain {id}", fight.id);
+            }
+        }
+        assert_eq!(what("peek"), "how hard it really hits");
     }
 
     #[test]

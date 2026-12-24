@@ -17,6 +17,7 @@ pub mod lint;
 pub mod paint;
 pub mod pixels;
 pub mod rng;
+pub mod scenery;
 pub mod scrap;
 pub mod screens;
 pub mod spell;
@@ -24,3 +25,18 @@ pub mod stage;
 pub mod submit;
 pub mod tokens;
 pub mod trace;
+
+/// For the slow tests: does the same with many things, several of them at the same time.
+#[cfg(test)]
+fn side_by_side<T: Send>(items: Vec<T>, check: impl Fn(T) + Sync) {
+    let queue = std::sync::Mutex::new(items);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            scope.spawn(|| {
+                while let Some(item) = { queue.lock().unwrap().pop() } {
+                    check(item);
+                }
+            });
+        }
+    });
+}
