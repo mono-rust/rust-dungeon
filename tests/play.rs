@@ -185,7 +185,7 @@ impl Robot {
 fn play_through(seed: u64, width: u16, height: u16) {
     let mut robot = Robot::new(seed, width, height);
     robot.press(KeyCode::Enter);
-    assert!(robot.words().contains("Who falls in?"));
+    assert!(robot.words().contains("Choose who you are"));
     robot.press(KeyCode::Right);
     robot.press(KeyCode::Enter);
     assert_eq!(robot.game.save.hero, "him");

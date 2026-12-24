@@ -121,7 +121,7 @@ pub fn find_compiler() -> Result<String, String> {
     let minor = text.split('.').nth(1).and_then(|m| m.parse::<u32>().ok());
     match minor {
         _ if !out.status.success() => Err(missing.into()),
-        Some(m) if m < 85 => Err(format!("{text} is too old. The game needs 1.85 or newer. Run: rustup update")),
+        Some(m) if m < 88 => Err(format!("{text} is too old. The game needs 1.88 or newer. Run: rustup update")),
         _ => Ok(text.split(' ').take(2).collect::<Vec<_>>().join(" ")),
     }
 }

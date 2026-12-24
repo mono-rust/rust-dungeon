@@ -946,7 +946,7 @@ role = "forge"
 name = "Tea tray"
 sprite = "anvil"
 enter = "Before you may hit things with it, you have to show that you can carry tea on it."
-goal = "On each spot of the tray stands a cup with some tea in it, or nothing. Give back how much tea there is in all. But no cup holds more than 9: if there's one with more in it, you've spilled, and then it's `None` for the whole tray."
+goal = "On each spot of the tray there's a cup with some tea in it, or nothing. Give back how much tea there is in all. But no cup holds more than 9: if there's one with more in it, you've spilled, and then it's `None` for the whole tray."
 start = '''
 fn carry(cups: &[Option<i32>])
     -> Option<i32>

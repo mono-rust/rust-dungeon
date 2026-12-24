@@ -41,16 +41,16 @@ impl Camp {
         if self.at == 0 {
             let price = Self::rest_price(game);
             if game.save.hp == game.save.max_hp {
-                self.line = "You're not tired at all.".into();
+                self.line = "You're not tired: you have all your health.".into();
             } else if game.save.shards < price {
-                self.line = "The fire has burned low. A shard would wake it up, but you have none.".into();
+                self.line = "A rest costs a shard now, and you have none.".into();
             } else {
                 game.save.shards -= price;
                 game.save.hp = game.save.max_hp;
                 if let Some(d) = &mut game.save.dungeon {
                     d.rested = true;
                 }
-                self.line = "You sleep like a rock. Nothing hurts any more.".into();
+                self.line = "You sleep like a rock. You have all your health back.".into();
                 self.rest = Rest::Asleep(0.0);
                 game.sound.play(Noise::Sleep);
             }
@@ -64,7 +64,7 @@ impl Camp {
                 rune.1 = true;
             }
             self.at = 0;
-            self.line = format!("{} glows brighter now.", scrap::rune_text(&id).title);
+            self.line = format!("{} is stronger now.", scrap::rune_text(&id).title);
             self.rest = Rest::Honing(0.0);
             game.sound.play(Noise::Hone);
         }
@@ -125,7 +125,7 @@ impl Screen for Camp {
         let mut rows = vec![("Rest".to_string(), rest)];
         for id in Self::plain_runes(game) {
             let t = scrap::rune_text(&id);
-            rows.push((format!("Hone {}", t.key), format!("{HONE_PRICE} shards. {}: {}", t.title, t.honed)));
+            rows.push((format!("Make {} stronger", t.key), format!("{HONE_PRICE} shards. {}: {}", t.title, t.honed)));
         }
         // Later on there are more moves than lines, so the list scrolls.
         let high = inner.height as usize;

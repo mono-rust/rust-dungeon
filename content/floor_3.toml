@@ -211,7 +211,7 @@ lesson = "struct"
 name = "Loose Ends"
 sprite = "loose-ends"
 enter = "A ball of wool with a face in it. It would like to come at you, but part of it is still in the next room."
-goal = "`strike` needs to know how much `hp` it has and how much `wool` is in the way. The form only has a box for `hp`. Give `Foe` a second box, `wool`, and fill it in in `meet`."
+goal = "`strike` needs to know how much `hp` it has and how much `wool` is in the way. The struct `Foe` only has a box for `hp`. Give it a second one, `wool`, and then fill it in, inside `meet`."
 start = '''
 struct Foe {
     hp: i32,
@@ -301,7 +301,7 @@ prints = "0 false"
   say = "You know this part, all on one line this time. A lamp is something with oil in it."
   lines = [1]
   [[lesson.beat.step]]
-  say = "`impl Lamp` is new. In these brackets stands what a lamp can do. The switches, screwed right onto the lamp."
+  say = "`impl Lamp` is new. Between these brackets you write what a lamp can do. The switches, screwed right onto the lamp."
   lines = [3, 6]
   [[lesson.beat.step]]
   say = "`self` is the lamp this was called on. `&mut self` is the pen from the floor above: this one is going to change it."
@@ -686,7 +686,7 @@ prints = "10"
   say = "Is it copper? No, so it rolls on."
   lines = [5]
   [[lesson.beat.step]]
-  say = "Silver? Yes. What stands behind the `=>` is the answer. The arms below aren't even looked at."
+  say = "Silver? Yes. What's behind the `=>` is the answer. The arms below aren't even looked at."
   lines = [6]
   [[lesson.beat.step]]
   say = "The whole `match` is one value, here the 10. There's no `;` behind it, so that's also what the function gives back."
@@ -1235,7 +1235,7 @@ after = "match"
 name = "The Padlock"
 sprite = "padlock"
 enter = "It guards a door that has been open for years. Nobody has told it."
-goal = "`key` says whether somebody turns the key. If not, they push. Pushing an open door shuts it, and pushing a shut one opens it. The key locks a shut door, and makes a locked one shut again. Anything else changes nothing. Two values in brackets, `(door, key)`, can be matched at once."
+goal = "`key` says whether somebody turns the key. If not, they push. Pushing an open door shuts it, and pushing a shut one opens it. The key locks a shut door, and turns a locked one back into a shut one, `Shut`. Anything else changes nothing. Two values in brackets, `(door, key)`, can be matched at once."
 start = '''
 #[derive(Debug)]
 enum Door {
@@ -1715,8 +1715,7 @@ name = "The Structopus"
 sprite = "structopus"
 enter = "\"Everything in its proper order,\" it says, and rolls up all of its sleeves. That takes a moment."
 goal = """
-It's so well organised that it tells you its plans. `next` is what it does in the NEXT round. What it
-does right now, it told you last time, so your `You` has to remember it. A `Slap(n)` needs `Block(n)`
+It's so well organised that it tells you every move one round early: `next` is what it does in the NEXT round. Keep that in `self.now`. What it does right now is what was in `self.now` before. A `Slap(n)` needs `Block(n)`
 with the same number. `Ink` needs `Duck`. And when it takes a `Nap`, `Hit` it. You have 12 rounds.
 """
 start = '''

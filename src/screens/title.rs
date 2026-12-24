@@ -34,18 +34,18 @@ pub struct Title {
 impl Title {
     fn options(game: &Game) -> Vec<&'static str> {
         if game.save.dungeon.is_some() {
-            vec!["Go on", "How it works", "Start again from nothing", "Leave"]
+            vec!["Continue", "How it works", "Start again from nothing", "Quit"]
         } else {
-            vec!["Fall in", "How it works", "Leave"]
+            vec!["New game", "How it works", "Quit"]
         }
     }
 
     fn pick(&mut self, game: &mut Game) -> Go {
         match Self::options(game)[self.choice] {
             // An adventure from before you could pick.
-            "Go on" if game.save.hero.is_empty() => Go::Open(Box::new(Pick::new(game))),
-            "Go on" => Go::Open(Box::new(Map::new())),
-            "Fall in" => Go::Open(Box::new(Pick::new(game))),
+            "Continue" if game.save.hero.is_empty() => Go::Open(Box::new(Pick::new(game))),
+            "Continue" => Go::Open(Box::new(Map::new())),
+            "New game" => Go::Open(Box::new(Pick::new(game))),
             "How it works" => Go::Open(Box::new(Guide::new())),
             "Start again from nothing" => {
                 self.sure = true;
@@ -137,12 +137,12 @@ impl Screen for Title {
         let (text, color) = match (&game.compiler, &game.lost_save) {
             (Err(e), _) => (e.clone(), paint::RED),
             (_, Some(lost)) => (lost.clone(), paint::GOLD),
-            (Ok(version), _) => (format!("The judge is awake: {version}"), paint::FAINT),
+            (Ok(version), _) => (format!("Rust is ready: {version}"), paint::FAINT),
         };
         paint::center(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), Line::styled(text, fg(color)));
         if self.sure {
             let inner = paint::popup(buf, area, 56, 6, "Really?", paint::RED);
-            let text = "This throws away your runes, your spells and your book of errors. Press `y` to do it, or any other key to keep them.";
+            let text = "This deletes your whole adventure: your floors, moves, gear, stars, code and time played. Press `y` to do it, or any other key to keep them.";
             paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
         }
     }

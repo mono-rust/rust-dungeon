@@ -86,7 +86,7 @@ impl Screen for Bag {
         }
         if let Some((id, honed)) = game.save.runes.get(self.at) {
             let text = scrap::rune_text(id);
-            let what = if *honed { format!("{} «Honed:» {}", text.what, text.honed) } else { format!("{} ‹Honed: {}›", text.what, text.honed) };
+            let what = if *honed { format!("{} «Stronger:» {}", text.what, text.honed) } else { format!("{} ‹Stronger: {}›", text.what, text.honed) };
             let lines = paint::wrap(&what, inner.width, fg(paint::TEXT));
             paint::write(buf, Rect::new(inner.x, inner.bottom() - 4, inner.width, 4), lines);
         } else {

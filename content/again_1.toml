@@ -62,7 +62,7 @@ win = "The two halves look at each other. \"Gary?\" says one. \"Gary!\" says the
 [[again]]
 of = "inkfiend"
 enter = "It has got hold of a rubber, and it has no idea what that's for."
-goal = "There's room for 100 blots on a page. `ink` of them are taken, and then it needs 5 more. Somebody has already written `mut` in here, but at the wrong label. Only one of the two ever changes."
+goal = "There's room for 100 blots on a page. `ink` of them are taken, and now 5 more. How many are left? The sums in the code are right, but the `mut` is at the wrong label. It has to be at the one that changes."
 start = '''
 fn strike(ink: i32) -> i32 {
     let mut page = 100;
@@ -91,7 +91,7 @@ win = "It rubs out its own nose. Then it draws a nicer one."
 
 [[again]]
 of = "inkfiend"
-goal = "What comes in through the brackets is written in ink too, just like any other label. Here `power` wants to grow by 5, and then it's doubled. The missing word may also stand between the brackets."
+goal = "A value that comes in through the brackets is in ink too, just like any other label. Here `power` grows by 5 and is then doubled, so one word is missing. You can write it inside the brackets, in front of `power`."
 start = '''
 fn strike(power: i32) -> i32 {
     power += 5;
@@ -165,7 +165,7 @@ win = "For the first time in its life somebody has rounded it up. It's glowing."
 
 [[again]]
 of = "corker"
-goal = "It has corked a whole row of bottles, and one of them was empty. Build a machine called `litres`. In go `bottles`, a whole number, and out comes how much was in them: 3 litres in each, except for the empty one."
+goal = "It has corked a whole row of bottles, and one of them was empty. Write a function called `litres`. A whole number goes in: `bottles`. It gives back how much was in them: 3 litres in each, except for the empty one."
 start = '''
 // Build `litres` here, from nothing.
 '''
@@ -176,7 +176,7 @@ fn litres(bottles: i32) -> i32 {
 '''
 turns = ["litres(5)", "litres(1)", "litres({6..20})"]
 hints = [
-  "It starts like every machine: `fn litres(...) -> i32 { ... }`. Between the brackets stands what goes in, with its kind.",
+  "It starts like every machine: `fn litres(...) -> i32 { ... }`. Between the brackets you write what goes in, and its type.",
   "First take away the empty bottle, and then times 3. To make that happen first, it needs brackets.",
   "`fn litres(bottles: i32) -> i32 { (bottles - 1) * 3 }`",
 ]
@@ -600,7 +600,7 @@ par = 36
 [[again]]
 of = "nope"
 enter = "\"still nope,\" it says. It has practised in front of a mirror."
-goal = "Break this code, and the compiler must refuse it with `E0384` again: something without `mut` gets a new value. This time it's the loop that needs the pencil."
+goal = "Break this code, and the compiler must refuse it with `E0384` again: something without `mut` gets a new value. This time the new value comes from the loop."
 start = '''
 fn nope() {
     let mut sum = 0;
@@ -678,7 +678,7 @@ win = "\"So I owe somebody two coins,\" it says. It's gone very pale, for someth
 [[again]]
 of = "overspill"
 enter = "It has been counting the seconds of its life. At 69 it went through the roof."
-goal = "A year has 31536000 seconds. How many are there in `years` years? An `i32` goes up to about 2 billion, and that's full after 68 years. An `i64` has room for ages, but only if you get there in time. You may change one line."
+goal = "A year has 31536000 seconds. How many are there in `years` years? An `i32` goes up to about 2 billion, and that's full after 68 years. An `i64` has plenty of room, but this code only makes one after the sum is done, and that's too late. You may change one line."
 start = '''
 fn seconds(years: i32) -> i64 {
     (years * 31536000) as i64
@@ -781,7 +781,7 @@ par = 32
 [[again]]
 of = "other-one"
 enter = "One of them is standing between two brackets and waves. The other one can't see it."
-goal = "`hit` starts at 30, and then the `armour` takes something off it. That happens in here too, but between brackets of its own, and with a label of its own. Outside, nobody hears about it. You may change two lines."
+goal = "`hit` starts at 30, and then `armour` is taken away from it. The code does that between brackets of their own, with a second `hit` that's gone at the `}`. So the first `hit` never changes. You may change two lines."
 start = '''
 fn strike(armour: i32) -> i32 {
     let hit = 30;
@@ -870,7 +870,7 @@ win = "It has pulled in both eyes. Do not disturb."
 [[again]]
 of = "semicolossus-seal"
 enter = "\"YOU AGAIN;\" says the very large person made of stone and full stops; \"I HAVE BEEN PRACTISING;\""
-goal = "It has broken your battle cry again, in three places. This time a whole crowd joins in: each of the `people` adds a `breath`. But the hall can only take 100, so it never gets louder than that. Mend it."
+goal = "It has broken your battle cry again, in three places. This time a whole crowd joins in: each of the `people` adds a `breath`. But the hall can only take 100, so it never gets louder than that. Fix it."
 start = '''
 fn cry(breath: i32, people: i32) -> i32 {
     let loud = 0;
@@ -901,7 +901,7 @@ par = 44
 [[again]]
 of = "semicolossus-seal"
 enter = "It has put a full stop on each of its shoulders. It looks very final;"
-goal = "It has broken your battle cry, again in three places. `loud` is `breath` times `rest`, as a whole number, with what's behind the point cut off. And over 50, the windows would break, so 50 is the most. Mend it."
+goal = "It has broken your battle cry, again in three places. `loud` is `breath` times `rest`, as a whole number, with what's behind the point cut off. And over 50, the windows would break, so 50 is the most. Fix it."
 start = '''
 fn cry(breath: i32, rest: f64) -> i32 {
     let loud = breath * rest;

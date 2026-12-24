@@ -35,7 +35,7 @@ pub fn due(game: &mut Game) -> Go {
 /// "3 more ideas until the next one."
 pub(super) fn what_is_next(game: &Game) -> String {
     match game.to_next_rank() {
-        Some(1) => "One more idea, and they'll have to think of something new.".into(),
+        Some(1) => "One more idea until the next rank.".into(),
         Some(n) => format!("{n} more ideas until the next one."),
         None => "There's nothing above this yet. They're still digging.".into(),
     }
@@ -64,7 +64,7 @@ impl Screen for Promotion {
         let high = (area.height - 10).min(20);
         let top = area.y + (area.height - 1).saturating_sub(high + 9) / 2;
         let frame = Rect::new(left, top, wide, high);
-        draw_figure(&mut self.stage, game.look(), game, buf, frame, "They call you something new");
+        draw_figure(&mut self.stage, game.look(), game, buf, frame, "You have a new rank");
         confetti(buf, Rect::new(left + 1, top + 1, wide - 2, high - 2), self.age);
         let title = format!("★  {}  ★", game.title());
         // The title opens from the middle, like a curtain.

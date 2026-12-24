@@ -11,7 +11,7 @@ title = "How it all works"
 say = """
 You've fallen into a dungeon, and its monsters are only afraid of Rust that works.
 
-On each floor you go from room to room. In every room stands a «glowing stone» with one new idea, and in the
+On each floor you go from room to room. In every room there's a «glowing stone» with one new idea, and in the
 doorway a «guard» that you can only beat with that idea. Behind the last door waits a «boss», and after that you find
 the stairs.
 
@@ -66,7 +66,7 @@ title = "Fighting somebody again"
 say = """
 When you've beaten a monster, you can fight it again whenever you like, and it gives you another problem.
 
-Open the notebook with `n`, go to «Spells» with `Tab`, pick somebody and press `Enter`. There's no new treasure for it,
+Open the notebook with `n`, go to «Fights» with `Tab`, pick somebody and press `Enter`. There's no new treasure for it,
 but you can get the stars you missed.
 """
 
@@ -75,7 +75,7 @@ title = "Three stars"
 say = """
 A fight with code can bring you three stars. They're only there for you, and you can still get them later.
 
-Who gets all of them from every guard of a floor finds something nice to wear.
+Get all three from every guard on a floor, and you find something nice to wear.
 """
 show = """
 «★»  It works
@@ -91,7 +91,8 @@ What counts for the last one is the number of pieces, such as words and signs. S
 title = "Scraps"
 say = """
 The small red eyes `••` on the map are quick fights without typing. You see what they're about to do, and you have 3
-energy for each turn. A move costs energy, and `Space` ends your turn. Whoever has no health left, loses.
+energy for each turn. A move costs energy, and `Space` ends your turn. Whoever has no health left, loses. `Esc` runs away, but they get one
+last move.
 
 After two moves from your bag, the next one «sparks»: you get a tiny piece of Rust and say what it prints. If you're
 right, your move is twice as strong. If you're wrong, it still works as usual.
@@ -128,8 +129,8 @@ say = """
 At a fire `◢◣` you rest and get all your health back. The first time on each floor it's free, and after that it costs
 a shard.
 
-Shards `◆` make your moves stronger too, for three each. You find them in scraps. And every «compiler error» that you
-meet for the first time is worth one, so it pays to break things.
+Shards `◆` make your moves stronger too, for three each. You get them from scraps, strays and
+golems. And every «compiler error» that you meet for the first time is worth one, so it pays to break things.
 """
 
 [[entry]]
@@ -206,10 +207,9 @@ title = "Strays, golems and keepers"
 say = """
 You can leave all of these alone. But all of them bring you something.
 
-- «Strays» `°°` walk around and have a problem that no stone tells you about. Most of them want you to mend something,
-and only allow you to change a line or two. One in each family wants you to break it.
+- «Strays» `°°` walk around and have a problem that no stone tells you about. Most of them want you to fix some code, and only allow you to change a line or two. One on each floor wants you to break the code instead.
 
-- «Treasure keepers» `ÒÓ` are harder than a guard, and they sit on something to wear.
+- «Treasure keepers» `ÒÓ` are harder than a guard, and they guard something to wear.
 
 - «Golems» `▣▣` do exactly what your code says. All of it, and nothing else.
 """
@@ -231,7 +231,7 @@ say = """
 show = """
 «Ideas»   every stone you've read, once more
 «Errors»  what the compiler has told you so far
-«Spells»  who you've beaten, and how. Rematch!
+«Fights»  who you've beaten, and how. Rematch!
 «Diary»   pages that somebody lost down here
 «You»     your ranks, and all that you can count
 """
@@ -242,8 +242,7 @@ say = """
 The game saves by itself: after every fight and every stone, a moment after you stop typing, and when you leave. "Go
 on" brings you back to where you stood.
 
-The time you've played is on the first screen, behind `Esc` on the map, and in the notebook. If you don't press a key
-for ten minutes, it stops.
+The time you've played is on the first screen, behind `Esc` on the map, and in the notebook. If you don't press a key for ten minutes, the clock stops.
 
 There's one adventure at a time. `rust-dungeon --where` says where its file is.
 

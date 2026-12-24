@@ -151,7 +151,7 @@ impl Map {
                 let skipped = fight.role == Role::Guard && !game.save.read.contains(&fight.lesson);
                 if skipped && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
-                    game.tell("Lint tugs at your sleeve. \"There's a glowing stone in this room, and it's about this one. Walk into it again if you'd rather just fight.\"");
+                    game.tell("Lint tugs at your sleeve. \"The glowing stone in this room shows you how to beat this guard. Walk into the guard again if you'd rather fight right away.\"");
                     return Go::Stay;
                 }
                 Go::Open(Box::new(Duel::new(fight, game)))
@@ -160,7 +160,7 @@ impl Map {
                 let Some(fight) = game.meet(id) else { return Go::Stay };
                 if !game.save.read.contains(&fight.after) && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
-                    game.tell("\"Not yet,\" says Lint. \"Its stone is further on. Walk into it again if you're curious anyway.\"");
+                    game.tell("\"Not yet,\" says Lint. \"The stone that helps with this one is further on. Walk into the monster again to try it anyway.\"");
                     return Go::Stay;
                 }
                 Go::Open(Box::new(Duel::new(fight, game)))
@@ -391,10 +391,10 @@ impl Screen for Map {
             KEYS,
         );
         if self.menu {
-            let inner = paint::popup(buf, area, 52, 14, "A quiet moment", paint::GOLD);
+            let inner = paint::popup(buf, area, 52, 14, "Paused", paint::GOLD);
             let played = time(game.save.played);
             let text = format!(
-                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the title\n\n`m`  sound: {}\n\n`-` `+`  softer, louder",
+                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the first screen\n\n`m`  sound: {}\n\n`-` `+`  softer, louder",
                 game.sound.status()
             );
             paint::write(buf, inner, paint::wrap(&text, inner.width, fg(paint::TEXT)));
@@ -586,7 +586,7 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect, far: bool) {
         && high >= 6
     {
         let at = bottom - high;
-        let head = Line::from(vec![Span::styled(" z ", bold(paint::NIGHT).bg(paint::SOFT)), Span::styled(if far { " come closer" } else { " the whole map" }, fg(paint::SOFT))]);
+        let head = Line::from(vec![Span::styled(" z ", bold(paint::NIGHT).bg(paint::SOFT)), Span::styled(if far { " zoom in" } else { " the whole map" }, fg(paint::SOFT))]);
         buf.set_line(x, at - 1, &head, w);
         overview(game, dungeon, buf, Rect::new(x, at, w, high));
     }

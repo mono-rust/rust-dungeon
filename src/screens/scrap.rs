@@ -537,7 +537,7 @@ impl Screen for Scrap {
                             game.faint();
                         } else {
                             game.save.hp = self.rules.hp;
-                            game.tell("You run. Something bites you on the way out.");
+                            game.tell("You run, and they get one last move.");
                         }
                         return Go::Close;
                     }
@@ -615,7 +615,7 @@ impl Screen for Scrap {
             Phase::Showing => paint::keys(buf, footer, &[]),
             Phase::Hello => {
                 let inner = paint::popup(buf, area, 62, 14, "Your first scrap", paint::GOLD);
-                let text = "No code this time. This one is quick and dirty.\n\nAbove its head you see what it will do «next». You go first, and you have «3 energy». Each move says what it does right now, with the numbers filled in.\n\nWhen your energy is gone, or you press `Space`, it does what it said. Then it's your turn again.\n\nEvery idea you learn down here becomes one more move.";
+                let text = "No code this time. This is a quick fight, with the moves you've learned.\n\nAbove its head you see what it will do «next». You go first, and you have «3 energy». Each move says what it does right now, with the numbers filled in.\n\nWhen your energy is gone, or you press `Space`, it does what it said. Then it's your turn again.\n\nEvery idea you learn down here becomes one more move.";
                 paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), paint::wrap(text, inner.width - 2, fg(paint::TEXT)));
                 paint::keys(buf, footer, &[("Enter", "let's go")]);
             }
@@ -629,7 +629,7 @@ impl Screen for Scrap {
                 let inner = paint::popup(buf, area, 56, 6, "Your legs give way", paint::RED);
                 let lines = paint::wrap("Nothing you've learned is lost. You just need a lie-down.", inner.width - 2, fg(paint::TEXT));
                 paint::write(buf, Rect::new(inner.x + 1, inner.y + 1, inner.width - 2, 3), lines);
-                paint::keys(buf, footer, &[("Enter", "close your eyes")]);
+                paint::keys(buf, footer, &[("Enter", "go on")]);
             }
         }
     }
@@ -705,7 +705,7 @@ impl Scrap {
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
             vec![Span::styled(sparks, bold(if ready { paint::CYAN } else { paint::FAINT }))]
         } else if ready {
-            vec![Span::styled("✦✦ The next rune sparks!", bold(paint::CYAN))]
+            vec![Span::styled("✦✦ Your next move sparks!", bold(paint::CYAN))]
         } else {
             let sparks = "✦".repeat(self.sparks) + &"✧".repeat(SPARKS - self.sparks);
             vec![Span::styled("spark  ", fg(paint::SOFT)), Span::styled(sparks, bold(paint::FAINT))]
@@ -778,7 +778,7 @@ fn draw_question(buf: &mut Buffer, area: Rect, q: &Question) {
     let code = paint::code(q.call.code.trim_matches('\n'));
     let why = q.picked.map(|p| {
         let right = q.options[p].1;
-        let start = if right { "⟨Yes! The rune works twice as hard.⟩" } else { "⟦Not quite. The rune still works, just not harder.⟧" };
+        let start = if right { "⟨Yes! Your move is twice as strong.⟩" } else { "⟦Not quite. Your move still works, just not stronger.⟧" };
         paint::wrap(&format!("{start} {}", q.call.why), 56, fg(paint::TEXT))
     });
     let high = code.len() + q.options.len() + 4 + why.as_ref().map_or(3, Vec::len);

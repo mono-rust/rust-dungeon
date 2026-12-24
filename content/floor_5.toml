@@ -5,7 +5,7 @@ name = "The Long Kitchen"
 tagline = "lists, closures and iterators"
 scenery = { wall = "tiles", stone = "a4b0a8", ground = "5e3a32" }
 arrive = [
-  "It's warm, and it smells of onions. A belt runs along the wall, all the way into the dark, and on it stand plates, one behind the other.",
+  "It's warm, and it smells of onions. A belt runs along the wall, all the way into the dark, and there are plates on it, one behind the other.",
   "\"So far you've had one thing at a time,\" says Lint. \"One rat, one coat, one box. In a kitchen it's never just one.\"",
   "Something very big, further back, goes blub. \"Soup,\" says Lint, and flies a little higher.",
 ]
@@ -89,7 +89,7 @@ error = "E0382"
 [[lesson.beat]]
 kind = "try"
 say = """
-Butter got dearer, so everything on the menu costs 2 more. The loop has to change the prices where they are, in the
+Butter got more expensive, so everything on the menu costs 2 more. The loop has to change the prices where they are, in the
 list. So it needs a pen for the list, `&mut`, and `*price` for the number behind it.
 """
 code = '''
@@ -334,7 +334,7 @@ lesson = "hashmap"
 name = "The Fridge"
 sprite = "fridge"
 enter = "It opens its door by a hand's breadth, and it's light in there. \"Somebody has been at me again,\" it hums."
-goal = "Every time somebody takes something, their name goes on a list. How often did the greediest one come? You don't need the name, only the number. Nobody at all makes 0."
+goal = "Every time somebody takes something, their name goes on a list. How often did the greediest one come? You don't need the name, only the number. If the list is empty, that's 0."
 given = '''
 use std::collections::HashMap;
 '''
@@ -407,10 +407,10 @@ fn main() {
 '''
 prints = "13\n20"
   [[lesson.beat.step]]
-  say = "The cook in this kitchen can make soup, and that's all. What to do with it stands on a note that somebody hands in."
+  say = "The cook in this kitchen can make soup, and that's all. What to do with it is on a note that somebody hands in."
   lines = [1]
   [[lesson.beat.step]]
-  say = "Here's such a note: `|s| s + 3`. Between the bars stands what comes in, and behind them what comes out. It's a function, just very short, and it has no name."
+  say = "Here's such a note: `|s| s + 3`. Between the bars is what comes in, and behind them what comes out. It's a function, just very short, and it has no name."
   lines = [6]
   art = "@note1"
   [[lesson.beat.step]]
@@ -513,7 +513,7 @@ lesson = "closure"
 name = "The Toaster"
 sprite = "toaster"
 enter = "Pop. It looks at you with both slots. \"Again?\" it asks. It always wants to do everything again."
-goal = "You hand it a slice and a note that says what to do with it. `twice` should do what's on the note, and then do it again with what came out."
+goal = "You hand it a slice and a note (a closure) that says what to do with it. `twice` should do what's on the note, and then do it again with what came out."
 start = '''
 fn twice(n: i32, note: impl Fn(i32) -> i32)
     -> i32
@@ -580,7 +580,7 @@ prints = "[30, 80, 10]"
   lines = [5]
   art = "@belt2"
   [[lesson.beat.step]]
-  say = "And at the end stands a bowl. `collect()` can fill different kinds, so you have to say which one you want: a `Vec<i32>`."
+  say = "And at the end there's a bowl. `collect()` can fill different kinds, so you have to say which one you want: a `Vec<i32>`."
   lines = [3, 6]
   art = "@belt3"
   [[lesson.beat.step]]
@@ -673,7 +673,7 @@ lesson = "belt"
 name = "The Dumplings"
 sprite = "dumplings"
 enter = "Three of them in a basket, very close together. They're steaming with excitement."
-goal = "Plates go out to the guests. The cold ones stay in the kitchen, and each warm one costs 2 more, for the steam. Give back what the plates cost that go out, in the order in which they come."
+goal = "Plates go out to the guests. The cold ones stay in the kitchen, and each warm one costs 2 more, for the steam. Give back the prices of the plates that go out, in the same order."
 given = '''
 struct Plate { price: i32, cold: bool }
 '''
@@ -949,7 +949,7 @@ prints = "true false"
 [[lesson.beat]]
 kind = "try"
 say = """
-On the bill stands what it is, what it costs and how many. `sum` can't add up things like that, it wants numbers. So put
+The bill says what each thing is, what it costs and how many there are. `sum` can't add up things like that, it wants numbers. So put
 a station in front that makes one number out of each line. The note can take the line apart: `|(_, price, n)|`.
 """
 code = '''
@@ -1238,7 +1238,7 @@ after = "lazy"
 name = "The Sieve"
 sprite = "sieve"
 enter = "It listens very closely to all you say. Then it falls out again."
-goal = "The prices should go up by 1 each. The note is right, and still they stay as they are. Nobody at the end of this belt wants anything. You may change one line."
+goal = "The prices should go up by 1 each. What's written in `map` is right, but it never runs, because nothing at the end of this belt asks for the numbers. You may change one line."
 start = '''
 fn dearer(mut all: Vec<i32>) -> Vec<i32> {
     all.iter_mut().map(|p| *p += 1);
@@ -1328,7 +1328,7 @@ turns = [
   "most(&[0])",
 ]
 hints = [
-  "`max()` of nobody is `None`, and `unwrap` falls over it.",
+  "`max()` of an empty list is `None`, and `unwrap` panics on it.",
   "You know this one from the floor above: `unwrap_or`, with a plan B.",
   "`max` gives you a reference, a `&i32`, so plan B has to be one too: `unwrap_or(&0)`.",
 ]

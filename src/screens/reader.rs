@@ -135,7 +135,7 @@ impl Screen for Reader {
             }
             Page::Reference { at, note } => {
                 let mut lines = paint::wrap(
-                    "This is where the makers of Rust explain the same idea themselves. You don't need it to go on. It's here for when you want the last word.",
+                    "This is where the makers of Rust explain the same idea themselves. You don't need it to go on. It's here for when you want to know more.",
                     inner.width,
                     fg(paint::SOFT),
                 );

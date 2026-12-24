@@ -15,7 +15,7 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("parry", "// parry()   all 10 up, sends it back"),
     ("peek", "// peek()    how hard it really hits"),
     ("dig_in", "// dig_in()  wait now, 20 next round"),
-    ("look", "// look()    Blow::Real(n), Blow::Feint"),
+    ("look", "// look()    real? Blow::Real(n) or Feint"),
     ("snatch", "// snatch()  Some(n) if it throws, or None"),
     ("foresee", "// foresee() a Vec of all blows to come"),
     ("shout", "// shout()   wait now, it skips a round"),
@@ -39,7 +39,7 @@ pub fn how(gear: &Gear, game: &Game) -> String {
         },
         None if gear.from == "forge" => format!("Solve its puzzle at the forge, from floor {} on.", gear.floor),
         None if gear.from == "strays" => format!("Beat every stray that walks around on floor {}.", gear.floor),
-        None => format!("Beat every guard on floor {} without hints, and as short as it gets.", gear.floor),
+        None => format!("Get all three stars from every guard on floor {}.", gear.floor),
     }
 }
 

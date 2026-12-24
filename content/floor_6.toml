@@ -178,7 +178,7 @@ lesson = "trait"
 name = "The Ham"
 sprite = "ham"
 enter = "It wears a ruff, and it speaks as if there were a thousand people here. \"At LAST,\" it says. \"An AUDIENCE.\""
-goal = "The Ham has only learned half of its part. The bowing is missing: once for every kilo, but never more than 5 times, or it rolls off the stage. Look at the trait. It says exactly what's needed."
+goal = "The trait `Actor` asks for two functions, and the Ham only has the first one. Give it the second: `bows` says how many bows it takes. That's one for every kilo, but never more than 5, or it rolls off the stage."
 given = '''
 trait Actor {
     fn line(&self) -> String;
@@ -214,7 +214,7 @@ turns = [
   { show = "5 kilos, bows()", run = "Ham { kilos: 5 }.bows()" },
 ]
 hints = [
-  "The second function of the trait has to stand next to the first one, inside the same `impl` block, and with the same first line.",
+  "The second function goes next to the first one, inside the same `impl` block. Its first line has to be the one from the trait.",
   "Copy `fn bows(&self) -> i32` from the trait, and give it a body in place of the `;`.",
   "`fn bows(&self) -> i32 { self.kilos.min(5) }`",
 ]
@@ -358,7 +358,7 @@ lesson = "default"
 name = "The Swan, Nearly"
 sprite = "swan"
 enter = "A penguin in a tutu. It stands on one toe. It really wants you to say \"swan\"."
-goal = "The whole ballet is in the trait already: 3 spins, and with each one a jump, 9 high. But this swan jumps only as high as it has eaten fish today, and never higher than 4. Leave the rest the way it's written, and only teach it what's different."
+goal = "The trait `Dancer` has the whole ballet in it already: 3 spins, each with a jump, 9 high. This swan needs a `jump` of its own: as high as the number of `fish` it had today, but never higher than 4. Leave out everything else, and the trait does it for you."
 given = '''
 trait Dancer {
     fn spins(&self) -> i32 { 3 }
@@ -543,7 +543,7 @@ lesson = "generic"
 name = "The Pantomime Horse"
 sprite = "horse"
 enter = "The front half wants to go left, and the back half has sat down. You can hear two of them arguing in there."
-goal = "Two of them are in this horse, and they've agreed to swap at last. The front goes to the back, and the back to the front. Right now that only works for numbers. It should work for whoever's in there, and the two may be of different kinds."
+goal = "`swap` should put the one from the front at the back, and the one from the back at the front. Right now it leaves both where they are, and it only takes numbers. Make it work for any two types, and they may be different ones."
 given = '''
 struct Horse<F, B> { front: F, back: B }
 '''
@@ -568,8 +568,8 @@ turns = [
   { show = "front {1..9}, back {10..20}", run = "{ let h = swap(Horse { front: {1..9}, back: {10..20} }); (h.front, h.back) }" },
 ]
 hints = [
-  "Two open places need two letters, and you say so behind the name: `fn swap<F, B>(...)`.",
-  "In comes a `Horse<F, B>`. If the two swap, what comes out? A horse with a `B` in front.",
+  "Two types that you don't know yet need two letters, and they go behind the name: `fn swap<F, B>(...)`.",
+  "A `Horse<F, B>` goes in. When the two have swapped, there's a `B` in front, so a `Horse<B, F>` comes out.",
   "`fn swap<F, B>(h: Horse<F, B>) -> Horse<B, F>`, and inside `front: h.back, back: h.front`.",
 ]
 par = 40
@@ -740,7 +740,7 @@ lesson = "bound"
 name = "The Critic"
 sprite = "critic"
 enter = "An owl with a very small pencil. \"I haven't seen it yet,\" it says, \"but it was dreadful.\""
-goal = "The Critic only wants the best of everything. `best` finds it, but only among numbers, and tonight there are also words, letters and marks like 2.5. Make it work for a list of anything that can be compared."
+goal = "`best` finds the biggest one in a list, but only if it's a list of `i32`. Tonight there are also words, letters and numbers with a point. Make it work for every type that can be compared."
 start = '''
 fn best(list: &[i32]) -> &i32 {
     let mut best = &list[0];
@@ -771,8 +771,8 @@ turns = [
   "best(&['h', 'a', 'm'])",
 ]
 hints = [
-  "Only the first line has to change. What's inside works for everybody who can be compared.",
-  "Behind the name comes the open place, and what it has to know: `fn best<T: PartialOrd>`",
+  "Only the first line has to change. What's inside works for everything that can be compared.",
+  "Behind the name goes the letter, and the trait that it needs. For comparing, that's `PartialOrd`: `fn best<T: PartialOrd>`",
   "`fn best<T: PartialOrd>(list: &[T]) -> &T {`",
 ]
 par = 47
@@ -937,7 +937,7 @@ lesson = "dyn"
 name = "Both Faces"
 sprite = "faces"
 enter = "One laughs, one cries, and they share the same neck. \"Tell us a joke,\" says one. \"Please don't,\" says the other."
-goal = "You tell a joke, and how good it was comes in as `joke`. From 6 on, you look at `Happy`. Below that it's `Sad`, with one tear for each point that was missing to get to 6. The function has to give back somebody who plays a `Mask`, and only then it's clear who."
+goal = "`joke` says how good your joke was. From 6 on, give back a `Happy`. Below 6, give back a `Sad`, with one tear for each point that's missing to 6. These are two different types, so the function has to promise something that fits both: anybody who has the trait `Mask`."
 given = '''
 trait Mask {
     fn say(&self) -> String;
@@ -974,7 +974,7 @@ turns = [
   { show = "look(5).say()", run = "look(5).say()" },
 ]
 hints = [
-  "What comes out can't be called `Happy` any more, and `Sad` neither. It's a box with a `Mask` in it.",
+  "The type that comes out can't be `Happy` any more, and it can't be `Sad` either. It's a box with anybody in it who's a `Mask`.",
   "`fn look(joke: i32) -> Box<dyn Mask>`, and inside an `if` with an `else`. Each of the two gives back a box.",
   "`Box::new(Happy)` on one side, and `Box::new(Sad { tears: 6 - joke })` on the other.",
 ]
@@ -1194,7 +1194,7 @@ lesson = "next"
 name = "The Drum Roll"
 sprite = "drumroll"
 enter = "It starts very quietly, and it gets louder, and louder, and nobody has ever told it when to stop."
-goal = "Each beat is twice as loud as the one before, starting with `now`. But if the next one would be louder than `limit`, it's over, because of the neighbours. Right now nothing comes at all. Everybody's waiting, and it's getting embarrassing."
+goal = "Write `next`. It gives back the beats, one each time: first `now`, then twice as loud, then twice as loud again. As soon as a beat would be louder than `limit`, it gives back `None`, and the drum roll is over. Right now there isn't a single beat."
 given = '''
 struct Roll { now: i32, limit: i32 }
 '''
@@ -1229,7 +1229,7 @@ turns = [
   { show = "from 1, limit 99, .sum()", run = "Roll { now: 1, limit: 99 }.take(20).sum::<i32>()" },
 ]
 hints = [
-  "First the end: if `self.now` is louder than `self.limit`, it's over, with a `return None;`.",
+  "First the end: if `self.now` is more than `self.limit`, then `return None;`.",
   "Remember how loud it is now, make `self.now` twice as big for the next time, and give back what you remembered.",
   "`let beat = self.now;` and `self.now *= 2;` and then `Some(beat)`",
 ]
@@ -1246,7 +1246,7 @@ after = "bound"
 name = "The Choir"
 sprite = "choir"
 enter = "Five frogs on three benches. They sing beautifully, one at a time. They've never tried it together."
-goal = "One frog has learned to sing. A whole list of them hasn't, and `loud()` says 0. Teach it: a list is as loud as everybody in it added up. But don't do it only for frogs. If anybody who's a `Singer` will do, a list of lists can sing as well, because by then a list is a `Singer` too."
+goal = "A single `Frog` has the trait `Singer`. A list of frogs has it too, but `loud()` always says 0. It should add up how loud everybody in the list is. And it should work for a list of any `Singer`, not only of frogs. Then even a list of lists can sing."
 given = '''
 trait Singer { fn loud(&self) -> i32; }
 struct Frog { size: i32 }
@@ -1276,9 +1276,9 @@ turns = [
   { show = "[].loud()", run = "Vec::<Frog>::new().loud()" },
 ]
 hints = [
-  "`Frog` is too narrow. You need an open place, and the condition that whoever's in it can sing.",
-  "The place is opened behind the `impl`, and used further back: `impl<T: Singer> Singer for Vec<T>`",
-  "And in there, a belt from the kitchen: `self.iter().map(|s| s.loud()).sum()`",
+  "`Vec<Frog>` is only for frogs. You need a `T` there, and the condition that `T` is a `Singer`.",
+  "The letter comes right behind the `impl`, and then you use it further back: `impl<T: Singer> Singer for Vec<T>`",
+  "And inside, add them up: `self.iter().map(|s| s.loud()).sum()`",
 ]
 par = 45
 win = "They all sing at once. It isn't beautiful at all. But it's very, very loud, and they're beaming."
@@ -1290,7 +1290,7 @@ after = "next"
 name = "The Quick-Change Artist"
 sprite = "quickchange"
 enter = "A chameleon behind a folding screen. A hat flies out, then a shoe. \"I'm somebody else in a moment,\" it calls."
-goal = "`seats` turns a text into a number. If that goes wrong, a `ParseIntError` comes out, but the function promises an `Oops`. The `?` would gladly turn one into the other. It only has to know how: that's a part called `From`. Write it, so that `Oops::NoNumber` comes out."
+goal = "If `text` isn't a number, the `?` in `seats` has a `ParseIntError` in its hands. But the function promises an `Oops`. The `?` can turn one into the other, if `Oops` has the trait `From`. Write the function that's missing there, so that it becomes `Oops::NoNumber`."
 given = '''
 use std::num::ParseIntError;
 enum Oops { NoNumber, TooMany }
@@ -1326,8 +1326,8 @@ error = "E0046"
 turns = ["seats(\"{10..99}\")", "seats(\"two\")", "seats(\"{100..500}\")", "seats(\"\")"]
 hints = [
   "Rust says it in its complaint: one function is missing, and it's called `from`.",
-  "In comes the old one, out comes the new one: `fn from(_: ParseIntError) -> Oops`. It's called `_` because nobody's going to look at it.",
-  "What was in the old one doesn't matter. `Oops::NoNumber` is the whole body.",
+  "The old error goes in, and yours comes out: `fn from(_: ParseIntError) -> Oops`. The `_` says that you don't need what comes in.",
+  "The body is only one line: `Oops::NoNumber`",
 ]
 par = 23
 win = "It comes out, and it's a teapot. \"No,\" it says, looking down at itself. \"One moment.\""
@@ -1339,7 +1339,7 @@ after = "next"
 name = "The Golem Who Dances"
 sprite = "semicolossus"
 enter = "It has seen a poster. It stands in the middle of the room, on one leg, and waits for you to call the steps."
-goal = "The golem only asks: what's `next`? One step straight on, then to the right. Two steps, to the right. Three steps, and so on, each time one more. `side` is how long this side is, and `left` is how many steps are still left on it. Both start at 1. The dance never ends by itself. The star does that."
+goal = "The golem walks in a spiral: 1 step and a turn to the right, 2 steps and a turn to the right, then 3, and so on. Each time it asks for the `next` thing to do. `side` is how long this side is, and `left` is how many steps are still to go on it. Both start at 1. You never have to stop it: the star does that."
 map = '''
 ########
 #.....*#
@@ -1418,7 +1418,7 @@ after = "trait"
 name = "Psst"
 sprite = "psst"
 enter = "It sits in a small box at the front of the stage, and only its nose sticks out. \"Psst!\" it goes. \"Psst! The other one!\""
-goal = "Numbers can bow. Somebody has taught them, over in `play`. But Rust says that there's no `bow` for an `i32`. That's because you may only use what a part can do if you've brought the part along. One line is enough. Rust even tells you which."
+goal = "`i32` has a function `bow`, from the trait `Bow` in the module `play`. Still, Rust says that there's no such function. You can only use what a trait gives you if you've brought in the trait itself. One more line does that, and Rust even tells you which."
 given = '''
 mod play {
     pub trait Bow { fn bow(&self) -> i32; }
@@ -1443,7 +1443,7 @@ error = "E0599"
 edits = 1
 turns = ["end(7)", "end({10..99})"]
 hints = [
-  "The part is called `Bow`, and it's in `play`. In your code, nobody has heard of it yet.",
+  "The trait is called `Bow`, and it's in `play`. Your code hasn't brought it in yet.",
   "It's like in TypeScript with an `import`. Here the word is `use`.",
   "`use play::Bow;`, right at the top",
 ]
@@ -1457,7 +1457,7 @@ after = "bound"
 name = "Popcorn"
 sprite = "popcorn"
 enter = "It jumps out of its bag whenever something exciting happens. It thinks that you're quite exciting."
-goal = "Everybody may take the first one out of the bag. But the bag is only lent, and you can't take anything out of it for good. Take a copy. Only, not everything can be copied: so whoever's in the bag has to have learned the part `Clone`. You may change two lines."
+goal = "`first` should give back the first thing in the bag. But the bag is only borrowed, so you can't take anything out of it. Give back a copy instead. Not every type can be copied, so you also have to say that `T` has the trait `Clone`. You may change two lines."
 start = '''
 fn first<T>(bag: &[T]) -> T {
     bag[0]
@@ -1476,8 +1476,8 @@ turns = [
   { show = "a bag with a String", run = "first(&[String::from(\"pop\")])" },
 ]
 hints = [
-  "`T` could be something that there's only one of. You've met that problem on the second floor.",
-  "Say at the door who may come in: `<T: Clone>`. Then every `T` can `clone()`.",
+  "`bag[0]` would move it out of the bag, and the bag isn't yours. That's the second floor again.",
+  "Say behind the name which types may come in: `<T: Clone>`. Then every `T` has a `clone()`.",
   "`fn first<T: Clone>(bag: &[T]) -> T` and `bag[0].clone()`",
 ]
 par = 27
@@ -1490,7 +1490,7 @@ after = "dyn"
 name = "The Spotlight"
 sprite = "spotlight"
 enter = "It turns its head and looks at you. It's very bright. You suddenly feel like singing."
-goal = "`lit` should take anybody who plays an `Actor`. But how big is \"anybody\"? Rust has to know how much room to keep free, and with a `dyn Actor` it can't. So either it's in a box, or you only borrow it: a borrow is always the same size. The spotlight only wants to look. You may change one line."
+goal = "`lit` should take anybody who has the trait `Actor`. But Rust has to know how much room `who` needs, and with a `dyn Actor` that could be anything. A borrow always has the same size, and the spotlight only wants to look. You may change one line."
 given = '''
 trait Actor { fn name(&self) -> String; }
 struct Ham;
@@ -1528,7 +1528,7 @@ after = "default"
 name = "The Extra"
 sprite = "extra"
 enter = "It has been standing next to the curtain since Tuesday, and nobody has told it what it's playing. It holds a sign that says SIGN."
-goal = "An `Extra` only wants to know about the hat. All the rest should be plain: no name, no lines. \"Plain\" is a part too, it's called `Default`, and you can order it with a `derive`. Then you write the hat, and behind it `..Extra::default()` for all the rest. You may change two lines."
+goal = "`extra` only gets told about the hat. The name should be empty, and the lines 0. You don't have to write that down: with the trait `Default`, a type knows what it looks like when nobody has said anything. Put it above the `struct` with a `derive`, and then `..Extra::default()` behind the hat means \"and all the rest from there\". You may change two lines."
 start = '''
 struct Extra {
     name: String,
@@ -1573,7 +1573,7 @@ after = "trait"
 name = "Nope's Uncle"
 sprite = "nope-uncle"
 enter = "\"I used to be on the stage myself,\" he says. \"They asked me to stop.\""
-goal = "\"An `E0117`!\" he shouts, all the way to the last row. That's what you get if neither the part nor the actor is yours. Here the clown is yours, and so it works. Take somebody that Rust brought along: a `bool`, say."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0117`. You get that when neither the trait nor the type is yours. `Iterator` isn't yours, but the `Clown` is, so this still works. Give the trait to a type that Rust brought along."
 start = '''
 struct Clown;
 
@@ -1596,7 +1596,7 @@ impl Iterator for bool {
 '''
 wants = "E0117"
 hints = [
-  "`Iterator` isn't yours, Rust brought it along. Now somebody else has to learn it who isn't yours either.",
+  "`Iterator` isn't yours, Rust brought it along. Now you need a type that isn't yours either, such as `bool`.",
   "It's the word behind `for`.",
   "`impl Iterator for bool`",
 ]
@@ -1612,7 +1612,7 @@ role = "boss"
 name = "Three in a Coat"
 sprite = "coat"
 enter = "A very long coat with a hat on top. It sways. \"Good evening,\" it says, in three voices. \"We are one grown-up person.\""
-goal = "There are three of them in there, and each is something completely different. How hard do they hit, all together? Add up `hit()`, but only of those who are `awake()`. You don't know who's in which box, and you don't have to: they're all a `Foe`."
+goal = "There are several of them in the coat, and each is a different type. But every one of them is a `Foe`. Make `power` take a list of any kind of `Foe`, and add up how hard they `hit()`. Leave out those who aren't `awake()`."
 given = '''
 trait Foe {
     fn hit(&self) -> i32;
@@ -1666,10 +1666,10 @@ name = "Three in a Coat"
 sprite = "coat"
 enter = "\"Curtain!\" shouts the hat. The coat comes rolling towards you, on six feet at least. And you're standing in the light."
 goal = """
-Now you've got a part too, `Fighter`, and nobody has written it for you. Each round, somebody looks out of the coat.
-If `hit()` is 0, they're stuck in the sleeve, and there's time for a pie: first you `Grab` one, and the next time
-somebody's stuck, you `Throw` it. If not, they come at you: `Duck` if they're `high()`, or else `Jump`. You start with
-`pie: false`. Three pies are enough, and you have 14 rounds.
+Write the function that the trait `Fighter` asks for. Each round, one of them looks out of the coat, and that's `f`.
+If its `hit()` is 0, it's stuck in the sleeve, and that's your chance: the first time, `Grab` a pie, and the next time
+somebody is stuck, `Throw` it. Then the same again. If it does hit, `Duck` if it comes `high()`, or else `Jump`.
+`self.pie` is there to remember whether you've got a pie. Three pies are enough, and you have 14 rounds.
 """
 given = '''
 trait Foe {

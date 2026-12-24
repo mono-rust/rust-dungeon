@@ -318,18 +318,18 @@ pub fn rune_text(id: &str) -> RuneText {
         "mut" => ("mut", "Rewrite", "Rub out its number and write half of it.", "Writes a quarter instead of half."),
         "as" => ("as", "Pour", "Pour your guard over it: all your guard becomes damage.", "Adds 5 damage."),
         "fn" => ("fn", "Pack", "Pack the last two moves you made into `combo()`. It costs 1 and works once a turn.", "`combo()` costs nothing."),
-        "if" => ("if", "Fork", "If it hits this turn, guard 9. If not, hit it for 9. Works in the dark. Once a turn.", "13 instead of 9."),
+        "if" => ("if", "Fork", "If it hits this turn, guard 9. If not, hit it for 9. Works even when you can't see its plan. Once a turn.", "13 instead of 9."),
         "for" => ("for", "Whirl", "Uses all your energy. Hits once for each, 3 harder every time: 3, 6, 9...", "4 harder every time."),
-        "move" => ("move", "Take", "Its plan is yours now. You do it to them, and it has nothing left to do. Once for each foe.", "Costs 1 instead of 2."),
+        "move" => ("move", "Take", "You take its plan: you do it, and it does nothing this turn. Once for each foe.", "Costs 1 instead of 2."),
         "borrow" => ("&", "Borrow", "Do what it plans to do, without taking it away. Once a turn.", "3 more on top."),
-        "lend" => ("&mut", "Claim", "One pen: only this foe may act this turn, for 3 less. The others have to wait. Once a turn.", "7 less instead of 3."),
+        "lend" => ("&mut", "Claim", "Only this one may act this turn, and it does 3 less. The others have to wait. Once a turn.", "7 less instead of 3."),
         "clone" => ("clone", "Copy", "Your last move in this turn happens once more. Copies aren't cheap.", "Costs 1 instead of 2."),
         "scope" => ("{ }", "Drop", "When the turn ends, what's left of your guard drops on all of them.", "4 more damage."),
         "slice" => ("[..]", "Cut", "Cuts a third off the health it has left, right past its guard.", "Cuts off half."),
         "struct" => ("struct", "Bundle", "Two boxes on one form: hits for 5 and guards 5. Once a turn.", "7 and 7."),
         "impl" => ("impl", "Teach", "Your blade learns something: from now on, every swing also guards 2.", "Guards 3 with every swing."),
         "enum" => ("enum", "Pick", "Exactly one of three, and it changes every turn: hit for 10, guard 10, or 2 more energy. Once a turn.", "13, 13, or 3 energy."),
-        "match" => ("match", "Answer", "An arm for everything. It hits: guard 8. It guards: tear that down. It winds up: stop it. It rests: 10 damage. Once a turn.", "Guard 11, and 4 more damage."),
+        "match" => ("match", "Answer", "An arm for everything. It hits: guard 8. It wants to guard: stop it. It winds up: stop it. It rests: 10 damage. Once a turn.", "Guard 11, and 4 more damage."),
         "inside" => ("Hit(n)", "Unpack", "Takes the number out of its plan. If it hits for n, you guard n. If it guards n, you hit for n.", "Costs 1 instead of 2."),
         "iflet" => ("if let", "Only if", "Only when it rests or winds up: 15 damage. Once a turn.", "20 damage."),
         "option" => ("Some", "Maybe", "A box that costs nothing. Every other turn there's something in it: 6 damage.", "9 damage."),
@@ -338,7 +338,7 @@ pub fn rune_text(id: &str) -> RuneText {
         "result" => ("Ok(n)", "Attempt", "If it has no guard: Ok, 16 damage. If it has: Err, but then its guard is gone.", "20 damage, and 5 even if it has a guard."),
         "question" => ("?", "Pass on", "What it does to you this turn doesn't land now, but at the end of your next turn. Once a turn.", "Only half of it lands."),
         "oops" => ("Err(e)", "Learn", "6 damage, and 3 more for every hit that got through to you in this scrap. Once a turn.", "4 more for every hit."),
-        "vec" => ("push", "Pile", "One more plate on the pile, and then you throw it: 4 damage for each plate. Once a turn.", "5 for each plate."),
+        "vec" => ("push", "Pile", "One more plate on your pile, and then it hits for 4 with each plate. The pile stays until the scrap is over. Once a turn.", "5 for each plate."),
         "hashmap" => ("entry", "Tally", "2 damage for each different move you've made in this scrap. Once a turn.", "3 for each."),
         "closure" => ("|n|", "Note", "A note for your next move: everything it hits or guards is 4 more, each time. Once a turn.", "6 more."),
         "belt" => ("map", "Belt", "Goes along all of them and does the same to each: 7 damage. Once a turn.", "10 damage."),
@@ -573,7 +573,7 @@ impl Scrap {
     /// Why a move can't be made right now, or `None` if it can.
     pub fn problem_with(&self, m: &Move, foe: usize) -> Option<&'static str> {
         if self.cost(m) > self.energy {
-            return Some("You're out of breath for that. Space ends your turn.");
+            return Some("You don't have the energy for that. Space ends your turn.");
         }
         let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next"].contains(&id.as_str()));
         if once && self.used_this_turn.contains(m) {
@@ -721,7 +721,7 @@ impl Scrap {
                         _ if in_the_dark => "Do what it does, whatever that is.".into(),
                         Plan::Hit(n) => format!("Do what it does: hit it for {}.", n + more),
                         Plan::Guard(n) => format!("Do what it does: guard {}.", n + more),
-                        Plan::WindUp => "Do what it does: 1 more energy next.".into(),
+                        Plan::WindUp => "Do what it does: you get 1 energy back, now.".into(),
                         Plan::Rest => "Do what it does. Right now it does nothing.".into(),
                     }
                 }
@@ -752,7 +752,7 @@ impl Scrap {
                         _ if in_the_dark => "Whatever it plans, there's an arm for it.".into(),
                         Plan::Hit(_) => format!("It hits, so: guard {}.", 8 + more * 3),
                         Plan::Guard(_) if more > 0 => "It guards, so: tear that down, 4 damage.".into(),
-                        Plan::Guard(_) => "It guards, so: tear that down.".into(),
+                        Plan::Guard(_) => "It wants to guard, so: stop it.".into(),
                         Plan::WindUp if more > 0 => "It winds up, so: stop it, 4 damage.".into(),
                         Plan::WindUp => "It winds up, so: stop it.".into(),
                         Plan::Rest => format!("It rests, so: {} damage.", 10 + more * 4),

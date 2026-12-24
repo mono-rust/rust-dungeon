@@ -14,7 +14,7 @@ use ratatui::{
     text::{Line, Span},
 };
 
-const TABS: [&str; 5] = ["Ideas", "Errors", "Spells", "Diary", "You"];
+const TABS: [&str; 5] = ["Ideas", "Errors", "Fights", "Diary", "You"];
 
 pub struct Notebook {
     tab: usize,
@@ -82,7 +82,7 @@ impl Notebook {
                 let (right, wrong) = game.save.calls.get(id).copied().unwrap_or_default();
                 if right + wrong > 0 {
                     lines.push(Line::default());
-                    lines.push(Line::styled(format!("In scraps you got {right} of {} sparks about this.", right + wrong), fg(paint::SOFT)));
+                    lines.push(Line::styled(format!("In scraps you got {right} of {} sparks about this right.", right + wrong), fg(paint::SOFT)));
                 }
                 lines
             }
@@ -136,7 +136,7 @@ fn numbers(game: &Game) -> Vec<Line<'static>> {
         ("Ideas proven", format!("{known} of {ideas}")),
         ("Monsters", format!("{beaten} of {}", monsters().count() + game.floors.len())),
         ("Scraps won", save.scraps_won.to_string()),
-        ("Quick answers", if asked == 0 { "none yet".into() } else { format!("{right} of {asked} right") }),
+        ("Sparks", if asked == 0 { "none yet".into() } else { format!("{right} of {asked} right") }),
         ("Errors met", format!("{} kinds, {} in all", save.errors.len(), save.errors.values().sum::<usize>())),
         ("Things to wear", format!("{} of {}", save.gear.len(), game.wardrobe.gear.len())),
         ("Diary pages", format!("{} of {}", save.pages.len(), game.floors.iter().map(|f| f.pages.len()).sum::<usize>())),
@@ -233,7 +233,7 @@ impl Screen for Notebook {
                 let text = [
                     "Nothing here yet. Glowing stones fill this page.",
                     "No errors yet! Don't worry, they're coming. Each new one is worth a shard, so go and break something.",
-                    "No spells yet. The first monster is waiting.",
+                    "No fights won yet. The first monster is waiting.",
                     "Somebody was here before you, and kept a diary. The pages are all over the place.",
                     "",
                 ][self.tab];
