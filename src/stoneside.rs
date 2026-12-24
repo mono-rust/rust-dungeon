@@ -222,12 +222,7 @@ fn look_up(scene: &mut Scene, name: &str, x: f32, t: f32) {
     let mut place = scene.place(x, scene.ground);
     place.tint = (NIGHT, 0.93 - comes * 0.33);
     scene.canvas.sprite(&sprite, place, &|c| c);
-    let (left, top) = (x - sprite.width as f32 / 2.0, scene.ground - sprite.height as f32);
-    for (ex, ey) in sprite.eyes.iter().flat_map(|e| e.white.iter().chain(&e.pupil)) {
-        if let Some(color) = sprite.at(*ex, *ey) {
-            scene.dot(left + *ex as f32 + 0.5, top + *ey as f32 + 0.5, color, comes);
-        }
-    }
+    scene.eyes(&sprite, x, scene.ground, comes);
 }
 
 #[cfg(test)]

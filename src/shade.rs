@@ -100,13 +100,14 @@ impl Pixels<'_> {
                 for (px, py) in &pupil {
                     done[(py * self.width + px) as usize] = true;
                 }
-                if pupil.len() > 4 {
+                // Pupils are dark. Anything else with white around it is a horn, or popcorn.
+                if pupil.len() > 4 || color != DARK {
                     continue;
                 }
                 let beside: Vec<(i32, i32)> = pupil.iter().flat_map(|(px, py)| AROUND.map(|(dx, dy)| (px + dx, py + dy))).filter(|p| !pupil.contains(p)).collect();
                 let whites: Vec<&(i32, i32)> = beside.iter().filter(|(px, py)| self.at(*px, *py) == Some(WHITE)).collect();
                 let skin = beside.iter().filter(|(px, py)| self.at(*px, *py) == Some(SKIN)).count();
-                if color == DARK && pupil.len() <= 2 && skin * 3 >= beside.len() * 2 {
+                if pupil.len() <= 2 && skin * 3 >= beside.len() * 2 {
                     eyes.push(Eye { white: Vec::new(), pupil, color, lid: SKIN });
                     continue;
                 }
@@ -126,6 +127,10 @@ impl Pixels<'_> {
                 let lid = skin(top - 1).or(skin(bottom + 1)).or(skin(top - 2)).unwrap_or((67, 56, 79));
                 eyes.push(Eye { white, pupil, color, lid });
             }
+        }
+        // A dark spot right in the middle, between two eyes, is a nose.
+        if eyes.len() > 2 {
+            eyes.retain(|e| e.pupil.iter().any(|(x, y)| !e.pupil.contains(&(self.width - 1 - x, *y))));
         }
         eyes
     }
@@ -181,10 +186,10 @@ mod tests {
     #[test]
     fn most_monsters_have_two_eyes() {
         let sprites = pixels::load();
-        for name in ["blob", "odd-sock", "piggy-bank", "moody", "maybe", "head-her", "head-him"] {
+        for name in ["blob", "odd-sock", "piggy-bank", "moody", "maybe", "coat", "juggler", "head-her", "head-him"] {
             assert_eq!(sprites[name].eyes.len(), 2, "{name}");
         }
-        for name in ["anvil", "sword", "ram"] {
+        for name in ["anvil", "sword", "ram", "mineotaur", "popcorn", "net"] {
             assert!(sprites[name].eyes.is_empty(), "{name}");
         }
     }

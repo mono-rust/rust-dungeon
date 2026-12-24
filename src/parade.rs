@@ -185,7 +185,7 @@ fn shadow(canvas: &mut Canvas, x: f32, y: f32, half: f32) {
     }
 }
 
-fn torch(canvas: &mut Canvas, at: (f32, f32), scale: f32, clock: f32) {
+pub fn torch(canvas: &mut Canvas, at: (f32, f32), scale: f32, clock: f32) {
     let snap = |v: f32| (v / scale).round() * scale;
     let (x, y) = (snap(at.0), snap(at.1));
     let mut dot = |dx: f32, dy: f32, color: Rgb| canvas.dot(x + dx * scale, y + dy * scale, scale, color, 1.0);
