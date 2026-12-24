@@ -12,6 +12,7 @@ use crate::lint;
 use crate::paint::{self, bold, fg};
 use crate::pixels;
 use crate::scrap;
+use crate::sound::Noise;
 use crate::spell::{self, Prepared};
 use crate::stage::{Blow, How, Stage};
 use crate::submit;
@@ -167,7 +168,8 @@ impl Duel {
         let code = game.save.spells.get(&stages[stage].id).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
         let room = stages[stage].map.clone();
-        let scene = Stage::new(game.look(), &[&stages[stage].sprite]);
+        let mut scene = Stage::new(game.look(), &[&stages[stage].sprite]);
+        scene.foe_says_hello();
         Self {
             room,
             stages,
@@ -253,6 +255,7 @@ impl Duel {
         self.lit = Default::default();
         self.speed = 0;
         self.turns.fill(Turn::Waiting);
+        game.sound.play(Noise::Cast);
         self.phase = Phase::Judging(game.shop.start(self.prepared.job(&code, &files)));
     }
 
@@ -262,6 +265,13 @@ impl Duel {
             Verdict::Broken(why) => self.say("Lint", vec![format!("⟦{why}⟧")]),
             Verdict::Refused(problems) => {
                 let new = game.meet_errors(&problems);
+                let as_wanted = spell::refused_as_wanted(self.fight(), &problems).is_some();
+                if !as_wanted {
+                    game.sound.play(Noise::Fizzle);
+                }
+                if !new.is_empty() {
+                    game.sound.play(Noise::Shard);
+                }
                 if let Some(run) = spell::refused_as_wanted(self.fight(), &problems) {
                     self.phase = Phase::Playing { events: run.events.clone().into(), run, wait: 0.15 };
                     self.message = Message::Task;
@@ -304,7 +314,7 @@ impl Duel {
     }
 
     /// Plays the next thing that happened. Gives back how long to wait after it.
-    fn play(&mut self, event: Event) -> f32 {
+    fn play(&mut self, event: Event, game: &mut Game) -> f32 {
         let count = self.turns.len().max(1) as f32;
         let now = self.turns.iter().position(|t| *t == Turn::Waiting);
         let part = |left: i32, max: i32| (left as f32 / max.max(1) as f32).clamp(0.0, 1.0);
@@ -331,6 +341,8 @@ impl Duel {
                 if let Some(i) = now {
                     self.turns[i] = if hit { Turn::Hit(got) } else { Turn::Missed { got, wanted } };
                 }
+                let row = self.turns.iter().filter(|t| matches!(t, Turn::Hit(_))).count();
+                game.sound.play(if hit { Noise::Right((row.max(1) - 1) as u8) } else { Noise::Wrong });
                 if hit {
                     let hits = self.turns.iter().filter(|t| matches!(t, Turn::Hit(_))).count() as f32;
                     let last = hits == count;
@@ -349,6 +361,7 @@ impl Duel {
                 let place = if line > 0 { format!(" on line {line}") } else { String::new() };
                 self.log.push(Line::from(vec![Span::styled(format!("panic{place}: "), bold(paint::RED)), Span::styled(text, fg(paint::TEXT))]));
                 self.now.1 = Some((self.now.0.clone(), "panic!".into()));
+                game.sound.play(Noise::Panic);
                 let left = self.stage.hero_health();
                 self.stage.foe_attacks(0, Blow { text: "panic!".into(), color: paint::RED, left, weight: 0.8, stopped: false })
             }
@@ -401,6 +414,7 @@ impl Duel {
                 self.now.0 = text;
                 self.stage.guard(0.3);
                 self.stage.over_hero("saving up", paint::CYAN);
+                game.sound.play(Noise::Boost);
                 0.6
             }
             Event::Miss { text, what } => {
@@ -501,6 +515,7 @@ impl Duel {
             text.push(format!("⟦{why}⟧"));
         }
         if self.is_forge {
+            game.sound.play(Noise::Fizzle);
             return self.say("The iron cracks", text);
         }
         // Never more than three, and never the last one. This is a place to try things.
@@ -521,6 +536,8 @@ impl Duel {
         }
         self.stage.cheer();
         self.won_for = 0.0;
+        let last = self.part + 1 == self.stages.len();
+        game.sound.play(if self.fight().role == Role::Boss && last { Noise::FloorDone } else { Noise::Win });
         let text = self.judged.clone();
         let length = tokens::length(&text);
         if self.handed.is_some() {
@@ -605,6 +622,7 @@ impl Screen for Duel {
                 }
                 if key.code == KeyCode::Char('a') && !self.is_forge {
                     *theirs = !*theirs;
+                    game.sound.play(Noise::Paper);
                 }
                 return Go::Stay;
             }
@@ -620,6 +638,7 @@ impl Screen for Duel {
         } else if ctrl(&key, 'n') {
             let at = TABS.iter().position(|(t, _)| *t == self.tab).unwrap_or(0);
             self.tab = TABS[(at + 1) % TABS.len()].0;
+            game.sound.play(Noise::Tick);
         } else if ctrl(&key, 's') && self.tab == Tab::File {
             let text = submit::starter(self.fight(), &self.prepared.turns);
             match submit::write_starter(&self.path, &text) {
@@ -631,6 +650,7 @@ impl Screen for Duel {
                 self.hints = (self.hints + 1).min(self.fight().hints.len());
             }
             self.message = Message::Hint;
+            game.sound.play(Noise::Page);
         } else if ctrl(&key, 'g') || key.code == KeyCode::F(2) {
             self.message = Message::Task;
         } else if ctrl(&key, 'o') || key.code == KeyCode::F(3) {
@@ -701,6 +721,7 @@ impl Screen for Duel {
         for _ in 0..(dt / 0.05).ceil() as usize {
             self.stage.tick((dt / (dt / 0.05).ceil()).min(0.05));
         }
+        self.stage.sing(&mut game.sound);
         self.lit.1 += dt;
         if matches!(self.phase, Phase::Won { .. }) {
             self.won_for += dt;
@@ -719,7 +740,7 @@ impl Screen for Duel {
         }
         match events.pop_front() {
             Some(event) => {
-                let pause = self.play(event);
+                let pause = self.play(event, game);
                 if let Phase::Playing { wait, .. } = &mut self.phase {
                     *wait = pause;
                 }

@@ -4,6 +4,7 @@ use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, reader::Reader};
 use crate::content::{DOCS_HOME, Role};
 use crate::game::Game;
 use crate::lint;
+use crate::sound::Noise;
 use crate::paint::{self, bold, fg};
 use ratatui::{
     buffer::Buffer,
@@ -104,15 +105,21 @@ impl Notebook {
 }
 
 impl Screen for Notebook {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let rows = self.rows(game);
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 'n') => return Go::Close,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
+                game.sound.play(Noise::Page);
                 self.tab = (self.tab + 1) % TABS.len();
                 (self.at, self.scroll) = (0, 0);
             }
             KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
+                game.sound.play(Noise::Page);
                 self.tab = (self.tab + TABS.len() - 1) % TABS.len();
                 (self.at, self.scroll) = (0, 0);
             }

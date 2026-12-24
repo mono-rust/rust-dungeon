@@ -3,6 +3,7 @@
 use super::{Go, Screen, arrive::Arrive, go_on, map::Map};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
+use crate::sound::Noise;
 use crate::stage::{Look, Stage};
 use ratatui::{
     buffer::Buffer,
@@ -49,6 +50,7 @@ impl Screen for Pick {
                     game.enter_floor(1);
                 }
                 game.store();
+                game.sound.play(if new { Noise::Fall } else { Noise::Pick });
                 return if new { Go::Swap(Box::new(Arrive::new(game))) } else { Go::Swap(Box::new(Map::new())) };
             }
             _ => {}
@@ -56,9 +58,10 @@ impl Screen for Pick {
         Go::Stay
     }
 
-    fn tick(&mut self, _game: &mut Game, dt: f32) -> Go {
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         for stage in &mut self.stages {
             stage.tick(dt);
+            stage.sing(&mut game.sound);
         }
         Go::Stay
     }

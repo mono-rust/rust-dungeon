@@ -10,6 +10,7 @@
 
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
+use crate::sound::{Mood, Noise, Play, Speaker, Throat};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
 use std::f32::consts::PI;
@@ -104,6 +105,8 @@ pub struct FoeActor {
     windup: f32,
     calm: f32,
     guard: f32,
+    /// The name its voice comes from. That stays, even if its picture changes.
+    voice: String,
     pub health: f32,
     pub shown: f32,
     /// Width of its picture, in pixels before it's made bigger.
@@ -143,6 +146,8 @@ pub struct Stage {
     clock: f32,
     swings: usize,
     dice: u32,
+    /// Sounds that are on their way: in how many seconds, and which.
+    noises: Vec<(f32, Play)>,
     /// The size of the picture when it was last drawn, to know where things are.
     size: (f32, f32, f32),
 }
@@ -161,8 +166,46 @@ impl Stage {
             clock: 0.0,
             swings: 0,
             dice: 7,
+            noises: Vec::new(),
             size: (80.0, 24.0, 1.0),
         }
+    }
+
+    // Sounds. The stage only writes down what should be heard. The screen passes it on.
+
+    /// Gives every sound that's due to the speaker.
+    pub fn sing(&mut self, speaker: &mut Speaker) {
+        self.noises.retain(|(wait, play)| {
+            if *wait <= 0.0 {
+                speaker.play(*play);
+            }
+            *wait > 0.0
+        });
+    }
+
+    /// You're on the left and they're on the right, and that's where the sounds come from too.
+    fn noise(&mut self, wait: f32, play: impl Into<Play>, side: f32) {
+        self.noises.push((wait, Play { side, ..play.into() }));
+    }
+
+    /// Everybody has their own voice. A thing on the anvil has none.
+    fn foe_says(&mut self, wait: f32, foe: usize, mood: Mood) {
+        let foe = &self.foes[foe];
+        if foe.voice != "anvil" {
+            let throat = Throat::of(&foe.voice, foe.wide > 18.0);
+            self.noise(wait, Noise::Voice(throat, mood), 0.45);
+        }
+    }
+
+    pub fn foe_says_hello(&mut self) {
+        if !self.foes.is_empty() {
+            self.foe_says(0.25, 0, Mood::Hello);
+        }
+    }
+
+    fn hero_says(&mut self, wait: f32, mood: Mood) {
+        let throat = Throat { who: if self.look.head.ends_with("him") { 10 } else { 24 }, deep: false };
+        self.noise(wait, Noise::Voice(throat, mood).loud(0.6), -0.45);
     }
 
     // What can happen.
@@ -183,7 +226,20 @@ impl Stage {
         if act.from > 0.5 && !matches!(how, How::Throw(_) | How::Grab(_)) {
             act.t = 0.12;
         }
-        OVER - 0.12 - act.t
+        let start = act.t;
+        let noise = match how {
+            How::Over | How::Under => Noise::Swing,
+            How::Stab => Noise::Stab,
+            How::Spin => Noise::Spin,
+            How::Throw(_) => Noise::Throw,
+            How::Grab(_) => Noise::Grab,
+        };
+        if !matches!(how, How::Throw(_) | How::Grab(_)) && start == 0.0 {
+            self.noise(0.0, Noise::Step(0), -0.4);
+            self.noise(0.09, Noise::Step(1), -0.1);
+        }
+        self.noise(if matches!(how, How::Throw(_) | How::Grab(_)) { 0.08 } else { 0.15 - start }, noise, 0.0);
+        OVER - 0.12 - start
     }
 
     pub fn foe_attacks(&mut self, foe: usize, blow: Blow) -> f32 {
@@ -193,10 +249,15 @@ impl Stage {
         }
         self.foes[foe].windup = 0.0;
         self.foes[foe].leap = Some((0.0, Some(blow)));
+        self.foe_says(0.12, foe, Mood::Attack);
+        self.noise(LEAP_OVER - 0.05, Noise::Land.loud(0.6), 0.4);
         LEAP_OVER - 0.08
     }
 
     pub fn guard(&mut self, amount: f32) {
+        if amount > self.hero.guard {
+            self.noise(0.0, Noise::Guard, -0.4);
+        }
         if amount > self.hero.guard && matches!(self.hero.act, Act::Idle) {
             (self.hero.act, self.hero.t) = (Act::Brace, 0.0);
         }
@@ -204,17 +265,23 @@ impl Stage {
     }
 
     pub fn foe_guards(&mut self, foe: usize, amount: f32) -> f32 {
-        self.foes[foe].guard = amount.clamp(0.0, 1.0);
+        let amount = amount.clamp(0.0, 1.0);
+        if amount > self.foes[foe].guard {
+            self.noise(0.0, Noise::Guard.loud(0.9).pitch(0.75), 0.4);
+        }
+        self.foes[foe].guard = amount;
         0.35
     }
 
     pub fn foe_winds_up(&mut self, foe: usize) -> f32 {
         self.foes[foe].windup = 0.01;
+        self.noise(0.0, Noise::WindUp, 0.4);
         0.5
     }
 
     pub fn foe_rests(&mut self, foe: usize) -> f32 {
         self.foes[foe].calm = 1.0;
+        self.foe_says(0.0, foe, Mood::Rest);
         0.4
     }
 
@@ -223,6 +290,8 @@ impl Stage {
         self.land_hero_blow();
         self.foes[foe].crumble = 0.01;
         self.foes[foe].health = 0.0;
+        self.foe_says(0.08, foe, Mood::Bye);
+        self.noise(0.0, Noise::Crumble, 0.4);
         let (x, scale) = (self.foe_home(foe), self.size.2);
         if let Some(sprite) = sprites.get(&self.foes[foe].sprite) {
             for _ in 0..70 {
@@ -244,16 +313,20 @@ impl Stage {
         (half.health, half.shown, half.flash) = (self.foes[foe].health, self.foes[foe].health, 1.0);
         self.foes[foe].flash = 1.0;
         self.foes.push(half);
+        self.noise(0.0, Noise::Split, 0.4);
         0.5
     }
 
     pub fn cheer(&mut self) {
         self.land_hero_blow();
+        self.hero_says(0.1, Mood::Hello);
         (self.hero.act, self.hero.t) = (Act::Cheer, 0.0);
     }
 
     pub fn go_down(&mut self) {
         self.land_hero_blow();
+        self.noise(0.0, Noise::Land, -0.4);
+        self.noise(0.25, Noise::Down, 0.0);
         (self.hero.act, self.hero.t) = (Act::Down, 0.0);
     }
 
@@ -285,6 +358,9 @@ impl Stage {
 
     pub fn tick(&mut self, dt: f32) {
         self.clock += dt;
+        for (wait, _) in &mut self.noises {
+            *wait -= dt;
+        }
         let ease = (dt * 9.0).min(1.0);
         self.hero.shown += (self.hero.health - self.hero.shown) * ease;
         for foe in &mut self.foes {
@@ -369,11 +445,14 @@ impl Stage {
         let (x, y) = (self.hero_home() + 5.0 * self.size.2, self.ground() - 8.0 * self.size.2);
         if blow.stopped {
             self.hero.push = -1.5;
+            self.noise(0.0, Noise::Clang, -0.3);
             self.burst(x, y, 12, &[(123, 228, 228), (244, 239, 226)]);
         } else {
             self.hero.flash = 1.0;
             self.hero.push = -3.0 - blow.weight * 3.0;
             (self.hero.act, self.hero.t) = (Act::Hurt, 0.0);
+            self.noise(0.0, Noise::Hurt.loud(0.6 + blow.weight * 0.4), -0.3);
+            self.hero_says(0.05, Mood::Ouch);
             self.burst(x, y, 10, &[(224, 82, 77), (242, 145, 61)]);
         }
         self.over_hero(blow.text, blow.color);
@@ -395,6 +474,16 @@ impl Stage {
                 How::Throw(c) => &[c, (244, 239, 226)],
                 _ => &[(248, 218, 90), (244, 239, 226), (242, 145, 61)],
             };
+            let noise = match blow.weight {
+                _ if self.foes[i].voice == "anvil" => Noise::Anvil.loud(0.3 + blow.weight * 0.7).pitch(1.15 - blow.weight * 0.3),
+                _ if blow.stopped => Noise::Clang.loud(0.8),
+                w if w >= 0.62 => Noise::HeavyHit.loud(0.5 + w * 0.5),
+                w => Noise::Hit.loud(0.55 + w * 0.6),
+            };
+            self.noise(0.0, noise, 0.3);
+            if !blow.stopped && blow.left > 0.0 {
+                self.foe_says(0.07, i, Mood::Ouch);
+            }
             self.burst(x, y, 8 + (blow.weight * 14.0) as usize, colors);
         }
         self.foes[i].health = blow.left;
@@ -776,7 +865,7 @@ impl Stage {
 
 impl FoeActor {
     fn new(sprite: &str) -> Self {
-        Self { sprite: sprite.into(), leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+        Self { sprite: sprite.into(), voice: sprite.into(), leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
     }
 }
 

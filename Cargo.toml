@@ -17,6 +17,11 @@ toml = "0.9"
 # Reads the compiler's answers, which come as JSON, and stores your save file.
 serde_json = "1"
 
+# Brings sound to the speaker. Linux doesn't need it: there the game uses a program that's on nearly
+# every desktop already, see src/sound/device.rs.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+cpal = "0.18"
+
 [profile.dev]
 # The game draws many small coloured cells. A little optimising keeps `cargo run` smooth.
 opt-level = 1

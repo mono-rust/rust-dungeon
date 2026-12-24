@@ -6,6 +6,7 @@ use crate::judge::{self, Problem, Workshop};
 use crate::pixels::{self, Rgb, Sprite};
 use crate::rng::Rng;
 use crate::scrap;
+use crate::sound::Speaker;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;
@@ -119,6 +120,7 @@ pub struct Game {
     pub news: Vec<String>,
     /// The last questions in scraps, so the same one doesn't come back at once.
     pub recent_calls: VecDeque<String>,
+    pub sound: Speaker,
 }
 
 impl Game {
@@ -141,6 +143,7 @@ impl Game {
             dungeon.bring_strays(floor, |id| save.beaten.contains_key(id), &mut rng);
         }
         Ok(Self {
+            sound: Speaker::new(path.as_ref().map(|p| p.with_file_name("sound.json"))),
             floors,
             wardrobe: content::wardrobe()?,
             sprites: pixels::load(),

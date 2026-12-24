@@ -4,6 +4,7 @@ use super::{Go, Screen, go_on, wardrobe::{about, draw_figure}};
 use crate::content::{Fight, Gear};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
+use crate::sound::Noise;
 use crate::stage::Stage;
 use ratatui::{
     buffer::Buffer,
@@ -26,6 +27,7 @@ pub fn after(fight: &Fight, game: &mut Game) -> Go {
     }
     let mut stage = Stage::new(game.look(), &[]);
     stage.cheer();
+    game.sound.play(Noise::Treasure);
     Go::Swap(Box::new(Treasure { pieces: pieces.into(), stage }))
 }
 
@@ -45,11 +47,13 @@ impl Screen for Treasure {
             return Go::Close;
         }
         self.stage.cheer();
+        game.sound.play(Noise::Boost);
         Go::Stay
     }
 
-    fn tick(&mut self, _game: &mut Game, dt: f32) -> Go {
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         self.stage.tick(dt);
+        self.stage.sing(&mut game.sound);
         Go::Stay
     }
 

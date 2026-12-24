@@ -9,6 +9,7 @@ fits into fifty lines is written here, where you can read it.
 | `crossterm` (comes with `ratatui`) | Reads keys, switches the terminal into game mode and back. Works on Windows, macOS and Linux. | Each system does it differently. |
 | `serde` | Turns text into structs and structs into text. | By hand it's long, dull code with a mistake in it. |
 | `toml` | Reads the floor files, through `serde`. | A format that people can write needs a proper reader. |
+| `cpal` (only on Windows and macOS) | Hands the sound to the sound card. | It's different on every system, and it needs the unsafe kind of Rust. |
 | `serde_json` | Reads the compiler's messages, and writes your save file. | The compiler speaks JSON. |
 
 And what we wrote ourselves, although there are crates for it:
@@ -17,13 +18,14 @@ And what we wrote ourselves, although there are crates for it:
   get the same dungeon.
 - **The code editor** (`src/editor.rs`): the ready-made ones can't mark compiler errors the way we want.
 - **Colouring code** (`src/tokens.rs`): the well-known crates are bigger than the whole game.
+- **Sounds** (`src/sound/`): the usual crates play files, and we have none. Ours are sums.
 - **Pixel pictures** (`src/pixels.rs`): two pixels in one cell, and that's it.
 
 ## Their licenses
 
-The game is under the MIT license, and every crate it's built from (these four, and the ones they bring
-along) goes with that. Nearly all of them are MIT, or MIT and Apache 2.0, and you may pick. Three are a bit
-different, and just as easy: `foldhash` (Zlib), `ryu` (Apache 2.0 or Boost) and `unicode-ident` (MIT plus
+The game is under the MIT license, and every crate it's built from (these five, and the ones they bring
+along) goes with that. Nearly all of them are MIT, or MIT and Apache 2.0, and you may pick. Four are a bit
+different, and just as easy: `cpal` (Apache 2.0), `foldhash` (Zlib), `ryu` (Apache 2.0 or Boost) and `unicode-ident` (MIT plus
 the Unicode license, for its tables of letters).
 
 This repo holds only our own code, and Cargo fetches the crates from their own pages. So nothing extra is

@@ -19,6 +19,7 @@ pub mod pixels;
 pub mod rng;
 pub mod scrap;
 pub mod screens;
+pub mod sound;
 pub mod spell;
 pub mod stage;
 pub mod submit;

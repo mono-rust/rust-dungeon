@@ -10,6 +10,7 @@ use crate::game::Game;
 use crate::judge::{Event, Job, Verdict};
 use crate::lint;
 use crate::paint::{self, bold, fg};
+use crate::sound::Noise;
 use crate::pixels::Effect;
 use ratatui::{
     buffer::Buffer,
@@ -103,6 +104,7 @@ impl Lesson {
             return self.finish(game);
         }
         self.beat += 1;
+        game.sound.play(Noise::Page);
         self.start_beat(game);
         if matches!(self.state, State::End) && !game.save.read.contains(&self.lesson.id) {
             game.save.read.push(self.lesson.id.clone());
@@ -160,9 +162,11 @@ impl Lesson {
                     lines.push(found_line(code));
                 }
                 editor.problems = problems;
+                game.sound.play(Noise::Fizzle);
             }
             Verdict::Ran(run) => {
                 let got = printed(&run.events);
+                game.sound.play(if got == *prints { Noise::Win } else { Noise::Wrong });
                 if got == *prints {
                     *solved = true;
                     lines.extend(paint::wrap(&format!("⟨It prints: {}⟩", got.replace('\n', ", ")), 74, fg(paint::TEXT)));
@@ -211,6 +215,10 @@ fn printed(events: &[Event]) -> String {
 }
 
 impl Screen for Lesson {
+    fn has_a_mark(&self) -> bool {
+        matches!(self.state, State::Guessing { picked: None, .. } | State::Pointing { picked: false, .. })
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         if let State::Trying { editor, solved, .. } = &mut self.state {
             // Here the keys belong to the editor, so everything else needs Ctrl.
@@ -253,10 +261,12 @@ impl Screen for Lesson {
                     KeyCode::Char(c @ '1'..='4') if (c as usize - '1' as usize) < options.len() => {
                         *at = c as usize - '1' as usize;
                         *picked = Some(*at);
+                        game.sound.play(if options[*at].1 { Noise::Right(4) } else { Noise::Wrong });
                         self.voice = Voice::default();
                     }
                     _ if go_on(&key) => {
                         *picked = Some(*at);
+                        game.sound.play(if options[*at].1 { Noise::Right(4) } else { Noise::Wrong });
                         self.voice = Voice::default();
                     }
                     _ => {}
@@ -273,6 +283,8 @@ impl Screen for Lesson {
                     KeyCode::Down | KeyCode::Char('j') => *at = (*at + 1).min(count),
                     _ if go_on(&key) => {
                         *picked = true;
+                        let right = matches!(self.lesson.beats.get(self.beat), Some(Beat::Point { line, .. }) if line == at);
+                        game.sound.play(if right { Noise::Right(4) } else { Noise::Wrong });
                         self.voice = Voice::default();
                     }
                     _ => {}
@@ -281,6 +293,7 @@ impl Screen for Lesson {
             }
             State::Watching { step } if forward && *step + 1 < steps => {
                 *step += 1;
+                game.sound.play(Noise::Tick);
                 self.voice = Voice::default();
                 Go::Stay
             }
@@ -302,7 +315,7 @@ impl Screen for Lesson {
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
-        self.voice.tick(dt);
+        self.voice.tick(dt, game);
         if let Some(verdict) = self.running.as_ref().and_then(|r| r.try_recv().ok()) {
             self.running = None;
             if matches!(self.state, State::Trying { .. }) {

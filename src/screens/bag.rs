@@ -4,6 +4,7 @@ use super::{Go, Screen, go_on};
 use crate::game::{BAG, Game};
 use crate::paint::{self, bold, fg};
 use crate::scrap;
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -23,6 +24,10 @@ impl Bag {
 }
 
 impl Screen for Bag {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let count = game.save.runes.len();
         match key.code {
@@ -36,6 +41,7 @@ impl Screen for Bag {
             _ if go_on(&key) => {
                 let id = game.save.runes[self.at].0.clone();
                 let title = scrap::rune_text(&id).title;
+                game.sound.play(Noise::Paper);
                 if let Some(i) = game.save.bag.iter().position(|b| *b == id) {
                     game.save.bag.remove(i);
                     self.line = format!("{title} stays behind.");

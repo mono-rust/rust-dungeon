@@ -7,6 +7,7 @@ use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels::{color, mix};
 use crate::scrap;
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -52,6 +53,11 @@ pub struct Map {
     /// The mob you're fighting, to take it off the map if you win.
     mob: Option<Pos>,
     scraps_before: usize,
+    /// When you last walked into a wall.
+    bumped: f32,
+    steps: u8,
+    /// How many monsters lay beaten when you walked into this one.
+    beaten: usize,
     /// Fades the lantern in when you arrive.
     light: f32,
 }
@@ -67,6 +73,9 @@ impl Map {
             page: None,
             mob: None,
             scraps_before: 0,
+            bumped: 0.0,
+            steps: 0,
+            beaten: 0,
             light: 0.0,
         }
     }
@@ -75,6 +84,11 @@ impl Map {
         let Some(dungeon) = &game.save.dungeon else { return Go::Close };
         let to = (dungeon.hero.0 + dx, dungeon.hero.1 + dy);
         if dungeon.tile(to) != Tile::Floor {
+            // Leaning on an arrow key shouldn't sound like a drum.
+            if game.clock - self.bumped > 0.35 {
+                game.sound.play(Noise::Bump);
+            }
+            self.bumped = game.clock;
             return Go::Stay;
         }
         if let Some(i) = dungeon.thing_at(to) {
@@ -89,6 +103,11 @@ impl Map {
         let Some(dungeon) = &mut game.save.dungeon else { return Go::Close };
         dungeon.hero = to;
         dungeon.look();
+        self.steps = self.steps.wrapping_add(1);
+        // Walking by yourself goes fast, so there you hear every third step.
+        if self.way.is_empty() || self.steps.is_multiple_of(3) {
+            game.sound.play(Noise::Step(self.steps % 3));
+        }
         let stray = dungeon.things.iter().any(|t| matches!(t.what, What::Stray(_)) && dungeon.lit(t.at));
         if stray && !game.save.stray_seen {
             game.save.stray_seen = true;
@@ -105,6 +124,13 @@ impl Map {
     /// You walked into something, or it walked into you.
     fn touch(&mut self, game: &mut Game, thing: Thing) -> Go {
         self.way.clear();
+        self.beaten = game.save.beaten.len();
+        match &thing.what {
+            What::Stone(_) => game.sound.play(Noise::Stone),
+            What::Forge => game.sound.play(Noise::Anvil.loud(0.5)),
+            What::Scribble(_) | What::Page(_) => game.sound.play(Noise::Paper),
+            _ => {}
+        }
         match &thing.what {
             What::Stone(id) => match game.lesson(id) {
                 Some(lesson) => Go::Open(Box::new(Lesson::new(lesson.clone(), game))),
@@ -170,6 +196,7 @@ impl Map {
                     return Go::Stay;
                 }
                 self.warned = None;
+                game.sound.play(Noise::Fall);
                 let stages: Vec<_> = game.floor().with_role(Role::Boss).cloned().collect();
                 Go::Open(Box::new(Duel::boss(stages, game)))
             }
@@ -177,6 +204,7 @@ impl Map {
                 let next = game.save.dungeon.as_ref().map_or(1, |d| d.floor) + 1;
                 if next <= game.floors.len() {
                     game.enter_floor(next);
+                    game.sound.play(Noise::Stairs);
                     return Go::Swap(Box::new(Arrive::new(game)));
                 }
                 game.tell("Lint listens at the stairs. \"It's dark down there. They're still digging. Come back when there's a floor.\"");
@@ -232,6 +260,15 @@ impl Screen for Map {
         if self.menu {
             self.menu = false;
             return match key.code {
+                KeyCode::Char('m' | '+' | '=' | '-') => {
+                    self.menu = true;
+                    match key.code {
+                        KeyCode::Char('m') => game.sound.toggle(),
+                        KeyCode::Char('-') => game.sound.turn(-1),
+                        _ => game.sound.turn(1),
+                    }
+                    Go::Stay
+                }
                 KeyCode::Char('q') => {
                     game.store();
                     Go::Quit
@@ -260,6 +297,10 @@ impl Screen for Map {
             KeyCode::Char('b') => Go::Open(Box::new(Bag::new())),
             KeyCode::Char('i') => Go::Open(Box::new(Wardrobe::new(game))),
             KeyCode::Char('p') => Go::Open(Box::new(PadScreen::new(game))),
+            KeyCode::Char('m') => {
+                game.sound.toggle();
+                Go::Stay
+            }
             KeyCode::Char('?') => {
                 self.help = true;
                 Go::Stay
@@ -298,6 +339,10 @@ impl Screen for Map {
         {
             d.things.retain(|t| t.at != at || !matches!(t.what, What::Mob(_)));
         }
+        if game.save.beaten.len() > self.beaten {
+            game.sound.play(Noise::Door);
+        }
+        self.beaten = game.save.beaten.len();
         game.store();
         Go::Stay
     }
@@ -326,9 +371,12 @@ impl Screen for Map {
             &[("arrows", "walk"), ("Tab", "next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
         );
         if self.menu {
-            let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);
-            let text = "Your adventure is saved.\n\n`q`  leave the game\n\n`t`  back to the title";
-            paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
+            let inner = paint::popup(buf, area, 52, 11, "A quiet moment", paint::GOLD);
+            let text = format!(
+                "Your adventure is saved.\n\n`q`  leave the game\n\n`t`  back to the title\n\n`m`  sound: {}\n\n`-` `+`  softer, louder",
+                game.sound.status()
+            );
+            paint::write(buf, inner, paint::wrap(&text, inner.width, fg(paint::TEXT)));
         }
         if self.help {
             draw_help(buf, area);

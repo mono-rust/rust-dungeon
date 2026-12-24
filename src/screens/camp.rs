@@ -5,6 +5,7 @@ use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels::Effect;
 use crate::scrap;
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -17,11 +18,13 @@ const HONE_PRICE: usize = 3;
 pub struct Camp {
     at: usize,
     line: String,
+    /// Seconds until you hear the fire again.
+    crackle: f32,
 }
 
 impl Camp {
     pub fn new() -> Self {
-        Self { at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
+        Self { crackle: 0.0, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
     }
 
     /// Moves that can still be made stronger.
@@ -47,6 +50,7 @@ impl Camp {
                     d.rested = true;
                 }
                 self.line = "You sleep like a rock. Nothing hurts any more.".into();
+                game.sound.play(Noise::Sleep);
             }
         } else if let Some(id) = Self::plain_runes(game).get(self.at - 1).cloned() {
             if game.save.shards < HONE_PRICE {
@@ -59,12 +63,17 @@ impl Camp {
             }
             self.at = 0;
             self.line = format!("{} glows brighter now.", scrap::rune_text(&id).title);
+            game.sound.play(Noise::Hone);
         }
         game.store();
     }
 }
 
 impl Screen for Camp {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let count = 1 + Self::plain_runes(game).len();
         match key.code {
@@ -73,6 +82,15 @@ impl Screen for Camp {
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Left => return Go::Close,
             _ if go_on(&key) => self.pick(game),
             _ => {}
+        }
+        Go::Stay
+    }
+
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        self.crackle -= dt;
+        if self.crackle <= 0.0 {
+            self.crackle = 1.5;
+            game.sound.play(Noise::Fire);
         }
         Go::Stay
     }

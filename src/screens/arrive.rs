@@ -4,6 +4,7 @@ use super::{Go, Screen, Voice, map::Map};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels::Effect;
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -35,7 +36,8 @@ impl Arrive {
 }
 
 impl Screen for Arrive {
-    fn key(&mut self, key: KeyEvent, _game: &mut Game) -> Go {
+    fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
+        game.sound.play(Noise::Page);
         if self.at + 1 < self.lines.len() && key.code != KeyCode::Esc {
             self.at += 1;
             self.voice = Voice::default();
@@ -44,8 +46,8 @@ impl Screen for Arrive {
         Go::Swap(Box::new(Map::new()))
     }
 
-    fn tick(&mut self, _game: &mut Game, dt: f32) -> Go {
-        self.voice.tick(dt * 0.5);
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        self.voice.tick(dt * 0.5, game);
         Go::Stay
     }
 

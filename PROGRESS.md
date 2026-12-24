@@ -17,6 +17,24 @@
 - **Made to be learned from**, so the guide in `docs/`
   explains it from the beginning.
 
+## Looks and sound
+
+Done next to the work on new floors: better graphics, and sound effects.
+
+### Sound (24 December 2026)
+
+- About fifty sounds, and a voice for each monster made from its name. A new monster has one by itself.
+- Right answers in a row climb a ladder of notes. A compiler error is a match that goes out, not a buzzer,
+  because it costs nothing.
+- `F4` mutes everywhere, also while you write code. The volume is kept in its own file, so a new adventure
+  doesn't get loud again.
+- **Decided:** no sound files. Everything is made from sums in `src/sound/`, so there's nothing to download
+  and nobody else's work in it.
+- **Decided:** on Linux the sound goes to a program that's there already, because the library would need a
+  package before the game could even be built.
+- Recorded and measured on Linux with a sound card that isn't real. Not heard on a real speaker, and not
+  tried on Windows or macOS, where it only has been compiled.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

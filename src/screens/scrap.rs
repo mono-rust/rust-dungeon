@@ -9,6 +9,7 @@ use crate::content::Call;
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::scrap::{self, Foe, Happening, Move, Plan};
+use crate::sound::Noise;
 use crate::stage::{Blow, How, Stage};
 use ratatui::{
     buffer::Buffer,
@@ -82,6 +83,7 @@ impl Scrap {
         let kinds: Vec<&str> = rules.foes.iter().map(|f| f.sprite).collect();
         let mut stage = Stage::new(game.look(), &kinds);
         stage.set_hero_health(rules.hp as f32 / rules.max_hp as f32);
+        stage.foe_says_hello();
         // Two moves you always have, your runes, and `combo()` if you know `fn`.
         let moves = 2 + rules.runes.len() + rules.runes.iter().any(|(r, _)| r == "fn") as usize;
         Self {
@@ -116,6 +118,7 @@ impl Scrap {
         self.aim();
         if let Some(problem) = self.rules.problem_with(&m, self.foe) {
             self.line = problem.to_string();
+            game.sound.play(Noise::Nope);
             return;
         }
         if let Move::Rune(rune) = &m {
@@ -123,6 +126,7 @@ impl Scrap {
                 && let Some(question) = self.ask(rune, m.clone(), game)
             {
                 self.phase = Phase::Asking(Box::new(question));
+                game.sound.play(Noise::Spark);
                 return;
             }
             self.sparks = (self.sparks + 1).min(SPARKS);
@@ -217,9 +221,17 @@ impl Scrap {
         let right = q.options[i].1;
         let count = game.save.calls.entry(q.call.lesson.clone()).or_default();
         if right { count.0 += 1 } else { count.1 += 1 }
+        game.sound.play(if right { Noise::Right(4) } else { Noise::Wrong });
     }
 
-    fn show(&mut self, happening: Happening, game: &Game) -> f32 {
+    fn show(&mut self, happening: Happening, game: &mut Game) -> f32 {
+        // What the stage doesn't make a sound for itself.
+        match &happening {
+            Happening::Flipped { .. } => game.sound.play(Noise::Paper),
+            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) => game.sound.play(Noise::Boost),
+            Happening::Won => game.sound.play(Noise::Win),
+            _ => {}
+        }
         let name = |s: &Self, foe: usize| s.rules.foes[foe].name.to_string();
         let left = |s: &Self, foe: usize| s.shown[foe] as f32 / s.rules.foes[foe].max.max(1) as f32;
         match happening {
@@ -380,11 +392,16 @@ impl Scrap {
             prize.push(format!("{healed} health back"));
         }
         self.prize = prize.join(", ");
+        game.sound.play(Noise::Shard);
         game.store();
     }
 }
 
 impl Screen for Scrap {
+    fn has_a_mark(&self) -> bool {
+        matches!(self.phase, Phase::Choose | Phase::Asking(_))
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         match &mut self.phase {
             Phase::Hello => {
@@ -464,6 +481,7 @@ impl Screen for Scrap {
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         self.stage.tick(dt);
+        self.stage.sing(&mut game.sound);
         if !matches!(self.phase, Phase::Showing) {
             return Go::Stay;
         }
