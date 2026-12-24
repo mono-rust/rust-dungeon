@@ -203,28 +203,6 @@ pub fn rune_text(id: &str) -> RuneText {
     RuneText { key, title, what, honed }
 }
 
-/// Things that help you for good. You find them on treasures.
-pub struct Relic {
-    pub id: &'static str,
-    pub name: &'static str,
-    pub what: &'static str,
-}
-
-pub const RELICS: &[Relic] = &[
-    Relic { id: "lamp", name: "Second Lamp", what: "You see hidden plans." },
-    Relic { id: "duck", name: "Rubber Duck", what: "In a quick call, one wrong answer goes away. You explained it to the duck." },
-    Relic { id: "bracket", name: "Iron Bracket", what: "You start every scrap with 6 guard." },
-    Relic { id: "cache", name: "Warm Cache", what: "Your first rune in every scrap is free." },
-    Relic { id: "stone", name: "Whetstone", what: "Your blade does 1 more damage." },
-    Relic { id: "bread", name: "Stale Bread", what: "You get 4 health back after every scrap." },
-    Relic { id: "fuse", name: "Long Fuse", what: "You have 1 more energy in the first turn." },
-    Relic { id: "thorns", name: "Thorn Collar", what: "Whoever hits you takes 2 damage." },
-];
-
-pub fn relic(id: &str) -> &'static Relic {
-    RELICS.iter().find(|r| r.id == id).unwrap_or(&RELICS[0])
-}
-
 /// What happened. The screen turns these into movement and numbers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Happening {
@@ -259,12 +237,10 @@ pub struct Scrap {
     pub swings: usize,
     /// (lesson id, honed)
     pub runes: Vec<(String, bool)>,
-    pub relics: Vec<String>,
     /// The two moves inside `combo()`.
     pub combo: Option<[Move; 2]>,
     history: Vec<Move>,
     used_this_turn: Vec<Move>,
-    free_rune_used: bool,
     /// What the move being made right now has cost. `for` goes around once for each.
     paid: i32,
     /// `scope` was played: this much extra falls on the foes along with your guard.
@@ -311,35 +287,22 @@ impl Scrap {
             blade: vec![4],
             swings: 0,
             runes: Vec::new(),
-            relics: Vec::new(),
             combo: None,
             history: Vec::new(),
             used_this_turn: Vec::new(),
-            free_rune_used: false,
             paid: 0,
             falling: None,
             shards: kind.shards,
         }
     }
 
-    /// Puts in who you are: health, blade, runes and relics.
-    pub fn with_hero(mut self, hp: i32, max_hp: i32, blade: &[i32], runes: &[(String, bool)], relics: &[String]) -> Self {
+    /// Puts in who you are: health, blade and runes.
+    pub fn with_hero(mut self, hp: i32, max_hp: i32, blade: &[i32], runes: &[(String, bool)]) -> Self {
         self.hp = hp;
         self.max_hp = max_hp;
         self.blade = blade.to_vec();
         self.runes = runes.to_vec();
-        self.relics = relics.to_vec();
-        if self.has("bracket") {
-            self.guard = 6;
-        }
-        if self.has("fuse") {
-            self.energy += 1;
-        }
         self
-    }
-
-    pub fn has(&self, relic: &str) -> bool {
-        self.relics.iter().any(|r| r == relic)
     }
 
     fn honed(&self, rune: &str) -> bool {
@@ -357,15 +320,14 @@ impl Scrap {
     }
 
     pub fn cost(&self, m: &Move) -> i32 {
-        let cost = match m {
+        match m {
             Move::Blade | Move::Guard => 1,
             Move::Combo => !self.honed("fn") as i32,
             Move::Rune(id) if id == "for" => self.energy.max(1),
             Move::Rune(id) if id == "move" || id == "clone" => 2 - self.honed(id) as i32,
             Move::Rune(id) if id == "slice" => 2,
             Move::Rune(_) => 1,
-        };
-        if matches!(m, Move::Rune(_)) && self.has("cache") && !self.free_rune_used { 0 } else { cost }
+        }
     }
 
     /// Why a move can't be made right now, or `None` if it can.
@@ -400,7 +362,7 @@ impl Scrap {
 
     /// You can't see what this one plans.
     fn in_the_dark(&self, foe: usize) -> bool {
-        self.foes[foe].traits.hidden && !self.has("lamp") && self.foes[foe].pinned == 0
+        self.foes[foe].traits.hidden && self.foes[foe].pinned == 0
     }
 
     fn packable(&self) -> Option<[Move; 2]> {
@@ -411,7 +373,7 @@ impl Scrap {
     }
 
     pub fn next_swing(&self) -> i32 {
-        self.blade[self.swings % self.blade.len()] + self.has("stone") as i32
+        self.blade[self.swings % self.blade.len()]
     }
 
     /// What a move would do right now, with the numbers filled in.
@@ -497,9 +459,6 @@ impl Scrap {
         let mut out = Vec::new();
         self.paid = if *m == Move::Rune("for".into()) { self.energy } else { self.cost(m) };
         self.energy -= self.cost(m);
-        if matches!(m, Move::Rune(_)) {
-            self.free_rune_used = true;
-        }
         let copied = self.copyable();
         self.used_this_turn.push(m.clone());
         if let (Move::Rune(id), Some(last)) = (m, copied)
@@ -673,9 +632,6 @@ impl Scrap {
                     self.guard -= blocked;
                     self.hp -= damage - blocked;
                     out.push(Happening::HitHero { foe: i, damage: damage - blocked, blocked });
-                    if self.has("thorns") && damage > blocked {
-                        self.hit(i, 2, &mut out);
-                    }
                 }
                 Plan::Guard(amount) => {
                     self.foes[i].guard = amount;
@@ -751,7 +707,7 @@ mod tests {
     fn fight(id: &str) -> Scrap {
         let runes: Vec<(String, bool)> =
             ["let", "mut", "as", "fn", "if", "for"].iter().map(|r| (r.to_string(), false)).collect();
-        Scrap::new(id, 1, &mut Rng::new(4)).with_hero(30, 30, &[4], &runes, &[])
+        Scrap::new(id, 1, &mut Rng::new(4)).with_hero(30, 30, &[4], &runes)
     }
 
     fn rune(id: &str) -> Move {
@@ -824,7 +780,7 @@ mod tests {
     fn random_player(id: &str, runes: &[&str], seed: u64) -> Option<i32> {
         let mut rng = Rng::new(seed);
         let runes: Vec<(String, bool)> = runes.iter().map(|r| (r.to_string(), false)).collect();
-        let mut s = Scrap::new(id, 1, &mut rng).with_hero(30, 30, &[4], &runes, &[]);
+        let mut s = Scrap::new(id, 1, &mut rng).with_hero(30, 30, &[4], &runes);
         for _ in 0..40 {
             loop {
                 let foe = s.foes.iter().position(|f| f.hp > 0)?;
@@ -884,7 +840,7 @@ mod tests {
     /// (health left, turns), or `None` for a loss.
     fn careful_player(id: &str, floor: usize, runes: &[&str], seed: u64) -> Option<(i32, usize)> {
         let runes: Vec<(String, bool)> = runes.iter().map(|r| (r.to_string(), false)).collect();
-        let mut s = Scrap::new(id, floor, &mut Rng::new(seed)).with_hero(30, 30, &[4], &runes, &[]);
+        let mut s = Scrap::new(id, floor, &mut Rng::new(seed)).with_hero(30, 30, &[4], &runes);
         for _ in 0..30 {
             for (m, foe) in best_turn(&s, 4).1 {
                 if s.play(&m, foe, false).contains(&Happening::Won) {

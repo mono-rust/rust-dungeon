@@ -128,6 +128,10 @@ mod stage {
     pub fn block(text: impl AsRef<str>) {
         send("block", &[text.as_ref()]);
     }
+    /// You do nothing for a moment, on purpose.
+    pub fn dig(text: impl AsRef<str>) {
+        send("dig", &[text.as_ref()]);
+    }
     /// You try something, and it does nothing.
     pub fn miss(what: &str, text: impl AsRef<str>) {
         send("miss", &[text.as_ref(), what]);
@@ -158,6 +162,129 @@ mod stage {
     }
     pub fn lose(text: impl AsRef<str>) {
         send("lose", &[text.as_ref()]);
+    }
+}
+
+/// Moves that come with gear. They don't do anything by themselves: they leave a note, and the
+/// fight reads it after your `turn`.
+#[allow(warnings)]
+mod skill {
+    use std::cell::Cell;
+
+    thread_local! {
+        static USED: Cell<&'static str> = const { Cell::new("") };
+        static REAL: Cell<i32> = const { Cell::new(0) };
+    }
+
+    /// A new round: nothing used yet, and this is how hard the blow will be.
+    pub fn get_ready(blow: i32) {
+        USED.set("");
+        REAL.set(blow);
+    }
+
+    pub fn used() -> &'static str {
+        USED.get()
+    }
+
+    pub fn parry() -> i32 {
+        USED.set("parry");
+        10
+    }
+
+    pub fn peek() -> i32 {
+        REAL.get()
+    }
+
+    pub fn dig_in() -> i32 {
+        USED.set("dig_in");
+        0
+    }
+}
+
+/// Fights in rounds: your `turn` splits your strength between shield and punch.
+#[allow(warnings)]
+mod ring {
+    use super::{skill, stage::*};
+
+    #[derive(Clone, Copy)]
+    pub struct Rules {
+        pub me: i32,
+        pub foe: i32,
+        /// Every third round it swings wild and drops its guard: punches count three times.
+        pub wild: bool,
+        /// Your `turn` always gets 0 as `incoming`.
+        pub hidden: bool,
+        /// This much of every punch does nothing.
+        pub armour: i32,
+    }
+
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, hidden: false, armour: 0 };
+
+    pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
+        let (mut me, mut foe) = (rules.me, rules.foe);
+        let mut strength = 10;
+        begin(me, foe);
+        for (i, &blow) in blows.iter().enumerate() {
+            let n = i as i32 + 1;
+            let open = rules.wild && n % 3 == 0;
+            round(if open {
+                format!("Round {n}. A wild swing for {blow}, and its guard is down.")
+            } else if rules.hidden {
+                format!("Round {n}. You can't see what it's doing.")
+            } else {
+                format!("Round {n}. It swings for {blow}.")
+            });
+            let incoming = if rules.hidden { 0 } else { blow };
+            skill::get_ready(blow);
+            let given = turn(n, incoming);
+            let used = skill::used();
+            let show = if used.is_empty() { given.to_string() } else { format!("{given}, with {used}()") };
+            called(format!("turn({n}, {incoming})"), show);
+            let shield = match used {
+                "parry" => strength.max(blow),
+                "dig_in" => 0,
+                _ => given,
+            };
+            if used.is_empty() && !(0..=strength).contains(&shield) {
+                lose(format!("You have {strength} strength this round, and {shield} isn't between 0 and {strength}. Your arms get tangled."));
+                return;
+            }
+            let punch = if used.is_empty() { (strength - shield) * if open { 3 } else { 1 } } else { 0 };
+            strength = if used == "dig_in" { 20 } else { 10 };
+            if used == "dig_in" {
+                dig("You dig in and save your strength.");
+            } else if punch > 0 && punch <= rules.armour {
+                miss("", format!("{punch} damage, and the oak takes it all."));
+            } else if punch > 0 {
+                let punch = punch - rules.armour;
+                foe -= punch;
+                hurt_foe(punch, foe.max(0), if open { "Right in the open guard." } else { "Your punch lands." });
+            }
+            if foe <= 0 {
+                win("It has had enough");
+                return;
+            }
+            let hurt = blow - shield;
+            if hurt > 0 {
+                me -= hurt;
+                hurt_hero(hurt, me.max(0), "Your shield didn't cover that.");
+            } else if used == "parry" {
+                block("You turn the blade.");
+                foe -= blow;
+                hurt_foe(blow, foe.max(0), "It gets its own blow back.");
+                if foe <= 0 {
+                    win("It has had enough");
+                    return;
+                }
+            } else {
+                block("Your shield holds.");
+            }
+            if me <= 0 {
+                lose(format!("You go down in round {n}. It still had {foe} health."));
+                return;
+            }
+        }
+        lose(format!("Time's up. It still had {foe} health."));
     }
 }
 

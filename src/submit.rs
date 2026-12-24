@@ -38,7 +38,7 @@ pub fn path(text: &str) -> PathBuf {
     let text = text.strip_prefix("file://").unwrap_or(&text).to_string();
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from);
     match (text.strip_prefix('~'), home) {
-        (Some(rest), Some(home)) if rest.is_empty() => home,
+        (Some(""), Some(home)) => home,
         (Some(rest), Some(home)) if rest.starts_with(['/', '\\']) => home.join(&rest[1..]),
         _ => PathBuf::from(text),
     }

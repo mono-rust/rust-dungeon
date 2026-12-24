@@ -242,6 +242,13 @@ pub fn load() -> HashMap<String, Sprite> {
     read(include_str!("../content/sprites.txt")).unwrap_or_else(|e| panic!("content/sprites.txt: {e}"))
 }
 
+/// The colours at the top of that file, by letter.
+pub fn palette() -> HashMap<char, Rgb> {
+    let block = include_str!("../content/sprites.txt").split("\n\n").find(|b| b.starts_with("palette")).unwrap_or_default();
+    let line = |l: &str| Some((l.chars().next()?, crate::gear::hex(l.get(2..)?)?));
+    block.lines().skip(1).filter_map(line).collect()
+}
+
 fn read(text: &str) -> Result<HashMap<String, Sprite>, String> {
     let mut palette: HashMap<char, Rgb> = HashMap::new();
     let mut sprites = HashMap::new();

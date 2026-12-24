@@ -7,8 +7,8 @@ From easy to hard. After each one, run `cargo test`.
    sooner or later.
 3. **Add a quick question.** Copy a `[[call]]` block in a floor file. The test tells you whether your
    answer is true.
-4. **Invent a relic.** Add one to `RELICS` in `src/scrap.rs` and find the right place for `self.has("...")`.
-   For example: a first move in every turn that costs nothing.
+4. **Invent a hat.** Draw it in `content/sprites.txt`, next to the other hats, and describe it in
+   `content/gear.toml`. It needs a puzzle too, because nothing here is for free.
 5. **Invent a small monster.** Add one to `KINDS` in `src/scrap.rs`, draw it, and let the two test players
    fight it. Is it fair? Is it different from the others?
 6. **Write your own guard.** See [chapter 3](03-floors.md). The hard part isn't the code. It's finding a

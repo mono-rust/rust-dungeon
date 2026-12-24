@@ -461,7 +461,7 @@ impl Stage {
         let tallest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.height).max().unwrap_or(16).max(16) as f32;
         let widest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.width).max().unwrap_or(16) as f32;
         let high = (area.height.saturating_sub(top) * 2) as f32;
-        let across = self.foes.len() as f32 * (widest + 2.0) + 22.0;
+        let across = if self.foes.is_empty() { 20.0 } else { self.foes.len() as f32 * (widest + 2.0) + 22.0 };
         let scale = [4.0, 3.0, 2.0]
             .into_iter()
             .find(|s| (tallest + 1.0) * s <= high && across * s <= canvas.w as f32)

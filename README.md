@@ -24,9 +24,21 @@ tenth of a second on a normal PC. It works without internet.
 
 | Where | Keys |
 | --- | --- |
-| On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `?` help |
-| Writing code | `Ctrl+R` cast, `Ctrl+T` hint, `Ctrl+O` the compiler's full message, `Ctrl+Z` undo, `Esc` leave (your code is kept) |
+| On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `i` gear, `p` scratch pad, `?` help |
+| Writing code | `Ctrl+R` cast, `Ctrl+N` the next tab, `Ctrl+T` hint, `Ctrl+O` the compiler's full message, `Ctrl+Z` undo, `Esc` leave (your code is kept) |
 | In a scrap | `1` to `9` moves, `Space` ends your turn |
+
+## Three places for your code
+
+Every fight has three tabs. `Ctrl+N` goes from one to the next.
+
+1. **Your answer:** type it right there.
+2. **Scratch pad:** try things that cost nothing. It knows your answer, so
+   `println!("{}", strike(3));` shows what your own function says. On the map, `p` opens it too.
+3. **Your file:** write in your own editor, and hand in a `.rs` file or a whole folder, such as a Cargo
+   project. Type the path or drop the file on the window, then press `Ctrl+R`. The game reads it at that
+   moment and never watches it. If there's no file yet, `Ctrl+S` makes one with the starting code in it.
+   Other crates don't work down here, only the standard library.
 
 ## What's in it
 
@@ -36,10 +48,17 @@ tenth of a second on a normal PC. It works without internet.
 - **Scraps** are quick fights with small monsters, no typing. Every idea you've learned is a move that
   works the way it works in Rust: `let` pins a plan so it can't change, `move` takes something away for
   good, `&mut` makes everybody else wait.
-- **The forge** turns a function you write into your blade.
-- **Bosses** are too quick to fight by hand. You write how you fight, and then you watch.
+- **Bosses** are too quick to fight by hand. You write how you fight, and then you watch: both of you are
+  on the screen, and the line of your code that runs is lit.
+- **Golems** do exactly what your code tells them. That's harder than it sounds.
+- **Gear:** hats, coats, blades, shields. All of it is won by solving Rust problems, and none of it makes a
+  fight easier. A few pieces teach your code a new move, such as `parry()`.
+- **The forge** has the puzzles for that gear, a function that becomes your blade, and the ring, where you
+  try your moves on somebody who can take it.
 - **The book of errors** collects every compiler error you meet. New ones are worth something, so
   breaking things pays.
+
+![Things to wear, all won with Rust](docs/images/gear.png)
 
 So far there are two floors: variables and functions, and ownership. More are being dug.
 
@@ -52,5 +71,5 @@ So far there are two floors: variables and functions, and ownership. More are be
 ## Is it safe to run?
 
 Your spells are normal programs that run on your PC with your rights, exactly like `cargo run`. The game
-only runs what you typed yourself and the examples that ship with it. A spell that never ends is stopped
-after three seconds, and one that eats memory at 256 megabytes.
+only runs what you typed or handed in yourself, and the examples that ship with it. A spell that never ends
+is stopped after three seconds, and one that eats memory at 256 megabytes.

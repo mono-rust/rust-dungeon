@@ -7,7 +7,8 @@
 //! To add a monster you only touch those files. `tests/content.rs` then checks your work with the
 //! real compiler: does the answer win, does the starting code fail, is every quoted output true.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -156,6 +157,10 @@ pub enum Role {
     Golem,
     /// One stage of the fight at the end of the floor.
     Boss,
+    /// A puzzle at the forge. Solve it, and what you made is yours.
+    Forge,
+    /// A fight in the ring, for the moves you've learned.
+    Ring,
 }
 
 /// A fight you win with code.
@@ -198,6 +203,12 @@ pub struct Fight {
     /// A whole little battle written in Rust, used by bosses instead of `turns`.
     #[serde(default)]
     pub arena: String,
+    /// May your code use the skills that came with your gear?
+    #[serde(default)]
+    pub skills: bool,
+    /// For the ring: from which floor on.
+    #[serde(default)]
+    pub floor: usize,
     /// Words you may not use, and words you must use.
     #[serde(default)]
     pub ban: Vec<String>,
@@ -264,6 +275,79 @@ impl Floor {
     pub fn with_role(&self, role: Role) -> impl Iterator<Item = &Fight> {
         self.fights.iter().filter(move |f| f.role == role)
     }
+}
+
+/// Where a piece of gear goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Slot {
+    Weapon,
+    Shield,
+    Head,
+    Coat,
+    Scarf,
+    Hair,
+}
+
+impl Slot {
+    pub const ALL: [Slot; 6] = [Slot::Weapon, Slot::Shield, Slot::Head, Slot::Coat, Slot::Scarf, Slot::Hair];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Slot::Weapon => "In your hand",
+            Slot::Shield => "On your arm",
+            Slot::Head => "On your head",
+            Slot::Coat => "Coats",
+            Slot::Scarf => "Scarves and capes",
+            Slot::Hair => "Hair",
+        }
+    }
+}
+
+/// Something to wear or hold. It never makes a fight easier by itself, see `content/gear.toml`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Gear {
+    pub id: String,
+    pub floor: usize,
+    pub slot: Slot,
+    pub name: String,
+    #[serde(default)]
+    pub sprite: String,
+    /// Which colours of your clothes it changes: the letter in `sprites.txt`, and the new colour.
+    #[serde(default)]
+    pub colors: BTreeMap<char, String>,
+    /// How hard it is to get, from 1 to 3.
+    pub stars: usize,
+    /// `forge`, `fight:ID`, or `stars`.
+    pub from: String,
+    /// A function that your code may call once this is yours.
+    #[serde(default)]
+    pub skill: String,
+    pub what: String,
+    #[serde(default)]
+    pub puzzle: Option<Fight>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wardrobe {
+    pub gear: Vec<Gear>,
+    pub ring: Vec<Fight>,
+}
+
+impl Wardrobe {
+    pub fn fights(&self) -> impl Iterator<Item = &Fight> {
+        self.gear.iter().filter_map(|g| g.puzzle.as_ref()).chain(&self.ring)
+    }
+
+    pub fn piece(&self, id: &str) -> Option<&Gear> {
+        self.gear.iter().find(|g| g.id == id)
+    }
+}
+
+pub fn wardrobe() -> Result<Wardrobe, String> {
+    toml::from_str(include_str!("../content/gear.toml")).map_err(|e| format!("content/gear.toml: {e}"))
 }
 
 /// The floor files, baked into the program when it is built.

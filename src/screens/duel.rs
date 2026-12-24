@@ -3,7 +3,7 @@
 //! You write, the judge compiles, and then the result plays out as a fight, one call at a time.
 //! A mistake the compiler finds costs nothing. A wrong answer costs a little health.
 
-use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, pad::Pad, treasure::Treasure};
+use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, pad::Pad, treasure};
 use crate::content::{Fight, Role};
 use crate::editor::Editor;
 use crate::game::{FIRST_BLADE, Game, Stars};
@@ -161,6 +161,7 @@ impl Duel {
     }
 
     fn with_stages(stages: Vec<Fight>, stage: usize, is_forge: bool, game: &mut Game) -> Self {
+        let stages: Vec<Fight> = stages.into_iter().map(|f| game.with_skills(f)).collect();
         let prepared = Prepared::new(&stages[stage], &mut game.rng);
         let code = game.save.spells.get(&stages[stage].id).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
@@ -346,6 +347,7 @@ impl Duel {
             Event::Round(text) => {
                 self.log.push(Line::styled(text.clone(), bold(paint::GOLD)));
                 self.now = (text, None);
+                self.stage.guard(0.0);
                 self.stage.foe_winds_up(0) - 0.1
             }
             Event::Called { call, gave } => {
@@ -377,6 +379,13 @@ impl Duel {
                 self.now.0 = text;
                 let left = self.arena.map_or(1.0, |a| part(a.0, a.2));
                 self.stage.foe_attacks(0, Blow { text: "blocked".into(), color: paint::CYAN, left, weight: 0.3, stopped: true })
+            }
+            Event::Dig(text) => {
+                self.log.push(Line::styled(format!("  {text}"), fg(paint::CYAN)));
+                self.now.0 = text;
+                self.stage.guard(0.3);
+                self.stage.over_hero("saving up", paint::CYAN);
+                0.6
             }
             Event::Miss { text, what } => {
                 self.log.push(Line::styled(format!("  {text}"), fg(paint::SOFT)));
@@ -531,26 +540,26 @@ impl Duel {
             return Go::Close;
         }
         if self.part + 1 < self.stages.len() {
-            let stages = std::mem::take(&mut self.stages);
-            *self = Self::with_stages(stages, self.part + 1, false, game);
+            let next = self.part + 1;
+            let stages = self.stages.iter().filter_map(|f| game.fight(&f.id).cloned()).collect();
+            *self = Self::with_stages(stages, next, false, game);
             return Go::Stay;
         }
         let fight = self.fight().clone();
         game.tell(fight.win.clone());
         match fight.role {
-            Role::Guard => Go::Close,
-            Role::Elite => Go::Swap(Box::new(Treasure::new("The treasure is yours", game))),
             Role::Golem => {
                 game.save.shards += 3;
                 game.tell("The golem digs in its chest and holds out three shards.");
                 game.store();
-                Go::Close
             }
             Role::Boss => {
                 game.clear_floor();
-                Go::Swap(Box::new(Treasure::new("You feel stronger: 5 more health, and all of it back", game)))
+                game.tell("You feel stronger: 5 more health, and all of it back.");
             }
+            _ => {}
         }
+        treasure::after(&fight, game)
     }
 }
 
@@ -1138,7 +1147,7 @@ fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
 
 /// The forge is a fight too: against a piece of iron that only holds so much.
 fn forge_fight(game: &Game) -> Fight {
-    let budget = 36 + 6 * game.save.cleared.len();
+    let budget = crate::game::IRON;
     let start = if game.save.blade_code.is_empty() {
         "fn blade(swing: i32) -> i32 {\n    4\n}\n".to_string()
     } else {
@@ -1146,7 +1155,7 @@ fn forge_fight(game: &Game) -> Fight {
     };
     Fight {
         id: FORGE.into(),
-        role: Role::Elite,
+        role: Role::Forge,
         lesson: String::new(),
         after: String::new(),
         name: "The Forge".into(),
@@ -1181,6 +1190,8 @@ fn forge_fight(game: &Game) -> Fight {
                 win(format!("{{total}} of {budget}. It holds."));
             }}"#
         ),
+        skills: false,
+        floor: 0,
         ban: Vec::new(),
         need: Vec::new(),
         hints: vec![

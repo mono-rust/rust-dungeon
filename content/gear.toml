@@ -1,0 +1,668 @@
+# Everything you can wear or hold.
+#
+# Two rules for everything here:
+# 1. Nothing here makes a fight easier. No extra damage, no extra health. It's for the looks.
+# 2. The only way to get anything is to solve a Rust problem, and the nicer it is, the harder.
+#
+# A few pieces come with a *skill*: a new function that your code may call in fights where you
+# write `turn`. That isn't a gift either. It's one more thing to use well, or badly.
+#
+# `from` says how you get it: `forge` (it has its own puzzle there), `fight:ID` (beat that one),
+# `stars` (both extra stars on every guard of its floor), or `ring:ID`.
+# `colors` repaints your clothes: 1 2 hair, 3 4 coat, 5 6 cape, 7 scarf, 8 9 shield.
+
+# ----------------------------------------------------------------------------- floor 1, the forge
+
+[[gear]]
+id = "straw-hat"
+floor = 1
+slot = "head"
+name = "Straw hat"
+sprite = "hat-straw"
+stars = 1
+from = "forge"
+what = "Keeps the sun off. There's no sun down here, so it's doing very well."
+
+[gear.puzzle]
+id = "forge-straw-hat"
+role = "forge"
+name = "Straw hat"
+sprite = "anvil"
+enter = "A pile of straw, and a note: \"round and round, wider and wider\"."
+goal = "A straw hat is woven in rings. The first ring takes 6 straws, and each ring after it takes 6 more than the one before. How many straws are in a hat with that many `rings`?"
+start = '''
+fn weave(rings: i32) -> i32 {
+    let mut straws = 0;
+
+    straws
+}
+'''
+answer = '''
+fn weave(rings: i32) -> i32 {
+    let mut straws = 0;
+    for ring in 1..=rings {
+        straws += ring * 6;
+    }
+    straws
+}
+'''
+turns = ["weave(1)", "weave(2)", "weave({4..9})", "weave({12..30})"]
+hints = [
+  "Two rings are 6 and 12, so 18 straws. Three rings are 6, 12 and 18.",
+  "Ring number `ring` takes `ring * 6` straws. Go through all of them with a `for`.",
+  "`for ring in 1..=rings { straws += ring * 6; }`",
+]
+par = 33
+win = "It fits. It smells like a barn, in a good way."
+
+[[gear]]
+id = "button-coat"
+floor = 1
+slot = "coat"
+name = "Red coat with buttons"
+colors = { 3 = "b8433f", 4 = "7c2a35" }
+stars = 1
+from = "forge"
+what = "More buttons than anybody needs. Lint has counted them twice."
+
+[gear.puzzle]
+id = "forge-button-coat"
+role = "forge"
+name = "Red coat with buttons"
+sprite = "anvil"
+enter = "The tailor left the coat, the buttons, and a bill that nobody ever finished."
+goal = "A button costs 3 coins, and every tenth button is free. What do `count` buttons cost?"
+start = '''
+fn bill(count: i32) -> i32 {
+    count * 3
+}
+'''
+answer = '''
+fn bill(count: i32) -> i32 {
+    (count - count / 10) * 3
+}
+'''
+turns = ["bill(9)", "bill(10)", "bill({21..29})", "bill({30..99})"]
+hints = [
+  "With 25 buttons, two of them are free: the tenth and the twentieth.",
+  "Whole numbers drop what's left over: `25 / 10` is 2. That's exactly how many are free.",
+  "`(count - count / 10) * 3`",
+]
+par = 20
+win = "The bill is right to the coin. You button the coat up. It takes a while."
+
+[[gear]]
+id = "crossguard"
+floor = 1
+slot = "weapon"
+name = "Crossguard blade"
+sprite = "blade-cross"
+stars = 2
+from = "forge"
+skill = "parry"
+what = "The bar across the hilt isn't for show. It catches things."
+
+[gear.puzzle]
+id = "forge-crossguard"
+role = "forge"
+name = "Crossguard blade"
+sprite = "anvil"
+enter = "To send a blow back, the blade has to meet it. That's a matter of angles."
+goal = "A blow comes in at `angle`, from 0 to 359 degrees. The blade must point the opposite way: half a turn, 180, further. After 359 comes 0 again. And if the blow comes from below (more than 90 and less than 270), lift the blade: 10 more."
+start = '''
+fn meet(angle: i32) -> i32 {
+    angle + 180
+}
+'''
+answer = '''
+fn meet(angle: i32) -> i32 {
+    let mut blade = angle + 180;
+    if angle > 90 && angle < 270 {
+        blade += 10;
+    }
+    blade % 360
+}
+'''
+turns = ["meet(0)", "meet({280..350})", "meet({100..165})", "meet({185..260})", "meet(90)"]
+hints = [
+  "`meet(200)` should be 30: 200 and 180 is 380, lifted by 10 is 390, and that's 30 past a full turn.",
+  "What's left after full turns is `% 360`. Do it at the very end, after the lift.",
+  "`let mut blade = angle + 180;` then `if angle > 90 && angle < 270 { blade += 10; }` then `blade % 360`",
+]
+par = 36
+win = "It rings when you tap it. From now on your code knows how to `parry()`."
+
+[[gear]]
+id = "goggles"
+floor = 1
+slot = "head"
+name = "Workshop goggles"
+sprite = "hat-goggles"
+stars = 2
+from = "forge"
+skill = "peek"
+what = "One lens shows what is. The other one shows what's about to be. They argue."
+
+[gear.puzzle]
+id = "forge-goggles"
+role = "forge"
+name = "Workshop goggles"
+sprite = "anvil"
+enter = "Through the left lens you see a fist. Through the right one, where the fist is going to be."
+goal = "Somebody hits in a pattern. The first blow is as hard as `from`, and each blow is `by` harder than the one before. Whenever that comes to more than 9, it starts over: take 9 away. How hard is blow number `n`?"
+start = '''
+fn hit(from: i32, by: i32, n: i32) -> i32 {
+    let mut hard = from;
+
+    hard
+}
+'''
+answer = '''
+fn hit(from: i32, by: i32, n: i32) -> i32 {
+    let mut hard = from;
+    for _ in 1..n {
+        hard += by;
+        if hard > 9 {
+            hard -= 9;
+        }
+    }
+    hard
+}
+'''
+turns = ["hit(3, 2, 1)", "hit(3, 2, 4)", "hit(8, {2..5}, 2)", "hit({1..9}, {1..8}, {5..9})", "hit({1..9}, {1..8}, {20..40})"]
+hints = [
+  "`hit(3, 2, 5)`: 3, 5, 7, 9, and then 11 is too much, so 2.",
+  "Blow number 1 needs no step at all, blow number 2 needs one. So the loop runs `1..n`.",
+  "In the loop: `hard += by;` and then `if hard > 9 { hard -= 9; }`",
+]
+par = 48
+win = "Both lenses agree for once. From now on your code can `peek()`."
+
+# ----------------------------------------------------------------------------- floor 1, from fights
+
+[[gear]]
+id = "cowl"
+floor = 1
+slot = "head"
+name = "Chanter's cowl"
+sprite = "hat-cowl"
+stars = 2
+from = "fight:chanter"
+what = "Still hums a little when nobody's listening."
+
+[[gear]]
+id = "moss-shield"
+floor = 1
+slot = "shield"
+name = "Shield with a garden"
+sprite = "shield-moss"
+stars = 2
+from = "fight:mould"
+what = "It was a normal shield once. Water it on Sundays."
+
+[[gear]]
+id = "stone-coat"
+floor = 1
+slot = "coat"
+name = "Stonecutter's apron"
+colors = { 3 = "8d8799", 4 = "5a5468", 5 = "5c3b2c", 6 = "3d271f" }
+stars = 2
+from = "fight:golem-stairs"
+what = "The golem had it folded in its chest, next to a list of instructions. The list was empty."
+
+[[gear]]
+id = "semicolon-blade"
+floor = 1
+slot = "weapon"
+name = "The Last Semicolon"
+sprite = "blade-semicolon"
+stars = 2
+from = "fight:semicolossus"
+what = "It ends sentences."
+
+[[gear]]
+id = "star-scarf"
+floor = 1
+slot = "scarf"
+name = "Starlit scarf"
+colors = { 7 = "8fd8ff", 5 = "3a4a8c", 6 = "252f5e" }
+stars = 3
+from = "stars"
+what = "For somebody who beat every guard of the first floor without a hint, and in as few pieces as it gets."
+
+# ----------------------------------------------------------------------------- floor 2, the forge
+
+[[gear]]
+id = "night-cape"
+floor = 2
+slot = "scarf"
+name = "Night cape"
+colors = { 5 = "2b2350", 6 = "191433", 7 = "a76bdb" }
+stars = 1
+from = "forge"
+what = "Cut from one piece. The tailor is very clear about that."
+
+[gear.puzzle]
+id = "forge-night-cape"
+role = "forge"
+name = "Night cape"
+sprite = "anvil"
+enter = "A roll of dark cloth, already cut into lengths by somebody in a hurry."
+goal = "Find the longest piece in the pile. You only get to look at the pile, it isn't yours. There's always at least one piece."
+start = '''
+fn longest(pile: &[i32]) -> i32 {
+    let mut best = 0;
+
+    best
+}
+'''
+answer = '''
+fn longest(pile: &[i32]) -> i32 {
+    let mut best = 0;
+    for piece in pile {
+        if *piece > best {
+            best = *piece;
+        }
+    }
+    best
+}
+'''
+turns = ["longest(&[4])", "longest(&[2, {5..9}, 3])", "longest(&[{1..9}, {1..9}, {1..9}, {1..9}])", "longest(&[{10..99}, {10..99}, {10..99}, {10..99}, {10..99}])"]
+hints = [
+  "Keep the best one so far in a box you can change, and hold every piece against it.",
+  "`for piece in pile` lends you each piece, so `piece` is a `&i32`. A `*` in front gives the number itself.",
+  "`for piece in pile { if *piece > best { best = *piece; } }`",
+]
+par = 39
+win = "One cut, one hem, and it falls exactly right."
+
+[[gear]]
+id = "axe"
+floor = 2
+slot = "weapon"
+name = "Woodcutter's axe"
+sprite = "axe"
+stars = 2
+from = "forge"
+what = "It swings like the sword did. Your arms don't agree."
+
+[gear.puzzle]
+id = "forge-axe"
+role = "forge"
+name = "Woodcutter's axe"
+sprite = "anvil"
+enter = "A log as wide as a table. Somewhere in it is the spot where it wants to split."
+goal = "`log` says how hard the wood is, spot by spot. Give back the place of the softest spot, counted from 0. If two are equally soft, take the first one."
+start = '''
+fn softest(log: &[i32]) -> usize {
+    let mut at = 0;
+
+    at
+}
+'''
+answer = '''
+fn softest(log: &[i32]) -> usize {
+    let mut at = 0;
+    for i in 0..log.len() {
+        if log[i] < log[at] {
+            at = i;
+        }
+    }
+    at
+}
+'''
+turns = ["softest(&[5, 2, 7])", "softest(&[4, 4, 4])", "softest(&[{5..9}, {5..9}, {1..4}, {1..4}, {5..9}])", "softest(&[{1..99}, {1..99}, {1..99}, {1..99}, {1..99}, {1..99}])"]
+hints = [
+  "You need the place and not the number, so go through the places: `for i in 0..log.len()`.",
+  "Compare each spot with the best one so far: `log[i]` with `log[at]`.",
+  "`for i in 0..log.len() { if log[i] < log[at] { at = i; } }`",
+]
+par = 49
+win = "One blow. The log looks relieved."
+
+[[gear]]
+id = "tower-shield"
+floor = 2
+slot = "shield"
+name = "Tower shield"
+sprite = "shield-tower"
+stars = 3
+from = "forge"
+skill = "dig_in"
+what = "You don't carry it so much as live behind it."
+
+[gear.puzzle]
+id = "forge-tower-shield"
+role = "forge"
+name = "Tower shield"
+sprite = "anvil"
+enter = "Planks, thick ones at the bottom, thin ones on top. One is still lying next to it."
+goal = "`wall` holds the planks from the thickest to the thinnest. Put the new `plank` where it belongs, so that the order stays right. The wall isn't yours, but you may change it."
+start = '''
+fn build(wall: &mut Vec<i32>, plank: i32) {
+    wall.push(plank);
+}
+'''
+answer = '''
+fn build(wall: &mut Vec<i32>, plank: i32) {
+    let mut at = 0;
+    for thick in wall.iter() {
+        if *thick > plank {
+            at += 1;
+        }
+    }
+    wall.insert(at, plank);
+}
+'''
+hints = [
+  "How many planks are thicker than the new one? That's how many stay below it, so it's also the place where it goes.",
+  "`wall.insert(2, plank)` puts it in place number 2 and moves the rest up.",
+  "Count first: `for thick in wall.iter() { if *thick > plank { at += 1; } }`, then `wall.insert(at, plank);`",
+]
+par = 54
+win = "Nothing wobbles. From now on your code knows how to `dig_in()`."
+
+[[gear.puzzle.turns]]
+show = "build(9 7 4, plank {5..6})"
+run = "let mut w = vec![9, 7, 4]; build(&mut w, {5..6}); w"
+
+[[gear.puzzle.turns]]
+show = "build(8 6, plank 9)"
+run = "let mut w = vec![8, 6]; build(&mut w, 9); w"
+
+[[gear.puzzle.turns]]
+show = "build(nothing, plank {1..9})"
+run = "let mut w = vec![]; build(&mut w, {1..9}); w"
+
+[[gear.puzzle.turns]]
+show = "build(9 8 6 5 3, plank {1..9})"
+run = "let mut w = vec![9, 8, 6, 5, 3]; build(&mut w, {1..9}); w"
+
+[[gear]]
+id = "crown"
+floor = 2
+slot = "head"
+name = "Borrowed crown"
+sprite = "hat-crown"
+stars = 3
+from = "forge"
+what = "It has to go back eventually. Nobody has said to whom."
+
+[gear.puzzle]
+id = "forge-crown"
+role = "forge"
+name = "Borrowed crown"
+sprite = "anvil"
+enter = "The hall is shouting names. The crown goes to the one that's shouted most."
+goal = "Give back the name that comes up most often. If two come up equally often, take the one that was shouted first. The names belong to the crowd, so hand out a copy."
+start = '''
+fn crowned(names: &[String]) -> String {
+    let mut best = 0;
+    let mut most = 0;
+
+    names[best].clone()
+}
+'''
+answer = '''
+fn crowned(names: &[String]) -> String {
+    let mut best = 0;
+    let mut most = 0;
+    for i in 0..names.len() {
+        let mut count = 0;
+        for name in names {
+            if *name == names[i] {
+                count += 1;
+            }
+        }
+        if count > most {
+            most = count;
+            best = i;
+        }
+    }
+    names[best].clone()
+}
+'''
+hints = [
+  "For every name, go through the whole crowd once more and count how often it comes up. That's a loop in a loop.",
+  "Inside: `let mut count = 0; for name in names { if *name == names[i] { count += 1; } }`",
+  "After counting: `if count > most { most = count; best = i; }`. With `>` and not `>=`, the first one stays in front.",
+]
+par = 86
+win = "The hall goes quiet. Then somebody claps, and it's a moth."
+
+[[gear.puzzle.turns]]
+show = "crowned(Ada Bo Ada)"
+run = "crowned(&\"Ada Bo Ada\".split(' ').map(String::from).collect::<Vec<_>>())"
+
+[[gear.puzzle.turns]]
+show = "crowned(Bo Ada)"
+run = "crowned(&\"Bo Ada\".split(' ').map(String::from).collect::<Vec<_>>())"
+
+[[gear.puzzle.turns]]
+show = "crowned(Ida Bo Cy Bo Cy Cy)"
+run = "crowned(&\"Ida Bo Cy Bo Cy Cy\".split(' ').map(String::from).collect::<Vec<_>>())"
+
+[[gear.puzzle.turns]]
+show = "crowned(Eve Ida Ida Eve)"
+run = "crowned(&\"Eve Ida Ida Eve\".split(' ').map(String::from).collect::<Vec<_>>())"
+
+# ----------------------------------------------------------------------------- floor 2, from fights
+
+[[gear]]
+id = "quill-cap"
+floor = 2
+slot = "head"
+name = "Scribe's cap"
+sprite = "hat-quill"
+stars = 2
+from = "fight:scribe"
+what = "The feather writes by itself, if you let it. Don't let it."
+
+[[gear]]
+id = "door-shield"
+floor = 2
+slot = "shield"
+name = "A door"
+sprite = "shield-door"
+stars = 2
+from = "fight:golem-keys"
+what = "The golem didn't need it any more. It's a door. You hold it in front of you."
+
+[[gear]]
+id = "pocket-coat"
+floor = 2
+slot = "coat"
+name = "Coat with too many pockets"
+colors = { 3 = "a2714a", 4 = "5c3b2c", 5 = "566f2e", 6 = "3a4a20" }
+stars = 2
+from = "fight:hoarder"
+what = "Every pocket has a copy of the same button in it."
+
+[[gear]]
+id = "horns"
+floor = 2
+slot = "head"
+name = "Helmet with horns"
+sprite = "hat-horns"
+stars = 2
+from = "fight:mineotaur"
+what = "There's a tag on the left one. It says \"yours\"."
+
+[[gear]]
+id = "gilded-coat"
+floor = 2
+slot = "coat"
+name = "Gilded coat"
+colors = { 3 = "f2c84b", 4 = "a8761f", 5 = "f4efe2", 6 = "b8b2c4" }
+stars = 3
+from = "stars"
+what = "For somebody who beat every guard of the second floor without a hint, and in as few pieces as it gets."
+
+# ----------------------------------------------------------------------------- the ring
+
+[[gear]]
+id = "plaid-scarf"
+floor = 1
+slot = "scarf"
+name = "Scarf of the ring"
+colors = { 7 = "74cf52", 5 = "2f7f50", 6 = "1f5638" }
+stars = 1
+from = "fight:ring-straw"
+what = "The straw knight wore it. It's a bit scratchy."
+
+[[gear]]
+id = "drill-coat"
+floor = 1
+slot = "coat"
+name = "Sergeant's old uniform"
+colors = { 3 = "3e4f8a", 4 = "27325c", 5 = "e0524d", 6 = "8c2a3e" }
+stars = 2
+from = "fight:ring-sergeant"
+what = "Stand up straight when you wear it. It notices."
+
+[[gear]]
+id = "white-hair"
+floor = 1
+slot = "hair"
+name = "Hair gone white"
+colors = { 1 = "e9e4f2", 2 = "a9a2bd" }
+stars = 3
+from = "fight:ring-hush"
+what = "You never saw it coming, except that you did. It leaves a mark."
+
+[[gear]]
+id = "ember-hair"
+floor = 2
+slot = "hair"
+name = "Hair like embers"
+colors = { 1 = "e0613a", 2 = "9c3527" }
+stars = 3
+from = "fight:ring-gate"
+what = "From standing too close to a door that finally gave in."
+
+# The ring: fights for the moves you've learned. Everybody here is beaten with `turn`, the same
+# function as the first boss, plus the skills you own.
+
+[[ring]]
+id = "ring-straw"
+role = "ring"
+floor = 1
+name = "The Straw Knight"
+sprite = "straw-knight"
+skills = true
+enter = "It's stuffed with straw, and it takes this very seriously."
+goal = "`turn` says how much of your 10 strength goes into the shield, and the rest is your punch. `incoming` is how hard it hits. You have 20 health, it has 52, and there are 12 rounds. No tricks."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    0
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    incoming
+}
+'''
+arena = "pub fn fight() { ring::bout(ring::Rules { me: 20, foe: 52, ..ring::PLAIN }, &[{4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}], turn); }"
+hints = [
+  "With a shield of 0 you punch as hard as you can, and you're on the floor in round five.",
+  "A shield of exactly `incoming` stops everything, and wastes nothing.",
+]
+par = 16
+win = "It bows, and leaves some of itself on the floor. \"same time tomorrow\""
+
+[[ring]]
+id = "ring-sergeant"
+role = "ring"
+floor = 1
+name = "Sergeant Clamp"
+sprite = "sergeant"
+skills = true
+enter = "\"You call that a stance?\" You didn't call it anything."
+goal = "It hits so hard that a shield leaves you nothing to punch with. Send the hard ones back with `parry()`: all 10 go into the shield, and it takes its own blow. But against a soft blow, a punch does more. You have 20 health, it has 60, 9 rounds."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    incoming
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    if incoming > 5 {
+        parry()
+    } else {
+        incoming
+    }
+}
+'''
+arena = "pub fn fight() { ring::bout(ring::Rules { me: 20, foe: 60, ..ring::PLAIN }, &[{8..9}, {1..2}, {7..9}, {1..3}, 9, {8..9}, {1..2}, {8..9}, {8..9}], turn); }"
+hints = [
+  "`parry()` is a function like any other, and it gives back 10. So it can stand where a number stands.",
+  "A blow of 8 with a shield of 8 leaves a punch of 2. Parried, it does 8. A blow of 2 is the other way round.",
+  "`if incoming > 5 { parry() } else { incoming }`",
+]
+par = 28
+win = "It salutes. You salute back, with the wrong hand."
+
+[[ring]]
+id = "ring-hush"
+role = "ring"
+floor = 1
+name = "Hush"
+sprite = "hush"
+skills = true
+enter = "You don't hear it. You don't see it move. Then your ear hurts."
+goal = "You can't see its blows coming, so `incoming` is always 0. Only `peek()` tells you how hard this one really is. Some are soft, some are hard, so you'll want `parry()` too. You have 20 health, it has 62, 9 rounds."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    incoming
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    let blow = peek();
+    if blow > 5 {
+        parry()
+    } else {
+        blow
+    }
+}
+'''
+arena = "pub fn fight() { ring::bout(ring::Rules { me: 20, foe: 62, hidden: true, ..ring::PLAIN }, &[{1..2}, {8..9}, {7..9}, {1..3}, {8..9}, {1..2}, 9, {8..9}, {7..9}], turn); }"
+hints = [
+  "`peek()` gives back a number, the real one. Give it a name first: `let blow = peek();`",
+  "From there it's the sergeant again: hard ones go back, soft ones meet a shield that's just big enough.",
+  "`let blow = peek(); if blow > 5 { parry() } else { blow }`",
+]
+par = 35
+win = "It takes its hood off and nods. You still don't hear a thing."
+
+[[ring]]
+id = "ring-gate"
+role = "ring"
+floor = 2
+name = "The Gate"
+sprite = "gatekeeper"
+skills = true
+enter = "It's a gate. It has been hit by better people than you, and it's still a gate."
+goal = "It's made of oak: the first 8 damage of every punch do nothing. `dig_in()` does nothing this round and saves all 10, so next round you have 20. Its blows are soft in odd rounds and hard in even ones. You have 20 health, it has 36, 10 rounds."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    0
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    if round % 2 == 1 {
+        dig_in()
+    } else {
+        incoming
+    }
+}
+'''
+arena = "pub fn fight() { ring::bout(ring::Rules { me: 20, foe: 36, armour: 8, ..ring::PLAIN }, &[{1..2}, {3..4}, {1..2}, {3..4}, {1..2}, {3..4}, {1..2}, {3..4}, {1..2}, {3..4}], turn); }"
+hints = [
+  "With 10 strength a punch does 2 at the very best. With 20 it does 12, less what you put in the shield.",
+  "Save in the rounds when it hits softly. `round % 2` is 1 in the odd ones.",
+  "`if round % 2 == 1 { dig_in() } else { incoming }`",
+]
+par = 30
+win = "It swings open. Behind it is a wall. It seems proud of that."

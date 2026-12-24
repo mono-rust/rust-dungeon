@@ -14,5 +14,7 @@ programming. Each chapter names the file it talks about, so you can read along.
 9. [The libraries](09-libraries.md): what each one does, and why it's here
 10. [Try it yourself](10-exercises.md): small changes to start with
 11. [Fights you watch](11-stage.md): how a swing is made, and how your code lights up while it runs
+12. [Gear and skills](12-gear.md): things to win and wear, and new moves for your code
+13. [Files you hand in](13-files.md): how an answer from your own editor gets into the game
 
 Words that are new are explained where they first appear.

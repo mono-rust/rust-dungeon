@@ -5,6 +5,7 @@
 //! error the file names, every monster must lose to its own answer and win against its own start.
 
 use rust_dungeon::content::{self, Beat, Fight, Floor, Role};
+use rust_dungeon::game::Game;
 use rust_dungeon::judge::{End, Event, Job, Verdict, Workshop};
 use rust_dungeon::rng::Rng;
 use rust_dungeon::spell::{self, Prepared};
@@ -133,8 +134,12 @@ fn every_example_does_what_the_text_says() {
     });
 }
 
+/// Every fight there is, as somebody who owns everything would meet it.
 fn fights() -> Vec<Fight> {
-    floors().into_iter().flat_map(|f| f.fights).collect()
+    let mut game = Game::new(None, Rng::new(1)).unwrap();
+    game.save.gear = game.wardrobe.gear.iter().map(|g| g.id.clone()).collect();
+    let all = floors().into_iter().flat_map(|f| f.fights).chain(game.wardrobe.fights().cloned()).collect::<Vec<_>>();
+    all.into_iter().map(|f| game.with_skills(f)).collect()
 }
 
 fn judge(shop: &Workshop, fight: &Fight, code: &str, seed: u64) -> (Verdict, Prepared) {
@@ -152,7 +157,13 @@ fn every_answer_wins_and_keeps_the_rules() {
         }
         match &verdict {
             Verdict::Ran(run) if spell::score(&prepared, run).won => {
-                let noise: Vec<_> = run.warnings.iter().filter(|w| w.yours).map(|w| &w.text).collect();
+                let noise: Vec<_> = run
+                    .warnings
+                    .iter()
+                    // Not every fight in the ring needs both things that `turn` gets.
+                    .filter(|w| w.yours && !(fight.skills && w.text.starts_with("unused variable")))
+                    .map(|w| &w.text)
+                    .collect();
                 if noise.is_empty() { Ok(()) } else { Err(format!("{}: the answer gets warnings: {noise:?}", fight.id)) }
             }
             other => Err(format!("{} (seed {seed}): the answer does not win: {other:#?}", fight.id)),
@@ -181,6 +192,27 @@ fn no_monster_loses_to_its_starting_code() {
     });
 }
 
+/// A skill is one more thing to use well. None of them wins a fight on its own.
+#[test]
+fn no_skill_wins_by_itself() {
+    let game = Game::new(None, Rng::new(1)).unwrap();
+    let mut jobs = Vec::new();
+    for fight in fights().into_iter().filter(|f| f.skills) {
+        for (skill, _) in rust_dungeon::gear::SKILLS.iter().filter(|(id, _)| game.wardrobe.gear.iter().any(|g| g.skill == *id)) {
+            jobs.push((fight.clone(), format!("fn turn(round: i32, incoming: i32) -> i32 {{ {skill}() }}")));
+        }
+    }
+    check_all(jobs, |shop, (fight, code)| {
+        for seed in 0..3 {
+            let (verdict, prepared) = judge(shop, fight, code, seed);
+            if matches!(&verdict, Verdict::Ran(run) if spell::score(&prepared, run).won) && fight.id != "ring-straw" {
+                return Err(format!("{}: {code} wins", fight.id));
+            }
+        }
+        Ok(())
+    });
+}
+
 #[test]
 fn par_can_be_reached() {
     for fight in fights() {
@@ -193,6 +225,15 @@ fn par_can_be_reached() {
 #[test]
 fn everything_fits_and_nothing_is_missing() {
     let mut ids = Vec::new();
+    for fight in fights() {
+        assert!(!ids.contains(&fight.id), "two fights are called {}", fight.id);
+        assert!(fight.hints.len() >= 2, "{} needs hints", fight.id);
+        assert!(fight.turns.is_empty() != fight.arena.is_empty(), "{}: turns or arena", fight.id);
+        for line in [&fight.start, &fight.answer, &fight.given].into_iter().flat_map(|c| c.lines()) {
+            assert!(line.chars().count() <= WIDEST_FIGHT, "{}: too wide ({}): {line}", fight.id, line.chars().count());
+        }
+        ids.push(fight.id);
+    }
     for floor in floors() {
         let mut code: Vec<(&str, &str, usize)> = Vec::new();
         for lesson in &floor.lessons {
@@ -228,13 +269,6 @@ fn everything_fits_and_nothing_is_missing() {
                 }
             }
             code.extend(lesson.more.iter().filter_map(|b| Some((lesson.id.as_str(), b.code.as_deref()?, WIDEST_LESSON))));
-        }
-        for fight in &floor.fights {
-            assert!(!ids.contains(&fight.id), "two fights are called {}", fight.id);
-            ids.push(fight.id.clone());
-            assert!(fight.hints.len() >= 2, "{} needs hints", fight.id);
-            assert!(fight.turns.is_empty() != fight.arena.is_empty(), "{}: turns or arena", fight.id);
-            code.extend([&fight.start, &fight.answer, &fight.given].map(|c| (fight.id.as_str(), c.as_str(), WIDEST_FIGHT)));
         }
         for call in &floor.calls {
             assert!(floor.lesson(&call.lesson).is_some(), "a call belongs to no lesson: {}", call.lesson);

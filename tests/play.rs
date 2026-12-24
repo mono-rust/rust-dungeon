@@ -89,7 +89,7 @@ impl Robot {
     /// The code fight on the screen, found by its name and by what is still unbeaten.
     fn fight_on_screen(&self) -> Fight {
         let title = self.rows()[0].clone();
-        let all: Vec<&Fight> = self.game.floors.iter().flat_map(|f| &f.fights).filter(|f| title.contains(&f.name)).collect();
+        let all: Vec<&Fight> = self.game.floors.iter().flat_map(|f| &f.fights).chain(self.game.wardrobe.fights()).filter(|f| title.contains(&f.name)).collect();
         let part = title.split("part ").nth(1).and_then(|p| p[..1].parse::<usize>().ok()).unwrap_or(1);
         (*all.get(part - 1).unwrap_or_else(|| panic!("no fight for {title}"))).clone()
     }
@@ -190,8 +190,8 @@ impl Drop for Robot {
     fn drop(&mut self) {
         let s = &self.game.save;
         println!(
-            "beaten {}, scraps {}, faints {}, relics {:?}, errors {:?}, sparks {:?}",
-            s.beaten.len(), s.scraps_won, s.faints, s.relics, s.errors, s.calls
+            "beaten {}, scraps {}, faints {}, gear {:?}, errors {:?}, sparks {:?}",
+            s.beaten.len(), s.scraps_won, s.faints, s.gear, s.errors, s.calls
         );
     }
 }
@@ -308,7 +308,9 @@ fn nothing_is_cut_off_in_the_smallest_window() {
             let words = robot.words();
             assert!(words.contains(&without_marks(&lesson.remember)), "{}: remember\n{}", lesson.id, robot.rows().join("\n"));
         }
-        for fight in &floor.fights {
+        let wardrobe = robot.game.wardrobe.clone();
+        robot.game.save.gear = wardrobe.gear.iter().map(|g| g.id.clone()).collect();
+        for fight in floor.fights.iter().chain(wardrobe.fights()) {
             let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
             robot.pile = Pile::new(screen);
             robot.tick(0.1);
@@ -335,6 +337,35 @@ fn wait_for_truth(robot: &mut Robot) {
 
 fn robot_notebook(_game: &mut Game) -> Box<dyn rust_dungeon::screens::Screen> {
     rust_dungeon::screens::notebook()
+}
+
+/// Makes everything there is to make at the forge, and beats everybody in the ring with it.
+#[test]
+fn everything_at_the_forge_can_be_won() {
+    let mut robot = Robot::new(8, 80, 24);
+    robot.game.enter_floor(2);
+    for _ in 0..40 {
+        robot.pile = Pile::new(rust_dungeon::screens::forge(&robot.game));
+        robot.tick(0.1);
+        let all: Vec<String> = robot.game.wardrobe.fights().map(|f| f.id.clone()).collect();
+        let Some(next) = all.iter().find(|id| !robot.game.save.beaten.contains_key(*id)) else { break };
+        let name = robot.game.fight(next).unwrap().name.clone();
+        for _ in 0..30 {
+            if robot.rows().iter().any(|r| r.contains('▶') && r.contains(&name)) {
+                break;
+            }
+            robot.press(KeyCode::Down);
+        }
+        robot.press(KeyCode::Enter);
+        robot.act();
+        assert!(robot.footer().contains("put it on"), "{next}:\n{}", robot.rows().join("\n"));
+        robot.press(KeyCode::Enter);
+    }
+    let own = &robot.game.save.gear;
+    let missing: Vec<_> = robot.game.wardrobe.gear.iter().filter(|g| g.puzzle.is_some() && !own.contains(&g.id)).map(|g| &g.id).collect();
+    assert!(missing.is_empty(), "{missing:?}");
+    assert_eq!(robot.game.skills().len(), 3);
+    assert_eq!(robot.game.save.hp, 30, "nothing of it makes you stronger");
 }
 
 /// The three places for code, one after the other, in one fight.

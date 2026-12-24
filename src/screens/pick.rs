@@ -70,7 +70,7 @@ impl Screen for Pick {
         let words = "Only the looks. Everything you'll wear down here fits you either way.";
         paint::center(buf, line(top + 2), Line::styled(words, fg(paint::SOFT)));
         let high = area.height.saturating_sub(top - area.y + 7).min(24);
-        let wide = 32.min(area.width / 2 - 2);
+        let wide = 44.min(area.width / 2 - 2);
         let left = area.x + area.width / 2 - wide - 1;
         for (i, stage) in self.stages.iter_mut().enumerate() {
             let frame = Rect::new(left + i as u16 * (wide + 2), top + 4, wide, high);

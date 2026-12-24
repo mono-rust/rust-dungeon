@@ -1,11 +1,10 @@
 //! Everything the screens share: the floors, the pictures, and your saved adventure.
 
-use crate::content::{self, Fight, Floor, Lesson};
+use crate::content::{self, Fight, Floor, Lesson, Slot, Wardrobe};
 use crate::dungeon::{Dungeon, Thing, What};
 use crate::judge::{self, Problem, Workshop};
-use crate::pixels::{self, Sprite};
+use crate::pixels::{self, Rgb, Sprite};
 use crate::rng::Rng;
-use crate::stage::Look;
 use crate::scrap;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -33,7 +32,9 @@ pub struct Save {
     pub runes: Vec<(String, bool)>,
     /// The runes you carry into a scrap, at most `BAG` of them.
     pub bag: Vec<String>,
-    pub relics: Vec<String>,
+    /// Gear you've won, and what you wear of it.
+    pub gear: Vec<String>,
+    pub worn: BTreeMap<Slot, String>,
     /// Damage of each swing, and the code that made it.
     pub blade: Vec<i32>,
     pub blade_code: String,
@@ -63,6 +64,9 @@ pub struct Save {
 pub const BAG: usize = 6;
 
 pub const FIRST_BLADE: [i32; 8] = [4; 8];
+/// How much damage a blade can do in its eight swings. Always the same: your code decides where
+/// it goes, and nothing makes it more.
+pub const IRON: i32 = 32;
 
 impl Default for Save {
     fn default() -> Self {
@@ -73,7 +77,8 @@ impl Default for Save {
             shards: 0,
             runes: Vec::new(),
             bag: Vec::new(),
-            relics: Vec::new(),
+            gear: Vec::new(),
+            worn: BTreeMap::new(),
             blade: FIRST_BLADE.to_vec(),
             blade_code: String::new(),
             read: Vec::new(),
@@ -95,7 +100,9 @@ impl Default for Save {
 
 pub struct Game {
     pub floors: Vec<Floor>,
+    pub wardrobe: Wardrobe,
     pub sprites: HashMap<String, Sprite>,
+    pub palette: HashMap<char, Rgb>,
     pub shop: Workshop,
     /// The compiler's version, or what is wrong with it.
     pub compiler: Result<String, String>,
@@ -113,14 +120,20 @@ pub struct Game {
 
 impl Game {
     pub fn new(path: Option<PathBuf>, rng: Rng) -> Result<Self, String> {
-        let save = path
+        let mut save: Save = path
             .as_ref()
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
+        // There's iron for 32 damage, and older adventures may have had more.
+        if save.blade.iter().sum::<i32>() > IRON {
+            save.blade = FIRST_BLADE.to_vec();
+        }
         Ok(Self {
             floors: content::load()?,
+            wardrobe: content::wardrobe()?,
             sprites: pixels::load(),
+            palette: pixels::palette(),
             shop: Workshop::open().map_err(|e| format!("Can't make a folder for your spells: {e}"))?,
             compiler: judge::find_compiler(),
             rng,
@@ -163,12 +176,7 @@ impl Game {
     }
 
     pub fn fight(&self, id: &str) -> Option<&Fight> {
-        self.floors.iter().find_map(|f| f.fight(id))
-    }
-
-    /// What you look like right now.
-    pub fn look(&self) -> Look {
-        Look::plain(if self.save.hero == "him" { "head-him" } else { "head-her" })
+        self.floors.iter().find_map(|f| f.fight(id)).or_else(|| self.wardrobe.fights().find(|f| f.id == id))
     }
 
     pub fn sprite(&self, name: &str) -> &Sprite {

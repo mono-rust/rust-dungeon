@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, lesson::Lesson, notebook::Notebook, pad::PadScreen, scrap::Scrap};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, lesson::Lesson, notebook::Notebook, pad::PadScreen, scrap::Scrap, wardrobe::Wardrobe};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
@@ -124,7 +124,7 @@ impl Map {
                 Go::Open(Box::new(Scrap::new(kind, game)))
             }
             What::Camp => Go::Open(Box::new(Camp::new())),
-            What::Forge => Go::Open(Box::new(Duel::forge(game))),
+            What::Forge => Go::Open(Box::new(Forge::new(game))),
             What::Scribble(n) => {
                 let text = SCRIBBLES[n % SCRIBBLES.len()];
                 if let Some(d) = &mut game.save.dungeon {
@@ -243,6 +243,7 @@ impl Screen for Map {
             }
             KeyCode::Char('n') => Go::Open(Box::new(Notebook::new())),
             KeyCode::Char('b') => Go::Open(Box::new(Bag::new())),
+            KeyCode::Char('i') => Go::Open(Box::new(Wardrobe::new(game))),
             KeyCode::Char('p') => Go::Open(Box::new(PadScreen::new(game))),
             KeyCode::Char('?') => {
                 self.help = true;
@@ -307,7 +308,7 @@ impl Screen for Map {
         paint::keys(
             buf,
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
-            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notebook"), ("b", "bag"), ("p", "pad"), ("?", "help"), ("Esc", "menu")],
+            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
         );
         if self.menu {
             let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);
@@ -335,7 +336,7 @@ fn draw_help(buf: &mut Buffer, area: Rect) {
         ("ÒÓ", paint::PURPLE, "sits on a treasure: harder, and you may walk past it"),
         ("••", paint::RED, "something small: a quick scrap with the moves you know"),
         ("◢◣", paint::EMBER, "a fire: rest, or make a move stronger"),
-        ("▀┳", paint::SOFT, "the forge: write the code for your own blade"),
+        ("▀┳", paint::SOFT, "the forge: things to make, your blade, and the ring"),
         ("▣▣", paint::BLUE, "a golem: it walks exactly as your code tells it to"),
         ("▤ ", paint::GOLD, "a page from somebody's diary"),
         ("()", paint::SOFT, "a hole: jump straight to the boss, if you know it all"),
@@ -490,9 +491,14 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
         lines.push(Line::from(spans));
         put(buf, lines, 1);
     }
-    if !save.relics.is_empty() {
-        let names: Vec<Line> =
-            save.relics.iter().map(|r| Line::styled(format!("· {}", scrap::relic(r).name), fg(paint::SOFT))).collect();
-        put(buf, names, 0);
+    let worn: Vec<Line> = save
+        .worn
+        .values()
+        .filter_map(|id| game.wardrobe.piece(id))
+        .map(|g| Line::styled(format!("· {}", g.name), fg(paint::SOFT)))
+        .collect();
+    if !worn.is_empty() {
+        put(buf, vec![Line::styled("You wear", fg(paint::SOFT))], 0);
+        put(buf, worn, 0);
     }
 }

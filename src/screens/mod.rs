@@ -9,6 +9,7 @@ mod arrive;
 mod bag;
 mod camp;
 mod duel;
+mod forge;
 mod lesson;
 mod map;
 mod notebook;
@@ -18,6 +19,7 @@ mod reader;
 mod scrap;
 mod title;
 mod treasure;
+mod wardrobe;
 
 pub use title::Title;
 
@@ -138,6 +140,11 @@ impl Pile {
 
 pub(crate) fn ctrl(key: &KeyEvent, letter: char) -> bool {
     key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(letter)
+}
+
+/// The forge, without walking there. For the tests.
+pub fn forge(game: &Game) -> Box<dyn Screen> {
+    Box::new(forge::Forge::new(game))
 }
 
 /// A single fight, without a map around it. For the tests.

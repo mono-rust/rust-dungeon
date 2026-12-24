@@ -90,6 +90,8 @@ pub enum Event {
     Say(String),
     /// Its attack did nothing, thanks to your shield.
     Block(String),
+    /// You save your strength for the next round.
+    Dig(String),
     /// Your attack did nothing. `what` is the thing you threw, if any.
     Miss { text: String, what: String },
     /// A room with a golem in it, see `mod golem` in `harness.rs`.
@@ -357,6 +359,7 @@ fn read_line(line: &str) -> Option<Event> {
         "picture" => Event::Picture(text(1)),
         "say" => Event::Say(text(1)),
         "block" => Event::Block(text(1)),
+        "dig" => Event::Dig(text(1)),
         "miss" => Event::Miss { text: text(1), what: text(2) },
         "foe" => Event::HurtFoe { damage: number(1), left: number(2), text: text(3), what: text(4) },
         "hero" => Event::HurtHero { damage: number(1), left: number(2), text: text(3) },

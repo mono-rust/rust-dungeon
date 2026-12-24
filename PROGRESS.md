@@ -42,8 +42,17 @@ The aim: a fight should be more than a line of text that says "swings for 5 dama
 - Your code stays on the screen while it fights, and the line that runs is lit.
 - You pick who falls in, her or him.
 
+## Round 4: your own files, gear and skills (24 December 2026)
+
+- Three tabs in every fight: your answer, a scratch pad that knows your answer, and your own file or folder.
+- 22 pieces of gear that show on you, and a wardrobe (`i`). Eight have a puzzle at the forge, the others come
+  from treasure keepers, golems, bosses, the ring, or from getting every star on a floor.
+- Three skills your code can call once you've made the piece they come with: `parry()`, `peek()`, `dig_in()`.
+- The ring: four opponents that ask for those skills.
+- **Decided:** gear never makes a fight easier. So the old treasures with extra damage, guard and health are
+  gone, and the blade always has iron for 32 damage, no matter how far you've come.
+
 ## Ideas for later
 
 - Floors: structs and enums, `Option` and `Result`, lists and iterators, traits, lifetimes, smart pointers,
   threads.
-- Open your own editor (`$EDITOR`) from a fight.

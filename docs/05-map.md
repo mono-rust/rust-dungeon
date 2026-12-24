@@ -13,7 +13,7 @@ The map is a grid of 5 by 3 cells, with at most one room in each.
 2. **The rooms.** Each cell on the road gets a room: one for each lesson, and the last one for the boss.
 3. **The doors.** In the doorway to the next room stands the guard of this one. So you can't skip a
    lesson, whatever the map looks like.
-4. **Side rooms.** Fire, forge and treasures go into cells next to the road. A treasure that needs `for`
+4. **Side rooms.** Fire, forge, golem and treasures go into cells next to the road. A treasure that needs `for`
    may only be joined to a room that you reach after the lesson about `for`.
 
 Sometimes the side rooms don't fit. Then the whole map is thrown away and the next one is tried. That

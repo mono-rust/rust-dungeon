@@ -18,6 +18,12 @@ design rules.
 - [ ] **Ideas come back** on later floors, so they stick.
 - [ ] **Fights are watched, not read.** You and the monster are both on the screen, and you see every swing,
       block and hit. Words are one small line, which says what your code was asked and what it gave.
+- [ ] **A new monster means a new problem.** Not just new looks: it brings its own piece of Rust, and that's how
+      you beat it.
+- [ ] **Gear is for the looks, and it's earned.** No extra damage, no extra health. All of it comes from
+      solving a Rust problem. Some of it teaches your code a new move, and that takes a puzzle too.
+- [ ] **The place for code is easy to find:** type it, try it on a scratch pad, or hand in a file or a folder.
+      The game never watches files.
 - [ ] **For a PC with a keyboard.** No phone version, and no tapping in place of typing.
 
 ## How we check it

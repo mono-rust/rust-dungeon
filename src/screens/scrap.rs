@@ -78,7 +78,6 @@ impl Scrap {
             save.max_hp,
             &save.blade,
             &runes,
-            &save.relics,
         );
         let kinds: Vec<&str> = rules.foes.iter().map(|f| f.sprite).collect();
         let mut stage = Stage::new(game.look(), &kinds);
@@ -200,9 +199,6 @@ impl Scrap {
                 options
             }
         };
-        if self.rules.has("duck") && options.len() > 2 {
-            options.remove(1);
-        }
         game.rng.shuffle(&mut options);
         Some(Question { call, options, at: 0, picked: None, cast })
     }
@@ -314,7 +310,7 @@ impl Scrap {
         game.save.shards += self.rules.shards;
         game.save.scraps_won += 1;
         let mut prize = vec![format!("◆ {} shard{}", self.rules.shards, if self.rules.shards == 1 { "" } else { "s" })];
-        let mut healed = if self.rules.has("bread") { 4 } else { 0 };
+        let mut healed = 0;
         if game.rng.chance(30) {
             healed += 5;
             prize.push("something that was probably a sausage".into());
@@ -513,7 +509,7 @@ impl Scrap {
     }
 
     fn plan_text(&self, foe: &Foe, short: bool) -> Line<'static> {
-        let hidden = foe.traits.hidden && !self.rules.has("lamp") && foe.pinned == 0;
+        let hidden = foe.traits.hidden && foe.pinned == 0;
         let mut spans = if short { Vec::new() } else { vec![Span::styled("next: ", fg(paint::FAINT))] };
         spans.push(if hidden {
             Span::styled("? ? ?", bold(paint::PURPLE))

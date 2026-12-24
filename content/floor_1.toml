@@ -1178,46 +1178,12 @@ fn turn(round: i32, incoming: i32) -> i32 {
 }
 '''
 arena = '''
-const SWINGS: [i32; 9] = [{4..7}, {3..6}, 9, {3..7}, {4..6}, 9, {3..7}, {4..7}, 9];
-
 pub fn fight() {
-    let (mut me, mut boss) = (20, 80);
-    begin(me, boss);
-    for (i, incoming) in SWINGS.into_iter().enumerate() {
-        let n = i as i32 + 1;
-        let open = n % 3 == 0;
-        round(if open { format!("Round {n}. A wild swing for {incoming}, and its guard is down.") }
-              else { format!("Round {n}. It swings for {incoming}.") });
-        let shield = turn(n, incoming);
-        called(format!("turn({n}, {incoming})"), shield.to_string());
-        if !(0..=10).contains(&shield) {
-            lose(format!("You only have 10 strength, and {shield} isn't between 0 and 10. Your arms get tangled."));
-            return;
-        }
-        let punch = (10 - shield) * if open { 3 } else { 1 };
-        if punch > 0 {
-            boss -= punch;
-            hurt_foe(punch, boss.max(0), if open { "Right in the open guard." } else { "Your punch lands." });
-        }
-        if boss <= 0 {
-            win("It looks down at itself, for the first time without a semicolon at the end");
-            return;
-        }
-        let hurt = incoming - shield;
-        if hurt > 0 {
-            me -= hurt;
-            hurt_hero(hurt, me.max(0), "Your shield didn't cover that.");
-        } else {
-            block("Your shield holds.");
-        }
-        if me <= 0 {
-            lose(format!("You go down in round {n}. It still had {boss} health."));
-            return;
-        }
-    }
-    lose(format!("The roof comes down. It still had {boss} health."));
+    let blows = [{4..7}, {3..6}, 9, {3..7}, {4..6}, 9, {3..7}, {4..7}, 9];
+    ring::bout(ring::Rules { me: 20, foe: 80, wild: true, ..ring::PLAIN }, &blows, turn);
 }
 '''
+skills = true
 hints = [
   "Run it as it is, and watch. In which rounds do you lose too much? In which rounds do you punch too softly?",
   "In a normal round, a shield of exactly `incoming` stops everything and wastes nothing. In a wild round, a punch counts three times, so what should the shield be?",

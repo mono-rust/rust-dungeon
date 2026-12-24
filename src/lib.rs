@@ -11,6 +11,7 @@ pub mod content;
 pub mod dungeon;
 pub mod editor;
 pub mod game;
+pub mod gear;
 pub mod judge;
 pub mod lint;
 pub mod paint;

@@ -3,6 +3,7 @@
 //! The compiler's own message is always on the screen too. Lint only adds what the message means
 //! for somebody who sees it for the first time.
 
+use crate::gear::SKILLS;
 use crate::judge::Problem;
 
 /// (code, short name, what it means and what usually helps)
@@ -119,6 +120,10 @@ pub fn meaning(code: &str) -> Option<(&'static str, &'static str)> {
 
 /// What Lint says about a message from the compiler.
 pub fn explain(problem: &Problem) -> String {
+    // A move that comes with gear you don't have yet.
+    if let Some((skill, _)) = SKILLS.iter().find(|(s, _)| problem.text.contains(&format!("cannot find function `{s}`"))) {
+        return format!("Your code doesn't know `{skill}()` yet. It's a move that comes with something you make at the forge.");
+    }
     if !problem.yours {
         return match problem.code.as_deref() {
             Some("E0425") => "The monster calls your function and can't find it. Look at the name you gave it.".into(),
