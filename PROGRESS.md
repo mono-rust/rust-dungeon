@@ -355,7 +355,17 @@ them are mended:
 - **The notebook has pictures.** Under "Fights" you see who it was, and it says hello when you stop at it. Under "You"
   there's a photo of you with the monsters you've beaten, and it gets fuller all the time. It needs a window of about 30 rows.
 
+## The plan
+
+| Floor | About | Where it stands |
+| --- | --- | --- |
+| 8 | Smart pointers: `Box`, `Rc`, `RefCell` | next |
+| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | after that |
+| 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
+
+Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and
+"Read more" says what a big one such as Tokio does on top of that.
+
 ## Ideas for later
 
-- Floors: smart pointers, threads.
 - More little films for the lessons on the first four floors.
