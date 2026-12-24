@@ -104,7 +104,7 @@ Two extra words in the file make such problems possible:
 | Overspill | Adds two `u8` before making them bigger, so it's too late. |
 | Zero Percent | Divides before it multiplies, and whole numbers drop the rest. |
 | The Other One | A second `let` inside the brackets makes a new label, and the old one never changes. |
-| Fencepost | `1..n` leaves out the last one. |
+| Almost | A snail that always stops one short: `1..n` leaves out the last one. |
 | Boo | Uses a name after giving it away. |
 | Nope's Sister | Nothing. Break it with `E0499`: two pens for one page. |
 | Weeder | Takes things out of a list while walking through it from the front. |

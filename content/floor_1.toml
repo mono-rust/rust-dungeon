@@ -1241,40 +1241,40 @@ par = 28
 win = "They look at each other. Then there's only one."
 
 [[fight]]
-id = "fencepost"
+id = "almost"
 role = "stray"
 after = "for"
-name = "Fencepost"
-sprite = "fencepost"
-enter = "It counts its posts. Nine. It counts again. Nine. It used to be ten, and it's sure of that."
-goal = "The posts are numbered from 1 to `posts`. Add up all the numbers. The code always comes out too low. You may change one line."
+name = "Almost"
+sprite = "almost"
+enter = "A snail, on its way to the door. It has been for three weeks. Every evening it stops one step short and calls it a day."
+goal = "On day 1 it crawls 1 step, on day 2 it crawls 2, and so on up to the last of its `days`. Add up all the steps. The code always comes out too low. You may change one line."
 start = '''
-fn count(posts: i32) -> i32 {
-    let mut sum = 0;
-    for post in 1..posts {
-        sum += post;
+fn crawl(days: i32) -> i32 {
+    let mut steps = 0;
+    for day in 1..days {
+        steps += day;
     }
-    sum
+    steps
 }
 '''
 answer = '''
-fn count(posts: i32) -> i32 {
-    let mut sum = 0;
-    for post in 1..=posts {
-        sum += post;
+fn crawl(days: i32) -> i32 {
+    let mut steps = 0;
+    for day in 1..=days {
+        steps += day;
     }
-    sum
+    steps
 }
 '''
 edits = 1
-turns = ["count(1)", "count(2)", "count(10)", "count({20..99})"]
+turns = ["crawl(1)", "crawl(2)", "crawl(10)", "crawl({20..99})"]
 hints = [
-  "`count(2)` should be 1 and 2, so 3. Which posts does the loop really visit?",
-  "`1..posts` stops before the last one. There's a way to write it that doesn't.",
-  "`1..=posts`",
+  "`crawl(2)` should be 1 and 2, so 3. Which days does the loop really visit?",
+  "`1..days` stops before the last day. There's a way to write it that doesn't.",
+  "`1..=days`",
 ]
 par = 31
-win = "\"ten,\" it says. It says it again, just because it can."
+win = "It bumps into the door with both eyes. \"Oh,\" it says. \"That's what it feels like.\""
 
 # ---------------------------------------------------------------------------------------------
 # The boss.

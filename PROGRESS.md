@@ -65,6 +65,8 @@ The aim: new monsters also mean new problems to solve.
   Now you can. In the smallest window the last keys at the bottom were cut off. Now they fit, and the test
   robot looks at that line all the time.
 - A save from an older version gets the strays too.
+- One of them, a fence post, looked like a pole and not like a monster. So it was swapped, and now a
+  goofy snail called Almost has that problem.
 - 89 tests.
 
 ## Ideas for later

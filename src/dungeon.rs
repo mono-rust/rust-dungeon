@@ -273,7 +273,9 @@ impl Dungeon {
     }
 
     /// Puts every stray that is neither here nor beaten next to the stone of its lesson.
+    /// One that this version of the game doesn't know any more goes away.
     pub fn bring_strays(&mut self, floor: &Floor, beaten: impl Fn(&str) -> bool, rng: &mut Rng) {
+        self.things.retain(|t| !matches!(&t.what, What::Stray(id) if floor.fight(id).is_none()));
         for stray in floor.with_role(Role::Stray) {
             let what = What::Stray(stray.id.clone());
             if beaten(&stray.id) || self.find(&what).is_some() {
@@ -493,6 +495,9 @@ mod tests {
             assert_eq!(strays(&d), all - usize::from(floor.number == 1), "all but the beaten one");
             d.bring_strays(floor, |id| id == "nope", &mut rng);
             assert_eq!(strays(&d), all - usize::from(floor.number == 1), "and nobody twice");
+            d.things.push(Thing { what: What::Stray("nobody".into()), at: d.hero });
+            d.bring_strays(floor, |id| id == "nope", &mut rng);
+            assert!(d.find(&What::Stray("nobody".into())).is_none(), "whoever left the game leaves the floor");
         }
     }
 

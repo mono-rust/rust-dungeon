@@ -860,23 +860,23 @@ NNNNNNNN
 
 # Strays. Each of them walks around with a problem of its own.
 
-fencepost full
-.......nn.......
-......nnnn......
-.....nnnnnn.....
-.....nwknkwn....
-.....nnnnnnn....
-.....nnkknnn....
-......nnnnN.....
-nnnn..nnnnN..nnn
-nnnnnnnnnnNnnnnn
-NNNN..nnnnN..NNN
-......nnnnN.....
-nnnn..nnnnN..nnn
-nnnnnnnnnnNnnnnn
-NNNN..nnnnN..NNN
-......nnnnN.....
-.....NNNNNNN....
+almost full
+.ww...ww........
+wwww.wwww..ooo..
+wwkk.wwww.ooooo.
+wwkk.kkww.oRRRoo
+.ww..kww.oRooRoo
+.yy..yy..oRoRRoo
+.yyyyyyy.oRoooRo
+yyyyyyyyyooRRRoo
+yyyyyyyyyooooooo
+ykyyyyykyooooooY
+yykkkkkyyyooooY.
+yyyyiiyyyyyyyyy.
+Yyyyiiyyyyyyyyyy
+.YYyyyyyyyyyyyyY
+...YYYYYYYYYYYYY
+...kkkkkkkkkkk..
 
 overspill half
 ......yy
@@ -889,8 +889,8 @@ bbwkbbbb
 bbkkbbbb
 bbbbbbbb
 bbbbbkkk
-bbbbkRRR
-bbbbbkkk
+bbbbkkyy
+bbbbbkYY
 BbbbbbbB
 .BbbbbBB
 ..BBBBBB
@@ -951,22 +951,22 @@ P..PPPPP
 ...kkk..
 
 other-one full
-....sssss.......
-...sssssss......
-..sswksskws.ccc.
-..sswwsswws.cccc
-..sssssssss.kwck
-..ssskkksss.wwcw
-...sssssss.ccccc
-....sssss.cckkcc
-...sssssss.cccc.
-..sssssssss.ccc.
-.sssssssssss.ccc
-.ss.sssss.ss.ccc
-....sssss..cccc.
-....ss.ss...cc..
-...sss.sss.ccc..
-...kkk.kkk..c...
+................
+................
+................
+.c....c..c....c.
+.cc..cc..cc..cc.
+.cccccc..c.cc.c.
+ccccccccc......c
+cwwccwwccww..wwc
+cwkcckwcckw..wkc
+ccccccccc......c
+cckkkkccc.cccc.c
+ccciicccc......c
+ccccccccc......c
+bccccccbc......c
+.bbbbbb..c.cc.c.
+.kk..kk...c..c..
 
 boo half
 .....www
