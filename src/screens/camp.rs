@@ -168,3 +168,51 @@ impl Screen for Camp {
         paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", if self.evening.is_some() { "get up" } else { "do it" }), ("Esc", "walk on")]);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rng::Rng;
+    use ratatui::crossterm::event::KeyModifiers;
+
+    fn enter(camp: &mut Camp, game: &mut Game) {
+        camp.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE), game);
+    }
+
+    fn at_the_fire() -> (Camp, Game) {
+        let mut game = Game::new(None, Rng::new(3)).unwrap();
+        game.enter_floor(1);
+        (game.save.hp, game.save.shards) = (3, 5);
+        (Camp::new(), game)
+    }
+
+    /// The first rest on a floor is free, the next one costs a shard, and just sitting there never costs anything.
+    #[test]
+    fn sitting_down_for_fun_is_free_and_gives_nothing() {
+        let (mut camp, mut game) = at_the_fire();
+        enter(&mut camp, &mut game);
+        assert_eq!((game.save.hp, game.save.shards), (game.save.max_hp, 5));
+        assert!(camp.evening.is_some());
+        enter(&mut camp, &mut game);
+        assert!(camp.evening.is_none(), "Enter ends it at any moment");
+        for _ in 0..10 {
+            enter(&mut camp, &mut game);
+            enter(&mut camp, &mut game);
+        }
+        assert_eq!((game.save.hp, game.save.shards, game.save.evenings), (game.save.max_hp, 5, 11));
+        game.save.hp = 3;
+        enter(&mut camp, &mut game);
+        assert_eq!((game.save.hp, game.save.shards), (game.save.max_hp, 4));
+    }
+
+    #[test]
+    fn an_evening_ends_by_itself_and_its_last_words_stay() {
+        let (mut camp, mut game) = at_the_fire();
+        enter(&mut camp, &mut game);
+        for _ in 0..200 {
+            camp.tick(&mut game, 0.1);
+        }
+        assert!(camp.evening.is_none());
+        assert!(camp.line.ends_with("Nothing hurts any more."), "{}", camp.line);
+    }
+}

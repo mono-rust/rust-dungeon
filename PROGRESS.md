@@ -73,6 +73,22 @@ Done next to the work on new floors: better graphics, and sound effects.
 - **Decided:** in the smallest window a big golem room keeps its signs while you write, because two dots per tile
   are too few for a picture.
 
+### Music and evenings at the fire (24 December 2026)
+
+The aim: quiet background music, relaxing music where you rest, and more animations and resting.
+
+- The game writes its own music while you play: a scale, a chord for each bar, and a melody that comes back to
+  its idea. Harp, guitar, flute, music box, marimba, bass and drums are sums too. Each floor has its own
+  melody, and a new floor gets one by itself.
+- In a fight the drums wait until your code runs.
+- `F5` turns off the music alone. It has its own volume in the menu on the map.
+- Six ways to spend an evening at the fire: soup, a nap, the flute, a mushroom on your sword, a drink with
+  somebody you've beaten, and shadows on the wall. Each comes once before any comes back.
+- **Decided:** an evening is only to look at. It gives your health back as resting always did, and nothing more. If
+  you aren't tired, it's free, and `Enter` ends it at any moment.
+- **Decided:** the melodies for the first screen and the fire are written by hand, because you hear them most.
+- Measured, and compared with the notes it should be. Not heard on a real speaker.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

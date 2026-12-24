@@ -126,7 +126,7 @@ In a fight with code you can't faint. Your last bit of health always stays.
 title = "Fire and shards"
 say = """
 At a fire `◢◣` you rest and get all your health back. The first time on each floor it's free, and after that it costs
-a shard.
+a shard. How you spend the evening is up to the fire. If you're not tired, sitting down is always free.
 
 Shards `◆` make your moves stronger too, for three each. You find them in scraps. And every «compiler error» that you
 meet for the first time is worth one, so it pays to break things.

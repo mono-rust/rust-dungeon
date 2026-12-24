@@ -64,6 +64,8 @@ On Windows and macOS the library `cpal` talks to the sound card. On Linux it wou
 people don't have, and then the game wouldn't even build. So there the game starts a small program that's on
 nearly every desktop (`pacat` or `aplay`) and pours the numbers into it.
 
+The music has a chapter of its own: [Music](17-music.md).
+
 If any of that doesn't work, it's quiet, and the game goes on. `Esc` on the map says what's wrong.
 
 ## The stage tells the time
@@ -78,7 +80,7 @@ self.stage.sing(&mut game.sound);
 
 ## Try it
 
-- `cargo run --example sounds /tmp/sounds` writes every sound to a file you can play.
+- `cargo run --example sounds /tmp/sounds` writes every sound and all music to files you can play.
 - In `noises.rs`, make `Hit` twice as long, or let its pitch go up instead of down.
 - Right answers in a row climb a ladder of notes, called `LADDER`. Any order of these notes sounds fine.
   Can you find a set where that's not true?
