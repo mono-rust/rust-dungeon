@@ -98,7 +98,7 @@ pub fn read(text: &str, fight: &Fight) -> Result<Submission, String> {
     let info = std::fs::metadata(&start).map_err(|_| format!("There's nothing at `{}`.", start.display()))?;
     let wanted = wanted(fight);
     let submission = if info.is_dir() {
-        read_folder(&start, &wanted, &fight.given)?
+        read_folder(&start, &wanted, fight)?
     } else {
         if start.extension().is_none_or(|e| e != "rs") {
             return Err(format!("`{}` isn't a Rust file. Its name should end with `.rs`.", start.display()));
@@ -106,7 +106,7 @@ pub fn read(text: &str, fight: &Fight) -> Result<Submission, String> {
         let name = start.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         {
             let yours = read_file(&start)?;
-            Submission { code: ready(&yours, &fight.given), yours, files: Vec::new(), name }
+            Submission { code: ready(&yours, fight), yours, files: Vec::new(), name }
         }
     };
     let everything = submission.files.iter().map(|(_, t)| t.as_str()).chain([submission.code.as_str()]);
@@ -127,7 +127,7 @@ fn read_file(path: &Path) -> Result<String, String> {
 }
 
 /// A Cargo project, or any folder with Rust files in it.
-fn read_folder(folder: &Path, wanted: &[String], given: &str) -> Result<Submission, String> {
+fn read_folder(folder: &Path, wanted: &[String], fight: &Fight) -> Result<Submission, String> {
     let base = if folder.join("src").is_dir() { folder.join("src") } else { folder.to_path_buf() };
     let mut found = Vec::new();
     collect(&base, &base, 0, &mut found);
@@ -166,7 +166,7 @@ fn read_folder(folder: &Path, wanted: &[String], given: &str) -> Result<Submissi
         })
         .collect();
     let files = asked_for(&code, files);
-    Ok(Submission { code: ready(&code, given), yours: code, files, name })
+    Ok(Submission { code: ready(&code, fight), yours: code, files, name })
 }
 
 /// Only the files that belong to the first one, because it says `mod name;`, or because one of those
@@ -219,9 +219,11 @@ fn collect(base: &Path, folder: &Path, depth: usize, found: &mut Vec<String>) {
 /// The judge has a `main` of its own, so yours gets another name. Lines such as `#![allow(...)]`
 /// are only allowed at the very top of a program, so they go. And code that the monster brings
 /// along itself would be there twice, so that goes too.
-fn ready(code: &str, given: &str) -> String {
-    let given = given.trim();
-    let code = if given.is_empty() { code.to_string() } else { code.replacen(given, &"\n".repeat(given.matches('\n').count()), 1) };
+fn ready(code: &str, fight: &Fight) -> String {
+    let mut code = code.to_string();
+    for own in [fight.given.trim(), fight.hidden.trim()].into_iter().filter(|own| !own.is_empty()) {
+        code = code.replacen(own, &"\n".repeat(own.matches('\n').count()), 1);
+    }
     let mut out = String::with_capacity(code.len());
     let mut depth = 0i32;
     let mut before = "";
@@ -293,7 +295,13 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
     for (_, (show, _)) in plain.take(3) {
         out += &format!("    println!(\"{{:?}}\", {show});\n");
     }
-    out + "}\n"
+    out += "}\n";
+    // Without that, the file would be full of errors in your own editor. A golem's `go()` only works in its room.
+    let hidden = fight.hidden.trim();
+    if !hidden.is_empty() && !hidden.contains("golem::") {
+        out += &format!("\n// The game's own code, so that this file works by itself.\n{hidden}\n");
+    }
+    out
 }
 
 /// Puts the starting code where you want it. Never over something that's already there.
@@ -374,6 +382,25 @@ mod tests {
             let text = starter(f, &prepared.turns).replace(f.start.trim_matches('\n'), f.answer.trim_matches('\n'));
             let at = folder.put(&format!("{}.rs", f.id), &text);
             assert!(wins(f, &read(&at, f).unwrap()), "{}", f.id);
+        });
+    }
+
+    /// In your own editor too: no red lines about things that only the game has.
+    #[test]
+    fn a_starting_file_with_the_answer_in_it_compiles_by_itself() {
+        let folder = Folder::new("alone");
+        let floors = content::load().unwrap();
+        let all: Vec<Fight> = floors.iter().flat_map(|f| &f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n))).collect();
+        let brings: Vec<&Fight> = all.iter().filter(|f| !f.hidden.trim().is_empty() && !f.hidden.contains("golem::") && f.wants.is_none()).collect();
+        assert!(brings.len() > 10);
+        crate::side_by_side(brings, |f| {
+            let prepared = Prepared::new(f, &mut Rng::new(1));
+            let text = starter(f, &prepared.turns).replace(f.start.trim_matches('\n'), f.answer.trim_matches('\n'));
+            let name = format!("alone-{}-{}", f.id, f.number);
+            let at = folder.put(&format!("{name}.rs"), &text);
+            let out = std::process::Command::new("rustc").args(["--edition", "2024", "--emit", "metadata", "-A", "warnings", "--out-dir", &folder.path(), &at]).output().unwrap();
+            assert!(out.status.success(), "{name}\n{text}\n{}", String::from_utf8_lossy(&out.stderr));
+            assert!(wins(f, &read(&at, f).unwrap()), "{name}");
         });
     }
 
@@ -470,7 +497,10 @@ mod tests {
     #[test]
     fn lines_stay_where_they_are() {
         let code = "#![allow(x)]\n#![feature(\n y)]\nstruct A;\nfn main() { fn main() {} }\nfn b() {}\n";
-        let out = ready(code, "struct A;");
+        let mut fight = fight("semicolossus");
+        fight.given = "struct A;".into();
+        fight.hidden = String::new();
+        let out = ready(code, &fight);
         assert_eq!(out, "            \n           \n    \n\nfn ma1n() { fn main() {} }\nfn b() {}\n");
         assert_eq!(out.lines().count(), code.lines().count());
         assert_eq!(answer_only(&out).trim(), "fn b() {}");

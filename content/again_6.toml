@@ -363,7 +363,7 @@ win = "The whole family laughs and cries at the same time. The neighbours think 
 [[again]]
 of = "faces"
 enter = "Somebody has slipped a note under the door, with the moods for tonight. They read it at the same time, in two directions."
-goal = "Make the row of masks for tonight. For each word in `moods` there's one mask: for `joy` a `Happy`, and for every other word a `Sad`, with as many tears as the word has letters. `len()` counts them. Right now everybody's happy, and that's not a play."
+goal = "Make the row of masks for tonight. For each word in `moods` there's one mask: for `joy` a `Happy`, and for every other word a `Sad`, with as many tears as the word has letters. `len()` counts them. Right now everybody's happy. Tell Rust what goes into the row: `let mut row: Vec<Box<dyn Mask>> = vec![];`"
 start = '''
 fn cast(moods: &[&str])
     -> Vec<Happy>
@@ -400,7 +400,7 @@ turns = [
 ]
 hints = [
   "`Happy` and `Sad` are different types. They only fit into one list if each of them is in a box: `Vec<Box<dyn Mask>>`.",
-  "Tell Rust right away what goes into the list: `let mut row: Vec<Box<dyn Mask>> = vec![];`. Then an `if` with an `else`, and a `push` in each of them.",
+  "Start with the row from the task. In the loop you need an `if` with an `else`, and a `push` in each of them.",
   "`row.push(Box::new(Happy))`, or else `row.push(Box::new(Sad { tears: mood.len() as i32 }))`. `mood` is a `&&str`, so compare `*mood == \"joy\"`.",
 ]
 par = 99

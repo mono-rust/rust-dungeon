@@ -59,7 +59,9 @@ that points behind the scenes.
 `Option`, and there you need floor 4. And `foresee()` gives back a `Vec` with all the blows that are still to come,
 for somebody who has been to floor 5.
 
-And `shout()` makes your enemy cover its ears: nobody hits anybody for a round, and your next punch counts double.
+And `shout()` makes your enemy cover its ears: nobody hits anybody for a round, and your next punch
+counts double. But only the first time. After that it has bread in its ears, or everybody could be beaten by
+shouting every other round. Only the Mime falls for it every time.
 
 By now there are more moves than fit next to your code in a small window. So only four are explained there: those
 that the task speaks of, and the newest. The rest is only named, and the wardrobe knows what each of them does.

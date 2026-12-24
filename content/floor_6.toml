@@ -1611,7 +1611,7 @@ role = "boss"
 name = "Three in a Coat"
 sprite = "coat"
 enter = "A very long coat with a hat on top. It sways. \"Good evening,\" it says, in three voices. \"We are one grown-up person.\""
-goal = "There are several of them in the coat, and each is a different type. But every one of them is a `Foe`. Make `power` take a list of any kind of `Foe`, and add up how hard they `hit()`. Leave out those who aren't `awake()`."
+goal = "There are several of them in the coat, and each is a different type. But every one of them is a `Foe`, and each of them is in a box. Make `power` take such a list, and add up how hard they `hit()`. Leave out those who aren't `awake()`."
 given = '''
 trait Foe {
     fn hit(&self) -> i32;

@@ -396,7 +396,7 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
             .chain((0..=10).map(|n| format!("if round % 2 == 1 {{ {n} }} else {{ {} }}", 10 - n)))
             .chain((1..=10).map(|n| format!("match round % 3 {{ 1 => shout(), 2 => {n}, _ => 10 }}")))
             .chain((0..=8).map(|n| format!("match round % 3 {{ 1 => shout(), 2 => 0, _ => {n} }}")))
-            .chain(["if round == 1 { shout() } else { 5 }", "if round % 4 == 1 { shout() } else { 5 }", "match round % 4 { 1 => shout(), 2 => 0, 3 => 10, _ => 5 }"].map(String::from))
+            .chain(["if round % 2 == 1 { 0 } else { parry() }", "if round % 2 == 0 { 0 } else { parry() }", "parry()", "match round % 3 { 1 => 0, 2 => parry(), _ => 10 }", "if round == 1 { shout() } else { 5 }", "if round % 4 == 1 { shout() } else { 5 }", "match round % 4 { 1 => shout(), 2 => 0, 3 => 10, _ => 5 }"].map(String::from))
             .collect(),
         "golem-notes" if fight.number == 1 => ["match note { Some(0) | None => Act::Go, Some(_) => Act::Right(1) }", "match note { Some(0) | None => Act::Go, Some(_) => Act::Right(KK) }"].map(String::from).into(),
         "mineotaur" if fight.number == 1 => ["flying", "let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.push(flying); bag.remove(i)", "bag.push(flying); let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.remove(i)", "let i = (0..bag.len()).max_by_key(|&i| bag[i].len()).unwrap(); let t = bag.remove(i); bag.push(flying); t", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
@@ -545,18 +545,45 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
             "let mut all: Vec<usize> = (0..air.len()).collect(); all.sort_by_key(|i| -air[*i].wait); all.truncate(2); all",
             "let mut all: Vec<usize> = (0..air.len()).collect(); all.sort_by_key(|i| air[*i].wait); all.truncate(1); all",
             "(0..air.len()).filter(|i| air[*i].wait == 1).take(2).collect()",
+            // The first to burst is easy, but the second one matters just as much.
+            "let a = (0..air.len()).min_by_key(|i| air[*i].wait).unwrap(); vec![a, air.len() - 1]",
+            "let a = (0..air.len()).min_by_key(|i| air[*i].wait).unwrap(); let b = (0..air.len()).filter(|i| *i != a).max_by_key(|i| air[*i].size); [Some(a), b].into_iter().flatten().collect()",
+            "let mut all: Vec<usize> = (0..air.len()).collect(); all.sort_by_key(|i| air[*i].wait - air[*i].size); all.truncate(2); all",
         ]
         .map(String::from)
         .into(),
         "soup" => ["Act::Lid", "Act::Poke(0)", "Act::Poke(air.len().saturating_sub(1))", "if air.len() > 1 { Act::Lid } else { Act::Poke(0) }"].map(String::from).into(),
         _ if fight.start.contains("fn turn(round: i32, incoming: i32) -> i32") => {
-            (0..=10).map(|n| n.to_string()).chain(["incoming.min(10)", "(10 - incoming).max(0)", "if round % 2 == 0 { 0 } else { 10 }", "if round % 2 == 0 { 10 } else { 0 }"].map(String::from)).collect()
+            // A move from the forge every other round, and no look at what's coming.
+            let every_other = ["parry()", "shout()", "dig_in()"].into_iter().filter(|s| fight.role == Role::Ring && !fight.answer.contains(s));
+            let with_moves = every_other.flat_map(|s| [format!("if round % 2 == 1 {{ {s} }} else {{ 0 }}"), format!("if round % 2 == 0 {{ {s} }} else {{ 0 }}"), format!("if round % 2 == 1 {{ {s} }} else {{ incoming.min(10) }}"), format!("if round % 2 == 0 {{ {s} }} else {{ incoming.min(10) }}")]);
+            let with_moves: Vec<String> = with_moves.collect();
+            (0..=10).map(|n| n.to_string()).chain(with_moves).chain(["incoming.min(10)", "(10 - incoming).max(0)", "if round % 2 == 0 { 0 } else { 10 }", "if round % 2 == 0 { 10 } else { 0 }"].map(String::from)).collect()
         }
         // The golems walk, and only one way leads to the star.
         _ => return Vec::new(),
     };
     // Where it says `KK`, any fixed number may be the lucky one.
     all.into_iter().flat_map(|a| if a.contains("KK") { (1..=12).map(|n| a.replace("KK", &n.to_string())).collect() } else { vec![a] }).collect()
+}
+
+/// Two bubbles that burst in the same round: it doesn't matter which one you take first.
+#[test]
+fn the_soup_takes_every_right_answer() {
+    if !only(5) {
+        return;
+    }
+    let fight = fights().into_iter().find(|f| f.id == "soup" && f.number == 2).unwrap();
+    let sorted = |key: &str| format!("fn poke(air: &[Bubble]) -> Vec<usize> {{\n    let mut all: Vec<usize> = (0..air.len()).collect();\n    all.sort_by_key(|i| ({key}));\n    all.into_iter().take(2).collect()\n}}\n");
+    let ways = ["(air[*i].wait, air[*i].size)", "(air[*i].wait, -air[*i].size)", "(air[*i].wait, -(*i as i32))", "(air[*i].wait, (*i as i32 - 2).abs())"];
+    let jobs: Vec<(String, u64)> = ways.iter().flat_map(|w| (0..8).map(|seed| (sorted(w), seed))).collect();
+    check_all(jobs, |shop, (code, seed)| {
+        let prepared = Prepared::new(&fight, &mut Rng::new(*seed));
+        match shop.judge(&prepared.job(code, &[])) {
+            Verdict::Ran(run) if spell::score(&prepared, &run).won => Ok(()),
+            other => Err(format!("{code} with numbers {seed}: {other:?}")),
+        }
+    });
 }
 
 /// What a monster brings along is there because you need it. Left over from another problem, it only confuses.
