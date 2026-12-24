@@ -1,0 +1,852 @@
+//! The stage: your fighter on the left, the monsters on the right, and everything that happens
+//! between them.
+//!
+//! The screens don't draw a fight themselves. They say what happens ("swing at the first one, for
+//! 7"), and this file makes it a movement that takes a moment: run up, swing, hit, run back. Each
+//! call answers how long to wait before the next thing should start.
+//!
+//! Nothing here decides who wins. The rules (`scrap.rs`) and your code (`judge`) do that first,
+//! and then the stage plays it back.
+
+use crate::paint;
+use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
+use std::collections::HashMap;
+use std::f32::consts::PI;
+
+/// What your fighter looks like.
+#[derive(Debug, Clone)]
+pub struct Look {
+    pub head: String,
+    pub weapon: String,
+    pub shield: String,
+    /// Something on the head, drawn over it.
+    pub hat: Option<String>,
+    /// Colours to swap: from the sprite's own to the ones you wear.
+    pub colors: Vec<(Rgb, Rgb)>,
+}
+
+impl Look {
+    pub fn plain(head: &str) -> Self {
+        Self { head: head.into(), weapon: "sword".into(), shield: "shield".into(), hat: None, colors: Vec::new() }
+    }
+
+    fn repaint(&self, color: Rgb) -> Rgb {
+        self.colors.iter().find(|(from, _)| *from == color).map_or(color, |(_, to)| *to)
+    }
+}
+
+/// How you attack.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum How {
+    /// From above, from below, straight ahead, or all the way round.
+    Over,
+    Under,
+    Stab,
+    Spin,
+    /// Something in this colour flies over there.
+    Throw(Rgb),
+    /// The same, but it comes from them to you.
+    Grab(Rgb),
+}
+
+/// What an attack does when it lands.
+#[derive(Debug, Clone)]
+pub struct Blow {
+    pub text: String,
+    pub color: Color,
+    /// The health that's left, from 0.0 to 1.0.
+    pub left: f32,
+    /// 0.0 is a tap, 1.0 shakes the walls.
+    pub weight: f32,
+    /// A shield or a guard stopped it.
+    pub stopped: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Act {
+    Idle,
+    Attack(How, usize),
+    /// Holding the shield up, waiting for it.
+    Brace,
+    Hurt,
+    Cheer,
+    Down,
+}
+
+/// Seconds: when an attack lands, and when it's over.
+const LANDS: f32 = 0.30;
+const OVER: f32 = 0.62;
+const LEAP_LANDS: f32 = 0.40;
+const LEAP_OVER: f32 = 0.78;
+
+struct Hero {
+    act: Act,
+    t: f32,
+    /// Where it ran from, as a part of the way to the foe.
+    from: f32,
+    way: f32,
+    blow: Option<Blow>,
+    flash: f32,
+    push: f32,
+    health: f32,
+    shown: f32,
+    /// How much guard is up, from 0.0 to 1.0. Shows as a shimmer.
+    guard: f32,
+}
+
+pub struct FoeActor {
+    pub sprite: String,
+    leap: Option<(f32, Option<Blow>)>,
+    flash: f32,
+    push: f32,
+    crumble: f32,
+    windup: f32,
+    calm: f32,
+    guard: f32,
+    pub health: f32,
+    pub shown: f32,
+    /// Width of its picture, in pixels before it's made bigger.
+    wide: f32,
+}
+
+struct Spark {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    age: f32,
+    life: f32,
+    color: Rgb,
+    heavy: bool,
+}
+
+/// A number or a word that floats up. `foe` says over whose head.
+struct Float {
+    foe: Option<usize>,
+    text: String,
+    color: Color,
+    age: f32,
+}
+
+pub struct Stage {
+    pub look: Look,
+    hero: Hero,
+    pub foes: Vec<FoeActor>,
+    sparks: Vec<Spark>,
+    floats: Vec<Float>,
+    shake: f32,
+    /// A hit stops time for a blink. You don't see it, but you feel it.
+    freeze: f32,
+    clock: f32,
+    swings: usize,
+    dice: u32,
+    /// The size of the picture when it was last drawn, to know where things are.
+    size: (f32, f32, f32),
+}
+
+impl Stage {
+    pub fn new(look: Look, foes: &[&str]) -> Self {
+        Self {
+            look,
+            hero: Hero { act: Act::Idle, t: 0.0, from: 0.0, way: 0.0, blow: None, flash: 0.0, push: 0.0, health: 1.0, shown: 1.0, guard: 0.0 },
+            foes: foes.iter().map(|s| FoeActor::new(s)).collect(),
+            sparks: Vec::new(),
+            floats: Vec::new(),
+            shake: 0.0,
+            freeze: 0.0,
+            clock: 0.0,
+            swings: 0,
+            dice: 7,
+            size: (80.0, 24.0, 1.0),
+        }
+    }
+
+    // What can happen.
+
+    /// The next ordinary swing: from above, from below, from above...
+    pub fn next_swing(&mut self) -> How {
+        self.swings += 1;
+        [How::Over, How::Under, How::Stab][self.swings % 3]
+    }
+
+    pub fn attack(&mut self, foe: usize, how: How, blow: Blow) -> f32 {
+        // Whatever the last blow was still going to do, it does now.
+        self.land_hero_blow();
+        let act = &mut self.hero;
+        act.from = act.way;
+        (act.act, act.t, act.blow) = (Act::Attack(how, foe), 0.0, Some(blow));
+        // Already standing there? Then the next one comes quicker.
+        if act.from > 0.5 && !matches!(how, How::Throw(_) | How::Grab(_)) {
+            act.t = 0.12;
+        }
+        OVER - 0.12 - act.t
+    }
+
+    pub fn foe_attacks(&mut self, foe: usize, blow: Blow) -> f32 {
+        self.land_hero_blow();
+        if blow.stopped {
+            (self.hero.act, self.hero.t) = (Act::Brace, 0.0);
+        }
+        self.foes[foe].windup = 0.0;
+        self.foes[foe].leap = Some((0.0, Some(blow)));
+        LEAP_OVER - 0.08
+    }
+
+    pub fn guard(&mut self, amount: f32) {
+        if amount > self.hero.guard && matches!(self.hero.act, Act::Idle) {
+            (self.hero.act, self.hero.t) = (Act::Brace, 0.0);
+        }
+        self.hero.guard = amount.clamp(0.0, 1.0);
+    }
+
+    pub fn foe_guards(&mut self, foe: usize, amount: f32) -> f32 {
+        self.foes[foe].guard = amount.clamp(0.0, 1.0);
+        0.35
+    }
+
+    pub fn foe_winds_up(&mut self, foe: usize) -> f32 {
+        self.foes[foe].windup = 0.01;
+        0.5
+    }
+
+    pub fn foe_rests(&mut self, foe: usize) -> f32 {
+        self.foes[foe].calm = 1.0;
+        0.4
+    }
+
+    /// It falls apart, into pieces of its own colours.
+    pub fn foe_dies(&mut self, foe: usize, sprites: &HashMap<String, Sprite>) -> f32 {
+        self.land_hero_blow();
+        self.foes[foe].crumble = 0.01;
+        self.foes[foe].health = 0.0;
+        let (x, scale) = (self.foe_home(foe), self.size.2);
+        if let Some(sprite) = sprites.get(&self.foes[foe].sprite) {
+            for _ in 0..70 {
+                let (px, py) = (self.roll(sprite.width as u32) as i32, self.roll(sprite.height as u32) as i32);
+                if let Some(color) = sprite.at(px, py) {
+                    let x = x + (px as f32 - sprite.width as f32 / 2.0) * scale;
+                    let y = self.ground() - (sprite.height as i32 - py) as f32 * scale;
+                    let (vx, vy) = ((self.part() - 0.4) * 34.0 * scale, -(self.part() * 26.0 + 4.0) * scale);
+                    let life = 0.7 + self.part() * 0.6;
+                    self.sparks.push(Spark { x, y, vx, vy, age: 0.0, life, color, heavy: true });
+                }
+            }
+        }
+        0.55
+    }
+
+    pub fn foe_splits(&mut self, foe: usize) -> f32 {
+        let mut half = FoeActor::new(&self.foes[foe].sprite);
+        (half.health, half.shown, half.flash) = (self.foes[foe].health, self.foes[foe].health, 1.0);
+        self.foes[foe].flash = 1.0;
+        self.foes.push(half);
+        0.5
+    }
+
+    pub fn cheer(&mut self) {
+        self.land_hero_blow();
+        (self.hero.act, self.hero.t) = (Act::Cheer, 0.0);
+    }
+
+    pub fn go_down(&mut self) {
+        self.land_hero_blow();
+        (self.hero.act, self.hero.t) = (Act::Down, 0.0);
+    }
+
+    pub fn stand_up(&mut self) {
+        (self.hero.act, self.hero.t) = (Act::Idle, 0.0);
+    }
+
+    pub fn is_dead(&self, foe: usize) -> bool {
+        self.foes[foe].crumble > 0.0
+    }
+
+    pub fn set_hero_health(&mut self, part: f32) {
+        self.hero.health = part;
+    }
+
+    pub fn hero_health(&self) -> f32 {
+        self.hero.shown
+    }
+
+    pub fn over_hero(&mut self, text: impl Into<String>, color: Color) {
+        self.floats.push(Float { foe: None, text: text.into(), color, age: 0.0 });
+    }
+
+    pub fn over_foe(&mut self, foe: usize, text: impl Into<String>, color: Color) {
+        self.floats.push(Float { foe: Some(foe), text: text.into(), color, age: 0.0 });
+    }
+
+    // Time.
+
+    pub fn tick(&mut self, dt: f32) {
+        self.clock += dt;
+        let ease = (dt * 9.0).min(1.0);
+        self.hero.shown += (self.hero.health - self.hero.shown) * ease;
+        for foe in &mut self.foes {
+            foe.shown += (foe.health - foe.shown) * ease;
+        }
+        self.shake = (self.shake - dt * 3.5).max(0.0);
+        for f in &mut self.floats {
+            f.age += dt;
+        }
+        self.floats.retain(|f| f.age < 1.0);
+        if self.freeze > 0.0 {
+            self.freeze -= dt;
+            return;
+        }
+        for s in &mut self.sparks {
+            s.age += dt;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.vy += if s.heavy { 90.0 } else { 40.0 } * dt * self.size.2;
+            if s.heavy && s.y > self.size.1 - 1.0 {
+                (s.y, s.vy, s.vx) = (self.size.1 - 1.0, 0.0, s.vx * 0.5);
+            }
+        }
+        self.sparks.retain(|s| s.age < s.life);
+        self.tick_hero(dt);
+        for i in 0..self.foes.len() {
+            self.tick_foe(i, dt);
+        }
+    }
+
+    fn tick_hero(&mut self, dt: f32) {
+        self.hero.flash = (self.hero.flash - dt * 4.5).max(0.0);
+        self.hero.push *= 1.0 - (dt * 8.0).min(1.0);
+        let before = self.hero.t;
+        self.hero.t += dt;
+        let t = self.hero.t;
+        match self.hero.act {
+            Act::Attack(how, _) => {
+                let runs = !matches!(how, How::Throw(_) | How::Grab(_));
+                let from = self.hero.from;
+                self.hero.way = match t {
+                    _ if !runs => from * (1.0 - smooth(t / 0.2)),
+                    t if t < 0.2 => from + (1.0 - from) * smooth(t / 0.2),
+                    t if t < LANDS + 0.06 => 1.0,
+                    t => 1.0 - smooth((t - LANDS - 0.06) / (OVER - LANDS - 0.06)),
+                };
+                if before < LANDS && t >= LANDS {
+                    self.land_hero_blow();
+                }
+                if t >= OVER {
+                    (self.hero.act, self.hero.t, self.hero.way) = (Act::Idle, 0.0, 0.0);
+                }
+            }
+            Act::Brace if t > 0.75 => (self.hero.act, self.hero.t) = (Act::Idle, 0.0),
+            Act::Hurt if t > 0.4 => (self.hero.act, self.hero.t) = (Act::Idle, 0.0),
+            _ => self.hero.way *= 1.0 - (dt * 10.0).min(1.0),
+        }
+    }
+
+    fn tick_foe(&mut self, i: usize, dt: f32) {
+        let foe = &mut self.foes[i];
+        foe.flash = (foe.flash - dt * 4.5).max(0.0);
+        foe.push *= 1.0 - (dt * 8.0).min(1.0);
+        foe.calm = (foe.calm - dt).max(0.0);
+        if foe.windup > 0.0 {
+            foe.windup += dt;
+        }
+        if foe.crumble > 0.0 {
+            foe.crumble = (foe.crumble + dt * 1.9).min(1.0);
+        }
+        let Some((t, blow)) = &mut foe.leap else { return };
+        let before = *t;
+        *t += dt;
+        let (now, blow) = (*t, if before < LEAP_LANDS && *t >= LEAP_LANDS { blow.take() } else { None });
+        if now >= LEAP_OVER {
+            foe.leap = None;
+        }
+        let Some(blow) = blow else { return };
+        self.shake = self.shake.max(blow.weight * 0.6);
+        self.freeze = 0.03 + blow.weight * 0.05;
+        self.hero.health = blow.left;
+        let (x, y) = (self.hero_home() + 5.0 * self.size.2, self.ground() - 8.0 * self.size.2);
+        if blow.stopped {
+            self.hero.push = -1.5;
+            self.burst(x, y, 12, &[(123, 228, 228), (244, 239, 226)]);
+        } else {
+            self.hero.flash = 1.0;
+            self.hero.push = -3.0 - blow.weight * 3.0;
+            (self.hero.act, self.hero.t) = (Act::Hurt, 0.0);
+            self.burst(x, y, 10, &[(224, 82, 77), (242, 145, 61)]);
+        }
+        self.over_hero(blow.text, blow.color);
+    }
+
+    fn land_hero_blow(&mut self) {
+        let Act::Attack(how, i) = self.hero.act else { return };
+        let Some(blow) = self.hero.blow.take() else { return };
+        let (x, y) = (self.foe_home(i) - 5.0 * self.size.2, self.ground() - 8.0 * self.size.2);
+        if how == How::Grab((0, 0, 0)) || matches!(how, How::Grab(_)) {
+            self.hero.flash = 0.4;
+        } else {
+            self.foes[i].flash = if blow.stopped { 0.2 } else { 1.0 };
+            self.foes[i].push = if blow.stopped { 1.0 } else { 2.0 + blow.weight * 4.0 };
+            self.shake = self.shake.max(blow.weight * 0.5);
+            self.freeze = 0.03 + blow.weight * 0.06;
+            let colors: &[Rgb] = match how {
+                _ if blow.stopped => &[(154, 164, 189), (244, 239, 226)],
+                How::Throw(c) => &[c, (244, 239, 226)],
+                _ => &[(248, 218, 90), (244, 239, 226), (242, 145, 61)],
+            };
+            self.burst(x, y, 8 + (blow.weight * 14.0) as usize, colors);
+        }
+        self.foes[i].health = blow.left;
+        self.over_foe(i, blow.text, blow.color);
+    }
+
+    // Little helpers.
+
+    /// Random enough for sparks. The game's own dice stay out of this, so that watching a fight
+    /// can't change it.
+    fn roll(&mut self, below: u32) -> u32 {
+        self.dice = self.dice.wrapping_mul(1664525).wrapping_add(1013904223);
+        (self.dice >> 12) % below.max(1)
+    }
+
+    fn part(&mut self) -> f32 {
+        self.roll(1000) as f32 / 1000.0
+    }
+
+    fn burst(&mut self, x: f32, y: f32, count: usize, colors: &[Rgb]) {
+        for _ in 0..count {
+            let (angle, speed) = (self.part() * 2.0 * PI, (12.0 + self.part() * 34.0) * self.size.2);
+            let life = 0.18 + self.part() * 0.3;
+            let color = colors[self.roll(colors.len() as u32) as usize];
+            self.sparks.push(Spark { x, y, vx: angle.cos() * speed, vy: angle.sin() * speed - 8.0, age: 0.0, life, color, heavy: false });
+        }
+    }
+
+    fn ground(&self) -> f32 {
+        self.size.1 - self.size.2
+    }
+
+    fn hero_home(&self) -> f32 {
+        if self.foes.is_empty() {
+            return self.size.0 / 2.0;
+        }
+        (self.size.0 * 0.2).clamp(8.0 * self.size.2, 30.0 * self.size.2)
+    }
+
+    fn foe_home(&self, i: usize) -> f32 {
+        let left = self.hero_home() + 11.0 * self.size.2;
+        let slot = (self.size.0 - left) / self.foes.len().max(1) as f32;
+        // In a narrow picture it stands as far to the right as it can.
+        (left + slot * (i as f32 + 0.5)).min(self.size.0 - self.foes[i].wide * self.size.2 / 2.0)
+    }
+
+    /// The cells above foe number `i`, for its name and its health.
+    pub fn foe_slot(&self, i: usize, area: Rect) -> Rect {
+        let left = self.hero_home() + 11.0 * self.size.2;
+        let slot = (area.width as f32 - left) / self.foes.len().max(1) as f32;
+        Rect::new(area.x + (left + slot * i as f32) as u16, area.y, slot as u16, area.height)
+    }
+
+    /// And the cells above your own head.
+    pub fn hero_slot(&self, area: Rect) -> Rect {
+        Rect { width: ((self.hero_home() + 11.0 * self.size.2) as u16).min(area.width), ..area }
+    }
+
+    // The picture.
+
+    /// Draws everything. `top` rows of letters stay free of sprites, for names and health.
+    pub fn draw(&mut self, sprites: &HashMap<String, Sprite>, buf: &mut Buffer, area: Rect, top: u16) {
+        let mut canvas = Canvas::new(area);
+        for foe in &mut self.foes {
+            foe.wide = sprites.get(&foe.sprite).map_or(16.0, |s| s.width as f32);
+        }
+        let tallest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.height).max().unwrap_or(16).max(16) as f32;
+        let widest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.width).max().unwrap_or(16) as f32;
+        let high = (area.height.saturating_sub(top) * 2) as f32;
+        let across = self.foes.len() as f32 * (widest + 2.0) + 22.0;
+        let scale = [4.0, 3.0, 2.0]
+            .into_iter()
+            .find(|s| (tallest + 1.0) * s <= high && across * s <= canvas.w as f32)
+            .unwrap_or(1.0);
+        self.size = (canvas.w as f32, canvas.h as f32, scale);
+        self.draw_hall(&mut canvas);
+        let sway = if self.shake > 0.0 { (self.clock * 75.0).sin() * self.shake * 3.0 * scale } else { 0.0 };
+        for i in 0..self.foes.len() {
+            self.draw_foe(&mut canvas, sprites, i, sway);
+        }
+        // Next to something really big in a small picture, there's no room for you.
+        let crowded = self.foes.len() == 1 && self.foe_home(0) - self.foes[0].wide * scale / 2.0 < self.hero_home() + 6.0 * scale;
+        if !crowded {
+            self.draw_hero(&mut canvas, sprites, sway);
+        }
+        for s in &self.sparks {
+            let fade = 1.0 - s.age / s.life;
+            canvas.dot(s.x, s.y, if s.heavy { scale } else { (scale * 0.7).max(1.0) }, s.color, fade.sqrt());
+        }
+        self.draw_shot(&mut canvas);
+        canvas.show(buf, area);
+        for f in &self.floats {
+            let x = match f.foe {
+                Some(i) if i < self.foes.len() => self.foe_home(i),
+                _ => self.hero_home(),
+            };
+            let row = (area.height as f32 * 0.42 - f.age * 4.0).max(top as f32) as u16;
+            let wide = f.text.chars().count() as u16 + 2;
+            let left = (area.x + x as u16).saturating_sub(wide / 2).clamp(area.x, area.right().saturating_sub(wide).max(area.x));
+            let line = Line::styled(format!(" {} ", f.text), paint::bold(f.color).bg(paint::NIGHT));
+            buf.set_line(left, area.y + row.min(area.height - 1), &line, wide.min(area.width));
+        }
+    }
+
+    /// A dark hall with a floor and two torches.
+    fn draw_hall(&self, canvas: &mut Canvas) {
+        let (w, h, scale) = self.size;
+        let floor = h - scale * 2.0;
+        let torches = [w * 0.38, w * 0.98];
+        let flame = 1.0 + (self.clock * 5.0).sin().round() * 0.04;
+        for y in 0..canvas.h {
+            for x in 0..canvas.w {
+                let (fx, fy) = (x as f32, y as f32);
+                let glow: f32 = torches
+                    .iter()
+                    .map(|t| {
+                        let (dx, dy) = ((fx - t) / (w * 0.4), (fy - h * 0.3) / (h * 0.9));
+                        (1.0 - (dx * dx + dy * dy).sqrt()).max(0.0) * flame
+                    })
+                    .fold(0.0, f32::max);
+                // Big stones: every second row is moved by half a stone.
+                let (stone_w, stone_h) = (12.0 * scale, 6.0 * scale);
+                let row = (fy / stone_h) as i32;
+                let along = fx + if row % 2 == 0 { 0.0 } else { stone_w / 2.0 };
+                let gap = fy % stone_h < 1.0 || along % stone_w < 1.0;
+                let mut color = mix((20, 15, 28), (74, 50, 56), glow);
+                if gap {
+                    color = mix(color, (12, 9, 17), 0.35);
+                }
+                if fy >= floor {
+                    color = mix((40, 29, 38), (112, 78, 66), glow);
+                }
+                canvas.put(x, y, color);
+            }
+        }
+    }
+
+    fn draw_shadow(&self, canvas: &mut Canvas, x: f32, wide: f32) {
+        for dx in -(wide / 2.0) as i32..=(wide / 2.0) as i32 {
+            canvas.blend(x as i32 + dx, (self.size.1 - self.size.2) as i32, (8, 6, 12), 0.5);
+        }
+    }
+
+    fn draw_foe(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>, i: usize, sway: f32) {
+        let foe = &self.foes[i];
+        let (Some(sprite), scale) = (sprites.get(&foe.sprite), self.size.2) else { return };
+        if foe.crumble >= 1.0 {
+            return;
+        }
+        let home = self.foe_home(i);
+        let breath = (self.clock * 2.6 + i as f32 * 1.7).sin();
+        let mut place = Place::new(home + foe.push * scale + sway, self.ground() + 1.0, scale);
+        place.tall = 1.0 + breath * 0.035;
+        place.wide = 1.0 - breath * 0.02;
+        if let Some((t, _)) = foe.leap {
+            // Crouch, leap over, hit, hop back.
+            let near = self.hero_home() + (5.0 + sprite.width as f32 * 0.4) * scale;
+            if t < 0.2 {
+                let p = smooth(t / 0.2);
+                (place.tall, place.wide, place.lean) = (1.0 - 0.18 * p, 1.0 + 0.12 * p, 0.12 * p);
+            } else if t < LEAP_LANDS {
+                let p = (t - 0.2) / (LEAP_LANDS - 0.2);
+                place.x = home + (near - home) * p * p;
+                place.ground -= (p * PI).sin() * 5.0 * scale;
+                (place.tall, place.wide, place.lean) = (1.12, 0.94, -0.25);
+            } else {
+                let p = smooth((t - LEAP_LANDS - 0.08) / (LEAP_OVER - LEAP_LANDS - 0.08));
+                place.x = near + (home - near) * p;
+                place.ground -= (p * PI).sin() * 2.0 * scale;
+            }
+        } else if foe.windup > 0.0 {
+            place.tall = 1.0 - 0.1 * (foe.windup * 4.0).min(1.0);
+            place.wide = 1.0 + 0.08 * (foe.windup * 4.0).min(1.0);
+            place.x += (self.clock * 40.0).sin() * 0.5 * scale;
+            place.tint = ((242, 145, 61), 0.18 + 0.12 * (self.clock * 9.0).sin());
+        } else if foe.calm > 0.0 {
+            place.tall = 0.88;
+        }
+        if foe.flash > 0.0 {
+            place.tint = ((255, 255, 255), foe.flash * 0.85);
+            place.lean = 0.15 * foe.flash;
+        }
+        place.crumble = foe.crumble;
+        self.draw_shadow(canvas, place.x, sprite.width as f32 * scale * 0.7);
+        canvas.sprite(sprite, place, &|c| c);
+        if foe.guard > 0.0 && foe.crumble == 0.0 {
+            self.arc(canvas, (place.x, self.ground() - 8.0 * scale), PI, (sprite.width as f32 * 0.5 + 3.0) * scale, (85, 150, 238), 0.3 + foe.guard * 0.5);
+        }
+    }
+
+    /// A shimmering bow of light in front of somebody who guards.
+    fn arc(&self, canvas: &mut Canvas, middle: (f32, f32), facing: f32, far: f32, color: Rgb, strength: f32) {
+        let steps = (far * 3.0) as i32;
+        for i in 0..=steps {
+            let part = i as f32 / steps as f32 * 2.0 - 1.0;
+            let angle = facing + part * 0.9;
+            let shine = strength * (1.0 - part.abs() * 0.8) * (0.8 + 0.2 * (self.clock * 6.0 + part * 4.0).sin());
+            canvas.dot(middle.0 + angle.cos() * far, middle.1 + angle.sin() * far, self.size.2, color, shine);
+        }
+    }
+
+    fn draw_hero(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>, sway: f32) {
+        let hero = &self.hero;
+        let scale = self.size.2;
+        let look = &self.look;
+        let repaint = |c: Rgb| look.repaint(c);
+        let home = self.hero_home();
+        let mut x = home + hero.push * scale + sway;
+        let ground = self.ground() + 1.0;
+        let t = hero.t;
+
+        // Which body, where the hand is (seen from the shoulder), and how the weapon lies in it.
+        let breath = (self.clock * 2.2).sin();
+        let (mut body, mut hand, mut angle) = ("body-stand", (3.5, 1.5 + breath * 0.3), -1.05 + breath * 0.06);
+        // From where to where the blade has just been, for the streak of light behind it.
+        let mut streak: Option<(f32, f32, f32)> = None;
+        let mut lift = 0.0;
+        match hero.act {
+            Act::Idle => {}
+            Act::Attack(how, foe) => {
+                let there = self.foe_home(foe) - 15.0 * scale;
+                x += (there - home).max(0.0) * hero.way;
+                let runs = !matches!(how, How::Throw(_) | How::Grab(_));
+                if runs && !(0.2..LANDS + 0.1).contains(&t) {
+                    body = if (t * 16.0) as i32 % 2 == 0 { "body-step" } else { "body-stand" };
+                } else {
+                    body = "body-step";
+                }
+                let (back, front) = match how {
+                    How::Over => (-2.7, 0.7),
+                    How::Under => (2.3, -1.0),
+                    How::Stab => (0.0, 0.0),
+                    How::Spin => (-2.4, -2.4 + 2.0 * PI),
+                    How::Throw(_) | How::Grab(_) => (-2.2, 0.0),
+                };
+                let strike = ((t - 0.2) / 0.12).clamp(0.0, 1.0);
+                let after = smooth((t - LANDS - 0.12) / 0.2);
+                angle = if t < 0.2 { -1.05 + (back + 1.05) * smooth(t / 0.14) } else { back + (front - back) * strike };
+                angle += (-1.05 - angle.min(front)) * after;
+                let reach = if how == How::Stab { -2.0 + 8.0 * strike - 4.0 * after } else { 4.0 };
+                hand = if how == How::Stab { (reach, 1.0) } else { (angle.cos() * 1.5 + 2.8, angle.sin() * 3.0 + 1.0) };
+                if strike > 0.0 && how != How::Stab && runs && after < 1.0 {
+                    let tail = back + (front - back) * (strike - 0.75).max(0.0).max(after);
+                    streak = Some((tail, back + (front - back) * strike, 0.75 * (1.0 - after)));
+                }
+            }
+            Act::Brace => {
+                body = "body-low";
+                (hand, angle) = ((-2.5, 2.5), 2.75);
+            }
+            Act::Hurt => {
+                body = "body-low";
+                (hand, angle) = ((2.0, 3.0), 0.9);
+            }
+            Act::Cheer => {
+                let hop = (t * 7.0).sin().max(0.0) * (1.0 - (t / 1.4).min(1.0));
+                lift = hop * 3.0 * scale;
+                (hand, angle) = ((2.0, -4.5), -PI / 2.0 + (t * 6.0).sin() * 0.12);
+            }
+            Act::Down => {
+                body = "body-down";
+                (hand, angle) = ((4.0, 2.0), 0.25);
+            }
+        }
+        let (dx, dy) = match body {
+            "body-down" => (1.0, 0.0),
+            _ => (0.0, 0.0),
+        };
+        let ground = ground - lift;
+        let (Some(body), Some(head)) = (sprites.get(body), sprites.get(&look.head)) else { return };
+        let hurt = ((255, 235, 225), hero.flash * 0.85);
+        let bob = if matches!(hero.act, Act::Idle) && breath > 0.3 { scale } else { 0.0 };
+        self.draw_shadow(canvas, x, 11.0 * scale);
+
+        // Back to front: scarf end, shield on the back, body, head, weapon, arm, shield in front.
+        let neck = ground - body.height as f32 * scale + bob;
+        let speed = if matches!(hero.act, Act::Attack(..)) { 2.0 } else { 1.0 };
+        for i in 0..6 {
+            let wave = (self.clock * 5.0 * speed + i as f32 * 0.9).sin() * (0.4 + i as f32 * 0.22);
+            let (sx, sy) = (x - (3.0 + i as f32) * scale, neck + (0.6 + wave) * scale);
+            canvas.dot(sx, sy, scale, repaint(if i < 5 { (240, 180, 74) } else { (189, 127, 98) }), 1.0);
+        }
+        let braced = matches!(hero.act, Act::Brace);
+        let shield = sprites.get(&look.shield);
+        if let Some(shield) = shield.filter(|_| !braced) {
+            let mut place = Place::new(x - 5.0 * scale, neck + 7.5 * scale, scale);
+            place.wide = 0.6;
+            place.tint = ((12, 9, 18), 0.35);
+            canvas.sprite(shield, place, &repaint);
+        }
+        let mut place = Place::new(x + dx * scale, ground, scale);
+        place.tint = hurt;
+        canvas.sprite(body, place, &repaint);
+        let mut place = Place::new(x + dx * scale, neck + dy * scale, scale);
+        place.tint = hurt;
+        canvas.sprite(head, place, &repaint);
+        if let Some(hat) = look.hat.as_ref().and_then(|h| sprites.get(h)) {
+            canvas.sprite(hat, place, &repaint);
+        }
+        let shoulder = (x + (dx + 1.5) * scale, neck + 2.5 * scale);
+        let palm = (shoulder.0 + hand.0 * scale, shoulder.1 + hand.1 * scale);
+        if let Some((from, to, strength)) = streak {
+            self.draw_streak(canvas, palm, from, to, strength);
+        }
+        if let Some(weapon) = sprites.get(&look.weapon) {
+            canvas.turned(weapon, (1.5, weapon.height as f32 / 2.0), palm, angle, scale, &repaint);
+        }
+        canvas.line(shoulder, palm, 2.0 * scale * 0.9, mix(repaint((44, 90, 94)), hurt.0, hurt.1));
+        canvas.dot(palm.0, palm.1, 2.0 * scale * 0.9, mix((234, 182, 142), hurt.0, hurt.1), 1.0);
+        if let Some(shield) = shield.filter(|_| braced) {
+            canvas.sprite(shield, Place::new(x + 6.0 * scale, neck + 6.5 * scale, scale), &repaint);
+        }
+        if hero.guard > 0.0 {
+            self.arc(canvas, (x, ground - 8.0 * scale), 0.0, 11.0 * scale, (123, 228, 228), 0.25 + hero.guard * 0.6);
+        }
+        self.draw_moth(canvas, sprites, x, ground);
+    }
+
+    /// Lint, who won't fight, but won't leave either.
+    fn draw_moth(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>, x: f32, ground: f32) {
+        let scale = self.size.2;
+        let up = (self.clock * 14.0).sin() > 0.0;
+        let Some(moth) = sprites.get(if up { "moth-up" } else { "moth-down" }) else { return };
+        let (dx, dy) = ((self.clock * 1.3).sin() * 2.5 - 9.5, (self.clock * 2.1).sin() * 1.5 - 14.0);
+        let at = Place::new((x + dx * scale).max(3.0 * scale), (ground + dy * scale).max(3.0 * scale), scale);
+        canvas.sprite(moth, at, &|c| c);
+    }
+
+    fn draw_streak(&self, canvas: &mut Canvas, palm: (f32, f32), from: f32, to: f32, strength: f32) {
+        let scale = self.size.2;
+        let (near, far) = (3.0 * scale, 11.5 * scale);
+        let span = to - from;
+        if span.abs() < 0.05 {
+            return;
+        }
+        for y in (palm.1 - far) as i32..=(palm.1 + far) as i32 {
+            for x in (palm.0 - far) as i32..=(palm.0 + far) as i32 {
+                let (dx, dy) = (x as f32 + 0.5 - palm.0, y as f32 + 0.5 - palm.1);
+                let away = (dx * dx + dy * dy).sqrt();
+                if away < near || away > far {
+                    continue;
+                }
+                // How far along the swing this pixel is: 0.0 at its start, 1.0 where the blade is now.
+                let turns = [0.0, 2.0 * PI, -2.0 * PI];
+                let angle = dy.atan2(dx);
+                let along = turns.iter().map(|t| (angle + t - from) / span).filter(|p| (0.0..=1.0).contains(p)).fold(-1.0, f32::max);
+                if along >= 0.0 {
+                    let edge = ((away - near) / (far - near)).powf(0.7);
+                    canvas.blend(x, y, (255, 246, 214), strength * along * edge);
+                }
+            }
+        }
+    }
+
+    /// Things in the air.
+    fn draw_shot(&self, canvas: &mut Canvas) {
+        let Act::Attack(how, foe) = self.hero.act else { return };
+        let (color, back) = match how {
+            How::Throw(c) => (c, false),
+            How::Grab(c) => (c, true),
+            _ => return,
+        };
+        let scale = self.size.2;
+        let part = (self.hero.t - 0.1) / (LANDS - 0.1);
+        if !(0.0..=1.0).contains(&part) {
+            return;
+        }
+        let (from, to) = (self.hero_home() + 6.0 * scale, self.foe_home(foe));
+        for i in 0..7 {
+            let p = (part - i as f32 * 0.05).max(0.0);
+            let p = if back { 1.0 - p } else { p };
+            let (x, y) = (from + (to - from) * p, self.ground() - (8.0 + (p * PI).sin() * 5.0) * scale);
+            let size = (3.5 - i as f32 * 0.4) * scale;
+            canvas.dot(x, y, size, if i == 0 { mix(color, (255, 255, 255), 0.6) } else { color }, 1.0 - i as f32 * 0.13);
+        }
+    }
+}
+
+impl FoeActor {
+    fn new(sprite: &str) -> Self {
+        Self { sprite: sprite.into(), leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+    }
+}
+
+/// From 0 to 1, slow at both ends.
+fn smooth(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pixels;
+
+    fn blow(left: f32, stopped: bool) -> Blow {
+        Blow { text: "5".into(), color: Color::Red, left, weight: 0.5, stopped }
+    }
+
+    fn wait(stage: &mut Stage, seconds: f32) {
+        for _ in 0..(seconds * 60.0) as usize {
+            stage.tick(1.0 / 60.0);
+        }
+    }
+
+    #[test]
+    fn a_blow_lands_in_the_middle_of_the_swing() {
+        let mut stage = Stage::new(Look::plain("head-her"), &["blob"]);
+        let pause = stage.attack(0, How::Over, blow(0.4, false));
+        wait(&mut stage, 0.2);
+        assert_eq!(stage.foes[0].health, 1.0, "still running");
+        wait(&mut stage, pause - 0.2);
+        assert_eq!(stage.foes[0].health, 0.4);
+    }
+
+    #[test]
+    fn quick_blows_are_never_lost() {
+        let mut stage = Stage::new(Look::plain("head-her"), &["blob"]);
+        for left in [0.8, 0.6, 0.4] {
+            stage.attack(0, How::Spin, blow(left, false));
+        }
+        stage.foe_attacks(0, blow(0.5, false));
+        assert_eq!(stage.foes[0].health, 0.4);
+        wait(&mut stage, 1.0);
+        assert_eq!(stage.hero.health, 0.5);
+    }
+
+    /// Every pose, every way to hit, every monster, in windows of every size.
+    #[test]
+    fn it_can_always_be_drawn() {
+        let sprites = pixels::load();
+        for (w, h) in [(80, 11), (31, 8), (200, 60), (20, 3), (5, 1)] {
+            let area = Rect::new(0, 0, w, h);
+            let mut buf = Buffer::empty(area);
+            for name in sprites.keys() {
+                let mut stage = Stage::new(Look::plain("head-him"), &[name, "rat"]);
+                stage.draw(&sprites, &mut buf, area, 1);
+                for how in [How::Over, How::Under, How::Stab, How::Spin, How::Throw((1, 2, 3)), How::Grab((1, 2, 3))] {
+                    stage.attack(1, how, blow(0.5, how == How::Stab));
+                    for _ in 0..6 {
+                        wait(&mut stage, 0.1);
+                        stage.draw(&sprites, &mut buf, area, 1);
+                    }
+                }
+                stage.foe_splits(0);
+                stage.foe_dies(1, &sprites);
+                stage.foe_winds_up(0);
+                stage.guard(1.0);
+                stage.foe_attacks(0, blow(0.1, true));
+                stage.go_down();
+                for _ in 0..8 {
+                    wait(&mut stage, 0.1);
+                    stage.draw(&sprites, &mut buf, area, 1);
+                }
+            }
+        }
+    }
+}

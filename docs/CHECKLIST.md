@@ -16,6 +16,8 @@ design rules.
 - [ ] **Everything can be traced back** to the official documentation. Every idea has its reference.
 - [ ] **Not boring.** What you learn becomes a new way to fight, not only another puzzle.
 - [ ] **Ideas come back** on later floors, so they stick.
+- [ ] **Fights are watched, not read.** You and the monster are both on the screen, and you see every swing,
+      block and hit. Words are one small line, which says what your code was asked and what it gave.
 - [ ] **For a PC with a keyboard.** No phone version, and no tapping in place of typing.
 
 ## How we check it

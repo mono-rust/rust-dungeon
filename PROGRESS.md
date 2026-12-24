@@ -25,9 +25,25 @@
 - 60 tests, among them a robot that plays both floors to the end.
 - Tried in a real terminal on Linux. Not tried on Windows or macOS, and not by a person who is new to Rust.
 
+## Round 2: more than fights (24 December 2026)
+
+- Golem rooms: you write the steps, the golem walks them. One per floor.
+- A diary, page by page, from somebody who was here before you.
+- A hole in the first room, straight to the boss, for people who know the floor already. Winning there gives
+  everything the floor has to give, so nobody has to sit through what they know.
+- The first scrap explains itself.
+
+## Round 3: fights you watch (24 December 2026)
+
+The aim: a fight should be more than a line of text that says "swings for 5 damage".
+
+- You and the monster stand on a stage and move: run, swing, stab, throw, block, get hit, fall, cheer.
+- The words of a fight are down to one line. After a lost fight, `Ctrl+O` still shows all of them.
+- Your code stays on the screen while it fights, and the line that runs is lit.
+- You pick who falls in, her or him.
+
 ## Ideas for later
 
 - Floors: structs and enums, `Option` and `Result`, lists and iterators, traits, lifetimes, smart pointers,
   threads.
-- Rooms that are neither lesson nor fight: a stone golem you program to walk to a chest.
 - Open your own editor (`$EDITOR`) from a fight.

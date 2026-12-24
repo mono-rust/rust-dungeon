@@ -41,6 +41,26 @@ mod dungeon {
         println!("{line}");
     }
 
+    /// The lines that ran since the last message. `trace.rs` puts a call to `here` in front of
+    /// every statement. After 60 lines only the last one is kept, or a long loop would drown us.
+    static PATH: [AtomicUsize; 60] = [const { AtomicUsize::new(0) }; 60];
+    static PATH_LENGTH: AtomicUsize = AtomicUsize::new(0);
+
+    #[inline(never)]
+    pub fn here(line: usize) {
+        let n = PATH_LENGTH.load(Relaxed).min(PATH.len() - 1);
+        PATH[n].store(line, Relaxed);
+        PATH_LENGTH.store(n + 1, Relaxed);
+    }
+
+    pub fn send_path() {
+        let n = PATH_LENGTH.swap(0, Relaxed);
+        if n > 0 {
+            let lines: Vec<String> = PATH[..n].iter().map(|l| l.load(Relaxed).to_string()).collect();
+            send("path", &[&lines.join(",")]);
+        }
+    }
+
     fn catch_panics() {
         std::panic::set_hook(Box::new(|info| {
             let text = match info.payload().downcast_ref::<&str>() {
@@ -60,7 +80,9 @@ mod dungeon {
         for (show, yours, wanted) in turns {
             send("turn", &[show]);
             let wanted = wanted();
-            match std::panic::catch_unwind(yours) {
+            let got = std::panic::catch_unwind(yours);
+            send_path();
+            match got {
                 Ok(got) => send("answer", &[&got, &wanted]),
                 Err(_) => {
                     let (text, line) = LAST_PANIC.lock().unwrap().clone();
@@ -74,6 +96,7 @@ mod dungeon {
     pub fn battle(fight: fn()) {
         catch_panics();
         if std::panic::catch_unwind(fight).is_err() {
+            send_path();
             let (text, line) = LAST_PANIC.lock().unwrap().clone();
             send("panic", &[&text, &line.to_string(), ""]);
         }
@@ -84,7 +107,7 @@ mod dungeon {
 /// What a boss arena can say to the game.
 #[allow(warnings)]
 mod stage {
-    use super::dungeon::send;
+    use super::dungeon::{send, send_path};
     /// How much health both sides start with, for the bars.
     pub fn begin(hero: i32, foe: i32) {
         send("begin", &[&hero.to_string(), &foe.to_string()]);
@@ -95,20 +118,34 @@ mod stage {
     }
     /// Show a call to your code and what it gave back.
     pub fn called(call: impl AsRef<str>, gave: impl AsRef<str>) {
+        send_path();
         send("called", &[call.as_ref(), gave.as_ref()]);
     }
     pub fn say(text: impl AsRef<str>) {
         send("say", &[text.as_ref()]);
     }
+    /// It strikes, and your shield stops all of it.
+    pub fn block(text: impl AsRef<str>) {
+        send("block", &[text.as_ref()]);
+    }
+    /// You try something, and it does nothing.
+    pub fn miss(what: &str, text: impl AsRef<str>) {
+        send("miss", &[text.as_ref(), what]);
+    }
     /// Someone got hurt. `left` is the health that remains.
     pub fn hurt_foe(damage: i32, left: i32, text: impl AsRef<str>) {
-        send("foe", &[&damage.to_string(), &left.to_string(), text.as_ref()]);
+        send("foe", &[&damage.to_string(), &left.to_string(), text.as_ref(), ""]);
+    }
+    /// The same, but you throw something instead of swinging your weapon.
+    pub fn throw_at_foe(what: &str, damage: i32, left: i32, text: impl AsRef<str>) {
+        send("foe", &[&damage.to_string(), &left.to_string(), text.as_ref(), what]);
     }
     pub fn hurt_hero(damage: i32, left: i32, text: impl AsRef<str>) {
         send("hero", &[&damage.to_string(), &left.to_string(), text.as_ref()]);
     }
     /// Show a room with a golem in it, one letter per tile.
     pub fn picture(rows: &str) {
+        send_path();
         send("picture", &[rows]);
     }
     /// Stop here, whatever your code still wants to do.

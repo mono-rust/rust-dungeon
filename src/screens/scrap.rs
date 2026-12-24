@@ -4,12 +4,12 @@
 //! After every two runes the next one sparks: then you get a small piece of Rust, and if you
 //! know what it does, the rune works twice as hard. Ideas from earlier floors come back here.
 
-use super::{Go, Screen, duel::backdrop, go_on};
+use super::{Go, Screen, go_on};
 use crate::content::Call;
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
-use crate::pixels::Effect;
 use crate::scrap::{self, Foe, Happening, Move, Plan};
+use crate::stage::{Blow, How, Stage};
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -29,14 +29,6 @@ struct Question {
     at: usize,
     picked: Option<usize>,
     cast: Move,
-}
-
-/// A number that floats up from whoever got hurt.
-struct Float {
-    foe: Option<usize>,
-    text: String,
-    color: ratatui::style::Color,
-    age: f32,
 }
 
 enum Phase {
@@ -60,15 +52,18 @@ pub struct Scrap {
     foe: usize,
     sparks: usize,
     line: String,
-    floats: Vec<Float>,
+    /// You and them, moving.
+    stage: Stage,
+    /// How the rune in your hand hits: with a swing, a throw, or all the way round.
+    how: Option<How>,
     /// Health as the screen shows it, which runs a little behind the rules.
-    shown: Vec<f32>,
+    shown: Vec<i32>,
     shown_hp: i32,
-    flash: Vec<f32>,
-    crumble: Vec<f32>,
-    lunge: Vec<f32>,
-    ouch: f32,
+    /// Rows for the list of moves.
+    low: u16,
     prize: String,
+    /// How it ended, once it did: did you win?
+    over: Option<bool>,
 }
 
 impl Scrap {
@@ -85,9 +80,16 @@ impl Scrap {
             &runes,
             &save.relics,
         );
-        let count = rules.foes.len();
+        let kinds: Vec<&str> = rules.foes.iter().map(|f| f.sprite).collect();
+        let mut stage = Stage::new(game.look(), &kinds);
+        stage.set_hero_health(rules.hp as f32 / rules.max_hp as f32);
+        // Two moves you always have, your runes, and `combo()` if you know `fn`.
+        let moves = 2 + rules.runes.len() + rules.runes.iter().any(|(r, _)| r == "fn") as usize;
         Self {
-            shown: rules.foes.iter().map(|f| f.hp as f32).collect(),
+            stage,
+            how: None,
+            low: (moves as u16 + 2).max(8),
+            shown: rules.foes.iter().map(|f| f.hp).collect(),
             shown_hp: rules.hp,
             rules,
             phase: if first { Phase::Hello } else { Phase::Choose },
@@ -97,12 +99,8 @@ impl Scrap {
             foe: 0,
             sparks: 0,
             line: scrap::hello(kind).to_string(),
-            floats: Vec::new(),
-            flash: vec![0.0; count],
-            crumble: vec![0.0; count],
-            lunge: vec![0.0; count],
-            ouch: 0.0,
             prize: String::new(),
+            over: None,
         }
     }
 
@@ -140,6 +138,19 @@ impl Scrap {
                 format!("{}{}", text.title, if strong { ", twice as strong!" } else { "." })
             }
             other => format!("{}.", scrap::name(other)),
+        };
+        self.how = match m {
+            Move::Rune(id) => Some(match id.as_str() {
+                "for" => How::Spin,
+                "as" | "borrow" => How::Throw((123, 228, 228)),
+                "let" => How::Throw((167, 107, 219)),
+                "mut" => How::Throw((244, 239, 226)),
+                "move" => How::Grab((248, 218, 90)),
+                "scope" => How::Over,
+                "slice" => How::Stab,
+                _ => How::Under,
+            }),
+            _ => None,
         };
         let happenings = self.rules.play(m, self.foe, strong);
         self.queue.extend(happenings);
@@ -208,84 +219,93 @@ impl Scrap {
         if right { count.0 += 1 } else { count.1 += 1 }
     }
 
-    fn show(&mut self, happening: Happening) -> f32 {
+    fn show(&mut self, happening: Happening, game: &Game) -> f32 {
         let name = |s: &Self, foe: usize| s.rules.foes[foe].name.to_string();
+        let left = |s: &Self, foe: usize| s.shown[foe] as f32 / s.rules.foes[foe].max.max(1) as f32;
         match happening {
             Happening::HitFoe { foe, damage, blocked } => {
-                self.shown[foe] = (self.shown[foe] - damage as f32).max(0.0);
-                self.flash[foe] = 1.0;
-                let text = if damage == 0 { "blocked".to_string() } else { format!("-{damage}") };
-                let color = if damage == 0 { paint::SOFT } else { paint::GOLD };
-                self.floats.push(Float { foe: Some(foe), text, color, age: 0.0 });
+                self.shown[foe] = (self.shown[foe] - damage).max(0);
+                let (text, color) = if damage == 0 { ("blocked".to_string(), paint::SOFT) } else { (format!("-{damage}"), paint::GOLD) };
                 if blocked > 0 && damage > 0 {
                     self.line = format!("Its guard takes {blocked}, the rest goes through.");
                 }
-                0.22
+                let how = self.how.unwrap_or_else(|| self.stage.next_swing());
+                let weight = (damage as f32 / 14.0).min(1.0);
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text, color, left, weight, stopped: damage == 0 })
             }
             Happening::FoeDied { foe } => {
-                self.crumble[foe] = 0.01;
                 self.line = format!("{} falls apart.", name(self, foe));
-                0.35
+                self.stage.foe_dies(foe, &game.sprites)
             }
             Happening::Split { foe } => {
-                let half = self.shown[foe];
-                self.shown.push(half);
-                self.flash.push(1.0);
-                self.crumble.push(0.0);
-                self.lunge.push(0.0);
+                self.shown.push(self.shown[foe]);
                 self.line = format!("{} splits in two!", name(self, foe));
-                0.5
+                self.stage.foe_splits(foe)
             }
             Happening::HitHero { foe, damage, blocked } => {
-                self.lunge[foe] = 1.0;
                 self.shown_hp = (self.shown_hp - damage).max(0);
-                if damage > 0 {
-                    self.ouch = 1.0;
-                }
-                let text = if damage > 0 { format!("-{damage}") } else { "blocked".into() };
-                self.floats.push(Float { foe: None, text, color: if damage > 0 { paint::RED } else { paint::CYAN }, age: 0.0 });
                 self.line = match (damage, blocked) {
                     (0, _) => format!("{} hits your guard.", name(self, foe)),
                     (d, 0) => format!("{} hits you for {d}.", name(self, foe)),
                     (d, b) => format!("{} hits you for {d}. Your guard took {b}.", name(self, foe)),
                 };
-                0.55
+                let (text, color) = if damage > 0 { (format!("-{damage}"), paint::RED) } else { ("blocked".into(), paint::CYAN) };
+                let left = self.shown_hp as f32 / self.rules.max_hp as f32;
+                let weight = (damage as f32 / 10.0).clamp(0.2, 1.0);
+                self.stage.foe_attacks(foe, Blow { text, color, left, weight, stopped: damage == 0 })
             }
             Happening::HeroGuards(n) => {
-                self.floats.push(Float { foe: None, text: format!("+{n} guard"), color: paint::CYAN, age: 0.0 });
-                0.2
+                self.stage.guard(self.rules.guard.max(n) as f32 / 14.0);
+                self.stage.over_hero(format!("+{n} guard"), paint::CYAN);
+                0.3
             }
             Happening::FoeGuards { foe, amount } => {
                 self.line = format!("{} hides behind {amount} guard.", name(self, foe));
-                0.45
+                self.stage.over_foe(foe, format!("+{amount} guard"), paint::BLUE);
+                self.stage.foe_guards(foe, amount as f32 / 12.0)
             }
             Happening::FoeRests { foe } => {
                 self.line = format!("{} catches its breath.", name(self, foe));
-                0.4
+                self.stage.over_foe(foe, "z z", paint::SOFT);
+                self.stage.foe_rests(foe)
             }
             Happening::FoeWindsUp { foe } => {
                 self.line = format!("{} winds up. That will hurt.", name(self, foe));
-                0.5
+                self.stage.foe_winds_up(foe)
             }
-            Happening::Pinned { foe } => {
-                self.floats.push(Float { foe: Some(foe), text: "pinned".into(), color: paint::PURPLE, age: 0.0 });
-                0.3
-            }
-            Happening::Rewritten { foe } => {
-                self.floats.push(Float { foe: Some(foe), text: "rewritten".into(), color: paint::PURPLE, age: 0.0 });
-                0.3
+            Happening::Pinned { foe } | Happening::Rewritten { foe } => {
+                let text = if matches!(happening, Happening::Pinned { .. }) { "pinned" } else { "rewritten" };
+                let how = self.how.unwrap_or(How::Throw((167, 107, 219)));
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text: text.into(), color: paint::PURPLE, left, weight: 0.1, stopped: false })
             }
             Happening::Waits { foe } => {
-                self.floats.push(Float { foe: Some(foe), text: "waits".into(), color: paint::PURPLE, age: 0.0 });
+                self.stage.over_foe(foe, "waits", paint::PURPLE);
                 0.12
             }
             Happening::Packed(what) => {
                 self.line = format!("`combo()` is now {what}.");
+                self.stage.over_hero("packed", paint::PURPLE);
                 0.3
             }
             Happening::NewTurn => 0.0,
-            Happening::Won => 0.5,
-            Happening::Lost => 0.6,
+            Happening::Won => {
+                self.stage.cheer();
+                0.7
+            }
+            Happening::Lost => {
+                self.stage.go_down();
+                1.0
+            }
+        }
+    }
+
+    /// Between turns, the shimmer of every guard is as strong as the rules say.
+    fn show_guards(&mut self) {
+        self.stage.guard(self.rules.guard as f32 / 14.0);
+        for (i, foe) in self.rules.foes.iter().enumerate().take(self.stage.foes.len()) {
+            self.stage.foe_guards(i, foe.guard as f32 / 12.0);
         }
     }
 
@@ -387,19 +407,7 @@ impl Screen for Scrap {
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
-        for v in self.flash.iter_mut().chain([&mut self.ouch]) {
-            *v = (*v - dt * 4.5).max(0.0);
-        }
-        for v in &mut self.lunge {
-            *v = (*v - dt * 3.0).max(0.0);
-        }
-        for v in self.crumble.iter_mut().filter(|v| **v > 0.0) {
-            *v = (*v + dt * 2.0).min(1.0);
-        }
-        for f in &mut self.floats {
-            f.age += dt;
-        }
-        self.floats.retain(|f| f.age < 0.9);
+        self.stage.tick(dt);
         if !matches!(self.phase, Phase::Showing) {
             return Go::Stay;
         }
@@ -408,14 +416,22 @@ impl Screen for Scrap {
             return Go::Stay;
         }
         match self.queue.pop_front() {
-            Some(Happening::Won) => {
+            Some(happening) => {
+                self.over = match happening {
+                    Happening::Won => Some(true),
+                    Happening::Lost => Some(false),
+                    _ => None,
+                };
+                self.wait = self.show(happening, game);
+            }
+            None if self.over == Some(true) => {
                 self.collect(game);
                 self.phase = Phase::Won;
             }
-            Some(Happening::Lost) => self.phase = Phase::Lost,
-            Some(happening) => self.wait = self.show(happening),
+            None if self.over == Some(false) => self.phase = Phase::Lost,
             None => {
                 self.aim();
+                self.show_guards();
                 self.phase = Phase::Choose;
                 // Nothing left to do this turn? Then it's over by itself.
                 let can_act = self.rules.moves().iter().any(|m| self.rules.problem_with(m, self.foe).is_none());
@@ -429,18 +445,13 @@ impl Screen for Scrap {
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let moves = self.rules.moves();
-        let low = 12;
-        let stage = Rect::new(area.x, area.y, area.width, area.height - low - 1);
-        backdrop(buf, stage, self.ouch);
-        let count = self.shown.len() as u16;
-        let slot = (area.width - 26) / count;
-        // A slime that just split is two in the rules before the screen has shown it.
-        for (i, foe) in self.rules.foes.iter().enumerate().take(self.shown.len()) {
-            let place = Rect::new(area.x + 24 + slot * i as u16, stage.y, slot, stage.height);
-            self.draw_foe(game, buf, place, i, foe);
+        let stage = Rect::new(area.x, area.y, area.width, area.height - self.low - 1);
+        self.stage.draw(&game.sprites, buf, stage, 3);
+        for (i, foe) in self.rules.foes.iter().enumerate().take(self.stage.foes.len()) {
+            self.draw_foe(buf, self.stage.foe_slot(i, stage), i, foe);
         }
-        self.draw_hero(buf, Rect::new(area.x + 2, stage.y + 1, 22, stage.height - 1));
-        let panel = Rect::new(area.x, stage.bottom(), area.width, low);
+        self.draw_hero(buf, self.stage.hero_slot(stage));
+        let panel = Rect::new(area.x, stage.bottom(), area.width, self.low);
         let inner = paint::panel(buf, panel, "", paint::EDGE);
         let line = paint::marked(&self.line, bold(paint::TEXT));
         buf.set_line(panel.x + 2, panel.y, &Line::from([vec![Span::raw(" ")], line, vec![Span::raw(" ")]].concat()), panel.width - 4);
@@ -482,21 +493,9 @@ impl Screen for Scrap {
 }
 
 impl Scrap {
-    fn draw_foe(&self, game: &Game, buf: &mut Buffer, area: Rect, i: usize, foe: &Foe) {
-        let sprite = game.sprite(foe.sprite);
-        let breath = ((game.clock * 2.6 + i as f32 * 1.7).sin() * 0.9).round() as i32;
-        let effect = Effect {
-            flash: self.flash[i] * 0.85,
-            crumble: self.crumble[i],
-            drop: breath,
-            shift: -(self.lunge[i] * 7.0) as i32,
-            dim: 0.0,
-            largest: 3,
-        };
-        // Leave room for the name, the bar and the plan above its head.
-        let floor = Rect { height: area.height - 3, y: area.y + 3, ..area };
-        sprite.draw(buf, floor, effect);
-        if self.crumble[i] >= 1.0 || foe.hp <= 0 && self.crumble[i] > 0.0 {
+    /// What's above the head of a foe: its name, its health, and what it's up to.
+    fn draw_foe(&self, buf: &mut Buffer, area: Rect, i: usize, foe: &Foe) {
+        if self.stage.is_dead(i) {
             return;
         }
         let aimed = i == self.foe && self.rules.foes.len() > 1 && matches!(self.phase, Phase::Choose);
@@ -507,14 +506,10 @@ impl Scrap {
         paint::center(buf, Rect { height: 1, ..area }, name);
         let wide = area.width.min(20) - 4;
         let bar = Rect::new(area.x + (area.width - wide) / 2, area.y + 1, wide, 1);
-        paint::bar(buf, bar, self.shown[i] / foe.max as f32, paint::EMBER);
-        buf.set_string(bar.right() + 1, bar.y, format!("{}", self.shown[i] as i32), bold(paint::TEXT));
+        paint::bar(buf, bar, self.stage.foes[i].shown, paint::EMBER);
+        buf.set_string(bar.right() + 1, bar.y, format!("{}", self.shown[i]), bold(paint::TEXT));
         let plan = self.plan_text(foe, area.width < 24);
         paint::center(buf, Rect::new(area.x, area.y + 2, area.width, 1), plan);
-        for f in self.floats.iter().filter(|f| f.foe == Some(i)) {
-            let y = (area.y + 6).saturating_sub((f.age * 5.0) as u16);
-            paint::center(buf, Rect::new(area.x, y, area.width, 1), Line::styled(f.text.clone(), bold(f.color)));
-        }
     }
 
     fn plan_text(&self, foe: &Foe, short: bool) -> Line<'static> {
@@ -539,37 +534,33 @@ impl Scrap {
         Line::from(spans)
     }
 
+    /// The same for you: health, energy, guard, and whether the next rune sparks.
     fn draw_hero(&self, buf: &mut Buffer, area: Rect) {
+        let left = area.x + 1;
         let hp = self.shown_hp;
-        let mut y = area.y;
-        let mut put = |line: Line| {
-            buf.set_line(area.x, y, &line, area.width);
-            y += 1;
-        };
-        put(Line::from(vec![
+        let line = Line::from(vec![
             Span::styled("♥ ", bold(paint::RED)),
             Span::styled(format!("{hp}"), bold(paint::TEXT)),
             Span::styled(format!(" of {}", self.rules.max_hp), fg(paint::SOFT)),
-        ]));
-        put(Line::default());
-        let guard = if self.rules.guard > 0 { bold(paint::CYAN) } else { fg(paint::FAINT) };
-        put(Line::styled(format!("guard {}", self.rules.guard), guard));
+        ]);
+        buf.set_line(left, area.y, &line, area.width - 1);
+        paint::bar(buf, Rect::new(left + 11, area.y, area.width.saturating_sub(13).min(16), 1), self.stage.hero_health(), paint::RED);
         let energy = "●".repeat(self.rules.energy.max(0) as usize) + &"○".repeat((scrap::ENERGY - self.rules.energy).max(0) as usize);
-        put(Line::from(vec![Span::styled("energy ", fg(paint::SOFT)), Span::styled(energy, bold(paint::GOLD))]));
-        let sparks = "✦".repeat(self.sparks) + &"✧".repeat(SPARKS - self.sparks);
+        let guard = if self.rules.guard > 0 { bold(paint::CYAN) } else { fg(paint::FAINT) };
+        let line = Line::from(vec![
+            Span::styled("energy ", fg(paint::SOFT)),
+            Span::styled(energy, bold(paint::GOLD)),
+            Span::styled(format!("  guard {}", self.rules.guard), guard),
+        ]);
+        buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        put(Line::from(vec![
-            Span::styled("spark  ", fg(paint::SOFT)),
-            Span::styled(sparks, bold(if ready { paint::CYAN } else { paint::FAINT })),
-        ]));
-        if ready {
-            put(Line::styled("The next rune sparks!", bold(paint::CYAN)));
-        }
-        paint::bar(buf, Rect::new(area.x, area.y + 1, 18, 1), hp as f32 / self.rules.max_hp as f32, paint::RED);
-        for f in self.floats.iter().filter(|f| f.foe.is_none()) {
-            let y = (area.y + 9).saturating_sub((f.age * 3.0) as u16).min(area.bottom() - 1);
-            buf.set_string(area.x + 2, y, &f.text, bold(f.color));
-        }
+        let line = if ready {
+            Line::styled("✦✦ The next rune sparks!", bold(paint::CYAN))
+        } else {
+            let sparks = "✦".repeat(self.sparks) + &"✧".repeat(SPARKS - self.sparks);
+            Line::from(vec![Span::styled("spark  ", fg(paint::SOFT)), Span::styled(sparks, bold(paint::FAINT))])
+        };
+        buf.set_line(left, area.y + 2, &line, area.width - 1);
     }
 
     fn draw_moves(&self, buf: &mut Buffer, area: Rect, moves: &[Move]) {

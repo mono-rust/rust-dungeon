@@ -1,6 +1,6 @@
 //! The first screen.
 
-use super::{Go, Screen, arrive::Arrive, go_on, map::Map};
+use super::{Go, Screen, go_on, map::Map, pick::Pick};
 use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
 use crate::pixels::{self, Effect, Sprite};
@@ -38,11 +38,10 @@ impl Title {
 
     fn pick(&mut self, game: &mut Game) -> Go {
         match Self::options(game)[self.choice] {
+            // An adventure from before you could pick.
+            "Go on" if game.save.hero.is_empty() => Go::Open(Box::new(Pick::new(game))),
             "Go on" => Go::Open(Box::new(Map::new())),
-            "Fall in" => {
-                game.enter_floor(1);
-                Go::Open(Box::new(Arrive::new(game)))
-            }
+            "Fall in" => Go::Open(Box::new(Pick::new(game))),
             "Start again from nothing" => {
                 self.sure = true;
                 Go::Stay
@@ -58,9 +57,8 @@ impl Screen for Title {
             self.sure = false;
             if key.code == KeyCode::Char('y') {
                 game.save = Save::default();
-                game.enter_floor(1);
                 self.choice = 0;
-                return Go::Open(Box::new(Arrive::new(game)));
+                return Go::Open(Box::new(Pick::new(game)));
             }
             return Go::Stay;
         }

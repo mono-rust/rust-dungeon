@@ -412,6 +412,29 @@ impl Editor {
         }
     }
 
+    /// Draws the code while it runs: the last of `lines` is where it is now, and the others are
+    /// where it has been.
+    pub fn follow(&mut self, buf: &mut Buffer, area: Rect, lines: &[usize]) {
+        let (row, problems) = (self.row, std::mem::take(&mut self.problems));
+        if let Some(now) = lines.last() {
+            self.row = now.saturating_sub(1).min(self.lines.len() - 1);
+        }
+        self.draw(buf, area, false);
+        (self.row, self.problems) = (row, problems);
+        for (i, line) in lines.iter().enumerate() {
+            let Some(y) = (line - 1).checked_sub(self.top).filter(|y| *y < area.height as usize) else { continue };
+            let y = area.y + y as u16;
+            let last = i + 1 == lines.len();
+            let back = if last { Color::Rgb(92, 68, 30) } else { Color::Rgb(44, 34, 40) };
+            for x in area.left()..area.right() {
+                buf[(x, y)].set_bg(back);
+            }
+            if last {
+                buf.set_string(area.x, y, "▶", paint::bold(paint::GOLD).bg(back));
+            }
+        }
+    }
+
     /// Draws the code with line numbers. `active` shows the cursor.
     pub fn draw(&mut self, buf: &mut Buffer, area: Rect, active: bool) {
         let gutter = 4;

@@ -14,6 +14,7 @@
 
 mod diagnostics;
 
+use crate::trace;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -74,15 +75,22 @@ pub enum Event {
     /// Your own `println!`.
     Printed(String),
     Turn(String),
+    /// The lines of your code that ran since the last message, in order.
+    Path(Vec<usize>),
     Answer { got: String, wanted: String },
     Panic { text: String, line: usize, wanted: String },
     Begin { hero: i32, foe: i32 },
     Round(String),
     Called { call: String, gave: String },
     Say(String),
+    /// Its attack did nothing, thanks to your shield.
+    Block(String),
+    /// Your attack did nothing. `what` is the thing you threw, if any.
+    Miss { text: String, what: String },
     /// A room with a golem in it, see `mod golem` in `harness.rs`.
     Picture(String),
-    HurtFoe { damage: i32, left: i32, text: String },
+    /// `what` is the thing you threw, or nothing for your weapon.
+    HurtFoe { damage: i32, left: i32, text: String, what: String },
     HurtHero { damage: i32, left: i32, text: String },
     Win(String),
     Lose(String),
@@ -186,23 +194,20 @@ fn wrap(job: &Job) -> (String, String) {
     }
 }
 
-fn compile_and_run(base: &Path, job: &Job) -> std::io::Result<Verdict> {
-    use std::sync::atomic::{AtomicU32, Ordering};
-    static COUNT: AtomicU32 = AtomicU32::new(0);
-    // Every run gets its own folder, so an old run that is still being killed can't get in the way.
-    let dir = base.join(format!("run-{}", COUNT.fetch_add(1, Ordering::Relaxed)));
-    std::fs::create_dir_all(&dir)?;
-    let (spell, main) = wrap(job);
-    std::fs::write(dir.join("spell.rs"), &spell)?;
-    std::fs::write(dir.join("main.rs"), main)?;
-    let program = dir.join(if cfg!(windows) { "spell.exe" } else { "spell" });
+enum Compiled {
+    /// With the compiler's warnings.
+    Fine(Vec<Problem>),
+    Refused(Verdict),
+}
 
+fn compile(dir: &Path, spell: &str, program: &Path) -> std::io::Result<Compiled> {
+    std::fs::write(dir.join("spell.rs"), spell)?;
     let mut compiler = rustc()
-        .current_dir(&dir)
+        .current_dir(dir)
         .args(["main.rs", "--edition=2024", "--crate-name=spell", "--error-format=json"])
         // No debug information and no optimising: the build is what the player waits for.
         .args(["-C", "debuginfo=0", "-C", "opt-level=0", "-o"])
-        .arg(&program)
+        .arg(program)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -216,17 +221,38 @@ fn compile_and_run(base: &Path, job: &Job) -> std::io::Result<Verdict> {
     let status = wait(&mut compiler, COMPILE_LIMIT)?;
     let problems = diagnostics::read(&reader.join().unwrap_or_default());
     let (errors, warnings): (Vec<_>, Vec<_>) = problems.into_iter().partition(|p| p.is_error);
-    match status {
-        None => return Ok(Verdict::Broken("The compiler took more than 30 seconds, so the game stopped it.".into())),
-        Some(s) if !s.success() => {
-            let _ = std::fs::remove_dir_all(&dir);
-            if errors.is_empty() {
-                return Ok(Verdict::Broken("The compiler stopped without saying why.".into()));
-            }
-            return Ok(Verdict::Refused(errors));
-        }
-        Some(_) => {}
+    Ok(match status {
+        None => Compiled::Refused(Verdict::Broken("The compiler took more than 30 seconds, so the game stopped it.".into())),
+        Some(s) if s.success() => Compiled::Fine(warnings),
+        Some(_) if errors.is_empty() => Compiled::Refused(Verdict::Broken("The compiler stopped without saying why.".into())),
+        Some(_) => Compiled::Refused(Verdict::Refused(errors)),
+    })
+}
+
+fn compile_and_run(base: &Path, job: &Job) -> std::io::Result<Verdict> {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    // Every run gets its own folder, so an old run that is still being killed can't get in the way.
+    let dir = base.join(format!("run-{}", COUNT.fetch_add(1, Ordering::Relaxed)));
+    std::fs::create_dir_all(&dir)?;
+    let (spell, main) = wrap(job);
+    std::fs::write(dir.join("main.rs"), main)?;
+    let program = dir.join(if cfg!(windows) { "spell.exe" } else { "spell" });
+
+    // First a copy of your code that says which line it's on, see `trace.rs`. If the compiler
+    // doesn't like that one, only your own code counts, and so do only its errors.
+    let traced = if matches!(job, Job::Program(_)) { spell.clone() } else { trace::traced(&spell) };
+    let mut outcome = compile(&dir, &traced, &program)?;
+    if traced != spell && !matches!(outcome, Compiled::Fine(_)) {
+        outcome = compile(&dir, &spell, &program)?;
     }
+    let warnings = match outcome {
+        Compiled::Fine(warnings) => warnings,
+        Compiled::Refused(verdict) => {
+            let _ = std::fs::remove_dir_all(&dir);
+            return Ok(verdict);
+        }
+    };
     let (events, end) = run(&program)?;
     let _ = std::fs::remove_dir_all(&dir);
     Ok(Verdict::Ran(Run { events, end, warnings }))
@@ -308,6 +334,7 @@ fn read_line(line: &str) -> Option<Event> {
     Some(match parts[0].as_str() {
         "done" => return None,
         "turn" => Event::Turn(text(1)),
+        "path" => Event::Path(text(1).split(',').filter_map(|n| n.parse().ok()).collect()),
         "answer" => Event::Answer { got: text(1), wanted: text(2) },
         "panic" => Event::Panic { text: text(1), line: number(2) as usize, wanted: text(3) },
         "begin" => Event::Begin { hero: number(1), foe: number(2) },
@@ -315,7 +342,9 @@ fn read_line(line: &str) -> Option<Event> {
         "called" => Event::Called { call: text(1), gave: text(2) },
         "picture" => Event::Picture(text(1)),
         "say" => Event::Say(text(1)),
-        "foe" => Event::HurtFoe { damage: number(1), left: number(2), text: text(3) },
+        "block" => Event::Block(text(1)),
+        "miss" => Event::Miss { text: text(1), what: text(2) },
+        "foe" => Event::HurtFoe { damage: number(1), left: number(2), text: text(3), what: text(4) },
         "hero" => Event::HurtHero { damage: number(1), left: number(2), text: text(3) },
         "win" => Event::Win(text(1)),
         "lose" => Event::Lose(text(1)),
@@ -353,7 +382,10 @@ mod tests {
 
     fn ran(verdict: Verdict) -> Run {
         match verdict {
-            Verdict::Ran(run) => run,
+            Verdict::Ran(mut run) => {
+                run.events.retain(|e| !matches!(e, Event::Path(_)));
+                run
+            }
             other => panic!("expected a run, got {other:?}"),
         }
     }
@@ -455,7 +487,7 @@ mod tests {
             arena: "pub fn fight() { begin(10, 5); let d = turn(); hurt_foe(d, 5 - d, \"slash\"); win(\"dead\"); }".into(),
         };
         let run = ran(Workshop::open().unwrap().judge(&job));
-        assert_eq!(run.events[1], Event::HurtFoe { damage: 5, left: 0, text: "slash".into() });
+        assert_eq!(run.events[1], Event::HurtFoe { damage: 5, left: 0, text: "slash".into(), what: String::new() });
         assert_eq!(run.events[2], Event::Win("dead".into()));
     }
 }

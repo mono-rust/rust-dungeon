@@ -1320,12 +1320,12 @@ pub fn fight() {
         let good = matches!((thrown.as_str(), skin), ("torch", "ice") | ("bucket", "fire") | ("hammer", "stone"));
         if good {
             boss -= 12;
-            hurt_foe(12, boss.max(0), format!("The {thrown} goes right through the {skin}."));
+            throw_at_foe(&thrown, 12, boss.max(0), format!("The {thrown} goes right through the {skin}."));
         } else if thrown == "fist" {
             hurt_foe(1, boss - 1, "You hit it with your fist. It hurts you more.");
             boss -= 1;
         } else {
-            say(format!("The {thrown} bounces off the {skin} and rolls away."));
+            miss(&thrown, format!("The {thrown} bounces off the {skin} and rolls away."));
         }
         if boss <= 0 {
             win("It sits down. It looks at its hands. They're empty, and it seems to like that.");

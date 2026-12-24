@@ -7,7 +7,7 @@
 use ratatui::{buffer::Buffer, layout::Rect, style::Color};
 use std::collections::HashMap;
 
-type Rgb = (u8, u8, u8);
+pub type Rgb = (u8, u8, u8);
 
 #[derive(Debug, Clone)]
 pub struct Sprite {
@@ -35,7 +35,7 @@ pub struct Effect {
 }
 
 impl Sprite {
-    fn at(&self, x: i32, y: i32) -> Option<Rgb> {
+    pub fn at(&self, x: i32, y: i32) -> Option<Rgb> {
         if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
             return None;
         }
@@ -93,8 +93,132 @@ impl Sprite {
     }
 }
 
+/// A picture in the making, one colour per pixel. Everything that moves is painted on one of
+/// these first, back to front, and then the whole thing goes to the screen at once.
+pub struct Canvas {
+    pub w: i32,
+    pub h: i32,
+    pixels: Vec<Rgb>,
+}
+
+/// How to put a sprite on a canvas. `x` is its middle and `ground` the row under its feet.
+#[derive(Debug, Clone, Copy)]
+pub struct Place {
+    pub x: f32,
+    pub ground: f32,
+    pub scale: f32,
+    /// Wider or taller than it really is: 1.0 is as it is.
+    pub wide: f32,
+    pub tall: f32,
+    /// How far each row leans to the side for every row above the ground.
+    pub lean: f32,
+    /// Mix with this colour, this much.
+    pub tint: (Rgb, f32),
+    pub crumble: f32,
+}
+
+impl Place {
+    pub fn new(x: f32, ground: f32, scale: f32) -> Self {
+        Self { x, ground, scale, wide: 1.0, tall: 1.0, lean: 0.0, tint: ((255, 255, 255), 0.0), crumble: 0.0 }
+    }
+}
+
+impl Canvas {
+    /// As many pixels as fit on `area`: one letter is one pixel wide and two high.
+    pub fn new(area: Rect) -> Self {
+        let (w, h) = (area.width as i32, area.height as i32 * 2);
+        Self { w, h, pixels: vec![(18, 13, 24); (w * h) as usize] }
+    }
+
+    pub fn put(&mut self, x: i32, y: i32, color: Rgb) {
+        if x >= 0 && y >= 0 && x < self.w && y < self.h {
+            self.pixels[(y * self.w + x) as usize] = color;
+        }
+    }
+
+    /// Mixes a colour with what's already there.
+    pub fn blend(&mut self, x: i32, y: i32, color: Rgb, amount: f32) {
+        if x >= 0 && y >= 0 && x < self.w && y < self.h && amount > 0.0 {
+            let at = (y * self.w + x) as usize;
+            self.pixels[at] = mix(self.pixels[at], color, amount);
+        }
+    }
+
+    /// A square of `size` pixels around a point.
+    pub fn dot(&mut self, x: f32, y: f32, size: f32, color: Rgb, amount: f32) {
+        let n = size.round().max(1.0) as i32;
+        let (left, top) = ((x - size / 2.0).round() as i32, (y - size / 2.0).round() as i32);
+        for dy in 0..n {
+            for dx in 0..n {
+                self.blend(left + dx, top + dy, color, amount);
+            }
+        }
+    }
+
+    pub fn line(&mut self, from: (f32, f32), to: (f32, f32), size: f32, color: Rgb) {
+        let steps = ((to.0 - from.0).abs().max((to.1 - from.1).abs()) * 2.0).ceil().max(1.0) as i32;
+        for i in 0..=steps {
+            let part = i as f32 / steps as f32;
+            self.dot(from.0 + (to.0 - from.0) * part, from.1 + (to.1 - from.1) * part, size, color, 1.0);
+        }
+    }
+
+    /// Draws a sprite. For every pixel of the canvas it could cover, look up which pixel of the
+    /// sprite belongs there. That way it can be any size without getting holes.
+    pub fn sprite(&mut self, sprite: &Sprite, place: Place, repaint: &dyn Fn(Rgb) -> Rgb) {
+        let (w, h) = (sprite.width as f32 * place.scale * place.wide, sprite.height as f32 * place.scale * place.tall);
+        let room = w / 2.0 + (place.lean * h).abs() + 1.0;
+        for y in (place.ground - h).floor() as i32..=place.ground.ceil() as i32 {
+            let above = place.ground - y as f32 - 0.5;
+            let row = sprite.height as f32 - above / (place.scale * place.tall);
+            for x in (place.x - room).floor() as i32..=(place.x + room).ceil() as i32 {
+                let across = x as f32 + 0.5 - place.x - place.lean * above;
+                let column = sprite.width as f32 / 2.0 + across / (place.scale * place.wide);
+                let (column, row) = (column.floor() as i32, row.floor() as i32);
+                if let Some(color) = sprite.at(column, row)
+                    && !crumbled(column, row, sprite.height as i32, place.crumble)
+                {
+                    self.put(x, y, mix(repaint(color), place.tint.0, place.tint.1));
+                }
+            }
+        }
+    }
+
+    /// Draws a sprite turned by `angle` around the point `grip` of the sprite, which ends up at `at`.
+    /// An angle of zero points to the right, and more than zero points down.
+    pub fn turned(&mut self, sprite: &Sprite, grip: (f32, f32), at: (f32, f32), angle: f32, scale: f32, repaint: &dyn Fn(Rgb) -> Rgb) {
+        let far = (sprite.width + sprite.height) as f32 * scale;
+        let (sin, cos) = angle.sin_cos();
+        for y in (at.1 - far) as i32..=(at.1 + far) as i32 {
+            for x in (at.0 - far) as i32..=(at.0 + far) as i32 {
+                let (dx, dy) = (x as f32 + 0.5 - at.0, y as f32 + 0.5 - at.1);
+                let column = grip.0 + (dx * cos + dy * sin) / scale;
+                let row = grip.1 + (dy * cos - dx * sin) / scale;
+                if let Some(color) = sprite.at(column.floor() as i32, row.floor() as i32) {
+                    self.put(x, y, repaint(color));
+                }
+            }
+        }
+    }
+
+    /// Two pixels per letter, see the top of this file.
+    pub fn show(&self, buf: &mut Buffer, area: Rect) {
+        for row in 0..area.height as i32 {
+            for x in 0..self.w {
+                let (up, low) = (self.pixels[(row * 2 * self.w + x) as usize], self.pixels[((row * 2 + 1) * self.w + x) as usize]);
+                let cell = &mut buf[(area.x + x as u16, area.y + row as u16)];
+                if up == low {
+                    cell.set_char(' ').set_bg(color(low));
+                } else {
+                    cell.set_char('▀').set_fg(color(up)).set_bg(color(low));
+                }
+            }
+        }
+    }
+}
+
 /// Decides which pixels are gone when a monster falls apart, from the top down, a bit at random.
-fn crumbled(x: i32, y: i32, height: i32, amount: f32) -> bool {
+pub fn crumbled(x: i32, y: i32, height: i32, amount: f32) -> bool {
     if amount <= 0.0 {
         return false;
     }

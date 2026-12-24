@@ -10,9 +10,10 @@ use crate::game::{FIRST_BLADE, Game, Stars};
 use crate::judge::{End, Event, Problem, Run, Verdict};
 use crate::lint;
 use crate::paint::{self, bold, fg};
-use crate::pixels::{self, Effect};
+use crate::pixels;
 use crate::scrap;
 use crate::spell::{self, Prepared};
+use crate::stage::{Blow, How, Stage};
 use crate::tokens;
 use ratatui::{
     buffer::Buffer,
@@ -80,7 +81,8 @@ enum Message {
 
 pub struct Duel {
     stages: Vec<Fight>,
-    stage: usize,
+    /// Which of them it is now.
+    part: usize,
     prepared: Prepared,
     is_forge: bool,
     editor: Editor,
@@ -96,19 +98,33 @@ pub struct Duel {
     /// The compiler's complete message, when you ask for it.
     full: Option<(String, usize)>,
     last_problems: Vec<Problem>,
-    // Health of the monster (0.0 to 1.0): where it is, and where the bar on the screen is.
-    foe: f32,
-    foe_shown: f32,
+    /// You and the monster, moving.
+    stage: Stage,
     /// In an arena: (your health, its health, both at the start).
     arena: Option<(i32, i32, i32, i32)>,
-    flash: f32,
-    shake: f32,
-    ouch: f32,
-    crumble: f32,
-    fast: bool,
+    /// The small line under a battle: what's going on, and what your code was asked and said.
+    now: (String, Option<(String, String)>),
+    /// The lines of your code that just ran, and for how long they've been lighting up.
+    path: (Vec<usize>, f32),
+    /// Seconds since you won.
+    won_for: f32,
+    /// How often you've asked for it to go faster.
+    speed: usize,
 }
 
 const FORGE: &str = "forge";
+/// How long you may be proud before the next window opens.
+const CHEER: f32 = 1.1;
+
+/// The colour of something that flies through the air.
+fn thrown(what: &str) -> pixels::Rgb {
+    match what {
+        "torch" => (242, 145, 61),
+        "bucket" => (85, 150, 238),
+        "hammer" => (184, 178, 196),
+        _ => (248, 218, 90),
+    }
+}
 
 impl Duel {
     pub fn new(fight: Fight, game: &mut Game) -> Self {
@@ -130,10 +146,11 @@ impl Duel {
         let code = game.save.spells.get(&stages[stage].id).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
         let room = stages[stage].map.clone();
+        let scene = Stage::new(game.look(), &[&stages[stage].sprite]);
         Self {
             room,
             stages,
-            stage,
+            part: stage,
             prepared,
             is_forge,
             editor: Editor::new(&code),
@@ -144,19 +161,17 @@ impl Duel {
             log: Vec::new(),
             full: None,
             last_problems: Vec::new(),
-            foe: 1.0,
-            foe_shown: 1.0,
+            stage: scene,
             arena: None,
-            flash: 0.0,
-            shake: 0.0,
-            ouch: 0.0,
-            crumble: 0.0,
-            fast: false,
+            now: Default::default(),
+            path: Default::default(),
+            won_for: 0.0,
+            speed: 0,
         }
     }
 
     fn fight(&self) -> &Fight {
-        &self.stages[self.stage]
+        &self.stages[self.part]
     }
 
     fn say(&mut self, title: &'static str, text: Vec<String>) {
@@ -182,8 +197,10 @@ impl Duel {
         self.log.clear();
         self.room = self.fight().map.clone();
         self.arena = None;
-        self.foe = 1.0;
-        self.fast = false;
+        self.stage = Stage::new(game.look(), &[&self.fight().sprite]);
+        self.now = Default::default();
+        self.path = Default::default();
+        self.speed = 0;
         self.turns.fill(Turn::Waiting);
         self.phase = Phase::Judging(game.shop.start(self.prepared.job(&code)));
     }
@@ -209,7 +226,6 @@ impl Duel {
                 }
                 self.editor.problems = problems.clone();
                 self.last_problems = problems;
-                self.shake = 0.25;
                 self.message = Message::Lines { title: "The spell fizzles. It costs you nothing", lines, text };
             }
             Verdict::Ran(run) => {
@@ -220,27 +236,43 @@ impl Duel {
     }
 
     /// Plays the next thing that happened. Gives back how long to wait after it.
-    fn play(&mut self, event: Event, game: &mut Game) -> f32 {
+    fn play(&mut self, event: Event) -> f32 {
         let count = self.turns.len().max(1) as f32;
         let now = self.turns.iter().position(|t| *t == Turn::Waiting);
+        let part = |left: i32, max: i32| (left as f32 / max.max(1) as f32).clamp(0.0, 1.0);
         match event {
-            Event::Turn(_) => 0.12,
+            Event::Turn(show) => {
+                self.now = (show, None);
+                0.1
+            }
+            Event::Path(lines) => {
+                // One line after the other, but a long loop shouldn't take all day.
+                let wait = (lines.len() as f32 * 0.09).clamp(0.12, 0.5);
+                self.path = (lines, 0.0);
+                wait
+            }
             Event::Printed(text) => {
                 self.log.push(Line::from(vec![Span::styled("you print: ", fg(paint::FAINT)), Span::styled(text, fg(paint::GREEN))]));
                 0.02
             }
             Event::Answer { got, wanted } => {
                 let hit = got == wanted;
+                let done = self.turns.iter().filter(|t| **t != Turn::Waiting).count() + 1;
+                self.now.1 = Some((self.now.0.clone(), got.clone()));
+                let text: String = got.chars().take(18).collect();
                 if let Some(i) = now {
                     self.turns[i] = if hit { Turn::Hit(got) } else { Turn::Missed { got, wanted } };
                 }
                 if hit {
-                    self.foe -= 1.0 / count;
-                    self.flash = 1.0;
+                    let hits = self.turns.iter().filter(|t| matches!(t, Turn::Hit(_))).count() as f32;
+                    let last = hits == count;
+                    let how = if last { How::Spin } else { self.stage.next_swing() };
+                    let weight = if last { 1.0 } else { 0.25 + 0.4 * done as f32 / count };
+                    self.stage.attack(0, how, Blow { text, color: paint::GREEN, left: 1.0 - hits / count, weight, stopped: false })
                 } else {
-                    self.ouch = 1.0;
+                    let left = self.stage.hero_health();
+                    self.stage.foe_attacks(0, Blow { text, color: paint::RED, left, weight: 0.5, stopped: false })
                 }
-                0.32
             }
             Event::Panic { text, line, wanted } => {
                 if let Some(i) = now {
@@ -248,24 +280,33 @@ impl Duel {
                 }
                 let place = if line > 0 { format!(" on line {line}") } else { String::new() };
                 self.log.push(Line::from(vec![Span::styled(format!("panic{place}: "), bold(paint::RED)), Span::styled(text, fg(paint::TEXT))]));
-                self.ouch = 1.0;
-                0.4
+                self.now.1 = Some((self.now.0.clone(), "panic!".into()));
+                let left = self.stage.hero_health();
+                self.stage.foe_attacks(0, Blow { text: "panic!".into(), color: paint::RED, left, weight: 0.8, stopped: false })
             }
             Event::Begin { hero, foe } => {
                 self.arena = Some((hero, foe, hero, foe));
-                0.2
+                0.4
             }
             Event::Round(text) => {
-                self.log.push(Line::styled(text, bold(paint::GOLD)));
-                0.22
+                self.log.push(Line::styled(text.clone(), bold(paint::GOLD)));
+                self.now = (text, None);
+                self.stage.foe_winds_up(0) - 0.1
             }
             Event::Called { call, gave } => {
                 self.log.push(Line::from(vec![
                     Span::styled(format!("  {call}"), fg(paint::CYAN)),
                     Span::styled(" gives ", fg(paint::SOFT)),
-                    Span::styled(gave, bold(paint::TEXT)),
+                    Span::styled(gave.clone(), bold(paint::TEXT)),
                 ]));
-                0.2
+                self.now.1 = Some((call, gave.clone()));
+                if self.is_forge {
+                    // Try the blade on the anvil, exactly as hard as your code says.
+                    let weight = gave.parse::<f32>().unwrap_or(0.0).clamp(0.0, 9.0) / 9.0;
+                    let how = self.stage.next_swing();
+                    return self.stage.attack(0, how, Blow { text: gave, color: paint::GOLD, left: 1.0, weight, stopped: weight == 0.0 });
+                }
+                0.25
             }
             Event::Picture(room) => {
                 self.room = room;
@@ -273,40 +314,65 @@ impl Duel {
             }
             Event::Say(text) => {
                 self.log.push(Line::styled(format!("  {text}"), fg(paint::SOFT)));
-                0.18
+                self.now.0 = text;
+                0.35
             }
-            Event::HurtFoe { damage, left, text } => {
-                if let Some(a) = &mut self.arena {
-                    a.1 = left;
-                    self.foe = left as f32 / a.3.max(1) as f32;
-                }
-                self.flash = 1.0;
+            Event::Block(text) => {
+                self.log.push(Line::styled(format!("  {text}"), fg(paint::CYAN)));
+                self.now.0 = text;
+                let left = self.arena.map_or(1.0, |a| part(a.0, a.2));
+                self.stage.foe_attacks(0, Blow { text: "blocked".into(), color: paint::CYAN, left, weight: 0.3, stopped: true })
+            }
+            Event::Miss { text, what } => {
+                self.log.push(Line::styled(format!("  {text}"), fg(paint::SOFT)));
+                self.now.0 = text;
+                let left = self.arena.map_or(1.0, |a| part(a.1, a.3));
+                let how = if what.is_empty() { self.stage.next_swing() } else { How::Throw(thrown(&what)) };
+                self.stage.attack(0, how, Blow { text: "nothing".into(), color: paint::SOFT, left, weight: 0.0, stopped: true })
+            }
+            Event::HurtFoe { damage, left, text, what } => {
                 self.log.push(Line::from(vec![
                     Span::styled(format!("  {text} "), fg(paint::TEXT)),
                     Span::styled(format!("-{damage}"), bold(paint::GREEN)),
                 ]));
-                0.28
+                self.now.0 = text;
+                let mut weight = 0.5;
+                if let Some(a) = &mut self.arena {
+                    a.1 = left;
+                    weight = (part(damage, a.3) * 4.0).clamp(0.15, 1.0);
+                }
+                let left = self.arena.map_or(1.0, |a| part(a.1, a.3));
+                let how = match what.as_str() {
+                    "" if weight >= 1.0 => How::Spin,
+                    "" => self.stage.next_swing(),
+                    what => How::Throw(thrown(what)),
+                };
+                self.stage.attack(0, how, Blow { text: format!("-{damage}"), color: paint::GOLD, left, weight, stopped: false })
             }
             Event::HurtHero { damage, left, text } => {
-                if let Some(a) = &mut self.arena {
-                    a.0 = left;
-                }
-                self.ouch = 1.0;
                 self.log.push(Line::from(vec![
                     Span::styled(format!("  {text} "), fg(paint::TEXT)),
                     Span::styled(format!("-{damage}"), bold(paint::RED)),
                 ]));
-                0.28
+                self.now.0 = text;
+                let mut weight = 0.5;
+                if let Some(a) = &mut self.arena {
+                    a.0 = left;
+                    weight = (part(damage, a.2) * 3.0).clamp(0.2, 1.0);
+                }
+                let left = self.arena.map_or(1.0, |a| part(a.0, a.2));
+                self.stage.foe_attacks(0, Blow { text: format!("-{damage}"), color: paint::RED, left, weight, stopped: false })
             }
             Event::Win(text) => {
-                self.log.push(Line::styled(text, bold(paint::GREEN)));
-                0.5
+                self.log.push(Line::styled(text.clone(), bold(paint::GREEN)));
+                self.now = (text, None);
+                0.25
             }
             Event::Lose(text) => {
-                self.log.push(Line::styled(text, bold(paint::RED)));
-                self.ouch = 1.0;
-                let _ = game;
-                0.3
+                self.log.push(Line::styled(text.clone(), bold(paint::RED)));
+                self.now = (text, None);
+                self.stage.go_down();
+                1.6
             }
         }
     }
@@ -364,13 +430,17 @@ impl Duel {
         if cost > 0 {
             text.push(format!("‹It hits back: {cost} health.›"));
         }
-        self.foe = 1.0;
+        self.stage = Stage::new(game.look(), &[&self.fight().sprite]);
         self.arena = None;
         self.say("It's still standing", text);
     }
 
     fn won(&mut self, run: Run, game: &mut Game) {
-        self.foe = if self.is_forge { 1.0 } else { 0.0 };
+        if !self.is_forge {
+            self.stage.foe_dies(0, &game.sprites);
+        }
+        self.stage.cheer();
+        self.won_for = 0.0;
         let length = tokens::length(&self.editor.text());
         if self.is_forge {
             game.save.blade = run
@@ -401,9 +471,9 @@ impl Duel {
             game.tell("The new blade is still warm.");
             return Go::Close;
         }
-        if self.stage + 1 < self.stages.len() {
+        if self.part + 1 < self.stages.len() {
             let stages = std::mem::take(&mut self.stages);
-            *self = Self::with_stages(stages, self.stage + 1, false, game);
+            *self = Self::with_stages(stages, self.part + 1, false, game);
             return Go::Stay;
         }
         let fight = self.fight().clone();
@@ -437,8 +507,8 @@ impl Screen for Duel {
         }
         match &mut self.phase {
             Phase::Won { theirs, .. } => {
-                if self.crumble < 0.8 {
-                    self.crumble = 0.8;
+                if self.won_for < CHEER {
+                    self.won_for = CHEER;
                     return Go::Stay;
                 }
                 if go_on(&key) || key.code == KeyCode::Esc {
@@ -450,7 +520,7 @@ impl Screen for Duel {
                 return Go::Stay;
             }
             Phase::Playing { .. } => {
-                self.fast = true;
+                self.speed += 1;
                 return Go::Stay;
             }
             Phase::Judging(_) => return Go::Stay,
@@ -496,12 +566,16 @@ impl Screen for Duel {
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
-        self.flash = (self.flash - dt * 5.0).max(0.0);
-        self.shake = (self.shake - dt).max(0.0);
-        self.ouch = (self.ouch - dt * 3.0).max(0.0);
-        self.foe_shown += (self.foe - self.foe_shown) * (dt * 9.0).min(1.0);
+        // Every key press during a fight makes it go faster.
+        let playing = matches!(self.phase, Phase::Playing { .. });
+        let dt = if playing { dt * [1.0, 3.0, 12.0][self.speed.min(2)] } else { dt };
+        // In small steps, or a fast fight would jump over its own hits.
+        for _ in 0..(dt / 0.05).ceil() as usize {
+            self.stage.tick((dt / (dt / 0.05).ceil()).min(0.05));
+        }
+        self.path.1 += dt;
         if matches!(self.phase, Phase::Won { .. }) {
-            self.crumble = (self.crumble + dt * 1.4).min(1.0);
+            self.won_for += dt;
         }
         if let Phase::Judging(answer) = &self.phase
             && let Ok(verdict) = answer.try_recv()
@@ -510,13 +584,13 @@ impl Screen for Duel {
             return Go::Stay;
         }
         let Phase::Playing { events, wait, .. } = &mut self.phase else { return Go::Stay };
-        *wait -= if self.fast { dt * 8.0 } else { dt };
+        *wait -= dt;
         if *wait > 0.0 {
             return Go::Stay;
         }
         match events.pop_front() {
             Some(event) => {
-                let pause = self.play(event, game);
+                let pause = self.play(event);
                 if let Phase::Playing { wait, .. } = &mut self.phase {
                     *wait = pause;
                 }
@@ -536,27 +610,12 @@ impl Screen for Duel {
         // The panels at the bottom: the task, and what Lint has to say. A wide or a high window
         // shows both, a small one takes turns.
         let two = area.width >= 116 || area.height >= 36;
-        let side_by_side = area.width >= 116;
-        let one = 8u16;
-        let bottom = if two && !side_by_side { one * 2 - 1 } else { one };
-        let body = Rect::new(area.x, area.y + 1, area.width, area.height - 2 - bottom);
-        let below = Rect::new(area.x, body.bottom(), area.width, bottom);
-        if two {
-            let (task, lint) = if side_by_side {
-                let half = below.width / 2;
-                (Rect { width: half, ..below }, Rect { x: below.x + half, width: below.width - half, ..below })
-            } else {
-                (Rect { height: one, ..below }, Rect { y: below.y + one, height: bottom - one, ..below })
-            };
-            self.draw_task(buf, task);
-            self.draw_message(buf, lint, false);
+        let middle = Rect::new(area.x, area.y + 1, area.width, area.height - 2);
+        if matches!(self.phase, Phase::Playing { .. } | Phase::Won { .. }) && self.room.is_empty() {
+            self.draw_battle(game, buf, middle);
         } else {
-            self.draw_message(buf, below, true);
+            self.draw_desk(game, buf, middle, two);
         }
-        let left = Rect { width: 31, ..body };
-        let right = Rect { x: body.x + 31, width: body.width - 31, ..body };
-        self.draw_foe(game, buf, left);
-        self.draw_code(game, buf, right);
         match &self.phase {
             Phase::Write => {
                 let mut keys = vec![("Ctrl+R", if self.is_forge { "forge" } else { "cast" }), ("Ctrl+T", "hint")];
@@ -576,7 +635,7 @@ impl Screen for Duel {
             Phase::Playing { .. } => paint::keys(buf, footer, &[("any key", "faster")]),
             Phase::Judging(_) => paint::keys(buf, footer, &[]),
             // Let it fall apart first. That's the best part.
-            Phase::Won { .. } if self.crumble < 0.8 => paint::keys(buf, footer, &[]),
+            Phase::Won { .. } if self.won_for < CHEER => paint::keys(buf, footer, &[]),
             Phase::Won { stars, length, theirs } => {
                 let (stars, length, theirs) = (*stars, *length, *theirs);
                 self.draw_win(buf, area, stars, length, theirs);
@@ -618,7 +677,7 @@ impl Duel {
         for x in area.left()..area.right() {
             buf[(x, area.y)].set_bg(paint::PANEL);
         }
-        let stage = if self.stages.len() > 1 { format!("  part {} of {}", self.stage + 1, self.stages.len()) } else { String::new() };
+        let stage = if self.stages.len() > 1 { format!("  part {} of {}", self.part + 1, self.stages.len()) } else { String::new() };
         let title = Line::from(vec![
             Span::styled(format!("  {}", self.fight().name), bold(paint::EMBER)),
             Span::styled(stage, fg(paint::SOFT)),
@@ -626,36 +685,108 @@ impl Duel {
         buf.set_line(area.x, area.y, &title, area.width);
         let health = Line::from(vec![
             Span::styled("♥ ", bold(paint::RED)),
-            Span::styled(format!("{} ", game.save.hp), bold(if self.ouch > 0.0 { paint::RED } else { paint::TEXT })),
+            Span::styled(format!("{} ", game.save.hp), bold(paint::TEXT)),
             Span::styled(format!("of {}   ", game.save.max_hp), fg(paint::SOFT)),
             Span::styled(format!("◆ {} ", game.save.shards), bold(paint::CYAN)),
         ]);
         buf.set_line(area.right().saturating_sub(health.width() as u16 + 1), area.y, &health, area.width);
     }
 
-    fn draw_foe(&self, game: &Game, buf: &mut Buffer, area: Rect) {
+    /// Where you write: the monster on the left, your code on the right, the task below.
+    fn draw_desk(&mut self, game: &Game, buf: &mut Buffer, area: Rect, two: bool) {
+        let side_by_side = area.width >= 116;
+        let one = 8u16;
+        let bottom = if two && !side_by_side { one * 2 - 1 } else { one };
+        let body = Rect { height: area.height - bottom, ..area };
+        let below = Rect::new(area.x, body.bottom(), area.width, bottom);
+        if two {
+            let (task, lint) = if side_by_side {
+                let half = below.width / 2;
+                (Rect { width: half, ..below }, Rect { x: below.x + half, width: below.width - half, ..below })
+            } else {
+                (Rect { height: one, ..below }, Rect { y: below.y + one, height: bottom - one, ..below })
+            };
+            self.draw_task(buf, task);
+            self.draw_message(buf, lint, false);
+        } else {
+            self.draw_message(buf, below, true);
+        }
+        let wide = if area.width >= 104 { 38 } else { 31 };
+        let left = Rect { width: wide, ..body };
+        let right = Rect { x: body.x + wide, width: body.width - wide, ..body };
+        self.draw_foe(game, buf, left);
+        self.draw_code(game, buf, right);
+    }
+
+    /// The fight itself: both of you across the whole screen, and your code below, with the
+    /// lines lighting up as they run.
+    fn draw_battle(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
+        // Half for the fight, or as much as the biggest boss needs, and the rest for the code.
+        let need = game.sprite(&self.fight().sprite).rows() + 2;
+        let high = (area.height * 3 / 5).max(need).min(area.height - 7);
+        let scene = Rect { height: high, ..area };
+        self.stage.draw(&game.sprites, buf, scene, 1);
+        self.draw_bars(buf, scene);
+        // One small line: what's going on, and what your code said to it.
+        let strip = Rect::new(area.x, scene.bottom(), area.width, 1);
+        for x in strip.left()..strip.right() {
+            buf[(x, strip.y)].set_bg(paint::PANEL);
+        }
+        let mut spans = Vec::new();
+        if let Some((call, gave)) = &self.now.1 {
+            spans.push(Span::styled(format!(" {call}"), fg(paint::CYAN)));
+            spans.push(Span::styled(" gives ", fg(paint::SOFT)));
+            spans.push(Span::styled(gave.clone(), bold(paint::TEXT)));
+            spans.push(Span::raw("  "));
+        }
+        if self.now.1.as_ref().is_none_or(|(call, _)| *call != self.now.0) {
+            spans.push(Span::styled(format!(" {}", self.now.0), fg(paint::SOFT)));
+        }
+        buf.set_line(strip.x, strip.y, &Line::from(spans), strip.width);
+        let mut below = Rect { y: strip.bottom(), height: area.bottom() - strip.bottom(), ..area };
+        if !self.turns.is_empty() {
+            self.draw_turns(buf, Rect { width: 31, y: below.y + 1, height: below.height - 1, ..below });
+            below = Rect { x: below.x + 31, width: below.width - 31, ..below };
+        }
+        let inner = paint::panel(buf, below, "your code", paint::EDGE);
+        // The lines that ran, one after the other. The newest one is the brightest.
+        let (lines, t) = &self.path;
+        let shown = ((t / 0.09) as usize + 1).min(lines.len());
+        self.editor.follow(buf, inner, &lines[..shown]);
+    }
+
+    /// Names and health at the top of a fight.
+    fn draw_bars(&self, buf: &mut Buffer, area: Rect) {
+        let row = Rect { height: 1, ..area };
+        let foe = &self.stage.foes[0];
+        let (mine, its) = match self.arena {
+            Some((me, it, _, _)) => (Some(me), format!(" {it}")),
+            None => (None, String::new()),
+        };
+        if let Some(me) = mine {
+            buf.set_string(row.x + 1, row.y, "you", bold(paint::TEXT));
+            paint::bar(buf, Rect::new(row.x + 5, row.y, 16, 1), self.stage.hero_health(), paint::GREEN);
+            buf.set_string(row.x + 22, row.y, me.to_string(), bold(paint::TEXT));
+        }
+        if self.is_forge {
+            return;
+        }
+        let bar = Rect::new(row.right() - 22, row.y, 16, 1);
+        let name = &self.fight().name;
+        let left = bar.x.saturating_sub(name.chars().count() as u16 + 1);
+        buf.set_string(left, row.y, name, bold(paint::EMBER));
+        paint::bar(buf, bar, foe.shown, paint::EMBER);
+        buf.set_string(bar.right(), row.y, its, bold(paint::TEXT));
+    }
+
+    fn draw_foe(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         if !self.room.is_empty() {
             return draw_room(&self.room, buf, area, game.clock);
         }
-        let sprite = game.sprite(&self.fight().sprite);
-        let high = (sprite.rows() + 1).min(area.height.saturating_sub(4));
-        let stage = Rect::new(area.x, area.y, area.width, high);
-        backdrop(buf, stage, self.ouch);
-        let breath = ((game.clock * 2.2).sin() * 0.8).round() as i32;
-        let shift = if self.shake > 0.0 { ((game.clock * 60.0).sin() * 1.5) as i32 } else { 0 };
-        sprite.draw(buf, stage, Effect { flash: self.flash * 0.8, crumble: if self.is_forge { 0.0 } else { self.crumble }, drop: if self.is_forge { 0 } else { breath }, shift, dim: 0.0, largest: 1 });
-        let mut y = stage.bottom();
-        let bar = Rect::new(area.x + 2, y, area.width - 4, 1);
-        paint::bar(buf, bar, self.foe_shown, paint::EMBER);
-        if let Some((me, foe, me_max, foe_max)) = self.arena {
-            y += 1;
-            let line = Line::from(vec![
-                Span::styled(format!(" it {foe}/{foe_max}"), fg(paint::EMBER)),
-                Span::styled(format!("   you {me}/{me_max}"), bold(if me * 3 < me_max { paint::RED } else { paint::GREEN })),
-            ]);
-            buf.set_line(area.x + 1, y, &line, area.width - 2);
-        }
-        y += 1;
+        let high = (game.sprite(&self.fight().sprite).rows() + 2).min(area.height.saturating_sub(4));
+        let scene = Rect::new(area.x, area.y, area.width, high);
+        self.stage.draw(&game.sprites, buf, scene, 0);
+        let y = scene.bottom();
         if self.is_forge {
             // Your blade as a row of bars: how hard each of the eight swings hits.
             const EIGHTHS: [&str; 9] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
@@ -671,10 +802,12 @@ impl Duel {
             }
             return;
         }
-        for ((show, _), turn) in self.prepared.turns.iter().zip(&self.turns) {
-            if y >= area.bottom() {
-                break;
-            }
+        self.draw_turns(buf, Rect { y, height: area.bottom() - y, ..area });
+    }
+
+    /// What the monster will ask your code, and how that went.
+    fn draw_turns(&self, buf: &mut Buffer, area: Rect) {
+        for (y, ((show, _), turn)) in (area.y..area.bottom()).zip(self.prepared.turns.iter().zip(&self.turns)) {
             let (mark, style, end) = match turn {
                 Turn::Waiting => ("·", fg(paint::SOFT), String::new()),
                 Turn::Hit(got) => ("✓", bold(paint::GREEN), format!(" {got}")),
@@ -686,7 +819,6 @@ impl Duel {
                 Span::styled(end, style),
             ]);
             buf.set_line(area.x, y, &line, area.width - 1);
-            y += 1;
         }
     }
 
@@ -699,21 +831,6 @@ impl Duel {
             let inner = paint::panel(buf, Rect { height: high, ..area }, "already there", paint::EDGE);
             paint::write(buf, Rect::new(inner.x + 4, inner.y, inner.width - 4, inner.height), lines);
             area = Rect { y: area.y + high, height: area.height - high, ..area };
-        }
-        // During a boss battle its story takes the place of the code.
-        let playing = matches!(self.phase, Phase::Playing { .. });
-        if playing && !self.prepared.arena.is_empty() || playing && !self.log.is_empty() {
-            // With enough room, your code stays on the screen next to what it does.
-            if area.width >= 100 && self.room.is_empty() {
-                let half = area.width / 2;
-                let inner = paint::panel(buf, Rect { width: half, ..area }, "your code", paint::EDGE);
-                self.editor.draw(buf, inner, false);
-                area = Rect { x: area.x + half, width: area.width - half, ..area };
-            }
-            let inner = paint::panel(buf, area, if self.is_forge { "the anvil" } else { "the fight" }, paint::EMBER);
-            let skip = self.log.len().saturating_sub(inner.height as usize);
-            paint::write(buf, inner, self.log.iter().skip(skip).cloned().collect());
-            return;
         }
         let writing = matches!(self.phase, Phase::Write);
         let edge = if !self.editor.problems.is_empty() { paint::RED } else if writing { paint::GOLD } else { paint::EDGE };
@@ -815,7 +932,7 @@ impl Duel {
             ]));
             lines.extend(paint::wrap(rune.what, 58, fg(paint::TEXT)));
         }
-        let title = if self.stage + 1 < self.stages.len() { "That worked" } else { "You win" };
+        let title = if self.part + 1 < self.stages.len() { "That worked" } else { "You win" };
         let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4, title, paint::GOLD);
         paint::write(buf, Rect::new(inner.x + 2, inner.y + 1, inner.width - 4, inner.height - 1), lines);
     }
@@ -823,7 +940,7 @@ impl Duel {
 
 /// The golem's room, seen from above. Each letter of the map is one tile, two cells wide.
 fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
-    backdrop(buf, area, 0.0);
+    paint::fill(buf, area, paint::PANEL);
     let rows: Vec<&str> = room.trim_matches('\n').lines().collect();
     let wide = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0) as u16 * 2;
     let left = area.x + area.width.saturating_sub(wide) / 2;
@@ -853,22 +970,6 @@ fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
             for (i, letter) in text.chars().enumerate() {
                 buf[(at.0 + i as u16, at.1)].set_char(letter).set_style(bold(front)).set_bg(pixels::color(back));
             }
-        }
-    }
-}
-
-/// The dark hall behind a monster: a soft light in the middle and a floor.
-pub(super) fn backdrop(buf: &mut Buffer, area: Rect, hurt: f32) {
-    let (w, h) = (area.width as f32, area.height as f32);
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let (dx, dy) = ((x as f32 - w / 2.0) / (w / 2.0), (y as f32 - h * 0.55) / (h * 0.75));
-            let glow = (1.0 - (dx * dx + dy * dy).sqrt()).clamp(0.0, 1.0);
-            let wall = pixels::mix((18, 13, 24), (66, 42, 50), glow);
-            let color = if y + 1 == area.height { pixels::mix(wall, (92, 66, 58), 0.45) } else { wall };
-            let color = pixels::mix(color, (150, 30, 40), hurt * 0.45);
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_char(' ').set_bg(pixels::color(color));
         }
     }
 }

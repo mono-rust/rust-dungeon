@@ -1208,7 +1208,7 @@ pub fn fight() {
             me -= hurt;
             hurt_hero(hurt, me.max(0), "Your shield didn't cover that.");
         } else {
-            say("Your shield holds.");
+            block("Your shield holds.");
         }
         if me <= 0 {
             lose(format!("You go down in round {n}. It still had {boss} health."));

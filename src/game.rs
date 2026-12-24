@@ -5,6 +5,7 @@ use crate::dungeon::{Dungeon, Thing, What};
 use crate::judge::{self, Problem, Workshop};
 use crate::pixels::{self, Sprite};
 use crate::rng::Rng;
+use crate::stage::Look;
 use crate::scrap;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -23,6 +24,8 @@ pub struct Stars {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Save {
+    /// Who fell in: `her` or `him`. Empty until you've picked.
+    pub hero: String,
     pub hp: i32,
     pub max_hp: i32,
     pub shards: usize,
@@ -60,6 +63,7 @@ pub const FIRST_BLADE: [i32; 8] = [4; 8];
 impl Default for Save {
     fn default() -> Self {
         Self {
+            hero: String::new(),
             hp: 30,
             max_hp: 30,
             shards: 0,
@@ -154,6 +158,11 @@ impl Game {
 
     pub fn fight(&self, id: &str) -> Option<&Fight> {
         self.floors.iter().find_map(|f| f.fight(id))
+    }
+
+    /// What you look like right now.
+    pub fn look(&self) -> Look {
+        Look::plain(if self.save.hero == "him" { "head-him" } else { "head-her" })
     }
 
     pub fn sprite(&self, name: &str) -> &Sprite {

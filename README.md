@@ -7,7 +7,7 @@ of Rust: first something you can picture, then a guess, then code that plays out
 doorway stands a monster that only gives way to that idea, written by you. The real Rust compiler
 judges your code, and then your code does the fighting.
 
-![A fight with the first boss](docs/images/boss.png)
+![A fight with the first boss](docs/images/fight.png)
 
 ## Play
 

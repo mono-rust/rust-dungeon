@@ -19,4 +19,6 @@ pub mod rng;
 pub mod scrap;
 pub mod screens;
 pub mod spell;
+pub mod stage;
 pub mod tokens;
+pub mod trace;

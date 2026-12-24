@@ -13,5 +13,6 @@ programming. Each chapter names the file it talks about, so you can read along.
 8. [Tests](08-tests.md): the robot that plays the whole game
 9. [The libraries](09-libraries.md): what each one does, and why it's here
 10. [Try it yourself](10-exercises.md): small changes to start with
+11. [Fights you watch](11-stage.md): how a swing is made, and how your code lights up while it runs
 
 Words that are new are explained where they first appear.
