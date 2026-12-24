@@ -687,7 +687,7 @@ win = "Click, click, click. It's open. The door behind it was open too."
 [[again]]
 of = "hound"
 enter = "It sniffs at you from far away. \"Is that you?\" it asks a flowerpot."
-goal = "`far` says how many steps it still needs to `to`. It may walk in any direction, also diagonally, so it's the larger of the two distances, in `x` or in `y`. And a distance is never below zero: `.abs()` takes the minus away. At 3 steps or closer, it `smells` you. That part works already, once `far` is right."
+goal = "`far` is a method that's right already: it says how many steps the hound still needs to `to`. A second method is missing, and you write all of it: `smells` gets a `to` as well, and it says `true` if `to` is 3 steps away or closer, and otherwise `false`. Let it ask `far`, with `self.far(...)`."
 start = '''
 struct Pos {
     x: i32,
@@ -696,14 +696,15 @@ struct Pos {
 
 impl Pos {
     fn far(&self, to: &Pos) -> i32 {
-        to.x - self.x + to.y - self.y
+        let dx = (to.x - self.x).abs();
+        let dy = (to.y - self.y).abs();
+        dx.max(dy)
     }
 
-    fn smells(&self, to: &Pos) -> bool {
-        self.far(to) <= 3
-    }
+    // Here's where `smells` goes.
 }
 '''
+error = "E0599"
 answer = '''
 struct Pos {
     x: i32,
@@ -730,9 +731,9 @@ turns = [
   { show = "(1, 9) to (3, {1..5})", run = "let (a, b) = (Pos { x: 1, y: 9 }, Pos { x: 3, y: {1..5} }); (a.far(&b), a.smells(&b))" },
 ]
 hints = [
-  "Work out the two distances one by one, each without its minus: `(to.x - self.x).abs()`.",
-  "The larger of two numbers is `dx.max(dy)`.",
-  "`let dx = (to.x - self.x).abs();`, the same for `dy`, and then `dx.max(dy)`",
+  "Its first line looks like the one of `far`: `&self` and `to: &Pos` go in. Only what comes out is something else, a `bool`.",
+  "A comparison such as `n <= 3` is a `bool` already. You don't need an `if` for that.",
+  "`fn smells(&self, to: &Pos) -> bool { self.far(to) <= 3 }`",
 ]
 par = 93
 win = "It has found you, three steps away. It's so happy that it runs right past you."

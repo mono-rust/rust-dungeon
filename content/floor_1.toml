@@ -1326,11 +1326,11 @@ name = "Semicolossus"
 sprite = "semicolossus"
 enter = "Now it swings. You can't be quick enough by hand, so you'll write how you fight, once, and then your code does the fighting."
 goal = """
-Each round you have 10 strength. `turn` says how much goes into your shield (0 to 10). The rest is
-your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
+Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch.
+`incoming` is how hard it hits, so put exactly that much into the shield: nothing gets through, and nothing is wasted.
 
-Every third round (3, 6, 9) it swings wild and drops its guard: your punch counts three times.
-You have 20 health, it has 100, and there are 9 rounds. After that, the roof comes down.
+But in every third round (3, 6, 9) it drops its guard, and a punch counts three times. Then put 0 into the shield.
+`round % 3` is what's left over when you divide by 3. You have 20 health, it has 100, and there are 9 rounds.
 """
 start = '''
 fn turn(round: i32, incoming: i32) -> i32 {
@@ -1354,8 +1354,8 @@ pub fn fight() {
 '''
 skills = true
 hints = [
-  "Run it as it is, and watch. In which rounds do you lose too much? In which rounds do you punch too softly?",
-  "In a normal round, a shield of exactly `incoming` stops everything and wastes nothing. In a wild round, a punch counts three times, so what should the shield be?",
+  "Two cases, so an `if` with an `else`. In rounds 3, 6 and 9, nothing is left over: `round % 3 == 0`",
+  "An `if` can be the last thing in a function. Then the last line of each branch is what comes out: a `0` in one of them, `incoming` in the other one.",
   "`if round % 3 == 0 { 0 } else { incoming }`",
 ]
 par = 28

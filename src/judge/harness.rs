@@ -299,9 +299,13 @@ mod ring {
         pub mimes: bool,
         /// Punches do nothing, they only turn it. Of what you send back, whatever's above 10 counts.
         pub spins: bool,
+        /// How a blow is written, if it isn't just a number: (round, blow).
+        pub says: fn(i32, i32) -> String,
+        /// How the call to your function is written: (round, incoming).
+        pub asks: fn(i32, i32) -> String,
     }
 
-    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false, mimes: false, spins: false };
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false, mimes: false, spins: false, says: |_, blow| blow.to_string(), asks: |round, incoming| format!("turn({round}, {incoming})") };
 
     pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
         let (mut me, mut foe) = (rules.me, rules.foe);
@@ -322,6 +326,7 @@ mod ring {
             let blow = blow.abs() + extra;
             let wild = rules.wild && n % 3 == 0;
             let open = wild || (rules.gap)(n, blow);
+            let hard = (rules.says)(n, blow);
             round(if ears {
                 format!("Round {n}. It holds its ears.")
             } else if extra > 0 && (rules.hidden || rules.fibs) {
@@ -335,9 +340,9 @@ mod ring {
             } else if flying {
                 format!("Round {n}. Something comes flying, {blow} hard.")
             } else if wild {
-                format!("Round {n}. A wild swing for {blow}, and its guard is down.")
+                format!("Round {n}. A wild swing for {hard}, and its guard is down.")
             } else if open {
-                format!("Round {n}. It swings for {blow}, and its guard is down.")
+                format!("Round {n}. It swings for {hard}, and its guard is down.")
             } else if rules.heavy && blow > 10 {
                 format!("Round {n}. It rings, from top to bottom: {blow}.")
             } else if rules.fibs {
@@ -345,7 +350,7 @@ mod ring {
             } else if rules.hidden {
                 format!("Round {n}. You can't see what it's doing.")
             } else {
-                format!("Round {n}. It swings for {blow}.")
+                format!("Round {n}. It swings for {hard}.")
             });
             // While it holds its ears, it doesn't even pretend.
             let fibs = rules.fibs && !ears;
@@ -364,7 +369,7 @@ mod ring {
                 ("", true) => format!("{given}, with snatch()"),
                 _ => format!("{given}, with {used}()"),
             };
-            called(format!("turn({n}, {incoming})"), show);
+            called((rules.asks)(n, incoming), show);
             let shield = match used {
                 "parry" if rules.heavy => strength,
                 "parry" => strength.max(blow),

@@ -933,79 +933,100 @@ par = 43
 
 [[again]]
 of = "semicolossus"
+enter = "It has been practising. It doesn't swing once now, it swings again and again, and it counts along. Out loud."
 goal = """
-Each round you have 10 strength. `turn` says how much goes into your shield (0 to 10). The rest is
-your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
+Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch.
+Put exactly as much into the shield as comes in: then nothing gets through, and nothing is wasted.
 
-This time it doesn't count to three. But whenever it swings for 8 or more, it leans so far forward
-that its guard is down: your punch counts three times. You have 18 health, it has 80, and there are
-9 rounds.
+But now it hits several times in a row, and `blows` says how often. The first blow is 1 hard, the second one 2, and so on.
+With 3 `blows` that's 1 + 2 + 3, so 6. Add it up in a loop. You have 4 health, it has 47, and there are 9 rounds.
 """
 start = '''
-fn turn(round: i32, incoming: i32) -> i32 {
-    5
+fn turn(blows: i32) -> i32 {
+    let mut shield = 0;
+    shield
 }
 '''
 answer = '''
-fn turn(round: i32, incoming: i32) -> i32 {
-    if incoming >= 8 {
-        0
-    } else {
-        incoming
+fn turn(blows: i32) -> i32 {
+    let mut shield = 0;
+    for hard in 1..=blows {
+        shield += hard;
     }
+    shield
 }
 '''
 arena = '''
 pub fn fight() {
     let blows = match {0..2} {
-        0 => [{6..7}, 8, {6..7}, {6..7}, 9, {6..7}, {6..7}, {6..7}, {6..7}],
-        1 => [{6..7}, {6..7}, {6..7}, 9, {6..7}, {6..7}, {6..7}, 8, {6..7}],
-        _ => [{6..7}, {6..7}, 8, {6..7}, {6..7}, {6..7}, 9, {6..7}, {6..7}],
+        0 => [3, 1, 6, 10, 3, 6, 1, 10, 3],
+        1 => [1, 6, 3, 3, 10, 1, 10, 6, 3],
+        _ => [6, 3, 10, 1, 3, 10, 6, 3, 1],
     };
-    ring::bout(ring::Rules { me: 18, foe: 80, gap: |_, blow| blow >= 8, ..ring::PLAIN }, &blows, turn);
+    // 1 + 2 + 3 is 6, and this is the way back.
+    fn often(hard: i32) -> i32 {
+        (1..=4).find(|n| n * (n + 1) / 2 == hard).unwrap_or(0)
+    }
+    let says = |_, hard| (1..=often(hard)).map(|n| n.to_string()).collect::<Vec<_>>().join(" + ");
+    let asks = |_, hard| format!("turn({})", often(hard));
+    ring::bout(ring::Rules { me: 4, foe: 47, says, asks, ..ring::PLAIN }, &blows, |_, hard| turn(often(hard)));
 }
 '''
 hints = [
-  "Against a normal blow, a shield of exactly `incoming` stops everything and wastes nothing.",
-  "When it leans forward, all your strength counts three times, so 30. You can take two such blows.",
-  "`if incoming >= 8 { 0 } else { incoming }`",
+  "A `for` loop goes through all the blows: `for hard in 1..=blows { ... }`. With the `=`, the last number is included.",
+  "In each round of the loop, `shield` gets bigger by `hard`. That's what the `mut` is for.",
+  "`for hard in 1..=blows { shield += hard; }`, and after the loop `shield`.",
 ]
-par = 26
-win = "It falls over forwards, very slowly, and lies there like a comma,"
+par = 31
+win = "It counts to four, and then it doesn't know how to go on. \"nobody told me about five,\" it says; and falls over"
 
 [[again]]
 of = "semicolossus"
+enter = "Somebody has put a dial on its chest, with a needle. Now you can see how hard it hits, very exactly. It's proud of that,"
 goal = """
-Each round you have 10 strength. `turn` says how much goes into your shield (0 to 10). The rest is
-your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
+Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch.
+`incoming` comes from a dial, so it's a decimal number (`f64`) such as 6.4. But only whole points hurt: 6.4 is 6. Put
+exactly that into the shield, as an `i32`.
 
-It starts out fresh. But it's made of stone, and that's heavy: from round 7 on it can't hold its guard
-up any more, and your punch counts three times. You have 20 health, it has 95, and there are 9 rounds.
+Stone is heavy. From round 7 on it can't hold its guard up any more, and a punch counts three times. Then put 0 into the
+shield. You have 14 health, it has 100, and there are 9 rounds.
 """
 start = '''
-fn turn(round: i32, incoming: i32) -> i32 {
-    5
+fn turn(round: i32, incoming: f64) -> i32 {
+    incoming
 }
 '''
 answer = '''
-fn turn(round: i32, incoming: i32) -> i32 {
+fn turn(round: i32, incoming: f64) -> i32 {
     if round >= 7 {
         0
     } else {
-        incoming
+        incoming as i32
     }
 }
 '''
+error = "E0308"
 arena = '''
 pub fn fight() {
-    let blows = [{7..9}, {7..9}, {7..9}, {7..9}, {7..9}, {7..9}, 6, {5..6}, 6];
-    ring::bout(ring::Rules { me: 20, foe: 95, gap: |round, _| round >= 7, ..ring::PLAIN }, &blows, turn);
+    let blows = match {0..2} {
+        0 => [9, {7..8}, 9, {7..8}, 7, 9, 6, {5..6}, 6],
+        1 => [7, 9, {7..8}, 9, 9, {7..8}, 6, {5..6}, 6],
+        _ => [{7..8}, 9, 9, 7, {7..8}, 9, 6, {5..6}, 6],
+    };
+    // What the dial shows behind the point. It never counts.
+    fn dial(round: i32, blow: i32) -> f64 {
+        blow as f64 + (round * 4 % 9 + 1) as f64 / 10.0
+    }
+    let says = |round, blow| format!("{:.1}", dial(round, blow));
+    let asks = |round, blow| format!("turn({round}, {:.1})", dial(round, blow));
+    let rules = ring::Rules { me: 14, foe: 100, gap: |round, _| round >= 7, says, asks, ..ring::PLAIN };
+    ring::bout(rules, &blows, |round, blow| turn(round, dial(round, blow)));
 }
 '''
 hints = [
-  "In the first six rounds you only need to stay on your feet. A shield of exactly `incoming` does that.",
-  "From round 7 on, a punch of 10 counts as 30. You've saved all your health for this, so use it.",
-  "`if round >= 7 { 0 } else { incoming }`",
+  "Rust never turns one kind of number into another by itself. With `as` you say that you want it.",
+  "`incoming as i32` cuts off everything behind the point. That's just what you need here.",
+  "`if round >= 7 { 0 } else { incoming as i32 }`",
 ]
-par = 26
-win = "It sits down. \"nobody told me that you could get tired\" it says, without any full stop"
+par = 28
+win = "The needle goes to 0, and it sits down. \"nobody told me that you could get tired\" it says, without any full stop"
