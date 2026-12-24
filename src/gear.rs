@@ -16,6 +16,7 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("peek", "// peek()    how hard it really hits"),
     ("dig_in", "// dig_in()  wait now, 20 next round"),
     ("look", "// look()    Blow::Real(n), Blow::Feint"),
+    ("snatch", "// snatch()  Some(n) if it throws, or None"),
 ];
 
 /// How to get a piece, in words.

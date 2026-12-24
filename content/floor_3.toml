@@ -1800,6 +1800,7 @@ pub fn fight() {
     let mut you = You { now: arm(plans[0]) };
     for i in 0..12 {
         let (now, next) = (plans[i], plans[i + 1]);
+        looks(if now == Plan::Nap { "structopus-nap" } else { "structopus" });
         round(match now {
             Plan::Slap(n) => format!("Round {}. An arm comes down with {n}.", i + 1),
             Plan::Ink => format!("Round {}. It takes a deep breath, and its cheeks turn blue.", i + 1),

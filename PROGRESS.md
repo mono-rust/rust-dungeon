@@ -88,7 +88,21 @@ The aim: new monsters also mean new problems to solve.
 - **Decided:** monsters are round and friendly, and nothing looks like a pole. It's on the checklist.
 - 98 tests. Not tried yet: Windows, macOS, and a person who hasn't seen the code.
 
+## Round 7: floor four, the Lost and Found (24 December 2026)
+
+- Six lessons: `Option`, `unwrap` and `unwrap_or`, `let else`, `Result`, `?`, and an enum of your own for errors.
+  Fourteen monsters, all of them things that somebody lost, a golem that follows notes, and a treasure chest that
+  isn't sure what's in it.
+- Six new moves in a scrap. Two of them reach into the next turn: Leave takes your energy along, and Pass on lets a
+  hit land later. The Surprise Egg is empty half of the time, and the Puffer panics when it's nearly beaten.
+- Eleven more things to wear, a fifth move for your code (`snatch()`), and a seal in the ring that throws teapots.
+- Monsters can change their picture during a fight: the chest shuts its lid, the Structopus closes its eyes.
+- A crash in a lesson is shown as what it is, in red, and not as something that got printed.
+- New in the guide: "In the wild", where the game's own code uses what the floors teach. A test checks that the
+  lines on that page are still in the files.
+- 101 tests.
+
 ## Ideas for later
 
-- Floors: `Option` and `Result`, lists and iterators, traits, lifetimes, smart pointers,
+- Floors: lists, iterators and closures, traits, lifetimes, smart pointers,
   threads.

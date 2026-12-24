@@ -198,12 +198,34 @@ fn no_monster_loses_to_its_starting_code() {
     });
 }
 
+/// `docs/14-in-the-wild.md` shows lines from the game's own code. They must really be there.
+#[test]
+fn the_code_shown_in_the_guide_is_in_the_game() {
+    let page = include_str!("../docs/14-in-the-wild.md");
+    let mut shown = 0;
+    let mut file = "";
+    let mut inside = false;
+    for line in page.lines() {
+        if let Some(name) = line.strip_prefix("`src/").and_then(|l| l.strip_suffix('`')) {
+            file = name;
+        } else if line.starts_with("```") {
+            inside = line == "```rust";
+        } else if inside && !line.trim().is_empty() {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file);
+            let code = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            assert!(code.lines().any(|l| l.trim() == line.trim()), "{file} doesn't have this line any more: {line}");
+            shown += 1;
+        }
+    }
+    assert!(shown >= 8, "only {shown} lines were found");
+}
+
 /// Rust likes to help: "consider importing this: `use crate::skill::parry`". That would be a move
 /// you haven't earned, so the game keeps such advice to itself.
 #[test]
 fn the_compiler_does_not_give_moves_away() {
     let ring = floors()[0].fights.iter().find(|f| f.skills).cloned().expect("a fight with a turn");
-    let jobs = ["parry()", "peek()", "dig_in()", "match look() { Blow::Real(n) => n, Blow::Feint => 0 }"];
+    let jobs = ["parry()", "peek()", "dig_in()", "match look() { Blow::Real(n) => n, Blow::Feint => 0 }", "snatch().unwrap_or(0)"];
     check_all(jobs.to_vec(), |shop, call| {
         let code = format!("fn turn(round: i32, incoming: i32) -> i32 {{ {call} }}");
         let (Verdict::Refused(problems), _) = judge(shop, &ring, &code, 1) else {

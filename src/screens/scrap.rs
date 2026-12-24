@@ -146,7 +146,9 @@ impl Scrap {
                 "mut" => How::Throw((244, 239, 226)),
                 "move" => How::Grab((248, 218, 90)),
                 "scope" => How::Over,
-                "slice" | "iflet" => How::Stab,
+                "slice" | "iflet" | "result" => How::Stab,
+                "option" => How::Throw((116, 207, 82)),
+                "oops" => How::Over,
                 "struct" => How::Over,
                 "inside" => How::Grab((123, 228, 228)),
                 _ => How::Under,
@@ -187,7 +189,7 @@ impl Scrap {
         }
         let mut options = match &call.prints {
             Some(prints) => {
-                let mut options = vec![(prints.trim_end().to_string(), true)];
+                let mut options = vec![(crash_in_words(prints.trim_end()), true)];
                 options.extend(call.decoys.iter().map(|d| (d.clone(), false)));
                 options.push((REFUSED.to_string(), false));
                 options
@@ -301,6 +303,47 @@ impl Scrap {
                 self.line = format!("`combo()` is now {what}.");
                 self.stage.over_hero("packed", paint::PURPLE);
                 0.3
+            }
+            Happening::PlanB(n) => {
+                self.line = format!("If a hit gets through, it does {n} less. Now you have a plan B.");
+                self.stage.over_hero("plan B", paint::CYAN);
+                0.3
+            }
+            Happening::Saved(n) => {
+                self.line = format!("You step back. {n} energy waits for your next turn.");
+                self.stage.over_hero(format!("+{n} next turn"), paint::GOLD);
+                0.4
+            }
+            Happening::TornDown { foe } => {
+                self.line = format!("Err: {} had its guard up. It hasn't any more.", name(self, foe));
+                let left = left(self, foe);
+                self.stage.attack(foe, self.how.unwrap_or(How::Under), Blow { text: "guard gone".into(), color: paint::BLUE, left, weight: 0.2, stopped: true })
+            }
+            Happening::Passed { foe, damage } => {
+                self.line = format!("Not now. {damage} damage will land at the end of your next turn.");
+                self.stage.over_hero("later", paint::PURPLE);
+                self.stage.over_foe(foe, "?", paint::PURPLE);
+                0.5
+            }
+            Happening::Late { foe, damage, blocked } => {
+                self.shown_hp = (self.shown_hp - damage).max(0);
+                self.line = match blocked {
+                    0 => format!("The hit from last turn lands now: {damage}."),
+                    b => format!("The hit from last turn lands now: {damage}. {b} of it was stopped."),
+                };
+                let (text, color) = if damage > 0 { (format!("-{damage}"), paint::RED) } else { ("blocked".into(), paint::CYAN) };
+                let left = self.shown_hp as f32 / self.rules.max_hp as f32;
+                self.stage.foe_attacks(foe, Blow { text, color, left, weight: 0.5, stopped: damage == 0 })
+            }
+            Happening::Nothing { foe } => {
+                self.line = format!("{} opens up, and there's nothing in it.", name(self, foe));
+                self.stage.over_foe(foe, "None", paint::SOFT);
+                0.6
+            }
+            Happening::Panics { foe } => {
+                self.line = format!("{} panics! Finish it now, or it goes off.", name(self, foe));
+                self.stage.over_foe(foe, "!!!", paint::RED);
+                self.stage.foe_winds_up(foe)
             }
             Happening::NewTurn => 0.0,
             Happening::Won => {
@@ -532,6 +575,8 @@ impl Scrap {
             Span::styled("? ? ?", bold(paint::PURPLE))
         } else {
             match foe.plan {
+                Plan::Hit(n) if foe.bursting => Span::styled(format!("goes off for {n}!"), bold(paint::RED)),
+                Plan::Hit(n) if foe.traits.maybe => Span::styled(format!("maybe hits for {n}"), bold(paint::RED)),
                 Plan::Hit(n) => Span::styled(format!("hits you for {n}"), bold(paint::RED)),
                 Plan::Guard(n) => Span::styled(format!("guards {n}"), bold(paint::BLUE)),
                 Plan::WindUp => Span::styled("winds up", bold(paint::EMBER)),
@@ -567,13 +612,24 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let line = if ready {
-            Line::styled("✦✦ The next rune sparks!", bold(paint::CYAN))
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0;
+        let mut spans = if more {
+            // There's little room, so the sparks have to do without words.
+            let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
+            vec![Span::styled(sparks, bold(if ready { paint::CYAN } else { paint::FAINT }))]
+        } else if ready {
+            vec![Span::styled("✦✦ The next rune sparks!", bold(paint::CYAN))]
         } else {
             let sparks = "✦".repeat(self.sparks) + &"✧".repeat(SPARKS - self.sparks);
-            Line::from(vec![Span::styled("spark  ", fg(paint::SOFT)), Span::styled(sparks, bold(paint::FAINT))])
+            vec![Span::styled("spark  ", fg(paint::SOFT)), Span::styled(sparks, bold(paint::FAINT))]
         };
-        buf.set_line(left, area.y + 2, &line, area.width - 1);
+        if self.rules.plan_b > 0 {
+            spans.push(Span::styled(format!("  plan B {}", self.rules.plan_b), bold(paint::CYAN)));
+        }
+        if self.rules.owed > 0 {
+            spans.push(Span::styled(format!("  later {}", self.rules.owed), bold(paint::RED)));
+        }
+        buf.set_line(left, area.y + 2, &Line::from(spans), area.width - 1);
     }
 
     fn draw_moves(&self, buf: &mut Buffer, area: Rect, moves: &[Move]) {
@@ -611,6 +667,12 @@ impl Scrap {
             buf.set_line(area.x + 24, y, &words, area.width - 24);
         }
     }
+}
+
+/// "panic: called `Option::unwrap()` on..." is what the program says. Here it's an answer to pick.
+fn crash_in_words(prints: &str) -> String {
+    let lines: Vec<&str> = prints.lines().map(|l| if l.starts_with("panic: ") { "it panics" } else { l }).collect();
+    lines.join("  ")
 }
 
 fn draw_question(buf: &mut Buffer, area: Rect, q: &Question) {

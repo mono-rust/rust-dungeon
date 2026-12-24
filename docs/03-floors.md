@@ -102,6 +102,8 @@ Two extra words in the file make such problems possible:
 
 ![Everybody on floor three](images/floor-three.png)
 
+![Everybody on floor four](images/floor-four.png)
+
 | Stray | What's wrong with the code |
 | --- | --- |
 | Nope | Nothing. Break it with `E0384`: change something that isn't `mut`. |
@@ -119,6 +121,11 @@ Two extra words in the file make such problems possible:
 | The Golden Goose | `Gold =>` in a `match` without `Coin::` in front is a new label, and a label fits everything. |
 | Nope's Baby Brother | Nothing. Break it with `E0004`: leave a gap in a `match`. |
 | Me First | The widest arm of the `match` stands first, so the others never get a turn. |
+| Shrug | Counts a missing answer as a zero. |
+| Eager Beaver | What's in the brackets of `unwrap_or` runs even when nobody needs it. |
+| Crumb | Reads a number from a line that still has its line end. |
+| Gulp | `if let Ok(n)` without an `else` swallows every error. |
+| Nope's Grandpa | Nothing. Break it with `E0277`: a `?` that has nowhere to go. |
 
 ## Look at a floor without playing there
 

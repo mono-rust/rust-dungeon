@@ -1,0 +1,1964 @@
+# Floor 4: Option, Result and `?`. Things that may be missing, and things that may go wrong.
+
+number = 4
+name = "The Lost and Found"
+tagline = "Option, Result and ?"
+arrive = [
+  "Hooks on every wall, and boxes up to the ceiling. An umbrella. Half a chess set. A box that says \"probably a hat\".",
+  "\"Everything that anybody ever lost ends up down here,\" says Lint. \"Or it doesn't. That's the trouble. You never know before you've looked.\"",
+  "Far away, a heavy lid opens, waits for a moment, and shuts again. \"Maybe that was nothing,\" says Lint.",
+]
+pages = [
+  "Day 33. Looked for my left glove. The man at the desk looked in his book and said: \"There's either a glove, or there isn't.\" I've never been helped so precisely.",
+  "Day 36. Somebody down here answers every question with \"maybe\". It has teeth, but it's shy. I asked it whether it would bite me, and it said that it wanted to know that too.",
+  "Day 39. I've left something for whoever comes next. If it's still there, they'll find it. If it isn't, they'll find the box, and that's not nothing either.",
+]
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "option"
+title = "Maybe there's a coat"
+remember = "`Option` is a box that may be empty: `Some(thing)` or `None`. You have to look inside before you can use what's in it."
+words = [
+  ["Option", "a value that may be missing, and says so"],
+  ["Some(x)", "the box with `x` in it"],
+  ["None", "the empty box"],
+]
+docs = [
+  { title = "The Rust Book: The Option Enum", page = "book/ch06-01-defining-an-enum.html#the-option-enum" },
+  { title = "Rust by Example: Option", page = "rust-by-example/std/option.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+You hand in the number 4, and get a coat. You hand in the number 5, and the man at the desk comes back with
+an empty hook. He puts it in front of you, very politely. "That," says Lint, "isn't nothing. That's an
+answer."
+"""
+art = '''
+      ‹4›             ‹5›
+     ─┬─            ─┬─
+      ╰╮             ╰╮
+    «╭──┴──╮»           «╵»
+   «╱│     │╲»
+   «╲│     │╱»
+    «│     │»
+    «╰─────╯»
+     a coat        no coat
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`coat` tells you what the coat on a hook costs, if there is one. The one on hook 4 costs 20. One more coin for the hanger. What does it print?"
+code = '''
+fn coat(hook: i32) -> Option<i32> {
+    if hook == 4 { Some(20) } else { None }
+}
+
+fn main() {
+    let price = coat(4);
+    println!("{}", price + 1);
+}
+'''
+options = ["Rust refuses it", "21", "20"]
+right = "Right. `price` isn't 20. It's a box, and there may be a 20 in it. You can't add 1 to a box. Rust makes you look first, even here, where we both know that there's a coat."
+wrong = "Not quite. `price` isn't 20. It's a box, and there may be a 20 in it. You can't add 1 to a box. Rust makes you look first, even here, where we both know that there's a coat."
+error = "E0369"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn coat(hook: i32) -> Option<i32> {
+    if hook == 4 { Some(20) } else { None }
+}
+
+fn main() {
+    for hook in [4, 5] {
+        match coat(hook) {
+            Some(coins) => println!("{coins} coins"),
+            None => println!("an empty hook"),
+        }
+    }
+}
+'''
+prints = "20 coins\nan empty hook"
+  [[lesson.beat.step]]
+  say = "`Option<i32>` means: maybe an `i32`. It's an enum like the ones from the floor above, only this one was already there."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "It has two kinds. `Some(20)` is the box with a 20 in it, and `None` is the empty one. So both ways out give back a box."
+  lines = [2]
+  [[lesson.beat.step]]
+  say = "To open it, you use what you know. An enum gets a `match`."
+  lines = [7]
+  [[lesson.beat.step]]
+  say = "Hook 4: there's something in it. `coins` is the plain number now, and you can do sums with it."
+  lines = [8]
+  art = '''
+    ┌─────────┐
+    │ «Some» ⟨20⟩ │──▶ coins = ⟨20⟩
+    └─────────┘
+'''
+  [[lesson.beat.step]]
+  say = "Hook 5: empty. You can't forget this arm, because Rust checks that every kind has one."
+  lines = [9]
+  art = '''
+    ┌─────────┐
+    │  «None»   │
+    └─────────┘
+'''
+
+[[lesson.beat]]
+kind = "try"
+say = """
+On a game server you look up players by their number, and sometimes one has just left. This `find` promises a
+box, but in one place it hands out the bare name. Put it in a box.
+"""
+code = '''
+fn find(id: u32) -> Option<String> {
+    if id == 7 {
+        String::from("Bo")
+    } else {
+        None
+    }
+}
+
+fn main() {
+    println!("{:?} {:?}", find(7), find(8));
+}
+'''
+prints = "Some(\"Bo\") None"
+answer = '''
+fn find(id: u32) -> Option<String> {
+    if id == 7 {
+        Some(String::from("Bo"))
+    } else {
+        None
+    }
+}
+
+fn main() {
+    println!("{:?} {:?}", find(7), find(8));
+}
+'''
+done = "Now everybody who calls `find` can see from the outside that there may be nobody, and Rust reminds them of it."
+
+[[lesson.more]]
+say = """
+In many languages, everything may secretly be nothing. It's called `null`, or `undefined`, and it can sit
+in every single variable. So you either check everywhere, or you find out at three in the morning.
+
+In Rust, an `i32` is always a number, and a `String` is always a text. The only place where there may be
+nothing says so in its type. You check there, once, and after that you're sure.
+"""
+[[lesson.more]]
+say = """
+This is all there is to it:
+
+`enum Option<T> { None, Some(T) }`
+
+The `T` stands for whatever you like: a number, a name, a whole player. And because everybody needs it all
+day long, you may write `Some` and `None` without `Option::` in front.
+
+If you only want to know whether there's something in the box, ask it.
+"""
+code = '''
+fn main() {
+    let a: Option<i32> = Some(3);
+    let b: Option<i32> = None;
+    println!("{} {}", a.is_some(), b.is_some());
+    println!("{}", a == Some(3));
+}
+'''
+prints = "true false\ntrue"
+
+[[fight]]
+id = "odd-sock"
+role = "guard"
+lesson = "option"
+name = "The Odd Sock"
+sprite = "odd-sock"
+enter = "It has been looking for the other one since Tuesday. It takes a long look at your feet."
+goal = "Socks 1 and 2 belong together, 3 and 4, and so on. Give back the partner of sock `n`, in a box. But only socks 1 to 10 were ever handed in, so for any other number there's `None`."
+start = '''
+fn partner(n: i32) -> Option<i32> {
+    if n % 2 == 0 {
+        n - 1
+    } else {
+        n + 1
+    }
+}
+'''
+answer = '''
+fn partner(n: i32) -> Option<i32> {
+    if n < 1 || n > 10 {
+        None
+    } else if n % 2 == 0 {
+        Some(n - 1)
+    } else {
+        Some(n + 1)
+    }
+}
+'''
+error = "E0308"
+turns = ["partner({3..8})", "partner(10)", "partner({11..40})", "partner(1)", "partner(0)"]
+hints = [
+  "The sums are right already. They only need a box around them: `Some(...)`.",
+  "Before anything else, look whether the number is outside: `if n < 1 || n > 10`. The two bars mean \"or\".",
+  "`if n < 1 || n > 10 { None } else if n % 2 == 0 { Some(n - 1) } else { Some(n + 1) }`",
+]
+par = 49
+win = "It finds the other one. It had been inside it the whole time."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "planb"
+title = "Famous last words"
+remember = "`unwrap_or(b)` opens the box, and if it's empty you get `b`. `unwrap()` has no plan B: if the box is empty, the program stops."
+words = [
+  ["unwrap", "tear the box open, whatever happens"],
+  ["panic", "the program stops, right there, and says where"],
+]
+docs = [
+  { title = "Rust by Example: Option & unwrap", page = "rust-by-example/error/option_unwrap.html" },
+  { title = "The Rust Book: Unrecoverable Errors with panic!", page = "book/ch09-01-unrecoverable-errors-with-panic.html" },
+  { title = "The standard library: Option::unwrap_or", page = "std/option/enum.Option.html#method.unwrap_or" },
+]
+
+[[lesson.beat]]
+kind = "guess"
+say = "You're in a hurry, and a `match` for every box takes so long. Somebody has shown you `unwrap()`: it tears the box open and gives you what's in it. What happens here?"
+code = '''
+fn main() {
+    let first = Some(5);
+    let second: Option<i32> = None;
+    println!("{}", first.unwrap());
+    println!("{}", second.unwrap());
+}
+'''
+options = ["It prints 5, and then it stops with an error", "It prints 5 and 0", "Rust refuses it"]
+right = "Right. Rust lets you do it, and at the second box there's nothing to give you. No zero, no empty text. So the program stops on the spot. That's a panic."
+wrong = "Rust lets you do it. But at the second box there's nothing to give you: no zero, no empty text. So the program stops on the spot. That's a panic."
+prints = "5\npanic: called `Option::unwrap()` on a `None` value"
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Behind the desk there's a list of everybody who ever said "there's surely something in it". "`unwrap()` isn't
+forbidden," says Lint. "It means: if I'm wrong about this, I don't want to go on. Sometimes that's true. Mostly
+it only means that somebody was tired."
+"""
+art = '''
+    ┌──────────────────────────┐
+    │  «FAMOUS LAST WORDS»       │
+    │                          │
+    │  "It can't be empty."    │
+    │  "It was there just now."│
+    │  "I checked yesterday."  │
+    │  ⟦.unwrap()⟧               │
+    └──────────────────────────┘
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    let saved: Option<i32> = None;
+    let volume = saved.unwrap_or(50);
+    println!("{volume}");
+
+    let saved = Some(80);
+    let volume = saved.unwrap_or(50);
+    println!("{volume}");
+}
+'''
+prints = "50\n80"
+  [[lesson.beat.step]]
+  say = "Settings are like that all the time. Maybe the player has set a volume, maybe not."
+  lines = [2]
+  [[lesson.beat.step]]
+  say = "`unwrap_or(50)` opens the box too, but it has a plan B. Nothing in it? Then 50. Either way `volume` is a plain number."
+  lines = [3]
+  art = '''
+   «None»       ┈┈▶  ⟨50⟩   ‹plan B›
+'''
+  [[lesson.beat.step]]
+  say = "And if there's something in the box, that's what you get. Plan B goes in the bin."
+  lines = [6, 7]
+  art = '''
+   «Some»(⟨80⟩)   ──▶  ⟨80⟩
+'''
+  [[lesson.beat.step]]
+  say = "One line instead of a `match` with two arms. In TypeScript you'd write `??` for that."
+  lines = [8]
+
+[[lesson.beat]]
+kind = "point"
+say = "Three boxes get opened here, and one of them is empty. Which line stops the program?"
+code = '''
+fn main() {
+    let ages = [31, 24, 58];
+    let first = ages.first().unwrap();
+    let oldest = ages.iter().max().unwrap();
+    let third = ages.get(3).unwrap();
+    println!("{first} {oldest} {third}");
+}
+'''
+line = 5
+right = "Yes. `get` counts from 0, so number 3 would be the fourth, and there are only three. `ages[3]` would have stopped too. `get` at least gives you a box, and with that you'd have had a choice."
+wrong = "It's line 5. `get` counts from 0, so number 3 would be the fourth, and there are only three. `ages[3]` would have stopped too. `get` at least gives you a box, and with that you'd have had a choice."
+prints = "panic: called `Option::unwrap()` on a `None` value"
+
+[[lesson.more]]
+say = """
+Why does Rust let you do that at all? Because sometimes you do know better. Then say why, with `expect`. It
+does the same as `unwrap`, but if you were wrong after all, your own words are in the message. And that's
+what you read at three in the morning.
+"""
+code = '''
+fn main() {
+    let rooms = ["cellar", "attic"];
+    let deepest = rooms.first().expect("no cellar?");
+    println!("{deepest}");
+}
+'''
+prints = "cellar"
+[[lesson.more]]
+say = """
+A panic isn't a crash like in the old days, where the program goes on with rubbish in its hands. It stops
+before anything worse happens, cleans up, and says in which line it was.
+
+In a scrap of code, `unwrap()` is fine. In something that runs on a server, each one is a small bet. Search
+for them now and then, and ask each of them how sure it is.
+"""
+
+[[fight]]
+id = "suitcase"
+role = "guard"
+lesson = "planb"
+name = "The Suitcase"
+sprite = "suitcase"
+enter = "It's packed so full that it can't shut its mouth. There's a label on it, or there was one."
+goal = "How heavy is it? The labels say so, if they're still there. A suitcase without a label counts as 20, and a coat without one as 3. Give back both together. Right now, every missing label stops your program."
+start = '''
+fn heavy(
+    bag: Option<i32>,
+    coat: Option<i32>,
+) -> i32 {
+    bag.unwrap() + coat.unwrap()
+}
+'''
+answer = '''
+fn heavy(
+    bag: Option<i32>,
+    coat: Option<i32>,
+) -> i32 {
+    bag.unwrap_or(20) + coat.unwrap_or(3)
+}
+'''
+turns = [
+  { show = "bag {5..15}, coat 4", run = "heavy(Some({5..15}), Some(4))" },
+  { show = "no label, coat 4", run = "heavy(None, Some(4))" },
+  { show = "bag {5..30}, no label", run = "heavy(Some({5..30}), None)" },
+  { show = "no labels at all", run = "heavy(None, None)" },
+]
+hints = [
+  "There's a cousin of `unwrap()` that takes a plan B along.",
+  "A bag without a label counts as 20, so: `bag.unwrap_or(20)`",
+  "`bag.unwrap_or(20) + coat.unwrap_or(3)`",
+]
+par = 35
+win = "It breathes out, for the first time since the holidays. Eleven left gloves come flying out."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "letelse"
+title = "Nothing? Then out"
+remember = "`let Some(x) = thing else { return ...; };` takes the thing out of the box, or leaves the function right there."
+words = [
+  ["let else", "take it out, or else leave"],
+  ["return", "leave the function now, with this answer"],
+]
+docs = [
+  { title = "The Rust Book: Staying on the Happy Path with let...else", page = "book/ch06-03-if-let.html#staying-on-the-happy-path-with-letelse" },
+  { title = "Rust by Example: let-else", page = "rust-by-example/flow_control/let_else.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+To get your coat back, you need a ticket. On the ticket there has to be a number. On the hook with that number
+there has to be a coat. Each of them may be missing, and with a `match` for each you soon write like this:
+"""
+art = '''
+  match ticket {
+      Some(t) => match number(t) {
+          Some(n) => match coat(n) {
+              Some(c) => «c, at last»,
+              None => ⟦no coat⟧,
+          }
+          None => ⟦no number⟧,
+      }
+      None => ⟦no ticket⟧,
+  }
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn enter(ticket: Option<i32>) -> String {
+    let Some(seat) = ticket else {
+        return String::from("no ticket, no show");
+    };
+    format!("seat {seat}, have fun")
+}
+
+fn main() {
+    println!("{}", enter(None));
+    println!("{}", enter(Some(12)));
+}
+'''
+prints = "no ticket, no show\nseat 12, have fun"
+  [[lesson.beat.step]]
+  say = "Think of a doorman. He doesn't build a staircase out of `match`. He stands at the front and asks for the ticket first."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "Read it aloud: let `seat` be what's in the box, or else. And what's behind `else` has to leave."
+  lines = [2, 3, 4]
+  [[lesson.beat.step]]
+  say = "Nobody without a ticket gets past that point. So down here `seat` is a plain number, and there's no arm and no bracket around it."
+  lines = [5]
+  art = '''
+   ⟦None⟧      ──▶ ‹door›
+   ⟨Some(12)⟩  ─────────▶ seat = ⟨12⟩
+'''
+  [[lesson.beat.step]]
+  say = "The way out at the top, and the good part down here, straight on."
+  lines = [9, 10]
+
+[[lesson.beat]]
+kind = "guess"
+say = "This doorman is new. He says that there's no ticket, but he doesn't send anybody away. What does it print?"
+code = '''
+fn seat(ticket: Option<i32>) -> i32 {
+    let Some(n) = ticket else {
+        println!("no ticket");
+    };
+    n
+}
+
+fn main() {
+    println!("{}", seat(Some(12)));
+}
+'''
+options = ["Rust refuses it", "12", "no ticket, and then 12"]
+right = "Right, although this visitor even has a ticket. Rust thinks of the one who doesn't. If `else` doesn't leave, then what should `n` be, one line further down? So behind `else` there has to be a way out."
+wrong = "Rust refuses it, although this visitor even has a ticket. It thinks of the one who doesn't. If `else` doesn't leave, then what should `n` be, one line further down? So behind `else` there has to be a way out."
+error = "E0308"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Messages from players are full of holes. If there's no name in this one, `greet` should give back "Who's
+there?" and be done. Only the way out is missing.
+"""
+code = '''
+fn greet(name: Option<&str>) -> String {
+    let Some(name) = name;
+    format!("Hello, {name}")
+}
+
+fn main() {
+    println!("{}", greet(Some("Bo")));
+    println!("{}", greet(None));
+}
+'''
+prints = "Hello, Bo\nWho's there?"
+answer = '''
+fn greet(name: Option<&str>) -> String {
+    let Some(name) = name else {
+        return String::from("Who's there?");
+    };
+    format!("Hello, {name}")
+}
+
+fn main() {
+    println!("{}", greet(Some("Bo")));
+    println!("{}", greet(None));
+}
+'''
+done = "The holes are dealt with in the first lines, and after that you're among friends."
+
+[[lesson.more]]
+say = """
+Leaving doesn't have to mean `return`. Inside a loop, `continue` leaves this one round, and `break` leaves
+the loop. So you can step over the holes in a list.
+"""
+code = '''
+fn main() {
+    let mut sum = 0;
+    for roll in [Some(3), None, Some(4)] {
+        let Some(n) = roll else { continue };
+        sum += n;
+    }
+    println!("{sum}");
+}
+'''
+prints = "7"
+[[lesson.more]]
+say = """
+So now you know four ways to open a box. Which one is right? Ask yourself what should happen if it's empty.
+
+Something else entirely: `match`. Nothing at all: `if let`. A default: `unwrap_or`. Then there's no point in
+going on: `let else`.
+"""
+
+[[fight]]
+id = "rubber-duck"
+role = "guard"
+lesson = "letelse"
+name = "The Rubber Duck"
+sprite = "rubber-duck"
+enter = "People explain their code to it until they find the mistake by themselves. It has never said a word. It has heard everything."
+goal = "The ticket says in which `row` and on which `hook`, if you can still read it. The place is `row * 10 + hook`. If the row is missing, leave with -1. If only the hook is missing, leave with -2."
+start = '''
+fn place(
+    row: Option<i32>,
+    hook: Option<i32>,
+) -> i32 {
+    let Some(row) = row;
+    let Some(hook) = hook;
+    row * 10 + hook
+}
+'''
+answer = '''
+fn place(
+    row: Option<i32>,
+    hook: Option<i32>,
+) -> i32 {
+    let Some(row) = row else {
+        return -1;
+    };
+    let Some(hook) = hook else {
+        return -2;
+    };
+    row * 10 + hook
+}
+'''
+error = "E0005"
+turns = [
+  { show = "row {1..9}, hook {1..9}", run = "place(Some({1..9}), Some({1..9}))" },
+  { show = "row 4, hook unreadable", run = "place(Some(4), None)" },
+  { show = "row unreadable, hook 7", run = "place(None, Some(7))" },
+  { show = "a wet piece of paper", run = "place(None, None)" },
+]
+hints = [
+  "Both lines need a way out for the empty box: `else { ... }`, in front of the `;`.",
+  "For the row: `let Some(row) = row else { return -1 };`",
+  "The same for the hook, with -2. The last line can stay as it is.",
+]
+par = 57
+win = "\"Quack,\" it says. It's the best advice you've had all day."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "result"
+title = "A note in the box"
+remember = "`Result` is `Ok(thing)` or `Err(why)`. Like `Option`, but where there'd be nothing, there's a note that says why."
+words = [
+  ["Result", "it worked, or it didn't, and then here's why"],
+  ["parse", "read a text as something else, for example as a number"],
+]
+docs = [
+  { title = "The Rust Book: Recoverable Errors with Result", page = "book/ch09-02-recoverable-errors-with-result.html" },
+  { title = "Rust by Example: Result", page = "rust-by-example/error/result.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Two empty boxes stand on the desk. The first is just empty. In the second lies a note: "Eaten by a moth, 3 May.
+Very sorry." Lint looks at the ceiling. "It was a very good scarf," it says after a while.
+"""
+art = '''
+   ┌──────────┐      ┌──────────────┐
+   │          │      │ ‹eaten by a›   │
+   │   «None»   │      │ ‹moth, 3 May›  │
+   │          │      │   «Err(why)»   │
+   └──────────┘      └──────────────┘
+'''
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn main() {
+    for text in ["42", "cat"] {
+        match text.parse::<i32>() {
+            Ok(n) => println!("{} is next", n + 1),
+            Err(why) => println!("sorry: {why}"),
+        }
+    }
+}
+'''
+prints = "43 is next\nsorry: invalid digit found in string"
+  [[lesson.beat.step]]
+  say = "Everything that comes from outside is text at first: what somebody types, a file, a message. Two pieces of text, then."
+  lines = [2]
+  [[lesson.beat.step]]
+  say = "`parse` tries to read a text as something else, here as an `i32`. That can go wrong, so it doesn't give you a number. It gives you a `Result`."
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "\"42\" works. `Ok` is the full box, just like `Some`, and `n` is a real number now."
+  lines = [4]
+  art = '''
+   "42"   ──▶  «Ok»(⟨42⟩)
+'''
+  [[lesson.beat.step]]
+  say = "\"cat\" doesn't. `Err` is the box with the note in it. `why` is that note, and you can print it."
+  lines = [5]
+  art = '''
+   "cat"  ──▶  «Err»(⟦invalid digit found in string⟧)
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "The same text twice, read as two different kinds of number. `is_ok()` says whether it worked. What does it print?"
+code = '''
+fn main() {
+    let text = "300";
+    println!("{}", text.parse::<i32>().is_ok());
+    println!("{}", text.parse::<u8>().is_ok());
+}
+'''
+options = ["true, and then false", "true, and then true", "Rust refuses it"]
+right = "Right. Remember the small cups from the first floor? A `u8` ends at 255. So what's good text for one type isn't for another, and the note says that the number is too large."
+wrong = "It's true, and then false. Remember the small cups from the first floor? A `u8` ends at 255. So what's good text for one type isn't for another, and the note says that the number is too large."
+prints = "true\nfalse"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Now you're the one who writes the note. On a server, a name may have 8 letters at most. `check` promises a
+`Result`: the length if all is well, and a text that says why if it isn't. Put both of them in the right box.
+"""
+code = '''
+fn check(name: &str) -> Result<usize, String> {
+    if name.len() > 8 {
+        return String::from("too long");
+    }
+    name.len()
+}
+
+fn main() {
+    println!("{:?}", check("Bo"));
+    println!("{:?}", check("Bartholomew"));
+}
+'''
+prints = "Ok(2)\nErr(\"too long\")"
+answer = '''
+fn check(name: &str) -> Result<usize, String> {
+    if name.len() > 8 {
+        return Err(String::from("too long"));
+    }
+    Ok(name.len())
+}
+
+fn main() {
+    println!("{:?}", check("Bo"));
+    println!("{:?}", check("Bartholomew"));
+}
+'''
+done = "Whoever calls `check` can't mistake a complaint for a length. They're in different boxes."
+
+[[lesson.more]]
+say = """
+In TypeScript a function can `throw`, and nothing in its type tells you about it. You find out when it happens,
+or you read all of its code, and all the code that it calls.
+
+In Rust an error is a value like any other, and it's in the type: `Result<i32, String>` says that it's a number
+if it works, and a text if it doesn't. There's nothing hidden that could fly past your ears.
+"""
+[[lesson.more]]
+say = """
+And if you call something and forget to look at the `Result`, Rust warns you: "unused `Result` that must be
+used". Most bugs of the kind "it failed, and nobody noticed" end right there.
+
+`Result` can do most of what `Option` can. There's `unwrap_or` for a plan B, `let Ok(n) = ... else` for a way out,
+and `unwrap()` for famous last words.
+"""
+code = '''
+fn main() {
+    let age: i32 = "a secret".parse().unwrap_or(0);
+    println!("{age}");
+}
+'''
+prints = "0"
+
+[[fight]]
+id = "piggy-bank"
+role = "guard"
+lesson = "result"
+name = "The Piggy Bank"
+sprite = "piggy-bank"
+enter = "It eats coins, and only coins. Last week somebody gave it a button. It still talks about it."
+goal = "Coins come as text. If there's a number in it, give back `Ok` with that number. If not, give back `Err` with the text itself, so that it knows what it just bit on."
+start = '''
+fn eat(coin: &str) -> Result<i32, String> {
+    coin.parse::<i32>()
+}
+'''
+answer = '''
+fn eat(coin: &str) -> Result<i32, String> {
+    match coin.parse() {
+        Ok(n) => Ok(n),
+        Err(_) => Err(coin.to_string()),
+    }
+}
+'''
+error = "E0308"
+turns = ["eat(\"{2..50}\")", "eat(\"button\")", "eat(\"{100..999}\")", "eat(\"2 euros\")"]
+hints = [
+  "`parse` puts its own kind of note into the box, and the pig wants yours. So open the box with a `match` and pack two new ones.",
+  "`Ok(n) => Ok(n),` is one arm. In the other one you don't need the note, so `Err(_)`.",
+  "`Err(_) => Err(coin.to_string()),` makes a `String` out of the coin's text.",
+]
+par = 49
+win = "Clink. It smiles with its whole face, and that's nearly all of it."
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "question"
+title = "Not my problem"
+remember = "`?` opens the box. If there's an error in it, the function stops there and hands the error to whoever called it."
+words = [
+  ["?", "give me what's in it, or pass the bad news on"],
+  ["caller", "the code that called this function"],
+]
+docs = [
+  { title = "The Rust Book: The ? Operator Shortcut", page = "book/ch09-02-recoverable-errors-with-result.html#propagating-errors" },
+  { title = "Rust by Example: ?", page = "rust-by-example/std/result/question_mark.html" },
+]
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::num::ParseIntError;
+
+fn add(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let a: i32 = a.parse()?;
+    let b: i32 = b.parse()?;
+    Ok(a + b)
+}
+
+fn main() {
+    println!("{:?}", add("2", "3"));
+    println!("{}", add("2", "x").is_err());
+}
+'''
+prints = "Ok(5)\ntrue"
+  [[lesson.beat.step]]
+  say = "In a kitchen, a waiter comes back from the cellar: the potatoes are gone. What does the cook do about it? Nothing. He calls up the stairs."
+  lines = []
+  [[lesson.beat.step]]
+  say = "`add` is that cook. It wants two numbers out of two texts, and it has no idea what to do if one of them isn't a number. How should it know?"
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "So there's a `?` behind the box. If it's `Ok`, you get what's in it, a plain number, and on you go."
+  lines = [4, 5]
+  art = '''
+   «Ok»(⟨2⟩)?     ──▶  a = ⟨2⟩
+'''
+  [[lesson.beat.step]]
+  say = "At the end it's all well, so the sum goes into an `Ok`. The first call is through: `Ok(5)`."
+  lines = [6, 10]
+  [[lesson.beat.step]]
+  say = "The second time, `b` is \"x\". The `?` finds a note, and that's the end of `add`. The note goes up the stairs, to whoever called."
+  lines = [5, 11]
+  art = '''
+   «Err»(⟦note⟧)?  ──▶  return «Err»(⟦note⟧)
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "The same thing without a function around it, right in `main`. What happens?"
+code = '''
+fn main() {
+    let n: i32 = "7".parse()?;
+    println!("{n}");
+}
+'''
+options = ["Rust refuses it", "7", "It prints nothing"]
+right = "Right. `?` hands bad news to the caller, and this `main` promises to give back nothing at all. So there's no way to pass anything on. `?` only works in a function that gives back a `Result` or an `Option`."
+wrong = "Rust refuses it. `?` hands bad news to the caller, and this `main` promises to give back nothing at all. So there's no way to pass anything on. `?` only works in a function that gives back a `Result` or an `Option`."
+error = "E0277"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+fn initial(names: &[&str], n: usize) -> Option<char> {
+    let name = names.get(n)?;
+    let letter = name.chars().next()?;
+    Some(letter)
+}
+
+fn main() {
+    let names = ["Ana", "", "Bo"];
+    println!("{:?}", initial(&names, 0));
+    println!("{:?}", initial(&names, 1));
+    println!("{:?}", initial(&names, 9));
+}
+'''
+prints = "Some('A')\nNone\nNone"
+  [[lesson.beat.step]]
+  say = "It works for `Option` as well. Who's number `n` on the list, and what's their first letter? There are two places here where there might be nothing."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "Is there a number `n` at all? If not, `None`, and out."
+  lines = [2]
+  [[lesson.beat.step]]
+  say = "`chars().next()` is the first letter. An empty name has none. `None`, and out."
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "\"Ana\" gets all the way through. The empty name gets stuck at the second `?`, and number 9 at the first."
+  lines = [9, 10, 11]
+
+[[lesson.beat]]
+kind = "try"
+say = """
+`double` tears the box open, and one bad text brings down the whole program. Let it pass the bad news on
+instead. There are two places to change.
+"""
+code = '''
+fn double(text: &str) -> Option<i32> {
+    let n: i32 = text.parse().ok().unwrap();
+    n * 2
+}
+
+fn main() {
+    println!("{:?}", double("21"));
+    println!("{:?}", double("twenty"));
+}
+'''
+prints = "Some(42)\nNone"
+answer = '''
+fn double(text: &str) -> Option<i32> {
+    let n: i32 = text.parse().ok()?;
+    Some(n * 2)
+}
+
+fn main() {
+    println!("{:?}", double("21"));
+    println!("{:?}", double("twenty"));
+}
+'''
+done = "`.ok()` turns a `Result` into an `Option`: it throws the note away and keeps the box. After that, `?` fits."
+
+[[lesson.more]]
+say = """
+`let a: i32 = a.parse()?;` is short for this:
+
+`let a: i32 = match a.parse() { Ok(n) => n, Err(e) => return Err(e.into()) };`
+
+That's all there is to it. No magic, and nothing that flies through the air like an exception. You can see in
+every line where a function may end early, because there's a `?` there.
+"""
+[[lesson.more]]
+say = """
+`main` may promise a `Result` too. Then you can use `?` in it, and if bad news gets all the way up there, the
+program ends and prints the note.
+"""
+code = '''
+use std::num::ParseIntError;
+
+fn main() -> Result<(), ParseIntError> {
+    let n: i32 = "7".parse()?;
+    println!("{n}");
+    Ok(())
+}
+'''
+prints = "7"
+
+[[fight]]
+id = "telephone"
+role = "guard"
+lesson = "question"
+name = "The Telephone"
+sprite = "telephone"
+enter = "It rings. You pick up. \"Hello?\" says somebody very far away. \"Krrk. Four. Krrk.\""
+goal = "Three numbers come down the line, as text, and `total` adds them up. When one of them is only noise, your program falls over. Don't guess and don't fall over: pass the bad news on."
+given = '''
+type Noise = std::num::ParseIntError;
+'''
+start = '''
+fn total(a: &str, b: &str, c: &str)
+    -> Result<i32, Noise>
+{
+    let a: i32 = a.parse().unwrap();
+    let b: i32 = b.parse().unwrap();
+    let c: i32 = c.parse().unwrap();
+    Ok(a + b + c)
+}
+'''
+answer = '''
+fn total(a: &str, b: &str, c: &str)
+    -> Result<i32, Noise>
+{
+    let a: i32 = a.parse()?;
+    let b: i32 = b.parse()?;
+    let c: i32 = c.parse()?;
+    Ok(a + b + c)
+}
+'''
+turns = [
+  { show = "\"{1..9}\" \"{1..9}\" \"{1..9}\"", run = "total(\"{1..9}\", \"{1..9}\", \"{1..9}\").map_err(|_| \"noise\")" },
+  { show = "\"4\" \"krrk\" \"4\"", run = "total(\"4\", \"krrk\", \"4\").map_err(|_| \"noise\")" },
+  { show = "\"{10..99}\" \"0\" \"{10..99}\"", run = "total(\"{10..99}\", \"0\", \"{10..99}\").map_err(|_| \"noise\")" },
+  { show = "\"krrk\" \"krrk\" \"krrk\"", run = "total(\"krrk\", \"krrk\", \"krrk\").map_err(|_| \"noise\")" },
+]
+hints = [
+  "`unwrap()` falls over when there's a note in the box. There's a much shorter way to open it.",
+  "One sign instead of `.unwrap()`, three times.",
+  "`let a: i32 = a.parse()?;`, and the same for `b` and `c`.",
+]
+par = 71
+win = "\"Thank you,\" says the voice, perfectly clear. \"I've been trying to get through since 1987.\""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "oops"
+title = "What kind of wrong?"
+remember = "Make an enum of everything that can go wrong. Then a `match` can do something different about each of them."
+words = [
+  ["error type", "your own list of everything that can go wrong"],
+]
+docs = [
+  { title = "The Rust Book: Matching on Different Errors", page = "book/ch09-02-recoverable-errors-with-result.html#matching-on-different-errors" },
+  { title = "Rust by Example: Defining an error type", page = "rust-by-example/error/multiple_error_types/define_error_type.html" },
+]
+
+[[lesson.beat]]
+kind = "guess"
+say = "The door doesn't open, and the note says why. If it's only the key, we'd know where to look. What does it print?"
+code = '''
+fn open(key: i32) -> Result<i32, String> {
+    if key == 0 { return Err(String::from("No key")); }
+    Ok(key)
+}
+
+fn main() {
+    match open(0) {
+        Ok(_) => println!("open"),
+        Err(why) if why == "no key" => println!("doormat"),
+        Err(_) => println!("give up"),
+    }
+}
+'''
+options = ["give up", "doormat", "Rust refuses it"]
+right = "Right. It says \"No key\" up there, with a big N. One letter, and nobody looks under the doormat. A text is good for reading. It's bad for deciding."
+wrong = "It gives up. It says \"No key\" up there, with a big N. One letter, and nobody looks under the doormat. A text is good for reading. It's bad for deciding."
+prints = "give up"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+enum Oops { NoKey, Rusty(i32) }
+
+fn open(key: i32, rust: i32) -> Result<i32, Oops> {
+    if key == 0 { return Err(Oops::NoKey); }
+    if rust > 5 { return Err(Oops::Rusty(rust)); }
+    Ok(key)
+}
+
+fn main() {
+    match open(3, 9) {
+        Ok(_) => println!("open"),
+        Err(Oops::NoKey) => println!("doormat"),
+        Err(Oops::Rusty(n)) => println!("{n} drops of oil"),
+    }
+}
+'''
+prints = "9 drops of oil"
+  [[lesson.beat.step]]
+  say = "You know this one from the floor above: one of these, and nothing else. Only that it's a list of things that go wrong."
+  lines = [1]
+  [[lesson.beat.step]]
+  say = "The note in the box isn't a text any more. It's an `Oops`."
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "And each kind can bring along what you need to know. How rusty is it? Nine."
+  lines = [4, 5]
+  [[lesson.beat.step]]
+  say = "Now there's something you can do about each of them. Write `Nokey` by mistake, and Rust tells you before anybody stands in front of the door."
+  lines = [12, 13]
+
+[[lesson.beat]]
+kind = "try"
+say = """
+It's winter, and there's a new way for a door to go wrong: it can be frozen. Somebody has put it on the list, and
+now this doesn't compile any more. If it's frozen, the advice is "breathe on it".
+"""
+code = '''
+enum Oops { NoKey, Rusty(i32), Frozen }
+
+fn advice(oops: Oops) -> String {
+    match oops {
+        Oops::NoKey => String::from("doormat"),
+        Oops::Rusty(n) => format!("{n} drops of oil"),
+    }
+}
+
+fn main() {
+    println!("{}", advice(Oops::Frozen));
+}
+'''
+prints = "breathe on it"
+answer = '''
+enum Oops { NoKey, Rusty(i32), Frozen }
+
+fn advice(oops: Oops) -> String {
+    match oops {
+        Oops::NoKey => String::from("doormat"),
+        Oops::Rusty(n) => format!("{n} drops of oil"),
+        Oops::Frozen => String::from("breathe on it"),
+    }
+}
+
+fn main() {
+    println!("{}", advice(Oops::Frozen));
+}
+'''
+done = "That's the best part. Put a new kind of trouble on the list, and Rust walks you to every place that has to deal with it."
+
+[[lesson.more]]
+say = """
+What if you call something that has its own kind of note, such as `parse`, but you promised an `Oops`? Then
+swap the note before you pass it on. `map_err` does that.
+
+`|_| Oops::Smudged` is a tiny function without a name. Whatever comes in between the two bars, an
+`Oops::Smudged` comes out. You'll meet more of those one floor down.
+"""
+code = '''
+#[derive(Debug)]
+enum Oops { Smudged }
+
+fn read(text: &str) -> Result<i32, Oops> {
+    let n: i32 = text.parse().map_err(|_| Oops::Smudged)?;
+    Ok(n * 2)
+}
+
+fn main() {
+    println!("{:?} {:?}", read("4"), read("4%"));
+}
+'''
+prints = "Ok(8) Err(Smudged)"
+[[lesson.more]]
+say = """
+So when is a text enough? If only a person is going to read it, and there's nothing your program could do about it.
+
+As soon as somewhere a decision depends on it, make it an enum. For a server that's nearly always: "wrong
+password" gets another try, "banned" doesn't, and "the database is asleep" isn't the player's fault at all.
+"""
+
+[[fight]]
+id = "teddy"
+role = "guard"
+lesson = "oops"
+name = "The Old Teddy"
+sprite = "teddy"
+enter = "One ear, one button for an eye, and arms wide open. It's been waiting for a hug since somebody left it on a train."
+goal = "There are rules for a good hug. With fewer than 2 `arms` it's `TooFew`. If the `force` is above 10, it's `TooHard`, with how much it's above 10. Otherwise it's `Ok`, with arms times force. Check the arms first."
+start = '''
+#[derive(Debug)]
+enum Ouch {
+    TooFew,
+    TooHard(i32),
+}
+
+fn hug(arms: i32, force: i32)
+    -> Result<i32, Ouch>
+{
+    Ok(arms * force)
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Ouch {
+    TooFew,
+    TooHard(i32),
+}
+
+fn hug(arms: i32, force: i32)
+    -> Result<i32, Ouch>
+{
+    if arms < 2 {
+        Err(Ouch::TooFew)
+    } else if force > 10 {
+        Err(Ouch::TooHard(force - 10))
+    } else {
+        Ok(arms * force)
+    }
+}
+'''
+turns = ["hug(2, {3..10})", "hug(1, 5)", "hug(2, {12..30})", "hug(1, 50)"]
+hints = [
+  "Two things can go wrong, so there are two ways out in front of the `Ok`.",
+  "`if arms < 2 { return Err(Ouch::TooFew); }` is the first one.",
+  "The other one brings a number along: `if force > 10 { return Err(Ouch::TooHard(force - 10)); }`",
+]
+par = 77
+win = "It says nothing, for quite a while. Then it lets go, and pats you on the back."
+
+# ---------------------------------------------------------------------------------------------
+# Side rooms.
+
+[[fight]]
+id = "drawers"
+role = "elite"
+after = "letelse"
+name = "The Chest of Drawers"
+sprite = "drawers"
+enter = "Every drawer has a note in it that says which drawer to look in next. Somebody thought that was a good system."
+goal = "`notes[0]` is what's in drawer 0: the number of the next drawer, in a box, or `None` if there's no note. Start at drawer 0 and follow the notes. Give back the number of the last drawer, the one without a note. `while let` opens box after box, until one is empty."
+start = '''
+fn last(notes: &[Option<usize>]) -> usize {
+    let mut at = 0;
+
+    at
+}
+'''
+answer = '''
+fn last(notes: &[Option<usize>]) -> usize {
+    let mut at = 0;
+    while let Some(next) = notes[at] {
+        at = next;
+    }
+    at
+}
+'''
+turns = [
+  { show = "0 to 2, 2 is empty", run = "last(&[Some(2), Some(0), None])" },
+  { show = "0 to 3 to 1", run = "last(&[Some(3), None, Some(0), Some(1)])" },
+  { show = "0 is empty", run = "last(&[None, Some(0)])" },
+  { show = "0 to 1 to 2 to 3 to 4", run = "last(&[Some(1), Some(2), Some(3), Some(4), None])" },
+]
+hints = [
+  "`while let` is a loop that goes on as long as there's something in the box.",
+  "The box you want to open each time is `notes[at]`: `while let Some(next) = notes[at] { ... }`",
+  "In the brackets there's just one line: `at = next;`",
+]
+par = 41
+win = "In the last drawer lies a sock. It's a left one."
+
+[[fight]]
+id = "walkie"
+role = "elite"
+after = "question"
+name = "The Walkie-Talkie"
+sprite = "walkie"
+enter = "\"Room for you, over. Three by four, over,\" it crackles. It has one friend, somewhere, and they never talk about anything but rooms."
+goal = "It says how big a room is, like \"3x4\". `split_once('x')` cuts such a text in two, if there's an `x` in it. Read both halves as numbers and give back how many tiles there are, 12 here. If any of it is garbled, `None`. `.ok()` turns a `Result` into an `Option`, so that `?` fits."
+start = '''
+fn tiles(text: &str) -> Option<i32> {
+    let (a, b) = text.split_once('x')?;
+
+    None
+}
+'''
+answer = '''
+fn tiles(text: &str) -> Option<i32> {
+    let (a, b) = text.split_once('x')?;
+    let a: i32 = a.parse().ok()?;
+    let b: i32 = b.parse().ok()?;
+    Some(a * b)
+}
+'''
+turns = ["tiles(\"3x4\")", "tiles(\"{5..20}x{5..20}\")", "tiles(\"12\")", "tiles(\"4xkrrk\")", "tiles(\"x\")"]
+hints = [
+  "The first line is done: `a` and `b` are two pieces of text now. Each of them still has to become a number.",
+  "`let a: i32 = a.parse().ok()?;` reads one of them, and leaves if it's garbled.",
+  "The same for `b`, and then `Some(a * b)`.",
+]
+par = 68
+win = "\"Copy that,\" it says. \"Over.\" And, after a pause: \"And out.\""
+
+[[fight]]
+id = "golem-notes"
+role = "golem"
+after = "option"
+name = "The Golem Who Can Read"
+sprite = "semicolossus"
+enter = "Somebody has left notes on the floor for it. It believes every single one of them."
+goal = "On some tiles lies a note. The golem hands you what's on it, or `None`. On \"left\" and \"right\" it should turn that way, and it takes the next step by itself. Without a note, or if it's only a scribble, just `Go`. A pattern can look right into the box: `Some(\"left\")`."
+map = '''
+############
+#>...r..r.r#
+#..........#
+#....x.....#
+#....l..l..#
+#.........*#
+############
+'''
+given = '''
+enum Act { Go, Left, Right }
+'''
+start = '''
+fn think(note: Option<&str>) -> Act {
+    match note {
+        Some(_) => Act::Right,
+        None => Act::Go,
+    }
+}
+'''
+answer = '''
+fn think(note: Option<&str>) -> Act {
+    match note {
+        Some("left") => Act::Left,
+        Some("right") => Act::Right,
+        _ => Act::Go,
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "############\n#>...r..r.r#\n#..........#\n#....x.....#\n#....l..l..#\n#.........*#\n############";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    for _ in 0..60 {
+        let note = match golem::here() {
+            '*' => {
+                win("It finds the star, picks up the last note and reads it. \"Well done,\" it says. It keeps that one.");
+                return;
+            }
+            'l' => Some("left"),
+            'r' => Some("right"),
+            'x' => Some("buy milk"),
+            _ => None,
+        };
+        match think(note) {
+            Act::Go => {}
+            Act::Left => golem::turn(3),
+            Act::Right => golem::turn(1),
+        }
+        golem::step();
+    }
+    lose("After 60 steps it sits down and reads all the notes again, from the start.");
+}
+'''
+hints = [
+  "Watch where it goes wrong. It turns right at every note, whatever it says.",
+  "You need one arm for `Some(\"left\")` and one for `Some(\"right\")`.",
+  "Everything else, scribbles and empty tiles, goes into the last arm: `_ => Act::Go,`",
+]
+par = 43
+win = "It finds the star, picks up the last note and reads it. \"Well done,\" it says. It keeps that one."
+
+# ---------------------------------------------------------------------------------------------
+# Strays.
+
+[[fight]]
+id = "shrug"
+role = "stray"
+after = "planb"
+name = "Shrug"
+sprite = "shrug"
+enter = "\"I don't know,\" it says, before you've asked anything. In its books, not knowing counts as zero."
+goal = "People answer how many stars the inn deserves, and some don't answer at all. `average` should only count those who did. Somebody who says nothing isn't somebody who says zero. If nobody answers, it's 0. You may change two lines."
+start = '''
+fn average(stars: &[Option<i32>]) -> i32 {
+    let (mut sum, mut people) = (0, 0);
+    for star in stars {
+        sum += star.unwrap_or(0);
+        people += 1;
+    }
+    sum / people.max(1)
+}
+'''
+answer = '''
+fn average(stars: &[Option<i32>]) -> i32 {
+    let (mut sum, mut people) = (0, 0);
+    for star in stars {
+        sum += star.unwrap_or(0);
+        people += star.is_some() as i32;
+    }
+    sum / people.max(1)
+}
+'''
+edits = 2
+turns = [
+  { show = "4, nothing, 4", run = "average(&[Some(4), None, Some(4)])" },
+  { show = "5, 3", run = "average(&[Some(5), Some(3)])" },
+  { show = "nothing, 0, 6, nothing", run = "average(&[None, Some(0), Some(6), None])" },
+  { show = "nobody answers", run = "average(&[None, None])" },
+]
+hints = [
+  "The zero in `unwrap_or(0)` doesn't hurt the sum. It's the counting that goes wrong: everybody is counted, even those who say nothing.",
+  "A box can tell you whether there's something in it: `star.is_some()`.",
+  "One line is enough: `people += star.is_some() as i32;`. A `true` counts as 1, and a `false` as 0.",
+]
+par = 65
+win = "It shrugs. But this time it looks as if it means something by it."
+
+[[fight]]
+id = "eager"
+role = "stray"
+after = "planb"
+name = "Eager Beaver"
+sprite = "eager"
+enter = "It has already done it. Whatever it was. It has also paid for it."
+goal = "You need a key. If you already have one, it's in `mine`: give back that one. Only if you don't, `buy` one, and that costs 10 gold. Right now you pay every time, even with a key in your hand. What's in the brackets of `unwrap_or` is worked out before anybody looks into the box."
+given = '''
+fn buy(gold: &mut i32) -> i32 {
+    *gold -= 10;
+    7
+}
+'''
+start = '''
+fn key(mine: Option<i32>, gold: &mut i32)
+    -> i32
+{
+    mine.unwrap_or(buy(gold))
+}
+'''
+answer = '''
+fn key(mine: Option<i32>, gold: &mut i32)
+    -> i32
+{
+    match mine {
+        Some(key) => key,
+        None => buy(gold),
+    }
+}
+'''
+edits = 4
+turns = [
+  { show = "key 3, {20..60} gold", run = "let mut gold = {20..60}; (key(Some(3), &mut gold), gold)" },
+  { show = "no key, {20..60} gold", run = "let mut gold = {20..60}; (key(None, &mut gold), gold)" },
+  { show = "key 5, no gold", run = "let mut gold = 0; (key(Some(5), &mut gold), gold)" },
+]
+hints = [
+  "Rust works out what's in the brackets first, and calls the function after that. So `buy` always runs.",
+  "In a `match`, only the arm that fits is run. Put `buy(gold)` into the arm for `None`.",
+  "`Some(key) => key,` and `None => buy(gold),`. There's also `mine.unwrap_or_else(|| buy(gold))`, which waits until it's needed.",
+]
+par = 38
+win = "It looks at the four keys it has bought since you came in. \"I could sell these,\" it says, and it's gone."
+
+[[fight]]
+id = "gulp"
+role = "stray"
+after = "question"
+name = "Gulp"
+sprite = "gulp"
+enter = "A very small whale. It swallows errors, silently, all day. It thinks that it's helping."
+goal = "`total` adds up a list of prices. If one of them can't be read, the whole sum is worth nothing, so it should be `None`. Right now the bad one just disappears, and nobody ever hears of it. You may change three lines."
+start = '''
+fn total(prices: &[&str]) -> Option<i32> {
+    let mut sum = 0;
+    for p in prices {
+        if let Ok(n) = p.parse::<i32>() {
+            sum += n;
+        }
+    }
+    Some(sum)
+}
+'''
+answer = '''
+fn total(prices: &[&str]) -> Option<i32> {
+    let mut sum = 0;
+    for p in prices {
+        sum += p.parse::<i32>().ok()?;
+    }
+    Some(sum)
+}
+'''
+edits = 3
+turns = [
+  { show = "\"{2..9}\", \"5\"", run = "total(&[\"{2..9}\", \"5\"])" },
+  { show = "\"12\", \"1O\", \"8\"", run = "total(&[\"12\", \"1O\", \"8\"])" },
+  { show = "an empty list", run = "total(&[])" },
+  { show = "\"free\"", run = "total(&[\"free\"])" },
+]
+hints = [
+  "An `if let` without an `else` says: if it doesn't fit, do nothing. And nobody is told.",
+  "Pass the bad news on instead. `.ok()` makes an `Option` out of what `parse` gives you, and then there's `?`.",
+  "`sum += p.parse::<i32>().ok()?;` in the loop, and nothing else.",
+]
+par = 51
+win = "It burps. Out come eleven error messages, one of them from the year 2009. It looks relieved."
+
+[[fight]]
+id = "crumb"
+role = "stray"
+after = "result"
+name = "Crumb"
+sprite = "crumb"
+enter = "A cookie with a bite missing. It leaves a little something everywhere it's been, mostly at the end of a line."
+goal = "Whatever somebody types ends with the Enter key, and that's a letter too, even though you can't see it: `\\n`. So \"12\\n\" isn't a number for `parse`, and neither is \" 7\". Read them anyway. Real nonsense is still 0. You may change one line."
+start = '''
+fn read(line: &str) -> i32 {
+    line.parse().unwrap_or(0)
+}
+'''
+answer = '''
+fn read(line: &str) -> i32 {
+    line.trim().parse().unwrap_or(0)
+}
+'''
+edits = 1
+turns = [
+  { show = "\"{10..99}\\n\"", run = "read(\"{10..99}\\n\")" },
+  { show = "\"  7\"", run = "read(\"  7\")" },
+  { show = "\"{10..99}\"", run = "read(\"{10..99}\")" },
+  { show = "\"crumbs\\n\"", run = "read(\"crumbs\\n\")" },
+]
+hints = [
+  "Something has to be cut off at both ends before it's read.",
+  "A text can do that by itself: `trim()` gives you the same text without spaces and line ends around it.",
+  "`line.trim().parse().unwrap_or(0)`",
+]
+par = 26
+win = "You sweep up behind it. It says thank you, and leaves three more."
+
+[[fight]]
+id = "nope-grandpa"
+role = "stray"
+after = "question"
+name = "Nope's Grandpa"
+sprite = "nope-grandpa"
+enter = "\"In my day,\" it says, \"we didn't have question marks. In my day we just said no.\""
+goal = "Break this code so that Rust refuses it with `E0277`: a `?` that has nowhere to pass its bad news. The `?` turns an empty box into an early way out, and that only fits if the function gives back the same kind of box."
+start = '''
+fn nope(text: &str) -> Option<i32> {
+    let n: i32 = text.parse().ok()?;
+    Some(n)
+}
+'''
+answer = '''
+fn nope(text: &str) -> Option<i32> {
+    let n: i32 = text.parse()?;
+    Some(n)
+}
+'''
+wants = "E0277"
+hints = [
+  "`parse` gives you a `Result`, and the function promises an `Option`. Something in the middle turns the one into the other.",
+  "Take away what makes them fit.",
+  "Without `.ok()` there's a `Result` in front of the `?`, and it can't leave through a door for `Option`.",
+]
+par = 31
+win = "\"That's how we did it,\" it says, very pleased, and falls asleep standing up."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[fight]]
+id = "maybe-label"
+role = "boss"
+name = "The Maybe"
+sprite = "maybe"
+enter = "A treasure chest. It might be full of gold. It might be full of teeth. \"I've been wondering about that myself,\" it says."
+goal = "First, what does it say on it? `read` gets its label. If there's no label at all, that's an `Err` with `Blank`. If the label isn't a number, that's an `Err` with `Smudged`. And if it is one, `Ok` with the number."
+start = '''
+#[derive(Debug)]
+enum Oops {
+    Blank,
+    Smudged,
+}
+
+fn read(label: Option<&str>)
+    -> Result<i32, Oops>
+{
+    let text = label.unwrap();
+    Ok(text.parse().unwrap())
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Oops {
+    Blank,
+    Smudged,
+}
+
+fn read(label: Option<&str>)
+    -> Result<i32, Oops>
+{
+    let Some(text) = label else {
+        return Err(Oops::Blank);
+    };
+    match text.parse() {
+        Ok(n) => Ok(n),
+        Err(_) => Err(Oops::Smudged),
+    }
+}
+'''
+turns = [
+  { show = "it says \"{10..99}\"", run = "read(Some(\"{10..99}\"))" },
+  { show = "there's no label", run = "read(None)" },
+  { show = "it says \"g?ld\"", run = "read(Some(\"g?ld\"))" },
+  { show = "it says \"{100..999}\"", run = "read(Some(\"{100..999}\"))" },
+  { show = "it says \"\"", run = "read(Some(\"\"))" },
+]
+hints = [
+  "Two `unwrap()`, and both of them fall over. The first one is about whether there's a label at all: `let Some(text) = label else { ... };`",
+  "Behind the `else`: `return Err(Oops::Blank);`",
+  "And then open the second box: `match text.parse() { Ok(n) => Ok(n), Err(_) => Err(Oops::Smudged) }`",
+]
+par = 84
+win = "It reads its own label, with its lips moving. \"Oh,\" it says. \"So that's what I am.\" Then the lid flies open."
+
+[[fight]]
+id = "maybe"
+role = "boss"
+name = "The Maybe"
+sprite = "maybe"
+enter = "The lid goes up and down and up. Something in there is either throwing things, or yawning."
+goal = """
+`lid` is `None` while it's shut: `Knock`. When it opens, you can read what's in there. On "yawn", `Hit` it. On
+something like "3x4", three things come flying, 4 hard each, so `Block(12)`: `count` should work that out. And
+if you can't make sense of it, better `Duck`. You have 12 rounds.
+"""
+start = '''
+enum Act {
+    Knock,
+    Hit,
+    Block(i32),
+    Duck,
+}
+
+fn count(text: &str) -> Option<i32> {
+    let (a, b) = text.split_once('x')?;
+    None
+}
+
+fn act(lid: Option<&str>) -> Act {
+    Act::Knock
+}
+'''
+answer = '''
+enum Act {
+    Knock,
+    Hit,
+    Block(i32),
+    Duck,
+}
+
+fn count(text: &str) -> Option<i32> {
+    let (a, b) = text.split_once('x')?;
+    let a: i32 = a.parse().ok()?;
+    let b: i32 = b.parse().ok()?;
+    Some(a * b)
+}
+
+fn act(lid: Option<&str>) -> Act {
+    let Some(text) = lid else {
+        return Act::Knock;
+    };
+    if text == "yawn" {
+        return Act::Hit;
+    }
+    match count(text) {
+        Some(n) => Act::Block(n),
+        None => Act::Duck,
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss) = (18, 26);
+    begin(me, boss);
+    let lids: [Option<&str>; 12] = match {0..2} {
+        0 => [None, Some("2x3"), Some("yawn"), Some("?!"), None, Some("yawn"), Some("3x{2..4}"), Some("4xx"), Some("yawn"), Some("2x5"), Some("yawn"), Some("yawn")],
+        1 => [Some("3x{2..4}"), None, Some("x"), Some("yawn"), Some("1x9"), Some("yawn"), None, Some("yawn"), Some("7"), Some("2x2"), Some("yawn"), Some("yawn")],
+        _ => [Some("yawn"), Some("bx3"), Some("2x{3..5}"), None, Some("yawn"), Some("4x2"), None, Some("yawn"), Some("3x"), Some("yawn"), Some("1x6"), Some("yawn")],
+    };
+    for (i, lid) in lids.into_iter().enumerate() {
+        let hard = lid.and_then(|t| t.split_once('x')).and_then(|(a, b)| Some(a.parse::<i32>().ok()? * b.parse::<i32>().ok()?));
+        looks(if lid.is_none() { "maybe-shut" } else { "maybe" });
+        round(match lid {
+            None => format!("Round {}. The lid is shut.", i + 1),
+            Some("yawn") => format!("Round {}. The lid opens very slowly, and very far.", i + 1),
+            Some(text) if hard.is_some() => format!("Round {}. The lid flies open: \"{text}\".", i + 1),
+            Some(text) => format!("Round {}. The lid rattles. Something like \"{text}\"?", i + 1),
+        });
+        let act = act(lid);
+        called(format!("act({lid:?})"), match act {
+            Act::Knock => "Knock".into(),
+            Act::Hit => "Hit".into(),
+            Act::Block(n) => format!("Block({n})"),
+            Act::Duck => "Duck".into(),
+        });
+        match (lid, hard, act) {
+            (None, _, Act::Knock) => {
+                boss -= 1;
+                hurt_foe(1, boss.max(0), "\"Maybe nobody's home,\" says the chest.");
+            }
+            (None, _, Act::Hit) => {
+                me -= 1;
+                hurt_hero(1, me.max(0), "You hit solid oak. That's your hand gone numb.");
+            }
+            (None, _, _) => say("Nothing happens. The lid stays shut."),
+            (Some("yawn"), _, Act::Hit) => {
+                boss -= 6;
+                hurt_foe(6, boss.max(0), "Right between the teeth.");
+            }
+            (Some("yawn"), _, _) => say("You can see all the way in. You could have hit it just now."),
+            (_, Some(n), Act::Block(m)) if m == n => {
+                block("You catch every single one.");
+                boss -= 2;
+                throw_at_foe("teapot", 2, boss.max(0), "And one goes back where it came from.");
+            }
+            (_, Some(n), Act::Block(m)) if m > n => {
+                me -= 2;
+                hurt_hero(2, me.max(0), "You push so hard that you fall over your own shield.");
+            }
+            (_, Some(n), Act::Block(m)) => {
+                let hurt = n - m.max(0);
+                me -= hurt;
+                hurt_hero(hurt, me.max(0), "Your shield was too low for that.");
+            }
+            (_, Some(n), Act::Duck) => {
+                me -= n / 2;
+                hurt_hero(n / 2, me.max(0), "You duck, but there are too many of them.");
+            }
+            (_, Some(n), _) => {
+                me -= n;
+                hurt_hero(n, me.max(0), "An umbrella, a chess set and a boot. All at once.");
+            }
+            (_, None, Act::Duck) => block("A cloud of moths, right over your head. Lint waves."),
+            (_, None, _) => {
+                me -= 5;
+                hurt_hero(5, me.max(0), "You couldn't read it, and you stood there anyway.");
+            }
+        }
+        if boss <= 0 {
+            looks("maybe");
+            win("The lid falls shut, and opens again, just a little. \"So there was something in there,\" says the chest. \"Me.\"");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("The lid closes over you. It's quite roomy in there. It still had {boss} health."));
+            return;
+        }
+    }
+    lose(format!("The lid shuts, and this time it's locked. It still had {boss} health. Every yawn counts."));
+}
+'''
+hints = [
+  "`act` first, one thing after the other. No lid open? `let Some(text) = lid else { return Act::Knock };` And after that `if text == \"yawn\" { return Act::Hit; }`",
+  "`count` needs two more lines, one for each half: `let a: i32 = a.parse().ok()?;`. Then `Some(a * b)`.",
+  "The end of `act`: `match count(text) { Some(n) => Act::Block(n), None => Act::Duck }`",
+]
+par = 150
+win = "It gives you a hat from the very bottom, a small one, with a lid. \"Maybe it fits,\" it says."
+
+# ---------------------------------------------------------------------------------------------
+# Quick calls.
+
+[[call]]
+lesson = "option"
+code = '''
+let pocket = Some(7);
+println!("{:?}", pocket);
+'''
+prints = "Some(7)"
+decoys = ["7", "pocket"]
+why = "It prints the box, with the 7 in it. You haven't opened it yet."
+
+[[call]]
+lesson = "option"
+code = '''
+let pocket: Option<i32> = Some(7);
+let total = pocket + 3;
+println!("{total}");
+'''
+error = "E0369"
+decoys = ["10", "Some(10)"]
+why = "You can't add 3 to a box. Open it first."
+
+[[call]]
+lesson = "option"
+code = '''
+let pocket: Option<i32> = None;
+match pocket {
+    Some(n) => println!("{n}"),
+    None => println!("lint"),
+}
+'''
+prints = "lint"
+decoys = ["0", "None"]
+why = "The box is empty, so the second arm runs. In a pocket there's always lint."
+
+[[call]]
+lesson = "option"
+code = '''
+let coins = [5, 8];
+println!("{:?} {:?}", coins.get(1), coins.get(2));
+'''
+prints = "Some(8) None"
+decoys = ["5 8", "Some(5) Some(8)"]
+why = "`get` counts from 0. Number 1 is the 8, and there's no number 2."
+
+[[call]]
+lesson = "option"
+code = '''
+let pocket = Some(7);
+match pocket {
+    Some(n) => println!("{n}"),
+}
+'''
+error = "E0004"
+decoys = ["7", "Some(7)"]
+why = "There's no arm for `None`, and Rust doesn't care that you know better."
+
+[[call]]
+lesson = "planb"
+code = '''
+let saved: Option<i32> = None;
+println!("{}", saved.unwrap_or(50) + 1);
+'''
+prints = "51"
+decoys = ["50", "1"]
+why = "The box is empty, so it's plan B, 50, and then one more."
+
+[[call]]
+lesson = "planb"
+code = '''
+let saved = Some(20);
+println!("{}", saved.unwrap_or(50));
+'''
+prints = "20"
+decoys = ["50", "70"]
+why = "There's something in the box, so nobody needs plan B."
+
+[[call]]
+lesson = "planb"
+code = '''
+let saved: Option<i32> = None;
+println!("{}", saved.unwrap());
+'''
+prints = "panic: called `Option::unwrap()` on a `None` value"
+decoys = ["0", "None"]
+why = "`unwrap` has no plan B. Nothing in the box, and the program stops."
+
+[[call]]
+lesson = "planb"
+code = '''
+let a = Some(1);
+let b: Option<i32> = None;
+println!("{}", a.unwrap_or(5) + b.unwrap_or(5));
+'''
+prints = "6"
+decoys = ["10", "1"]
+why = "1 out of the first box, and plan B for the second one."
+
+[[call]]
+lesson = "letelse"
+code = '''
+fn seat(ticket: Option<i32>) -> i32 {
+    let Some(n) = ticket else { return 0 };
+    n * 2
+}
+
+println!("{} {}", seat(Some(4)), seat(None));
+'''
+prints = "8 0"
+decoys = ["8 8", "4 0"]
+why = "Without a ticket you leave at the first line, with a 0."
+
+[[call]]
+lesson = "letelse"
+code = '''
+let ticket = Some(4);
+let Some(n) = ticket;
+println!("{n}");
+'''
+error = "E0005"
+decoys = ["4", "Some(4)"]
+why = "What if it were `None`? Without an `else` there's no way out."
+
+[[call]]
+lesson = "letelse"
+code = '''
+let mut sum = 0;
+for roll in [Some(1), None, Some(5)] {
+    let Some(n) = roll else { break };
+    sum += n;
+}
+println!("{sum}");
+'''
+prints = "1"
+decoys = ["6", "5"]
+why = "`break` leaves the whole loop at the first empty box. `continue` would have made it 6."
+
+[[call]]
+lesson = "letelse"
+code = '''
+let mut sum = 0;
+for roll in [Some(1), None, Some(5)] {
+    let Some(n) = roll else { continue };
+    sum += n;
+}
+println!("{sum}");
+'''
+prints = "6"
+decoys = ["1", "5"]
+why = "`continue` steps over the empty box and goes on with the next one."
+
+[[call]]
+lesson = "result"
+code = '''
+println!("{:?}", "12".parse::<i32>());
+'''
+prints = "Ok(12)"
+decoys = ["12", "Some(12)"]
+why = "`parse` gives you a `Result`, and it worked."
+
+[[call]]
+lesson = "result"
+code = '''
+let n = "12 ".parse::<i32>().unwrap_or(0);
+println!("{n}");
+'''
+prints = "0"
+decoys = ["12"]
+why = "There's a space at the end, and that's no digit. So it's plan B."
+
+[[call]]
+lesson = "result"
+code = '''
+fn half(n: i32) -> Result<i32, String> {
+    if n % 2 == 1 { return Err("odd".into()); }
+    Ok(n / 2)
+}
+
+println!("{:?} {:?}", half(8), half(7));
+'''
+prints = "Ok(4) Err(\"odd\")"
+decoys = ["Ok(4) Ok(3)", "4 odd"]
+why = "7 is odd, so it leaves early, with a note."
+
+[[call]]
+lesson = "result"
+code = '''
+let n: i32 = "12".parse::<i32>();
+println!("{n}");
+'''
+error = "E0308"
+decoys = ["12", "Ok(12)"]
+why = "`n` should be a number, and `parse` gives you a box."
+
+[[call]]
+lesson = "question"
+code = '''
+fn add(a: &str, b: &str) -> Option<i32> {
+    let a: i32 = a.parse().ok()?;
+    let b: i32 = b.parse().ok()?;
+    Some(a + b)
+}
+
+println!("{:?}", add("2", "two"));
+'''
+prints = "None"
+decoys = ["Some(2)", "2"]
+why = "The second `?` finds nothing, so `add` ends there, with `None`."
+
+[[call]]
+lesson = "question"
+code = '''
+fn up(n: Option<i32>) -> Option<i32> {
+    Some(n? + 1)
+}
+
+println!("{:?} {:?}", up(Some(1)), up(None));
+'''
+prints = "Some(2) None"
+decoys = ["Some(2) Some(1)", "2 None"]
+why = "`n?` is the 1 itself. And without one, `up` leaves with `None`."
+
+[[call]]
+lesson = "question"
+code = '''
+fn show(text: &str) {
+    let n: i32 = text.parse()?;
+    println!("{n}");
+}
+
+show("5");
+'''
+error = "E0277"
+decoys = ["5", "Ok(5)"]
+why = "`show` gives back nothing, so the `?` has nowhere to pass bad news."
+
+[[call]]
+lesson = "question"
+code = '''
+fn first(names: &[&str]) -> Option<usize> {
+    let name = names.first()?;
+    println!("hello");
+    Some(name.len())
+}
+
+println!("{:?}", first(&[]));
+'''
+prints = "None"
+decoys = ["hello  None", "Some(0)"]
+why = "The list is empty, so `first` ends at the `?`. Nobody gets to say hello."
+
+[[call]]
+lesson = "oops"
+code = '''
+#[derive(Debug)]
+enum Oops { Empty, Heavy(i32) }
+
+let r: Result<i32, Oops> = Err(Oops::Heavy(9));
+println!("{r:?}");
+'''
+prints = "Err(Heavy(9))"
+decoys = ["Heavy(9)", "9"]
+why = "A box in a box: the note is an `Oops`, and that one carries a 9."
+
+[[call]]
+lesson = "oops"
+code = '''
+enum Oops { Empty, Heavy(i32) }
+
+let r: Result<i32, Oops> = Err(Oops::Heavy(9));
+match r {
+    Ok(n) => println!("{n}"),
+    Err(Oops::Empty) => println!("0"),
+    Err(Oops::Heavy(n)) => println!("-{n}"),
+}
+'''
+prints = "-9"
+decoys = ["9", "0"]
+why = "The arm for `Heavy` fits, and `n` is what it carries."
+
+[[call]]
+lesson = "oops"
+code = '''
+enum Oops { Empty, Heavy(i32) }
+
+let r: Result<i32, Oops> = Ok(3);
+match r {
+    Ok(n) => println!("{n}"),
+    Err(Oops::Empty) => println!("empty"),
+}
+'''
+error = "E0004"
+decoys = ["3", "empty"]
+why = "Nobody waits for `Heavy`. That this one is `Ok` doesn't matter."
+
+[[call]]
+lesson = "oops"
+code = '''
+let r: Result<i32, String> = Err("Late".into());
+match r {
+    Err(why) if why == "late" => println!("run"),
+    Err(_) => println!("sit down"),
+    Ok(_) => println!("hello"),
+}
+'''
+prints = "sit down"
+decoys = ["run", "hello"]
+why = "\"Late\" isn't \"late\". That's why an enum makes a better note than a text."

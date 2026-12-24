@@ -59,6 +59,17 @@ the same line as your code, so line numbers stay right.
 understand all of Rust, and it doesn't have to: if the copy doesn't compile, the game quietly uses your own
 code, and the fight goes on without the lights. The errors you see are always about your own code.
 
+## A monster with two faces
+
+A battle can say that the monster looks different from now on:
+
+```rust
+looks(if lid.is_none() { "maybe-shut" } else { "maybe" });
+```
+
+That's only another name from `content/sprites.txt`. The treasure chest shuts its lid that way, and the
+Structopus closes its eyes when it takes a nap.
+
 ## Try it
 
 - In `stage.rs`, make `freeze` zero in `land_hero_blow`, and watch how soft the hits get.

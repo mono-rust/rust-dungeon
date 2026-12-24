@@ -35,8 +35,8 @@ now red. That's why everything fits everybody, in every pose.
 
 ## Skills: new moves for your code
 
-Four pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()` and `look()`. It's not a
-gift either. `parry()` sends a blow back, but for that round you don't punch. Whether that's a good idea depends
+Five pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()` and `snatch()`.
+It's not a gift either. `parry()` sends a blow back, but for that round you don't punch. Whether that's a good idea depends
 on the blow, and deciding that is your code's job.
 
 How does it get into your code? Look at `with_skills` in `gear.rs`. It adds a line such as
@@ -54,7 +54,8 @@ The compiler is almost too helpful there. It sees the rest of the program and su
 that points behind the scenes.
 
 `look()` is the first one that gives back a type of its own, an enum called `Blow`: either `Real(n)`, or
-`Feint`. So you need what floor 3 teaches to use it at all.
+`Feint`. So you need what floor 3 teaches to use it at all. `snatch()` gives back an
+`Option`, and there you need floor 4.
 
 Why the little module with the star? If you write a function called `parry` yourself, both would have the same
 name, and Rust would complain. Things that came in through a star step aside for your own.

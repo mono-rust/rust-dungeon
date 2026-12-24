@@ -140,6 +140,7 @@ fn thrown(what: &str) -> pixels::Rgb {
     match what {
         "torch" => (242, 145, 61),
         "bucket" => (85, 150, 238),
+        "teapot" => (224, 82, 77),
         "hammer" => (184, 178, 196),
         _ => (248, 218, 90),
     }
@@ -375,6 +376,10 @@ impl Duel {
                     return self.stage.attack(0, how, Blow { text: gave, color: paint::GOLD, left: 1.0, weight, stopped: weight == 0.0 });
                 }
                 0.25
+            }
+            Event::Looks(sprite) => {
+                self.stage.foes[0].sprite = sprite;
+                0.0
             }
             Event::Picture(room) => {
                 self.room = room;
@@ -1187,6 +1192,10 @@ fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
                 '*' => ("★ ", glow, floor),
                 'a' => ("o╼", paint::BLUE, floor),
                 'b' => ("o╼", paint::RED, floor),
+                // Notes on the floor: left, right, and one that nobody can read.
+                'l' => ("le", paint::NIGHT, (226, 218, 200)),
+                'r' => ("ri", paint::NIGHT, (226, 218, 200)),
+                'x' => ("~~", paint::NIGHT, (196, 186, 170)),
                 'A' => ("▒▒", paint::BLUE, (40, 60, 110)),
                 'B' => ("▒▒", paint::RED, (110, 40, 40)),
                 ' ' => continue,

@@ -43,6 +43,12 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `match` | Answer | has an answer for whatever it plans |
 | `Hit(n)` | Unpack | takes the number out of its plan and uses it against it |
 | `if let` | Only if | one hard hit, but only if it rests or winds up |
+| `Some` | Maybe | a free hit, if there's something in the box this turn |
+| `unwrap_or` | Plan B | waits until a hit gets through, and then takes the worst out of it |
+| `let else` | Leave | ends your turn at once, and your energy waits for the next one |
+| `Ok(n)` | Attempt | a hard hit, or an `Err`: its guard was in the way, but now it's gone |
+| `?` | Pass on | what it does to you now lands a turn later |
+| `Err(e)` | Learn | hits harder for every hit that got through to you |
 
 Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
 to try it, and the one you've had the longest steps out. Moves that you honed stay.

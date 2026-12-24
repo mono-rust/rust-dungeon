@@ -437,11 +437,21 @@ impl Lesson {
                 vec![problem_line(p), Line::default()]
             }
             Some(Verdict::Ran(run)) => {
-                let text = printed(&run.events).replace('\n', "  ");
-                vec![
-                    Line::from(vec![Span::styled("It prints: ", fg(paint::SOFT)), Span::styled(text, bold(paint::GREEN))]),
-                    Line::default(),
-                ]
+                // A program that crashes may have printed something before that.
+                let text = printed(&run.events);
+                let (fine, crash) = match text.split_once("panic: ") {
+                    Some((before, why)) => (before.trim_end(), Some(why)),
+                    None => (text.as_str(), None),
+                };
+                let mut lines = Vec::new();
+                if !fine.is_empty() || crash.is_none() {
+                    lines.push(Line::from(vec![Span::styled("It prints: ", fg(paint::SOFT)), Span::styled(fine.replace('\n', "  "), bold(paint::GREEN))]));
+                }
+                if let Some(why) = crash {
+                    lines.push(Line::from(vec![Span::styled("It panics: ", fg(paint::SOFT)), Span::styled(why.to_string(), bold(paint::RED))]));
+                }
+                lines.push(Line::default());
+                lines
             }
             _ => Vec::new(),
         }

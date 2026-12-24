@@ -366,6 +366,7 @@ const FILES: &[&str] = &[
     include_str!("../content/floor_1.toml"),
     include_str!("../content/floor_2.toml"),
     include_str!("../content/floor_3.toml"),
+    include_str!("../content/floor_4.toml"),
 ];
 
 pub fn load() -> Result<Vec<Floor>, String> {

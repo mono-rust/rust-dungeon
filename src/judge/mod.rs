@@ -96,6 +96,8 @@ pub enum Event {
     Miss { text: String, what: String },
     /// A room with a golem in it, see `mod golem` in `harness.rs`.
     Picture(String),
+    /// The monster has another picture from now on.
+    Looks(String),
     /// `what` is the thing you threw, or nothing for your weapon.
     HurtFoe { damage: i32, left: i32, text: String, what: String },
     HurtHero { damage: i32, left: i32, text: String },
@@ -357,6 +359,7 @@ fn read_line(line: &str) -> Option<Event> {
         "round" => Event::Round(text(1)),
         "called" => Event::Called { call: text(1), gave: text(2) },
         "picture" => Event::Picture(text(1)),
+        "looks" => Event::Looks(text(1)),
         "say" => Event::Say(text(1)),
         "block" => Event::Block(text(1)),
         "dig" => Event::Dig(text(1)),

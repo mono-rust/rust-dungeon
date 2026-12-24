@@ -869,7 +869,337 @@ stars = 2
 from = "strays"
 what = "It says \"moth, 1\" on the left wing. Lint has read it several times."
 
+# ----------------------------------------------------------------------------- floor 4, at the forge
+
+[[gear]]
+id = "lampshade"
+floor = 4
+slot = "head"
+name = "Lampshade"
+sprite = "hat-lamp"
+stars = 1
+from = "forge"
+what = "Lint can't take its eyes off you. It says that it's the light."
+
+[gear.puzzle]
+id = "forge-lampshade"
+role = "forge"
+name = "Lampshade"
+sprite = "anvil"
+enter = "Somebody lost a lamp, and somebody else found half of it. There may still be a bulb in there."
+goal = "What does the lamp do? Without a `bulb` it's `Dark`. A bulb with more than 60 watts makes it `Hot`. Any other bulb makes it `Cosy`. An arm can have a condition: `Some(w) if w > 60`."
+given = '''
+#[derive(Debug)]
+enum Light { Dark, Cosy, Hot }
+'''
+start = '''
+fn shine(bulb: Option<i32>) -> Light {
+    Light::Dark
+}
+'''
+answer = '''
+fn shine(bulb: Option<i32>) -> Light {
+    match bulb {
+        Some(w) if w > 60 => Light::Hot,
+        Some(_) => Light::Cosy,
+        None => Light::Dark,
+    }
+}
+'''
+hints = [
+  "A `match` with three arms: two for a full box, and one for the empty one.",
+  "The arm with the condition has to come first, or the other one gets everything.",
+  "`Some(w) if w > 60 => Light::Hot,` and then `Some(_) => Light::Cosy,`",
+]
+par = 46
+win = "It fits you perfectly, and there's still a little light in it."
+
+[[gear.puzzle.turns]]
+show = "no bulb"
+run = "shine(None)"
+
+[[gear.puzzle.turns]]
+show = "{15..60} watts"
+run = "shine(Some({15..60}))"
+
+[[gear.puzzle.turns]]
+show = "{61..200} watts"
+run = "shine(Some({61..200}))"
+
+[[gear.puzzle.turns]]
+show = "60 watts"
+run = "shine(Some(60))"
+
+[[gear]]
+id = "tea-tray"
+floor = 4
+slot = "shield"
+name = "Tea tray"
+sprite = "shield-tray"
+stars = 2
+from = "forge"
+what = "Dented in three places. Every dent is a story, and all of them are about you."
+
+[gear.puzzle]
+id = "forge-tea-tray"
+role = "forge"
+name = "Tea tray"
+sprite = "anvil"
+enter = "Before you may hit things with it, you have to show that you can carry tea on it."
+goal = "On each spot of the tray stands a cup with some tea in it, or nothing. Give back how much tea there is in all. But no cup holds more than 9: if there's one with more in it, you've spilled, and then it's `None` for the whole tray."
+start = '''
+fn carry(cups: &[Option<i32>])
+    -> Option<i32>
+{
+    let mut tea = 0;
+
+    Some(tea)
+}
+'''
+answer = '''
+fn carry(cups: &[Option<i32>])
+    -> Option<i32>
+{
+    let mut tea = 0;
+    for cup in cups {
+        if let Some(n) = cup {
+            if *n > 9 {
+                return None;
+            }
+            tea += n;
+        }
+    }
+    Some(tea)
+}
+'''
+hints = [
+  "One loop over the cups. An empty spot doesn't matter, so `if let Some(n) = cup` is just right.",
+  "If a cup is too full, you can leave right there, from inside the loop: `return None;`",
+  "`if *n > 9 { return None; }` and then `tea += n;`. The `*` is there because `n` is only borrowed from the list.",
+]
+par = 60
+win = "Not a drop on the floor. Now go and hit something with it."
+
+[[gear.puzzle.turns]]
+show = "3, nothing, {4..9}"
+run = "carry(&[Some(3), None, Some({4..9})])"
+
+[[gear.puzzle.turns]]
+show = "2, {10..20}, 2"
+run = "carry(&[Some(2), Some({10..20}), Some(2)])"
+
+[[gear.puzzle.turns]]
+show = "an empty tray"
+run = "carry(&[None, None, None])"
+
+[[gear.puzzle.turns]]
+show = "9, 9, nothing, {1..9}"
+run = "carry(&[Some(9), Some(9), None, Some({1..9})])"
+
+[[gear]]
+id = "lost-scarf"
+floor = 4
+slot = "scarf"
+name = "Somebody else's scarf"
+colors = { 7 = "a76bdb", 5 = "f5a9ba", 6 = "8c4a6b" }
+stars = 2
+from = "forge"
+what = "There's a name sewn into it, but you'd rather not look."
+
+[gear.puzzle]
+id = "forge-lost-scarf"
+role = "forge"
+name = "Somebody else's scarf"
+sprite = "anvil"
+enter = "Things only leave this place if they fit. The man at the desk is strict about that."
+goal = "Read the size on the `tag`. \"S\" is 36, \"M\" is 40 and \"L\" is 44. If there's a number on it, that's the size already. And if it's anything else, give back an `Err` with the tag itself. You can `match` a text just like a number."
+start = '''
+fn size(tag: &str) -> Result<i32, String> {
+    match tag {
+        "S" => Ok(36),
+        _ => Err(tag.to_string()),
+    }
+}
+'''
+answer = '''
+fn size(tag: &str) -> Result<i32, String> {
+    match tag {
+        "S" => Ok(36),
+        "M" => Ok(40),
+        "L" => Ok(44),
+        _ => match tag.parse() {
+            Ok(n) => Ok(n),
+            Err(_) => Err(tag.to_string()),
+        },
+    }
+}
+'''
+hints = [
+  "Two more arms like the one for \"S\", and then only the last one is left.",
+  "In the last arm it may still be a number, so there's another `match` in there: `match tag.parse() { ... }`",
+  "`Ok(n) => Ok(n),` and `Err(_) => Err(tag.to_string()),`",
+]
+par = 77
+win = "It fits. \"Then it's yours,\" says the man at the desk, and crosses something out."
+
+[[gear.puzzle.turns]]
+show = "\"M\""
+run = "size(\"M\")"
+
+[[gear.puzzle.turns]]
+show = "\"{30..60}\""
+run = "size(\"{30..60}\")"
+
+[[gear.puzzle.turns]]
+show = "\"huge\""
+run = "size(\"huge\")"
+
+[[gear.puzzle.turns]]
+show = "\"L\", \"S\""
+run = "(size(\"L\"), size(\"S\"))"
+
+[[gear]]
+id = "net"
+floor = 4
+slot = "weapon"
+name = "Butterfly net"
+sprite = "net"
+stars = 3
+from = "forge"
+skill = "snatch"
+what = "Lint would like you to know that it finds this in very poor taste."
+
+[gear.puzzle]
+id = "forge-net"
+role = "forge"
+name = "Butterfly net"
+sprite = "anvil"
+enter = "You only get one swing with it, so it had better be the right one."
+goal = "In each of the `spots` there's something to catch, worth a few points, or there's nothing. Which spot is the best one? Give back its number, counted from 0, in a box. If two are worth the same, take the first. And if there's nothing anywhere, `None`."
+start = '''
+fn best(spots: &[Option<i32>])
+    -> Option<usize>
+{
+    let mut best = None;
+    let mut most = 0;
+
+    best
+}
+'''
+answer = '''
+fn best(spots: &[Option<i32>])
+    -> Option<usize>
+{
+    let mut best = None;
+    let mut most = 0;
+    for i in 0..spots.len() {
+        if let Some(n) = spots[i] {
+            if n > most {
+                best = Some(i);
+                most = n;
+            }
+        }
+    }
+    best
+}
+'''
+hints = [
+  "You need the number of the spot, so let the loop count: `for i in 0..spots.len()`.",
+  "`most` is the best catch so far. If `spots[i]` has something in it that's worth more, remember both: which spot, and how much.",
+  "`if let Some(n) = spots[i] { if n > most { best = Some(i); most = n; } }`",
+]
+par = 75
+win = "Swish. You've caught the forge's last spark. From now on your code can `snatch()`."
+
+[[gear.puzzle.turns]]
+show = "nothing, 3, {5..9}, 4"
+run = "best(&[None, Some(3), Some({5..9}), Some(4)])"
+
+[[gear.puzzle.turns]]
+show = "nothing anywhere"
+run = "best(&[None, None])"
+
+[[gear.puzzle.turns]]
+show = "{4..9}, nothing, 2"
+run = "best(&[Some({4..9}), None, Some(2)])"
+
+[[gear.puzzle.turns]]
+show = "1, 7, nothing, 7"
+run = "best(&[Some(1), Some(7), None, Some(7)])"
+
+# ----------------------------------------------------------------------------- floor 4, from fights
+
+[[gear]]
+id = "drawer-coat"
+floor = 4
+slot = "coat"
+name = "Coat from the bottom drawer"
+colors = { 3 = "8c6a4f", 4 = "5a4331", 5 = "2f7f50", 6 = "1f5638" }
+stars = 2
+from = "fight:drawers"
+what = "It smells of lavender, and it's been folded for so long that it never quite unfolds."
+
+[[gear]]
+id = "cable-scarf"
+floor = 4
+slot = "scarf"
+name = "Curly cable"
+colors = { 7 = "2a2438", 5 = "e0524d", 6 = "8c2a3e" }
+stars = 2
+from = "fight:walkie"
+what = "If you pull at both ends, somebody very far away says \"over\"."
+
+[[gear]]
+id = "inky-hair"
+floor = 4
+slot = "hair"
+name = "Hair with ink in it"
+colors = { 1 = "3a4fa3", 2 = "232f66" }
+stars = 2
+from = "fight:golem-notes"
+what = "The golem wrote you a note, and it wasn't careful with the pen."
+
+[[gear]]
+id = "small-maybe"
+floor = 4
+slot = "head"
+name = "A small maybe"
+sprite = "hat-maybe"
+stars = 2
+from = "fight:maybe"
+what = "There may be something in it. You can hear it chew when you're thinking."
+
+[[gear]]
+id = "finder-coat"
+floor = 4
+slot = "coat"
+name = "Coat of the honest finder"
+colors = { 3 = "f4c542", 4 = "b8862c", 5 = "5596ee", 6 = "2b4892" }
+stars = 3
+from = "stars"
+what = "For somebody who beat every guard of the fourth floor without a hint, and in as few pieces as it gets."
+
+[[gear]]
+id = "returned-lint"
+floor = 4
+slot = "lint"
+name = "Lint, returned to its owner"
+colors = { a = "f8d65a", A = "c79a3b" }
+stars = 2
+from = "strays"
+what = "Somebody handed it in. It was very offended, and then it liked the paint."
+
 # ----------------------------------------------------------------------------- the ring
+
+[[gear]]
+id = "seal-hair"
+floor = 4
+slot = "hair"
+name = "Hair slicked back"
+colors = { 1 = "5a6178", 2 = "343a4d" }
+stars = 3
+from = "fight:ring-juggler"
+what = "With fish oil. You'll get used to it. The others won't."
 
 [[gear]]
 id = "plaid-scarf"
@@ -1083,3 +1413,42 @@ hints = [
 ]
 par = 36
 win = "\"I let you win,\" says the Fibber. For once you know exactly what that is."
+
+[[ring]]
+id = "ring-juggler"
+role = "ring"
+floor = 4
+name = "The Juggler"
+sprite = "juggler"
+skills = true
+enter = "A seal with a ball on its nose. There's a crate next to it, and it's full of teapots."
+goal = "Now and then it doesn't swing, it throws, and what comes flying goes right over any shield. `snatch()` swings your net: `Some(n)` if something was in the air, and then you've caught it and it gets it back. `None` if there wasn't. The net costs no strength. You have 12 health, it has 76, 8 rounds."
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    incoming
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    match snatch() {
+        Some(_) => 0,
+        None => incoming,
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let blows = match {0..1} {
+        0 => [{4..7}, -{6..9}, {4..7}, -{6..9}, {4..7}, -{6..9}, {4..7}, -{6..9}],
+        _ => [-{6..9}, {4..7}, {4..7}, -{6..9}, -{6..9}, {4..7}, {4..7}, -{6..9}],
+    };
+    ring::bout(ring::Rules { me: 12, foe: 76, throws: true, ..ring::PLAIN }, &blows, turn);
+}
+'''
+hints = [
+  "`snatch()` gives you an `Option`, and you know four ways to open one of those.",
+  "If you've caught something, nothing can hit you this round. So you don't need the shield: `0`.",
+  "`match snatch() { Some(_) => 0, None => incoming }`",
+]
+par = 32
+win = "It claps with both flippers. Then it looks into the crate, and the crate is empty."

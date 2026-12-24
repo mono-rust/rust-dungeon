@@ -152,6 +152,10 @@ mod stage {
         send_path();
         send("picture", &[rows]);
     }
+    /// The monster looks different from now on: another picture from `sprites.txt`.
+    pub fn looks(sprite: &str) {
+        send("looks", &[sprite]);
+    }
     /// Stop here, whatever your code still wants to do.
     pub fn stop() -> ! {
         send("done", &[]);
@@ -175,6 +179,8 @@ mod skill {
         static USED: Cell<&'static str> = const { Cell::new("") };
         static REAL: Cell<i32> = const { Cell::new(0) };
         static SEEN: Cell<i32> = const { Cell::new(0) };
+        static FLYING: Cell<Option<i32>> = const { Cell::new(None) };
+        static CAUGHT: Cell<bool> = const { Cell::new(false) };
     }
 
     /// What `look()` sees: a real blow with its strength, or one that's only for show.
@@ -185,8 +191,10 @@ mod skill {
     }
 
     /// A new round: nothing used yet, and this is how hard the blow will be (0 is a feint), and
-    /// how hard it looks.
-    pub fn get_ready(blow: i32, seen: i32) {
+    /// how hard it looks, and what comes flying, if anything does.
+    pub fn get_ready(blow: i32, seen: i32, flying: Option<i32>) {
+        FLYING.set(flying);
+        CAUGHT.set(false);
         USED.set("");
         REAL.set(blow);
         SEEN.set(seen);
@@ -208,6 +216,16 @@ mod skill {
     pub fn dig_in() -> i32 {
         USED.set("dig_in");
         0
+    }
+
+    /// Swings the net. It costs no strength, and it only catches what's in the air.
+    pub fn snatch() -> Option<i32> {
+        CAUGHT.set(true);
+        FLYING.get()
+    }
+
+    pub fn swung_the_net() -> bool {
+        CAUGHT.get()
     }
 
     pub fn look() -> Blow {
@@ -235,9 +253,11 @@ mod ring {
         pub armour: i32,
         /// Every blow looks like a 10. A 0 is a feint, and during that one punches count double.
         pub fibs: bool,
+        /// Negative blows are thrown. No shield stops those, but a net does.
+        pub throws: bool,
     }
 
-    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, hidden: false, armour: 0, fibs: false };
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, hidden: false, armour: 0, fibs: false, throws: false };
 
     pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
         let (mut me, mut foe) = (rules.me, rules.foe);
@@ -245,8 +265,12 @@ mod ring {
         begin(me, foe);
         for (i, &blow) in blows.iter().enumerate() {
             let n = i as i32 + 1;
+            let flying = rules.throws && blow < 0;
+            let blow = blow.abs();
             let open = rules.wild && n % 3 == 0;
-            round(if open {
+            round(if flying {
+                format!("Round {n}. Something comes flying, {blow} hard.")
+            } else if open {
                 format!("Round {n}. A wild swing for {blow}, and its guard is down.")
             } else if rules.fibs {
                 format!("Round {n}. It swings with all its strength. Or does it?")
@@ -257,10 +281,15 @@ mod ring {
             });
             let feint = rules.fibs && blow == 0;
             let incoming = if rules.hidden { 0 } else if rules.fibs { 10 } else { blow };
-            skill::get_ready(blow, if rules.fibs { 10 } else { blow });
+            skill::get_ready(blow, if rules.fibs { 10 } else { blow }, flying.then_some(blow));
             let given = turn(n, incoming);
             let used = skill::used();
-            let show = if used.is_empty() { given.to_string() } else { format!("{given}, with {used}()") };
+            let net = skill::swung_the_net();
+            let show = match (used, net) {
+                ("", false) => given.to_string(),
+                ("", true) => format!("{given}, with snatch()"),
+                _ => format!("{given}, with {used}()"),
+            };
             called(format!("turn({n}, {incoming})"), show);
             let shield = match used {
                 "parry" => strength.max(blow),
@@ -286,10 +315,19 @@ mod ring {
                 win("It has had enough");
                 return;
             }
-            let hurt = blow - shield;
+            if flying && net {
+                foe -= blow;
+                throw_at_foe("teapot", blow, foe.max(0), "You catch it, and it gets it back.");
+                if foe <= 0 {
+                    win("It has had enough");
+                    return;
+                }
+                continue;
+            }
+            let hurt = if flying { blow } else { blow - shield };
             if hurt > 0 {
                 me -= hurt;
-                hurt_hero(hurt, me.max(0), "Your shield didn't cover that.");
+                hurt_hero(hurt, me.max(0), if flying { "It comes in over your shield." } else { "Your shield didn't cover that." });
             } else if used == "parry" {
                 block("You turn the blade.");
                 foe -= blow;
