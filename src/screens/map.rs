@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, entrance, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
 use crate::closeup::{Closeup, flicker, overview};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, What, distance};
@@ -167,7 +167,7 @@ impl Map {
             }
             What::Boss => {
                 let stages: Vec<_> = game.floor().with_role(Role::Boss).filter_map(|f| game.meet(&f.id)).collect();
-                Go::Open(Box::new(Duel::boss(stages, game)))
+                Go::Open(entrance::meet(stages, game))
             }
             What::Mob(kind) => {
                 self.mob = Some(thing.at);
@@ -208,7 +208,7 @@ impl Map {
                 self.warned = None;
                 game.sound.play(Noise::Fall);
                 let stages: Vec<_> = game.floor().with_role(Role::Boss).filter_map(|f| game.meet(&f.id)).collect();
-                Go::Open(Box::new(Duel::boss(stages, game)))
+                Go::Open(entrance::meet(stages, game))
             }
             What::Stairs => {
                 let next = game.save.dungeon.as_ref().map_or(1, |d| d.floor) + 1;

@@ -14,6 +14,7 @@ pub mod content;
 pub mod dungeon;
 pub mod dust;
 pub mod editor;
+pub mod entrance;
 pub mod game;
 pub mod gear;
 pub mod golem;

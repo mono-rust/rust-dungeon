@@ -134,6 +134,36 @@ How does it know whether there's room? The lesson draws the page twice. The firs
 sees, with every word already on it. Then it looks which row was the last one with something in it. If nine or
 more rows are left, the stone gets them. In a small window it stays away, because the words matter more.
 
+## A boss comes in
+
+The first time you walk up to a boss, it gets an entrance (`src/entrance.rs`): one stomps in, one charges out of the
+dark, one comes up through the floor. It's a film like the ones at the fire, so nothing new is needed for the
+picture. What's new is the sound.
+
+A film that's a function has no "now", only a time you ask it about. A noise has to start once, though, and not sixty times a
+second. So the entrance has a list of what is heard and when, and the screen compares two times:
+
+```rust
+let before = self.t;
+self.t += dt;
+for (at, play) in noises {
+    if (before..self.t).contains(&at) {
+        game.sound.play(play);
+    }
+}
+```
+
+`before..self.t` is the short piece of time since the last picture. Each moment lies in exactly one such
+piece, so each noise starts exactly once, however fast or slow your computer draws.
+
+The name is made of big dots. Each letter is five short lines of text in the code, like the monsters are:
+
+```rust
+('A', [" ## ", "#  #", "####", "#  #", "#  #"]),
+```
+
+A new boss needs no work: which of the entrances it gets is worked out from its name.
+
 ## Text with colours
 
 Texts in the floor files carry small marks: `` `code` ``, «gold», ‹faded›, ⟦red⟧ and ⟨green⟩.

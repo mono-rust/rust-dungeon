@@ -63,6 +63,8 @@ pub struct Save {
     pub faints: usize,
     /// How many evenings you've spent at a fire. See `campfire.rs`.
     pub evenings: usize,
+    /// Floors whose boss has made its entrance.
+    pub entrances: Vec<usize>,
     /// Seconds you've played, over all evenings.
     pub played: f64,
     /// How many ranks you've been told about. See `rank.rs`.
@@ -107,6 +109,7 @@ impl Default for Save {
             stray_seen: false,
             faints: 0,
             evenings: 0,
+            entrances: Vec::new(),
             played: 0.0,
             rank_seen: 0,
             cleared: Vec::new(),

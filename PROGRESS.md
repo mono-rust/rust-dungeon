@@ -310,7 +310,16 @@ them are mended:
   for its own code letter by letter. Now it compares what the code means. See chapter 13 of the notes.
 - The sergeant, Hush and the Egg Timer could be beaten by doing one thing in odd rounds and another in even ones. They
   have three different orders of blows now, and a test tries 64 such rhythms on everybody in the ring.
-- 198 tests.
+- 201 tests.
+
+## Polish: every boss makes an entrance (24 December 2026)
+
+- The first time you meet a boss, it comes in: Semicolossus stomps, the Mineotaur charges out of the dark, the Structopus
+  and the Soup come up through the floor, the Maybe falls from above, and somebody pulls a curtain for Three in a Coat.
+  Then its name comes down in big letters. Any key skips it, and next time you go straight to the fight.
+- **Horns aren't eyes any more.** The game finds the eyes in a drawing by itself, and it took the white horns of the
+  Mineotaur for two of them, so they blinked. So did a nose and some popcorn. Pupils have to be dark now, and what's
+  right in the middle is a nose.
 
 ## Ideas for later
 
