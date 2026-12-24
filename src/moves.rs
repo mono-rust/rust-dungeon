@@ -90,7 +90,7 @@ const OWN_WAY: [(&str, Habit); 19] = [
 ];
 
 /// A number that belongs to a name.
-fn number(name: &str) -> u32 {
+pub(crate) fn number(name: &str) -> u32 {
     let n = name.bytes().fold(17_u32, |n, b| n.wrapping_mul(31).wrapping_add(b as u32));
     n ^ (n >> 9)
 }

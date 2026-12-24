@@ -404,6 +404,12 @@ them are mended:
 - **Every rank has a medal of its own,** made by code, and it hangs in your notebook under "You".
 - **Every idea in the notebook has its picture,** the same one that flies through the scraps.
 
+## Polish: everybody gives up in their own way (25 December 2026)
+
+- **Eight endings instead of one:** a slime melts, a fridge falls over backwards, popcorn pops, the bathrobe whizzes away like a
+  balloon, a star spins until it bursts, letters fold themselves and sail off, and Nope waves a white flag and leaves.
+- Each has its own sounds, and a monster that nobody has thought about yet gets one from its name.
+
 ## The plan
 
 | Floor | About | Where it stands |

@@ -63,6 +63,17 @@ impl Sprite {
         new
     }
 
+    /// The same picture, with this much of it gone, from 0.0 to 1.0.
+    pub fn crumbled(&self, amount: f32) -> Self {
+        let mut new = self.clone();
+        for (i, pixel) in new.pixels.iter_mut().enumerate() {
+            if crumbled((i % self.width) as i32, (i / self.width) as i32, self.height as i32, amount) {
+                *pixel = None;
+            }
+        }
+        new
+    }
+
     /// The same picture, but everything above `row` has gone down by `down` dots, and what's in front of it hides it.
     /// That's how somebody ducks behind a desk.
     pub fn ducked(&self, row: usize, down: usize) -> Self {

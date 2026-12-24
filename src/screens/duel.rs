@@ -1313,7 +1313,7 @@ impl Duel {
         let title = if last { "You win" } else { "That worked" };
         // Three big stars on top, if the window is high enough for them.
         let since = self.won_for - CHEER;
-        let above = if area.height >= lines.len() as u16 + 4 + rewards::STARS_HIGH + 1 { rewards::STARS_HIGH + 1 } else { 0 };
+        let above = if area.height > lines.len() as u16 + 4 + rewards::STARS_HIGH { rewards::STARS_HIGH + 1 } else { 0 };
         let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4 + above, title, paint::GOLD);
         if above > 0 {
             let place = Rect::new(inner.x + (inner.width - rewards::STARS_WIDE) / 2, inner.y + 1, rewards::STARS_WIDE, rewards::STARS_HIGH);

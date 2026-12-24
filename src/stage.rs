@@ -11,6 +11,7 @@
 use crate::charm::{self, Charm};
 use crate::company::{Company, Heard};
 use crate::dust::Dust;
+use crate::endings::{self, Ending};
 use crate::guests::Guests;
 use crate::lamps;
 use crate::moves::{self, LANDS as LEAP_LANDS, OVER as LEAP_OVER, Pose, Style, smooth};
@@ -413,30 +414,45 @@ impl Stage {
         0.4
     }
 
-    /// It falls apart, into pieces of its own colours.
+    /// It gives up, in its own way. See `endings.rs`.
     pub fn foe_dies(&mut self, foe: usize, sprites: &HashMap<String, Sprite>) -> f32 {
         self.land_hero_blow();
         self.foes[foe].crumble = 0.01;
         self.foes[foe].health = 0.0;
         self.foe_says(0.08, foe, Mood::Bye);
-        self.noise(0.0, Noise::Crumble, 0.4);
+        let ending = endings::ending(&self.foes[foe].voice);
+        for (at, play) in endings::noises(ending) {
+            self.noise(at, play, 0.4);
+        }
+        // Whatever bursts ends as pieces in its own colours. If that's later, they wait for it.
         let (x, scale) = (self.foe_home(foe), self.size.2);
         if let Some(sprite) = sprites.get(&self.foes[foe].sprite) {
-            let middle = (x, self.ground() - sprite.height as f32 * 0.45 * scale);
-            self.dust.poof(middle, sprite.width as f32 * scale, sprite.main, scale);
             self.dust.flare(0.8, x, sprite.main);
-            for _ in 0..70 {
+            let wait = endings::bang(ending).map(|part| part * endings::seconds(ending));
+            if wait == Some(0.0) {
+                let middle = (x, self.ground() - sprite.height as f32 * 0.45 * scale);
+                self.dust.poof(middle, sprite.width as f32 * scale, sprite.main, scale);
+            }
+            let pieces = match ending {
+                Ending::Crumbles | Ending::Pops | Ending::Spins => 70,
+                _ => 0,
+            };
+            for _ in 0..pieces {
                 let (px, py) = (self.roll(sprite.width as u32) as i32, self.roll(sprite.height as u32) as i32);
                 if let Some(color) = sprite.at(px, py) {
-                    let x = x + (px as f32 - sprite.width as f32 / 2.0) * scale;
-                    let y = self.ground() - (sprite.height as i32 - py) as f32 * scale;
-                    let (vx, vy) = ((self.part() - 0.4) * 34.0 * scale, -(self.part() * 26.0 + 4.0) * scale);
+                    let (across, up) = ((px as f32 - sprite.width as f32 / 2.0) * scale, (sprite.height as i32 - py) as f32 * scale);
+                    let (vx, vy) = match ending {
+                        // From the middle, in all directions.
+                        Ending::Pops | Ending::Spins => (across * 4.0, -(up - sprite.height as f32 * 0.4 * scale) * 3.0 - 10.0 * scale),
+                        _ => ((self.part() - 0.4) * 34.0 * scale, -(self.part() * 26.0 + 4.0) * scale),
+                    };
                     let life = 0.7 + self.part() * 0.6;
-                    self.sparks.push(Spark { x, y, vx, vy, age: 0.0, life, color, heavy: true });
+                    self.sparks.push(Spark { x: x + across, y: self.ground() - up, vx, vy, age: -wait.unwrap_or(0.0), life, color, heavy: true });
                 }
             }
         }
-        0.55
+        // Nobody has to wait until the last one is out of sight.
+        endings::seconds(ending).min(0.7)
     }
 
     /// It has somewhere else to be.
@@ -603,6 +619,10 @@ impl Stage {
         }
         for s in &mut self.sparks {
             s.age += dt;
+            // Below zero it's still part of whoever is about to burst.
+            if s.age < 0.0 {
+                continue;
+            }
             s.x += s.vx * dt;
             s.y += s.vy * dt;
             s.vy += if s.heavy { 90.0 } else { 40.0 } * dt * self.size.2;
@@ -671,7 +691,28 @@ impl Stage {
         }
     }
 
+    /// Further on its way out, if it's on its way out.
+    fn tick_ending(&mut self, i: usize, dt: f32) {
+        let foe = &mut self.foes[i];
+        if foe.crumble == 0.0 || foe.crumble >= 1.0 {
+            return;
+        }
+        let ending = endings::ending(&foe.voice);
+        let before = foe.crumble;
+        foe.crumble = (foe.crumble + dt / endings::seconds(ending)).min(1.0);
+        let now = foe.crumble;
+        if ending == Ending::Topples && endings::bang(ending).is_some_and(|at| before < at && now >= at) {
+            // Something this stiff makes the ground shake.
+            let (x, scale) = (self.foe_home(i), self.size.2);
+            self.shake = self.shake.max(0.5);
+            for side in [2.0, 9.0, 16.0] {
+                self.dust.puff((x + side * scale, self.ground()), 5, DUST, scale);
+            }
+        }
+    }
+
     fn tick_foe(&mut self, i: usize, dt: f32) {
+        self.tick_ending(i, dt);
         let foe = &mut self.foes[i];
         foe.flash = (foe.flash - dt * 4.5).max(0.0);
         foe.push *= 1.0 - (dt * 8.0).min(1.0);
@@ -681,9 +722,6 @@ impl Stage {
         }
         if foe.walk > 0.0 {
             foe.walk = (foe.walk + dt * 0.9).min(1.0);
-        }
-        if foe.crumble > 0.0 {
-            foe.crumble = (foe.crumble + dt * 1.9).min(1.0);
         }
         let Some((t, blow)) = &mut foe.leap else { return };
         let before = *t;
@@ -850,7 +888,7 @@ impl Stage {
         if !crowded {
             self.draw_hero(&mut canvas, sprites, sway);
         }
-        for s in &self.sparks {
+        for s in self.sparks.iter().filter(|s| s.age >= 0.0) {
             let fade = 1.0 - s.age / s.life;
             canvas.dot(s.x, s.y, if s.heavy { scale } else { (scale * 0.7).max(1.0) }, s.color, fade.sqrt());
         }
@@ -991,10 +1029,18 @@ impl Stage {
         let company = self.company.as_ref().filter(|_| !busy && i == 0 && foe.voice != "anvil");
         let sleeps = company.is_some_and(|c| c.asleep().is_some());
         let habit = if foe.voice == "anvil" || sleeps { Pose::STILL } else { moves::waiting(moves::habit(&foe.voice), own_clock) };
-        let pose = foe.leap.as_ref().map_or(habit, |(t, _)| moves::attacking(foe.style, *t));
+        let mut pose = foe.leap.as_ref().map_or(habit, |(t, _)| moves::attacking(foe.style, *t));
+        let mut crumbled = 0.0;
+        if foe.crumble > 0.0 {
+            (pose, crumbled) = endings::going(endings::ending(&foe.voice), foe.crumble);
+            if crumbled >= 1.0 {
+                return;
+            }
+        }
         let near = self.hero_home() + (5.0 + sprite.width as f32 * 0.4) * scale;
-        // Nobody jumps higher than the picture.
-        let lift = (pose.lift * scale).min((self.ground() - sprite.height as f32 * scale).max(0.0));
+        // Nobody jumps higher than the picture, unless they're leaving for good.
+        let room = if foe.crumble > 0.0 { f32::MAX } else { (self.ground() - sprite.height as f32 * scale).max(0.0) };
+        let lift = (pose.lift * scale).min(room);
         let mut place = Place::new(home + (near - home) * pose.way + foe.push * scale + sway, self.ground() + 1.0 - lift, scale);
         if foe.walk > 0.0 {
             // Small quick steps, and out of the picture.
@@ -1025,7 +1071,7 @@ impl Stage {
             place.tall *= 1.0 - 0.12 * foe.flash;
             place.wide *= 1.0 + 0.1 * foe.flash;
         }
-        place.crumble = foe.crumble;
+        place.crumble = crumbled;
         let gaze = match () {
             _ if foe.flash > 0.15 || foe.calm > 0.0 || foe.crumble > 0.0 => Gaze::Shut,
             _ if foe.leap.is_some() || foe.windup > 0.0 => Gaze::Left,
@@ -1033,6 +1079,13 @@ impl Stage {
         };
         let looking = sprite.looking(gaze);
         self.draw_shadow(canvas, place.x, sprite.width as f32 * scale * 0.8, self.ground() + 1.0 - place.ground);
+        if pose.turn != 0.0 && foe.crumble > 0.0 {
+            // It falls over its own heel, and lies there until it isn't there any more.
+            let heel = (sprite.width as f32 * 0.8, sprite.height as f32);
+            let at = (place.x + (heel.0 - sprite.width as f32 / 2.0) * scale, place.ground);
+            canvas.turned(&looking.crumbled(crumbled), heel, at, pose.turn, scale, &|c| c);
+            return;
+        }
         if pose.turn != 0.0 {
             let middle = (sprite.width as f32 / 2.0, sprite.height as f32 / 2.0);
             canvas.turned(&looking, middle, (place.x, place.ground - middle.1 * scale), pose.turn, scale, &|c| c);
@@ -1042,6 +1095,14 @@ impl Stage {
             canvas.outline(&looking, place, 0.55);
         }
         canvas.sprite(&looking, place, &|c| c);
+        if foe.crumble > 0.0 && endings::ending(&foe.voice) == Ending::Flag {
+            let up = (foe.crumble * 8.0).min(1.0) * 4.0 - 4.0;
+            let (x, y) = (place.x - (sprite.width as f32 * 0.5 + 1.0) * scale, place.ground - (sprite.height as f32 * 0.45 + up) * scale);
+            for (dx, dy, cloth) in endings::flag(self.clock) {
+                let color = if !cloth { (150, 104, 62) } else if dx % 4 == 3 { (206, 204, 220) } else { (246, 244, 238) };
+                canvas.dot(x + dx as f32 * scale, y + dy as f32 * scale, scale, color, 1.0);
+            }
+        }
         if let Some(t) = company.and_then(Company::asleep).filter(|t| *t > 1.0) {
             for z in 0..3 {
                 let own = ((t - 1.0) * 0.4 - z as f32 / 3.0).max(0.0).fract();
