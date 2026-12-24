@@ -1562,7 +1562,7 @@ hints = [
   "The two dots say: take everything that I haven't mentioned from over there.",
   "`#[derive(Default)]` at the top, and `Extra { hat, ..Extra::default() }` below",
 ]
-par = 45
+par = 44
 win = "It's a tree. No, a guard. No, a tree. It's so happy that it stands even stiller."
 
 [[fight]]

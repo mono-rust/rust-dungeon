@@ -1,0 +1,1363 @@
+# The other problems of the monsters on floor 7. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- tag
+
+[[again]]
+of = "bellhop"
+enter = "The pile is even higher now. Behind it, somebody's counting under his breath. \"This guest was here first,\" he pants. \"Or was it that one?\""
+goal = "`first` gives back whichever of two guests came earlier: the one with the smaller `hour`. So what comes out can be `a` or `b`. But the first line only says that it comes from `a`. Give `b` the same tag (lifetime). You may change one line."
+given = '''
+struct Guest { name: String, hour: i32 }
+'''
+start = '''
+fn first<'a>(a: &'a Guest, b: &Guest)
+    -> &'a Guest
+{
+    if a.hour < b.hour { a } else { b }
+}
+'''
+answer = '''
+fn first<'a>(a: &'a Guest, b: &'a Guest)
+    -> &'a Guest
+{
+    if a.hour < b.hour { a } else { b }
+}
+'''
+error = "E0621"
+edits = 1
+turns = [
+  { show = "Ida at {5..11}, Bo at 12", run = 'first(&Guest { name: "Ida".into(), hour: {5..11} }, &Guest { name: "Bo".into(), hour: 12 }).name.clone()' },
+  { show = "Ida at 20, Bo at {13..19}", run = 'first(&Guest { name: "Ida".into(), hour: 20 }, &Guest { name: "Bo".into(), hour: {13..19} }).name.clone()' },
+]
+hints = [
+  "The last line can give back `b`. So `b` has to be good for as long as what comes out.",
+  "A tag goes right behind the `&`. It's called `'a` here, and `a` has it already.",
+  "`b: &'a Guest`",
+]
+par = 39
+win = "\"First come, first served!\" he calls, and runs. The pile stays in the air for a moment, and then it doesn't."
+
+[[again]]
+of = "bellhop"
+enter = "He has given up carrying. He sits on the floor, in front of a mountain of suitcases. \"I'll take the heaviest one first,\" he says, \"while I still can.\""
+goal = "`top` gives back the heaviest suitcase in `all`, as a borrow. If the list is empty, it gives back `none`. So what comes out comes from `all` or from `none`, and both of them need the same lifetime. The loop that looks for the heaviest one is missing too."
+start = '''
+fn top(all: &[Case], none: &Case)
+    -> &Case
+{
+    none
+}
+'''
+answer = '''
+fn top<'a>(all: &'a [Case], none: &'a Case)
+    -> &'a Case
+{
+    let mut best = none;
+    for case in all {
+        if case.kilos > best.kilos {
+            best = case;
+        }
+    }
+    best
+}
+'''
+error = "E0106"
+turns = [
+  { show = "9, {20..30} and 12 kilos", run = '{ let c = |o: &str, kilos| Case { owner: o.into(), kilos }; let all = [c("Ida", 9), c("Bo", {20..30}), c("Mo", 12)]; top(&all, &c("nobody", 0)).owner.clone() }' },
+  { show = "{40..50} and 8 kilos", run = '{ let c = |o: &str, kilos| Case { owner: o.into(), kilos }; let all = [c("Ida", {40..50}), c("Bo", 8)]; top(&all, &c("nobody", 0)).owner.clone() }' },
+  { show = "no suitcase at all", run = '{ let none = Case { owner: "nobody".into(), kilos: 0 }; top(&[], &none).owner.clone() }' },
+]
+hints = [
+  "First the tags: announce `'a` behind the name of the function, and then put it behind each `&`.",
+  "Then the loop. Start with `let mut best = none;`, and whenever a suitcase is heavier than `best`, it's the new `best`.",
+  "`for case in all { if case.kilos > best.kilos { best = case; } }`, and `best` at the end.",
+]
+par = 53
+win = "He gets it up to his knees. Then to his chin. Then he sits down again, with the suitcase on top, and says that he's fine."
+
+# ----------------------------------------------------------------------------- stay
+
+[[again]]
+of = "alarm-clock"
+enter = "It has turned its bells up. \"I did ring,\" it ticks. \"Very politely. And what did you do? You turned over!\""
+goal = "`ring` says `tick!`. But if it's `late`, it says `ring` as often as `n`: `ringring!`. Now `loud` is made inside the brackets of the `if`, so it's gone at their `}`, and the last line still needs it. Make it earlier, so that it's still there at the end."
+given = ""
+hidden = ""
+start = '''
+fn ring(late: bool, n: usize) -> String {
+    let mut word = "tick";
+    if late {
+        let loud = "ring".repeat(n);
+        word = &loud;
+    }
+    format!("{word}!")
+}
+'''
+answer = '''
+fn ring(late: bool, n: usize) -> String {
+    let loud = "ring".repeat(n);
+    let mut word = "tick";
+    if late {
+        word = &loud;
+    }
+    format!("{word}!")
+}
+'''
+error = "E0597"
+turns = ["ring(false, 3)", "ring(true, {2..4})"]
+hints = [
+  "`word` is only a borrow. Whoever owns the text has to stay for longer than that.",
+  "Something lasts until the `}` of the brackets that it's made in. So `loud` has to be made outside of the `if`.",
+  "Put `let loud = \"ring\".repeat(n);` at the very top. In the `if`, only `word = &loud;` stays.",
+]
+par = 44
+win = "It rings so loudly that it falls off the table. It keeps ringing on the floor, but now it sounds a bit sorry."
+
+[[again]]
+of = "alarm-clock"
+enter = "It's holding a list, and it's in a hurry. \"Everybody up!\" it ticks. \"And no lists on the floor. It's all got to be tidy by seven!\""
+goal = "`wake` calls the first one on the list: `Up, Ida!` Then `drop(names)` throws the list away. But here it's thrown away too early: `first` is only a borrow of a name in it, and the last line still needs that. Make the text first, and throw the list away after that."
+given = ""
+hidden = ""
+start = '''
+fn wake(names: Vec<String>) -> String {
+    let first = &names[0];
+    drop(names);
+    format!("Up, {first}!")
+}
+'''
+answer = '''
+fn wake(names: Vec<String>) -> String {
+    let first = &names[0];
+    let call = format!("Up, {first}!");
+    drop(names);
+    call
+}
+'''
+error = "E0505"
+need = ["drop"]
+turns = [
+  { show = 'wake(["Ida", "Bo"])', run = 'wake(vec!["Ida".into(), "Bo".into()])' },
+  { show = 'wake(["Room {10..99}"])', run = 'wake(vec!["Room {10..99}".into()])' },
+]
+hints = [
+  "Nobody can throw something away while it's borrowed. After the last use of `first`, it isn't borrowed any more.",
+  "`format!` makes a new text that needs neither the list nor `first`. Give it a `let`.",
+  "`let call = format!(\"Up, {first}!\");`, then `drop(names);`, and then `call`.",
+]
+par = 37
+win = "All of them are up, and the list is in the bin. It looks at the empty beds, and now it's a little lonely."
+
+# ----------------------------------------------------------------------------- only
+
+[[again]]
+of = "slippers"
+enter = "They stand there the wrong way round, the left one on the right. \"That's how I got here,\" says one. \"That's how I leave,\" says the other one."
+goal = "`swap` gives both texts back, but the other way round: first `two`, then `one`. Right now all of them have the same tag, so Rust thinks that both texts have to stay until neither is needed. Give each of them a tag of its own: `'a` for `one`, `'b` for `two`."
+start = '''
+fn swap<'a>(one: &'a str, two: &'a str)
+    -> (&'a str, &'a str)
+{
+    (two, one)
+}
+'''
+answer = '''
+fn swap<'a, 'b>(one: &'a str, two: &'b str)
+    -> (&'b str, &'a str)
+{
+    (two, one)
+}
+'''
+turns = [
+  { show = 'swap("plush", "wool")', run = '{ let one = String::from("plush"); let two = String::from("wool"); let (a, b) = swap(&one, &two); format!("{a}, {b}") }' },
+  { show = "two is gone, one stays", run = '{ let one = String::from("plush {2..9}"); let kept = { let two = String::from("wool"); swap(&one, &two).1 }; kept.to_string() }' },
+]
+hints = [
+  "You can announce two tags at once, with a comma in between: `<'a, 'b>`",
+  "First what goes in: `one: &'a str, two: &'b str`. And then look at what comes out first, and what comes second.",
+  "First comes `two`, so the last part is `(&'b str, &'a str)`.",
+]
+par = 37
+win = "Now they're both on the right side. \"I don't like it here,\" say both of them, and swap again."
+
+[[again]]
+of = "slippers"
+enter = "They're standing at the end of a long row of shoes. \"I belong here,\" says the left one. The right one only came along to look."
+goal = "`line_up` puts `own` at the end of the `row`, but only if it's longer than `other`. Then the row keeps a borrow of `own`, so these two need the same tag. The `other` text is only there to be compared, and it may be gone right after that. Take away the tag that's too much. You may change one line."
+start = '''
+fn line_up<'a>(
+    row: &mut Vec<&'a str>,
+    own: &'a str,
+    other: &'a str,
+) {
+    if own.len() > other.len() {
+        row.push(own);
+    }
+}
+'''
+answer = '''
+fn line_up<'a>(
+    row: &mut Vec<&'a str>,
+    own: &'a str,
+    other: &str,
+) {
+    if own.len() > other.len() {
+        row.push(own);
+    }
+}
+'''
+edits = 1
+turns = [
+  { show = "own: plush, other: wool", run = '{ let own = String::from("plush"); let mut row = vec!["boot"]; { let other = String::from("wool"); line_up(&mut row, &own, &other); } row.join(", ") }' },
+  { show = "own: wool, other: plush", run = '{ let own = String::from("wool"); let mut row = vec!["boot"]; { let other = String::from("plush"); line_up(&mut row, &own, &other); } row.join(", ") }' },
+]
+hints = [
+  "Which of the three stays in use after `line_up` is over? Those need the tag, and nobody else.",
+  "The `row` is still there, and `own` is in it. Nobody has kept a borrow of `other`.",
+  "`other: &str,`",
+]
+par = 51
+win = "The left one stands in the row, very straight. The right one waves, and goes to see what else there is."
+
+# ----------------------------------------------------------------------------- silent
+
+[[again]]
+of = "do-not-disturb"
+enter = "The sign has more lines today. It must have had time. It lifts one claw, very slowly, to show you where to start reading."
+goal = "`line` gives back line number `n` of the sign, as a borrow. They're counted from 0. If there's no line with that number, give back an empty text, `\"\"`. Don't copy the text, and don't write a tag: you don't need one here. Right now it promises a whole `String` and gives nothing."
+given = '''
+struct Sign { lines: Vec<String> }
+'''
+start = '''
+impl Sign {
+    fn line(&self, n: usize) -> String {
+        todo!()
+    }
+}
+'''
+answer = '''
+impl Sign {
+    fn line(&self, n: usize) -> &str {
+        match self.lines.get(n) {
+            Some(text) => text,
+            None => "",
+        }
+    }
+}
+'''
+ban = ["clone", "to_string", "to_owned"]
+turns = [
+  { show = "sign.line({0..1})", run = '{ let s = Sign { lines: ["Sleeping.", "Still sleeping."].map(String::from).to_vec() }; let t: &str = s.line({0..1}); t.to_string() }' },
+  { show = "sign.line(7)", run = '{ let s = Sign { lines: ["Sleeping.", "Still sleeping."].map(String::from).to_vec() }; let t: &str = s.line(7); t.to_string() }' },
+]
+hints = [
+  "A borrow of a text is a `&str`. Only `&self` is borrowed here, so Rust knows by itself where it comes from.",
+  "`self.lines.get(n)` gives you `Some` with the line, or `None` if there's no such line.",
+  "`match self.lines.get(n) { Some(text) => text, None => \"\" }`",
+]
+par = 40
+win = "You've read all of it. It nods, very slowly, and is asleep before its chin arrives."
+
+[[again]]
+of = "do-not-disturb"
+enter = "It wants to turn its sign around. It has been at it since yesterday. One corner is already up."
+goal = "`flip` turns the sign around: if `turned` is `false`, it becomes `true`, and the other way round. Then it gives back the text that you can see now: the `front`, or if it's `turned`, the `back`. Give back a borrow, with no copy and no tag."
+given = '''
+struct Sign {
+    front: String,
+    back: String,
+    turned: bool,
+}
+'''
+start = '''
+impl Sign {
+    fn flip(&mut self) -> String {
+        todo!()
+    }
+}
+'''
+answer = '''
+impl Sign {
+    fn flip(&mut self) -> &str {
+        self.turned = !self.turned;
+        if self.turned { &self.back }
+        else { &self.front }
+    }
+}
+'''
+ban = ["clone", "to_string", "to_owned"]
+turns = [
+  { show = "flipped once", run = '{ let mut s = Sign { front: "PSSST".into(), back: "Come in".into(), turned: false }; let t: &str = s.flip(); t.to_string() }' },
+  { show = "flipped {2..5} times", run = '{ let mut s = Sign { front: "PSSST".into(), back: "Come in".into(), turned: false }; for _ in 1..{2..5} { s.flip(); } let t: &str = s.flip(); t.to_string() }' },
+]
+hints = [
+  "`!` turns a `bool` around: `!true` is `false`.",
+  "With `&mut self` it's the same as with `&self`: what comes out comes from there, and you don't have to say it.",
+  "First `self.turned = !self.turned;`, then `if self.turned { &self.back } else { &self.front }`.",
+]
+par = 42
+win = "It's round! COME IN, it says now. It looks at you in horror, and starts to turn it back."
+
+# ----------------------------------------------------------------------------- holds
+
+[[again]]
+of = "bathrobe"
+enter = "It's hanging on a hook, and it looks at you hopefully. \"Try me on,\" it says. \"I'm one size fits nearly all.\""
+goal = "The `Hanger` doesn't own the robe, it only keeps a borrow of it. So the struct needs a lifetime, and the `impl` below it does too. `fits` says whether a guest can wear the robe: its `size` has to be as big as the `guest`, or bigger."
+given = '''
+struct Robe { size: i32 }
+'''
+start = '''
+struct Hanger {
+    robe: &Robe,
+}
+
+impl Hanger {
+    fn fits(&self, guest: i32) -> bool {
+        false
+    }
+}
+'''
+answer = '''
+struct Hanger<'a> {
+    robe: &'a Robe,
+}
+
+impl<'a> Hanger<'a> {
+    fn fits(&self, guest: i32) -> bool {
+        self.robe.size >= guest
+    }
+}
+'''
+error = "E0106"
+turns = [
+  { show = "size 50, guest {30..49}", run = '{ let r = Robe { size: 50 }; Hanger { robe: &r }.fits({30..49}) }' },
+  { show = "size 44, guest 44", run = '{ let r = Robe { size: 44 }; Hanger { robe: &r }.fits(44) }' },
+  { show = "size 40, guest {41..60}", run = '{ let r = Robe { size: 40 }; Hanger { robe: &r }.fits({41..60}) }' },
+]
+hints = [
+  "The struct announces the tag behind its name, `Hanger<'a>`, and uses it behind the `&`.",
+  "The `impl` has to say it twice: `impl<'a> Hanger<'a>`. Once to announce it, once to use it.",
+  "And inside: `self.robe.size >= guest`",
+]
+par = 43
+win = "It's a bit long in the arms. \"You'll grow into me,\" it says, and hugs you. It does that with everybody."
+
+[[again]]
+of = "bathrobe"
+enter = "\"I'm hanging crooked,\" it says. And so it is. Something heavy is in the wrong pocket."
+goal = "`fill` puts the longer one of two texts into the `left` pocket, and the other one into the `right` one. The `Robe` keeps a borrow of both. So `a`, `b` and the robe that comes out all need the same lifetime. Right now, `a` always goes to the left."
+given = '''
+struct Robe<'a> {
+    left: &'a str,
+    right: &'a str,
+}
+'''
+start = '''
+fn fill(a: &str, b: &str) -> Robe {
+    Robe { left: a, right: b }
+}
+'''
+answer = '''
+fn fill<'a>(a: &'a str, b: &'a str)
+    -> Robe<'a>
+{
+    if a.len() > b.len() {
+        Robe { left: a, right: b }
+    } else {
+        Robe { left: b, right: a }
+    }
+}
+'''
+error = "E0106"
+turns = [
+  { show = 'fill("key", "rubber duck")', run = '{ let r = fill("key", "rubber duck"); format!("left {}, right {}", r.left, r.right) }' },
+  { show = 'fill("soap {10..99}", "tea")', run = '{ let r = fill("soap {10..99}", "tea"); format!("left {}, right {}", r.left, r.right) }' },
+]
+hints = [
+  "A type with a tag wears it in pointed brackets: `Robe<'a>`. It says how long the robe may be used.",
+  "`fn fill<'a>(a: &'a str, b: &'a str) -> Robe<'a>`",
+  "Then an `if a.len() > b.len()`, with one `Robe { ... }` in each of the two branches.",
+]
+par = 62
+win = "Now it hangs straight. Something in the left pocket quacks, and both of you pretend that you haven't heard it."
+
+# ----------------------------------------------------------------------------- forever
+
+[[again]]
+of = "regular"
+enter = "He's still sitting there. The sun has moved, and he hasn't. \"You get two views for the price of one,\" he says."
+goal = "`view` says what he sees from his window: `sea` before 12, and `street` after that. No borrow goes into the function, so Rust can't work out where the one that comes out is from. But both texts are part of the program itself, so they're always there. Say that in the first line. You may change one line."
+start = '''
+fn view(hour: i32) -> &str {
+    if hour < 12 { "sea" }
+    else { "street" }
+}
+'''
+answer = '''
+fn view(hour: i32) -> &'static str {
+    if hour < 12 { "sea" }
+    else { "street" }
+}
+'''
+error = "E0106"
+edits = 1
+need = ["'static"]
+turns = ["view({6..11})", "view({12..22})"]
+hints = [
+  "There's one lifetime that has a name already. It means: as long as the program runs.",
+  "A text between quotation marks in your code always lasts that long.",
+  "`-> &'static str`",
+]
+par = 24
+win = "\"See?\" he says. \"It's always the same. That's what I like about it.\" He offers you half of his biscuit."
+
+[[again]]
+of = "regular"
+enter = "He has the menu upside down in front of him. \"I always take the same,\" he says. \"But my friend here is new, and she's making things up.\""
+goal = "`order` writes the same dish on the bill `n` times, with a comma in between: `tea, tea`. But with `'static`, it only takes texts that are there for as long as the program runs. This guest has made up her dish just now, so Rust refuses it. Take any text, however long it lasts. You may change one line."
+start = '''
+fn order(dish: &'static str, n: usize)
+    -> String
+{
+    vec![dish; n].join(", ")
+}
+'''
+answer = '''
+fn order(dish: &str, n: usize)
+    -> String
+{
+    vec![dish; n].join(", ")
+}
+'''
+edits = 1
+turns = [
+  { show = "order(tea, {2..4})", run = '{ let dish = String::from("tea"); order(&dish, {2..4}) }' },
+  { show = "order(fog on toast, 2)", run = '{ let dish = ["fog", "toast"].join(" on "); order(&dish, 2) }' },
+]
+hints = [
+  "`'static` is a demand here: only bring me something that's always there. Does `order` need that?",
+  "It only reads the dish and makes a new `String`. After that, the dish may go.",
+  "`dish: &str`",
+]
+par = 27
+win = "The fog on toast arrives. He looks at it for a long time. \"Next time,\" he says. He's been saying that for forty years."
+
+# ----------------------------------------------------------------------------- the elites
+
+[[again]]
+of = "lift"
+enter = "It's in a good mood, and it plays music. \"One higher?\" it hums. \"Everybody always wants one higher. Up there it's just the same.\""
+goal = "`up` finds the floor that comes right behind `from` in the `list`. It gives back an `Option`: `Some` with the name, or `None` if there's no such floor. The name comes from the `list`. The `from` may be gone as soon as the lift has stopped, so don't tie it to anything. Right now it always gives back `None`."
+start = '''
+fn up(list: &[String], from: &str)
+    -> Option<&str>
+{
+    None
+}
+'''
+answer = '''
+fn up<'a>(list: &'a [String], from: &str)
+    -> Option<&'a str>
+{
+    let at = list
+        .iter()
+        .position(|name| name == from)?;
+    Some(list.get(at + 1)?)
+}
+'''
+error = "E0106"
+turns = [
+  { show = 'up(list, "Pool")', run = '{ let floors = ["Cellar", "Pool", "Bar", "Roof"].map(String::from); let at = { let from = String::from("Pool"); up(&floors, &from) }; at.unwrap_or("none").to_string() }' },
+  { show = 'up(list, "Bar")', run = '{ let floors = ["Cellar", "Pool", "Bar", "Roof"].map(String::from); let at = { let from = String::from("Bar"); up(&floors, &from) }; at.unwrap_or("none").to_string() }' },
+  { show = 'up(list, "Roof")', run = '{ let floors = ["Cellar", "Pool", "Bar", "Roof"].map(String::from); let at = { let from = String::from("Roof"); up(&floors, &from) }; at.unwrap_or("none").to_string() }' },
+]
+hints = [
+  "The tag goes to the `list` and to the text inside of the `Option`: `Option<&'a str>`. `from` gets none.",
+  "`list.iter().position(|name| name == from)` finds out at which place it is, as an `Option`. With a `?` behind it, you leave with `None` if it isn't there.",
+  "The next one is `list.get(at + 1)?`, and it goes into a `Some(...)`.",
+]
+par = 60
+win = "The doors open. It's just the same up here. \"Told you,\" hums the lift, and it sounds very satisfied."
+
+[[again]]
+of = "lift"
+enter = "The sign over its doors has room for one word, and there are two on it. \"My left half can't read what my right half says,\" it hums."
+goal = "`doors` cuts a `sign` in two at the first place where it finds `at`, and gives back both parts. If `at` isn't in there, the first part is the whole `sign`, and the second one is empty: `\"\"`. Both parts come from the `sign`. `at` may be gone right after that. `split_once` does the cutting."
+start = '''
+fn doors(sign: &str, at: &str)
+    -> (&str, &str)
+{
+    (sign, "")
+}
+'''
+answer = '''
+fn doors<'a>(sign: &'a str, at: &str)
+    -> (&'a str, &'a str)
+{
+    match sign.split_once(at) {
+        Some(parts) => parts,
+        None => (sign, ""),
+    }
+}
+'''
+error = "E0106"
+turns = [
+  { show = 'doors("Pool+Bar", "+")', run = '{ let sign = String::from("Pool+Bar"); let (l, r) = { let at = String::from("+"); doors(&sign, &at) }; format!("{l} | {r}") }' },
+  { show = 'doors("{2..9} to 12", " to ")', run = '{ let sign = String::from("{2..9} to 12"); let (l, r) = { let at = String::from(" to "); doors(&sign, &at) }; format!("{l} | {r}") }' },
+  { show = 'doors("Lobby", "+")', run = '{ let sign = String::from("Lobby"); let (l, r) = { let at = String::from("+"); doors(&sign, &at) }; format!("{l} | {r}") }' },
+]
+hints = [
+  "Two borrows come out, and both are pieces of the `sign`. So both get the tag that the `sign` has.",
+  "`sign.split_once(at)` gives you `Some` with both parts, or `None` if `at` isn't in there.",
+  "`match sign.split_once(at) { Some(parts) => parts, None => (sign, \"\") }`",
+]
+par = 52
+win = "Now there's one word on each door. When it opens its mouth, they move apart, and it finds that hilarious."
+
+[[again]]
+of = "room-service"
+enter = "The lid goes up a little. \"Somebody's changed their mind,\" it whispers. \"They always do, when it's hot already.\""
+goal = "`swap` looks for every `old` dish on the tray, and puts the `new` one in its place. After that, the tray keeps a borrow of the `new` dish. So this one has to last as long as the tray needs it. The `old` one is only there to be compared, and it may be gone right after that. The loop is right. You may change one line."
+start = '''
+impl<'a> Tray<'a> {
+    fn swap(
+        &mut self,
+        old: &str,
+        new: &str,
+    ) {
+        for dish in &mut self.dishes {
+            if *dish == old {
+                *dish = new;
+            }
+        }
+    }
+}
+'''
+answer = '''
+impl<'a> Tray<'a> {
+    fn swap(
+        &mut self,
+        old: &str,
+        new: &'a str,
+    ) {
+        for dish in &mut self.dishes {
+            if *dish == old {
+                *dish = new;
+            }
+        }
+    }
+}
+'''
+edits = 1
+turns = [
+  { show = "soup becomes toast", run = '{ let menu = String::from("soup egg toast"); let m: Vec<&str> = menu.split_whitespace().collect(); let mut t = Tray { dishes: vec![m[0], m[1]] }; { let old = String::from("soup"); t.swap(&old, m[2]); } t.dishes.join(", ") }' },
+  { show = "egg becomes jam, twice", run = '{ let menu = String::from("egg tea egg jam"); let m: Vec<&str> = menu.split_whitespace().collect(); let mut t = Tray { dishes: vec![m[0], m[1], m[2]] }; { let old = String::from("egg"); t.swap(&old, m[3]); } t.dishes.join(", ") }' },
+]
+hints = [
+  "Which of the two is still in use when `swap` is over? Only that one needs the tag.",
+  "The tray wears the tag `'a`: that's how long its dishes last. The `new` dish has to last as long as that.",
+  "`new: &'a str,`",
+]
+par = 52
+win = "The lid closes, and opens again. The soup is gone, and there's toast. \"I'm not even angry,\" it whispers. It's a little angry."
+
+[[again]]
+of = "room-service"
+enter = "\"Take something,\" it whispers. \"Take two things. I've been standing in front of this door since six o'clock.\""
+goal = "`take` takes the last dish from the tray and gives it back. If the tray is empty, you get `air`. The code inside is right. But with `&str` alone, Rust thinks that the dish belongs to the tray, because of the `&mut self`. Then nobody could touch the tray for as long as somebody is still eating. Say that the dish lasts as long as the menu does. You may change one line."
+start = '''
+impl<'a> Tray<'a> {
+    fn take(&mut self) -> &str {
+        self.dishes.pop().unwrap_or("air")
+    }
+}
+'''
+answer = '''
+impl<'a> Tray<'a> {
+    fn take(&mut self) -> &'a str {
+        self.dishes.pop().unwrap_or("air")
+    }
+}
+'''
+edits = 1
+turns = [
+  { show = "soup, toast: take 2", run = '{ let menu = String::from("soup toast"); let mut t = Tray { dishes: menu.split_whitespace().collect() }; let one = t.take(); let two = t.take(); format!("{one}, {two}") }' },
+  { show = "only egg: take 2", run = '{ let menu = String::from("egg"); let mut t = Tray { dishes: vec![&menu] }; let one = t.take(); let two = t.take(); format!("{one}, {two}") }' },
+]
+hints = [
+  "If you don't write a tag, everything that comes out of a method gets the one from `self`. Here that's wrong.",
+  "The dishes on the tray are `&'a str`, so that's what comes out when you take one off.",
+  "`fn take(&mut self) -> &'a str {`",
+]
+par = 35
+win = "You both sit on the carpet and eat. The lid keeps watch. The air is very good too, it says."
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-corridor"
+enter = "Somebody has sent it a letter, and it's very proud of that. There isn't much in it. But it's from somebody who knows the way."
+goal = "The letter is a text such as `ggrg`, one letter for each beat: `g` for go, `r` for a turn to the right, `l` for a turn to the left. The golem only borrows it, in `plan`. `next` gives back the first letter: `&self.plan[..1]`. Then `plan` only shows the rest: `&self.plan[1..]`. If there's nothing left, give back an empty text, `\"\"`, and then it stops."
+map = '''
+########
+#>..####
+###..###
+####.*##
+########
+'''
+given = '''
+struct Walk<'a> { plan: &'a str }
+'''
+start = '''
+impl Walk {
+    fn next(&mut self) -> &str {
+        &self.plan[..1]
+    }
+}
+'''
+answer = '''
+impl<'a> Walk<'a> {
+    fn next(&mut self) -> &'a str {
+        if self.plan.is_empty() {
+            return "";
+        }
+        let letter = &self.plan[..1];
+        self.plan = &self.plan[1..];
+        letter
+    }
+}
+'''
+error = "E0726"
+arena = '''
+pub fn fight() {
+    let rooms = [
+        ("########\n#>..####\n###..###\n####.*##\n########", "ggrglgrglg"),
+        ("#####\n#>..#\n###.#\n#*..#\n#####", "ggrggrgg"),
+    ];
+    for (room, letters) in rooms {
+        let letter = String::from(letters);
+        round(format!("The letter says {letters}."));
+        golem::enter(room);
+        let mut walk = Walk { plan: &letter };
+        for beat in 0.. {
+            let now = walk.next();
+            called("next()", format!("{now:?}"));
+            if beat > letters.len() {
+                lose("The letter is over, and `next` still wants to go on. The golem turns the paper round, but there's nothing on the back.");
+                return;
+            }
+            match now {
+                "" => break,
+                "g" => golem::step(),
+                "r" => golem::turn(1),
+                "l" => golem::turn(3),
+                _ => {
+                    lose(format!("The golem reads {now:?}, and doesn't know what that's supposed to mean. It only knows single letters."));
+                    return;
+                }
+            }
+        }
+        golem::check();
+        say("It stands on the star, folds the letter, and puts it in the suitcase.");
+    }
+    win("It reads the letter again, from the start. It's the only one it has ever got.");
+}
+'''
+hints = [
+  "The struct has a tag, so the `impl` says it twice: `impl<'a> Walk<'a>`. What comes out is a piece of the letter, so that's `&'a str`.",
+  "First look whether there's anything left: `self.plan.is_empty()`. If not, `return \"\";`",
+  "Keep the first letter in a `let`, then move `self.plan` on to the rest, and give back the letter at the end.",
+]
+par = 62
+win = "It reads the letter again, from the start. It's the only one it has ever got."
+
+[[again]]
+of = "golem-corridor"
+enter = "The list has got two columns now. It holds it further away, and then very close. It can't find its glasses, because it has never had any."
+goal = "In the borrowed `plan`, two numbers always belong together: how many steps the golem goes, and how many times it turns right after that. `next` gives back the first two numbers, as a slice, and moves `plan` on to the rest. If there are fewer than two left, give back an empty slice, `&[]`. The struct needs its lifetime, too. `split_at(2)` cuts a slice in two behind the second number."
+map = '''
+########
+#>..####
+###.####
+###...##
+#####*##
+########
+'''
+given = ""
+start = '''
+struct Walk {
+    plan: &[i32],
+}
+
+impl Walk {
+    fn next(&mut self) -> &[i32] {
+        &self.plan[..2]
+    }
+}
+'''
+answer = '''
+struct Walk<'a> {
+    plan: &'a [i32],
+}
+
+impl<'a> Walk<'a> {
+    fn next(&mut self) -> &'a [i32] {
+        if self.plan.len() < 2 {
+            return &[];
+        }
+        let (now, rest) =
+            self.plan.split_at(2);
+        self.plan = rest;
+        now
+    }
+}
+'''
+error = "E0106"
+arena = '''
+pub fn fight() {
+    let rooms: [(&str, Vec<i32>); 2] = [
+        ("########\n#>..####\n###.####\n###...##\n#####*##\n########", vec![2, 1, 2, 3, 2, 1, 1, 0]),
+        ("########\n#*.>..##\n########", vec![2, 2, 4, 0]),
+    ];
+    for (room, list) in rooms {
+        round(format!("The list says {list:?}."));
+        golem::enter(room);
+        let mut walk = Walk { plan: &list };
+        for line in 0.. {
+            let now = walk.next();
+            called("next()", format!("{now:?}"));
+            if line > list.len() / 2 {
+                lose("The list is over, and `next` still wants to go on. The golem looks at you, and then at the wall.");
+                return;
+            }
+            match now {
+                [] => break,
+                [steps, turns] => {
+                    for _ in 0..*steps {
+                        golem::step();
+                    }
+                    if *turns > 0 {
+                        golem::turn(*turns as usize);
+                    }
+                }
+                _ => {
+                    lose(format!("The golem gets {} numbers at once, and drops all of them. It wants two.", now.len()));
+                    return;
+                }
+            }
+        }
+        golem::check();
+        say("It stands on the star. It ticks something off, with its finger, because it hasn't got a pen.");
+    }
+    win("Both columns are done. It gives the list back at the desk, and there isn't a crease in it. Well, one.");
+}
+'''
+hints = [
+  "There are four places for the tag: twice at the struct, twice at the `impl`. And a fifth one in what comes out: `&'a [i32]`",
+  "`let (now, rest) = self.plan.split_at(2);` gives you the first two numbers and everything behind them.",
+  "Before that, `if self.plan.len() < 2 { return &[]; }`. After that, `self.plan = rest;`, and then `now`.",
+]
+par = 79
+win = "Both columns are done. It gives the list back at the desk, and there isn't a crease in it. Well, one."
+
+# ----------------------------------------------------------------------------- the strays
+
+[[again]]
+of = "doormat"
+enter = "WELCOME BACK, it says on its forehead. The BACK is new, and written very small. \"You!\" it says. \"You know the rule about names!\""
+goal = "`read` gives back what's written on the mat. But the `impl` uses a tag that hasn't been announced: Rust says that it has never heard of `'a`. With an `impl`, you announce a tag right behind the word `impl`. You may change one line."
+given = '''
+struct Mat<'a> { text: &'a str }
+'''
+start = '''
+impl Mat<'a> {
+    fn read(&self) -> &'a str {
+        self.text
+    }
+}
+'''
+answer = '''
+impl<'a> Mat<'a> {
+    fn read(&self) -> &'a str {
+        self.text
+    }
+}
+'''
+error = "E0261"
+edits = 1
+turns = [
+  { show = "a mat with HELLO {2..9}", run = '{ let text = String::from("HELLO {2..9}"); Mat { text: &text }.read().to_string() }' },
+  { show = "a mat with MIND THE CAT", run = '{ let text = String::from("MIND THE CAT"); Mat { text: &text }.read().to_string() }' },
+]
+hints = [
+  "`Mat<'a>` uses the tag. Somebody has to announce it before that.",
+  "It's the same as with `<T>` on the floor above: `impl<T> Box<T>`",
+  "`impl<'a> Mat<'a> {`",
+]
+par = 25
+win = "\"Announced and entered,\" it says. \"That's how I like it.\" And you may even wipe your feet."
+
+[[again]]
+of = "doormat"
+enter = "Somebody has shaken it out, and it's all upset. \"All my letters are in the wrong place!\" it says. \"Who's MOCLEWE?\""
+goal = "`Mat` keeps a borrow of its text, and `'a` stands in the right place there. But it hasn't been announced: Rust says that it has never heard of it. With a struct, you announce a tag right behind its name. You may change one line."
+start = '''
+struct Mat { text: &'a str }
+
+fn shout(mat: &Mat) -> String {
+    format!("{}!", mat.text)
+}
+'''
+answer = '''
+struct Mat<'a> { text: &'a str }
+
+fn shout(mat: &Mat) -> String {
+    format!("{}!", mat.text)
+}
+'''
+error = "E0261"
+edits = 1
+turns = [
+  { show = "a mat with WELCOME", run = '{ let text = String::from("WELCOME"); shout(&Mat { text: &text }) }' },
+  { show = "a mat with ROOM {10..99}", run = '{ let text = String::from("ROOM {10..99}"); shout(&Mat { text: &text }) }' },
+]
+hints = [
+  "The tag is used behind the `&`. It's announced in pointed brackets, before that.",
+  "It goes behind the name of the struct, before the `{`.",
+  "`struct Mat<'a> { text: &'a str }`",
+]
+par = 32
+win = "WELCOME, it says again. It's so relieved that it says it to you, to Lint, and to the wall."
+
+[[again]]
+of = "pillow"
+enter = "Its head is full of names again. Or its pillowcase is. \"I only have to remember the last one,\" it says. \"That's really not a lot.\""
+goal = "`last` counts the letters of the last name on the list that isn't empty. But `copy` is a new `String` in every round of the loop, and it's gone at the end of the round. `best` can't keep a borrow of it. You don't need a copy at all: the names in the list stay where they are. You may change one line."
+start = '''
+fn last(names: &[String]) -> usize {
+    let mut best = "";
+    for name in names {
+        let copy = name.clone();
+        if !copy.is_empty() {
+            best = &copy;
+        }
+    }
+    best.len()
+}
+'''
+answer = '''
+fn last(names: &[String]) -> usize {
+    let mut best = "";
+    for name in names {
+        let copy = name;
+        if !copy.is_empty() {
+            best = &copy;
+        }
+    }
+    best.len()
+}
+'''
+error = "E0597"
+edits = 1
+turns = [
+  { show = '"Ida", "Florentina"', run = 'last(&["Ida", "Florentina"].map(String::from))' },
+  { show = '"Ida", "Bo", ""', run = 'last(&["Ida", "Bo", ""].map(String::from))' },
+  { show = "nobody", run = "last(&[])" },
+]
+hints = [
+  "`clone()` makes a text of its own. It lives in this round of the loop, and only there.",
+  "`name` is a borrow already: of a name in the list. And the list is still there at the end.",
+  "`let copy = name;`. Or leave `copy` as it is, and write `best = name;` in the line after it.",
+]
+par = 50
+win = "It remembers. For a whole minute, it remembers. Then it asks you who you are, and whether you'd like to lie down."
+
+[[again]]
+of = "pillow"
+enter = "It's still warm from the last guest, and it's very proud of that. \"You can measure it,\" it says. \"Go on. Measure it!\""
+goal = "`warmest` looks for the biggest number in `heads` and gives back 1 more, because that's how warm it is under a head. But `warm` is made new in every round of the loop, and it's gone at the end of the round, so `best` can't keep a borrow of it. It's only a number: keep the number itself, without `&` and without `*`."
+start = '''
+fn warmest(heads: &[i32]) -> i32 {
+    let mut best = &0;
+    for head in heads {
+        let warm = head + 1;
+        if warm > *best { best = &warm; }
+    }
+    *best
+}
+'''
+answer = '''
+fn warmest(heads: &[i32]) -> i32 {
+    let mut best = 0;
+    for head in heads {
+        let warm = head + 1;
+        if warm > best { best = warm; }
+    }
+    best
+}
+'''
+error = "E0597"
+turns = ["warmest(&[36, {37..41}, 35])", "warmest(&[30, 31])"]
+hints = [
+  "A borrow only makes sense if whoever owns the thing stays for longer. Nobody has to own a number: you just copy it.",
+  "Start with `let mut best = 0;`. Then `best` is a number, and no borrow any more.",
+  "`if warm > best { best = warm; }`, and at the end `best`, without the star.",
+]
+par = 44
+win = "It glows with pride. Then it cools down a little, because nobody's lying on it, and looks at you again. Very hopefully."
+
+[[again]]
+of = "minibar"
+enter = "The light goes on. \"You're back,\" it says. \"The bottle with the dashes is one hundred and four. I'm not the one who makes the prices.\""
+goal = "`last` counts the letters of the last word on a bottle. `replace` makes a new text, with a space in place of each dash. But nobody owns that text, so it's thrown away at the `;`, and `word` is still a borrow of a piece of it. Give the new text a `let` of its own first."
+start = '''
+fn last(what: &str) -> usize {
+    let word = what
+        .replace('-', " ")
+        .rsplit(' ')
+        .next()
+        .unwrap_or("");
+    word.len()
+}
+'''
+answer = '''
+fn last(what: &str) -> usize {
+    let text = what.replace('-', " ");
+    let word = text
+        .rsplit(' ')
+        .next()
+        .unwrap_or("");
+    word.len()
+}
+'''
+error = "E0716"
+turns = [
+  { show = 'last("dry-fog-lemonade")', run = 'last("dry-fog-lemonade")' },
+  { show = 'last("room-{10..99}")', run = 'last("room-{10..99}")' },
+  { show = 'last("tea")', run = 'last("tea")' },
+]
+hints = [
+  "Something that has a name stays until the `}`. Something without a name is gone at the `;`.",
+  "So first `let text = what.replace('-', \" \");`",
+  "And then `let word = text.rsplit(' ').next().unwrap_or(\"\");`",
+]
+par = 48
+win = "\"Touched!\" it calls, and the light goes red. Then it hums again, and gives you a very small nut. It's free, it says."
+
+[[again]]
+of = "minibar"
+enter = "It has two chocolate bars, and they look exactly the same. \"One of them is dearer,\" it says. \"Don't ask me why. It has a better view.\""
+goal = "`dearer` gives back the bigger one of two prices. `[a, b]` is a list that's only made for this one line, and it's thrown away at the `;`. But `most` is a borrow of a number in that list, and the last line still needs it. Give the list a `let` of its own first."
+start = '''
+fn dearer(a: i32, b: i32) -> i32 {
+    let most =
+        [a, b].iter().max().unwrap();
+    *most
+}
+'''
+answer = '''
+fn dearer(a: i32, b: i32) -> i32 {
+    let both = [a, b];
+    let most =
+        both.iter().max().unwrap();
+    *most
+}
+'''
+error = "E0716"
+turns = ["dearer(14, {15..99})", "dearer({50..90}, 3)"]
+hints = [
+  "`iter()` only borrows. If the list is gone, the borrow is worth nothing.",
+  "With a `let`, the list gets a name, and then it stays until the `}`.",
+  "`let both = [a, b];`, and then `both.iter().max().unwrap()`",
+]
+par = 43
+win = "You take the cheaper one. It tastes of nothing in particular, and of a better view. So you had the wrong one after all."
+
+[[again]]
+of = "guest-book"
+enter = "It holds out the pen, and then it takes it back. \"It's nearly dry,\" it says. \"And one of us will have to do something about that.\""
+goal = "First, 10 more drops go into the `ink`. Then the pen writes, and that uses 1. In the end, there should be 12. But the `Pen` has the `ink` borrowed as a `&mut`, for as long as somebody still writes with it. So nobody else can get at the ink in between. Fill it up before the pen borrows it."
+given = '''
+struct Pen<'a> { ink: &'a mut i32 }
+'''
+hidden = ""
+start = '''
+fn refill() -> i32 {
+    let mut ink = 3;
+    let pen = Pen { ink: &mut ink };
+    ink += 10;
+    *pen.ink -= 1;
+    ink
+}
+'''
+answer = '''
+fn refill() -> i32 {
+    let mut ink = 3;
+    ink += 10;
+    let pen = Pen { ink: &mut ink };
+    *pen.ink -= 1;
+    ink
+}
+'''
+error = "E0503"
+turns = ["refill()"]
+hints = [
+  "A `&mut` is there for one alone. It begins where the pen borrows the ink, and it ends where the pen is used for the last time.",
+  "`ink += 10;` is right between these two. It has to get out of there.",
+  "Swap the two lines: first `ink += 10;`, and then `let pen = Pen { ink: &mut ink };`.",
+]
+par = 38
+win = "It writes again. It writes so well that there's a big blot on your sleeve. \"That's you signed in,\" it says."
+
+[[again]]
+of = "guest-book"
+enter = "Two guests, two pens, one page. The guest book looks from one to the other, and closes itself a little. \"I said ONE at a time.\""
+goal = "In the end, the page should say `Ida and Bo`. But the page can only be borrowed as a `&mut` by one pen at a time. Here `bo` already gets his pen while `ida` is still going to write with hers. So Rust stops it. Let the first pen write before the second one is made."
+start = '''
+fn sign_in() -> String {
+    let mut page = String::new();
+    let mut ida = Pen { page: &mut page };
+    let mut bo = Pen { page: &mut page };
+    ida.write("Ida ");
+    bo.write("and Bo");
+    page
+}
+'''
+answer = '''
+fn sign_in() -> String {
+    let mut page = String::new();
+    let mut ida = Pen { page: &mut page };
+    ida.write("Ida ");
+    let mut bo = Pen { page: &mut page };
+    bo.write("and Bo");
+    page
+}
+'''
+error = "E0499"
+turns = ["sign_in()"]
+hints = [
+  "After `ida` has written for the last time, her pen isn't needed any more. Then the page is free again.",
+  "So her `write` has to come before his pen is made.",
+  "Move `ida.write(\"Ida \");` up by one line.",
+]
+par = 59
+win = "Two names, no blots. It reads both of them out loud, and it gets both of them wrong. But it does that with feeling."
+
+[[again]]
+of = "nope-dog"
+enter = "It has found another stick. It's much too long for the door, and that's why it's been standing there for an hour. It won't let go of this one either."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0515`. You get that when a function gives back a borrow of something that it has made itself, because that's gone when the function ends. Right now, `nope` gives back the whole `bone`, and not a borrow. Change that."
+start = '''
+fn nope() -> String {
+    let bone = String::from("bone");
+    bone
+}
+'''
+answer = '''
+fn nope() -> &'static str {
+    let bone = String::from("bone");
+    &bone
+}
+'''
+wants = "E0515"
+hints = [
+  "A borrow of the bone is `&bone`. And the first line has to promise a borrow too.",
+  "If it only says `&str` there, you get another error: Rust doesn't know whose it is. Promise that it's always there: `&'static str`",
+  "`fn nope() -> &'static str {`, and at the end `&bone`.",
+]
+par = 22
+win = "It lets go, so surprised is it. Then it picks up the stick again, and shows you proudly that it has got a stick."
+
+[[again]]
+of = "nope-dog"
+enter = "Now there are two sticks, and it wants to have both of them in its mouth. It has worked out how to do that. Nearly."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0106`. You get that when a borrow comes out of a function, and the first line doesn't say where it's from. Two borrows go in here, and all of them have the same tag. So it works. Change that."
+start = '''
+fn nope<'a>(a: &'a str, b: &'a str)
+    -> &'a str
+{
+    if a.len() > b.len() { a } else { b }
+}
+'''
+answer = '''
+fn nope(a: &str, b: &str)
+    -> &str
+{
+    if a.len() > b.len() { a } else { b }
+}
+'''
+wants = "E0106"
+hints = [
+  "If only one borrow went in, you could leave out the tags. But two go in here.",
+  "The tag that counts is the one in what comes out. If that's missing, nobody knows whose it is.",
+  "`-> &str` in place of `-> &'a str` is enough.",
+]
+par = 37
+win = "One of the sticks falls down. It looks at it. It looks at you. And now there are two of you who don't know whose it is."
+
+# ----------------------------------------------------------------------------- the boss, first half
+
+[[again]]
+of = "concierge-word"
+enter = "He has found his place in the paper again. \"Where was I? Ah. From the beginning, then,\" he says. \"So that it's all in the right order.\""
+goal = "`word` finds the word that comes right before `mark`: in `room 12 late` with the `mark` ` late`, it's `12`. It begins behind the space before it. If the `mark` isn't in there, give back an empty text, `\"\"`. What comes out is a piece of what he `said`, and the `mark` may be gone right after that. `rsplit` is like `split`, but it begins at the end."
+start = '''
+fn word(said: &str, mark: &str) -> &str {
+    said
+}
+'''
+answer = '''
+fn word<'a>(said: &'a str, mark: &str)
+    -> &'a str
+{
+    match said.split_once(mark) {
+        Some((front, _)) => front
+            .rsplit(' ')
+            .next()
+            .unwrap_or(""),
+        None => "",
+    }
+}
+'''
+error = "E0106"
+turns = [
+  { show = 'room {10..99} late: " late"', run = '{ let said = String::from("room {10..99} late"); let w = { let mark = String::from(" late"); word(&said, &mark) }; w.to_string() }' },
+  { show = 'no eggs please: " please"', run = '{ let said = String::from("no eggs please"); let w = { let mark = String::from(" please"); word(&said, &mark) }; w.to_string() }' },
+  { show = 'wake me at 7: " late"', run = '{ let said = String::from("wake me at 7"); let w = { let mark = String::from(" late"); word(&said, &mark) }; w.to_string() }' },
+]
+hints = [
+  "The tag goes to `said` and to what comes out. The `mark` is only compared, so it gets none.",
+  "`said.split_once(mark)` gives you what's in front of it and what's behind it. Now you need what's in front.",
+  "And from that the last word: `front.rsplit(' ').next().unwrap_or(\"\")`",
+]
+par = 60
+win = "He stops. Nobody has ever listened to him so well. He turns the page, and there's another one under it."
+
+[[again]]
+of = "concierge-word"
+enter = "\"A few remarks in brackets,\" he says. Lint groans. There are a lot of brackets on this paper."
+goal = "`inside` finds the text between `open` and `close`: in `tea (hot) now`, it's `hot`, between `(` and `)`. If one of the two isn't in there, give back `None`. What comes out is a piece of what he `said`. The two signs may be gone right after that. Right now it always gives back everything."
+start = '''
+fn inside(
+    said: &str,
+    open: &str,
+    close: &str,
+) -> Option<&str> {
+    Some(said)
+}
+'''
+answer = '''
+fn inside<'a>(
+    said: &'a str,
+    open: &str,
+    close: &str,
+) -> Option<&'a str> {
+    let (_, rest) = said.split_once(open)?;
+    let (part, _) =
+        rest.split_once(close)?;
+    Some(part)
+}
+'''
+error = "E0106"
+turns = [
+  { show = "room {10..99} (sea view) ok", run = '{ let said = String::from("room {10..99} (sea view) ok"); let t = { let (a, b) = (String::from("("), String::from(")")); inside(&said, &a, &b) }; t.unwrap_or("None").to_string() }' },
+  { show = "tea <{2..9} cups> at 7", run = '{ let said = String::from("tea <{2..9} cups> at 7"); let t = { let (a, b) = (String::from("<"), String::from(">")); inside(&said, &a, &b) }; t.unwrap_or("None").to_string() }' },
+  { show = "no brackets here", run = '{ let said = String::from("no brackets here"); let t = { let (a, b) = (String::from("("), String::from(")")); inside(&said, &a, &b) }; t.unwrap_or("None").to_string() }' },
+  { show = "one (is missing", run = '{ let said = String::from("one (is missing"); let t = { let (a, b) = (String::from("("), String::from(")")); inside(&said, &a, &b) }; t.unwrap_or("None").to_string() }' },
+]
+hints = [
+  "One tag is enough: for `said`, and inside of the `Option`. The two signs get none.",
+  "`split_once` gives back an `Option`, and so does `inside`. So a `?` behind it leaves with `None` when nothing's found.",
+  "`let (_, rest) = said.split_once(open)?;`, then `let (part, _) = rest.split_once(close)?;`, and then `Some(part)`.",
+]
+par = 65
+win = "\"Quite right,\" he says. \"What's in brackets is what matters.\" He gets up, and the whole desk gets up with him."
+
+# ----------------------------------------------------------------------------- the boss, second half
+
+[[again]]
+of = "concierge"
+enter = "\"Now then,\" he says, and unrolls the paper. It's upside down. He doesn't notice, and nobody dares to tell him."
+goal = """
+The paper is upside down, so the night begins with the LAST word. Each round, `next` gives back the last word in `night`,
+and what stays in `night` is everything before it. This time you write all the tags: at the `struct`, at the `impl`, and in
+what comes out. `duck` and `hop` save you, and with `ring` you hit his bell. The first word has no space in front of it, but
+it counts too. Don't copy anything.
+"""
+given = ""
+start = '''
+struct Me {
+    night: &str,
+}
+
+impl Me {
+    fn next(&mut self) -> &str {
+        self.night
+    }
+}
+'''
+answer = '''
+struct Me<'a> {
+    night: &'a str,
+}
+
+impl<'a> Me<'a> {
+    fn next(&mut self) -> &'a str {
+        match self.night.rsplit_once(' ') {
+            Some((rest, word)) => {
+                self.night = rest;
+                word
+            }
+            None => self.night,
+        }
+    }
+}
+'''
+error = "E0106"
+ban = ["clone", "to_string", "to_owned", "String"]
+arena = '''
+pub fn fight() {
+    let (mut me, mut porter) = (12, 32);
+    begin(me, porter);
+    let night = String::from(match {0..2} {
+        0 => "ring hop duck hop ring duck hop hop ring duck duck ring hop duck",
+        1 => "ring duck hop ring hop hop duck ring duck duck hop ring duck hop",
+        _ => "ring duck ring hop hop duck ring duck duck hop hop ring hop duck",
+    });
+    say("\"Now then,\" says the Concierge, and reads out the whole night. From the end to the beginning.");
+    let mut fighter = Me { night: &night };
+    for (i, now) in night.split(' ').rev().enumerate() {
+        stage::looks(if now == "ring" { "concierge" } else { "concierge-loud" });
+        round(match now {
+            "duck" => format!("Round {}. A key as big as an oar swings over the desk.", i + 1),
+            "hop" => format!("Round {}. He pulls the carpet.", i + 1),
+            _ => format!("Round {}. He turns the paper round. The bell stands there, all alone.", i + 1),
+        });
+        let word = fighter.next();
+        let shown: String = word.chars().take(16).collect();
+        called("next()", format!("{shown:?}{}", if word.chars().count() > 16 { " and more" } else { "" }));
+        match (word, now) {
+            ("ring", "ring") => {
+                porter -= 8;
+                throw_at_foe("fist", 8, porter.max(0), "DING! He puts his flippers over his ears.");
+            }
+            (_, "ring") => say("Nothing happens. The bell looks a little disappointed."),
+            (word, now) if word == now => dodge(if now == "duck" { "over you" } else { "under you" }, if now == "duck" { "It sweeps over your head, and your hair stands up." } else { "The carpet flies through under your feet." }),
+            _ => {
+                me -= 4;
+                hurt_hero(4, me.max(0), if now == "duck" { "The key gets you. He did say so." } else { "You're lying on your back. He did say so." });
+            }
+        }
+        if porter <= 0 {
+            stage::looks("concierge");
+            win("The last DING was the first word on his paper. He turns it over, and over again. \"Ah,\" he says. \"That explains the breakfast.\"");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up in a very soft bed, with a bill on your chest. He still had {porter} health."));
+            return;
+        }
+    }
+    lose(format!("The night is over. He still had {porter} health."));
+}
+'''
+hints = [
+  "The struct announces the tag and uses it: `struct Me<'a> { night: &'a str, }`. The `impl` says it twice: `impl<'a> Me<'a>`.",
+  "`self.night.rsplit_once(' ')` cuts at the last space. It gives you `Some((rest, word))`, or `None` if there's only one word left.",
+  "With `Some`, `self.night = rest;` and then `word`. With `None`, the last one left is `self.night` itself.",
+]
+par = 69
+win = "The last DING was the first word on his paper. He turns it over, and over again. \"Ah,\" he says. \"That explains the breakfast.\""
+
+[[again]]
+of = "concierge"
+enter = "The paper is gone. In front of him lies a book, as thick as a mattress. \"It's all in here,\" he says. \"Every room. Every wish. And every complaint.\""
+goal = """
+Each round he calls out a `room`, and in his `book` it says what happens there: `12 duck`, `7 ring`. `look` finds the line
+of this room, and gives back the word behind the space. The `room` is gone right after that, so the word has to come from
+the `book`. Watch out: room `12` begins with a `1`, but it isn't room `1`. `duck` and `hop` save you, and with `ring` you hit
+his bell. Don't copy anything.
+"""
+given = '''
+struct Me<'a> { book: &'a [String] }
+'''
+start = '''
+impl Me {
+    fn look(&self, room: &str) -> &str {
+        "duck"
+    }
+}
+'''
+answer = '''
+impl<'a> Me<'a> {
+    fn look(&self, room: &str) -> &'a str {
+        for line in self.book {
+            let Some((number, word)) =
+                line.split_once(' ')
+                else { continue };
+            if number == room {
+                return word;
+            }
+        }
+        "duck"
+    }
+}
+'''
+error = "E0726"
+ban = ["clone", "to_string", "to_owned", "String"]
+arena = '''
+pub fn fight() {
+    let (mut me, mut porter) = (12, 32);
+    begin(me, porter);
+    let night: [(i32, &str); 14] = match {0..2} {
+        0 => [(12, "duck"), (1, "hop"), (7, "ring"), (31, "duck"), (3, "hop"), (20, "duck"), (2, "ring"), (70, "hop"), (11, "duck"), (30, "ring"), (13, "hop"), (21, "duck"), (17, "hop"), (10, "ring")],
+        1 => [(2, "hop"), (21, "duck"), (30, "hop"), (3, "ring"), (13, "duck"), (1, "ring"), (17, "hop"), (12, "hop"), (70, "duck"), (7, "ring"), (31, "duck"), (20, "hop"), (10, "duck"), (11, "ring")],
+        _ => [(70, "duck"), (7, "hop"), (1, "duck"), (11, "ring"), (10, "hop"), (2, "duck"), (20, "ring"), (3, "duck"), (30, "hop"), (12, "hop"), (31, "ring"), (17, "duck"), (13, "ring"), (21, "hop")],
+    };
+    // In the book, the rooms are in the order of their doors, and not in the order of the night.
+    let doors = [13, 21, 70, 10, 31, 17, 12, 30, 2, 11, 3, 20, 7, 1];
+    let book: Vec<String> = doors.iter().map(|d| night.iter().find(|(room, _)| room == d).map(|(room, word)| format!("{room} {word}")).unwrap()).collect();
+    say("\"Now then,\" says the Concierge, and opens the book. Somewhere in the middle, a moth flies out. It isn't Lint.");
+    let fighter = Me { book: &book };
+    for (i, (room, now)) in night.into_iter().enumerate() {
+        stage::looks(if now == "ring" { "concierge" } else { "concierge-loud" });
+        round(format!("Round {}. \"Room {room}!\" he calls.", i + 1));
+        let word = {
+            let number = room.to_string();
+            fighter.look(&number)
+        };
+        let shown: String = word.chars().take(16).collect();
+        called(format!("look({:?})", room.to_string()), format!("{shown:?}{}", if word.chars().count() > 16 { " and more" } else { "" }));
+        match (word, now) {
+            ("ring", "ring") => {
+                porter -= 8;
+                throw_at_foe("fist", 8, porter.max(0), "DING! He has to hold on to the book.");
+            }
+            (_, "ring") => say("Nobody rings. The bell looks a little disappointed."),
+            (word, now) if word == now => dodge(if now == "duck" { "over you" } else { "under you" }, if now == "duck" { "A pillow fight. The first one flies right over your head." } else { "Somebody has left the bath running. It runs through under your feet." }),
+            _ => {
+                me -= 4;
+                hurt_hero(4, me.max(0), if now == "duck" { "A pillow gets you, and there's a hot-water bottle in it." } else { "You slip on a wet floor. It said so in the book." });
+            }
+        }
+        if porter <= 0 {
+            stage::looks("concierge");
+            win("He shuts the book, and the whole hotel shakes. \"All rooms are happy,\" he says, and he has to sit down. \"That has never happened before.\"");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up in room 13. There's a complaint about you on the door. He still had {porter} health."));
+            return;
+        }
+    }
+    lose(format!("All rooms have called. He still had {porter} health."));
+}
+'''
+hints = [
+  "Go along the lines with `for line in self.book`, and cut each one at the space with `line.split_once(' ')`: the number, and the word.",
+  "Compare the whole number: `number == room`. With `starts_with`, you'd find room 12 when he calls room 1.",
+  "`impl<'a> Me<'a>`, and `-> &'a str` for what comes out. `room` gets no tag. Behind the loop you still have to give back something, such as `\"duck\"`.",
+]
+par = 66
+win = "He shuts the book, and the whole hotel shakes. \"All rooms are happy,\" he says, and he has to sit down. \"That has never happened before.\""

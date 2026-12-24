@@ -241,7 +241,7 @@ hints = [
   "The function needs them three times: behind its name, for what goes in, and in `Horse<F, B>` for what comes out.",
   "`fn horse<F, B>(front: F, back: B) -> Horse<F, B>`",
 ]
-par = 48
+par = 47
 win = "It fits. It fits everybody, and so now everybody's in it. Somebody has brought sandwiches."
 
 # ----------------------------------------------------------------------------- bound
@@ -660,7 +660,7 @@ hints = [
   "With `if`: first ask for up to 10, then `else if` for up to 20, and the rest is an `L`.",
   "`if n <= 10 { Size::S } else if n <= 20 { Size::M } else { Size::L }`",
 ]
-par = 46
+par = 45
 win = "\"An L!\" it calls. \"I haven't got an L.\" It becomes one. It takes up the whole room."
 
 # ----------------------------------------------------------------------------- the golem
@@ -748,7 +748,7 @@ hints = [
   "A `match` on `self.beat % 4`, with an arm for 2, one for 0, and `_` for the two that only go.",
   "`match self.beat % 4 { 2 => Some(Act::Right), 0 => Some(Act::Left), _ => Some(Act::Go) }`",
 ]
-par = 66
+par = 65
 win = "It's down. It throws the feather into the hall. The hall is empty, but it has practised that bit."
 
 [[again]]
@@ -1075,7 +1075,7 @@ hints = [
   "Below the struct comes `impl Default for Extra { ... }`, and in there the one function from the task.",
   "`fn default() -> Extra { Extra { name: String::new(), lives: 3 } }`",
 ]
-par = 43
+par = 42
 win = "It falls over, gets up again, and falls over again. \"One left,\" it says happily."
 
 [[again]]
@@ -1236,7 +1236,7 @@ hints = [
   "What comes out is an `Option`, because the coat may be empty. A `match` can deal with both.",
   "`Some(f) => f.name(), None => \"nobody\".into()`",
 ]
-par = 62
+par = 61
 win = "\"TOLD you,\" says one of the voices. There's some shoving, and then a button comes off."
 
 [[again]]

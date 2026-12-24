@@ -1011,7 +1011,7 @@ hints = [
   "The wall is `long` steps after `from`.",
   "`&mumble[from..from + long]`",
 ]
-par = 31
+par = 30
 win = "\"Mhm,\" it says, and for once you know exactly what it means."
 
 # ---------------------------------------------------------------------------------------------
@@ -1452,7 +1452,7 @@ hints = [
   "`bag: &mut Vec<String>`. And write the line first, while `item` is still yours.",
   "Before the push there's one thing fewer in the bag, so the number is `bag.len() + 1`.",
 ]
-par = 48
+par = 47
 win = "Your bag is packed. It snorts, gets up, and a small avalanche of spoons comes down behind it."
 
 [[fight]]
@@ -1553,7 +1553,7 @@ hints = [
   "Then go through the places with `for i in 0..bag.len()` and compare `bag[i] == wanted`. When it fits: `return bag.remove(i);`",
   "After the loop, nothing did fit. The last line is `String::from(\"fist\")`.",
 ]
-par = 80
+par = 79
 win = "On the way out you find your boots, with a new tag on them. It says \"yours\"."
 
 # ---------------------------------------------------------------------------------------------

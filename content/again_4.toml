@@ -30,7 +30,7 @@ hints = [
   "Two arms: one for `Some(holes)`, and one for `None`.",
   "`match sock { Some(holes) => 10 - holes, None => 0 }`",
 ]
-par = 31
+par = 30
 win = "\"Ten,\" it says dreamily. \"Imagine that.\" It has seven holes itself."
 
 [[again]]
@@ -75,7 +75,7 @@ hints = [
   "If you've found it, the place goes into the box. After the loop, you know that it's not there.",
   "`return Some(i);` and at the end `None`",
 ]
-par = 52
+par = 51
 win = "It stops in front of a sock and looks at it for a long time. It's the wrong one. But it's a nice one."
 
 # ----------------------------------------------------------------------------- planb
@@ -142,7 +142,7 @@ hints = [
   "First make one box out of the two. Then open it, with a plan B.",
   "`front.or(back).unwrap_or(20)`",
 ]
-par = 33
+par = 32
 win = "\"Handle with care,\" says the label on the back. It blushes. It didn't know that anybody could see that."
 
 # ----------------------------------------------------------------------------- letelse
@@ -235,7 +235,7 @@ hints = [
   "`let Some(price) = price else { return None; };`, and the same for the coin. Then comes an `if`.",
   "And the last line promises a box as well: `Some(coin - price)`",
 ]
-par = 68
+par = 67
 win = "Quack. It's the first thing it has ever said. You're not going to tell anybody, because nobody would believe it."
 
 # ----------------------------------------------------------------------------- result
@@ -277,7 +277,7 @@ hints = [
   "In the one arm there's a number, and it goes to the sum. The other one only counts.",
   "`match coin.parse::<i32>() { Ok(n) => sum += n, Err(_) => bad += 1, }`",
 ]
-par = 75
+par = 74
 win = "It spits out the button, politely, into a napkin. \"I'm saving up for a hammer,\" it says. You decide not to ask."
 
 [[again]]
@@ -728,7 +728,7 @@ hints = [
   "`Some(n) => Act::Right(n)` hands the number on. And a 0 needs an arm of its own, above that.",
   "`Some(0) => Act::Go, Some(n) => Act::Right(n), None => Act::Go,`",
 ]
-par = 45
+par = 44
 win = "It has counted all of its steps. There were sixteen. It wants to know whether that's a lot. You say yes."
 
 [[again]]
@@ -797,7 +797,7 @@ hints = [
   "Take out whatever's in there, and ask about it: `Some(t) if t.starts_with('l') => Act::Left`.",
   "The same with an 'r', and the `_` stays at the bottom.",
 ]
-par = 59
+par = 58
 win = "It takes the notes down and hangs them up to dry. All in a row, in the right order."
 
 # ----------------------------------------------------------------------------- strays
@@ -870,7 +870,7 @@ hints = [
   "Plan B doesn't have to be a number that you write down. It can be a label too.",
   "`yesterday.unwrap_or(today)`",
 ]
-par = 27
+par = 26
 win = "It holds a finger into the air. It shrugs. It puts on a hat, just in case, and takes off one shoe."
 
 [[again]]
@@ -915,7 +915,7 @@ hints = [
   "Move the call to where it's needed. In a `match`, only the arm that fits is run.",
   "`None => take(jar),`, and the line with `other` can go.",
 ]
-par = 38
+par = 37
 win = "It puts the sandwich back into the jar. There's a bite missing. \"It was like that,\" it says."
 
 [[again]]
@@ -1175,7 +1175,7 @@ hints = [
   "And the second box gets a `match`. In its `Err` arm you give back your own error, with the text in it.",
   "`Err(_) => Err(Oops::Smudged(text.to_string()))`. The error owns its text, so it needs a `String`.",
 ]
-par = 111
+par = 110
 win = "\"Twelve,\" it says. \"Twelve what?\" It thinks about that for so long that its lid starts to rattle."
 
 [[again]]
@@ -1221,7 +1221,7 @@ hints = [
   "And a number that's too big: `n.min(99)` is the smaller one of the two.",
   "`Ok(n) => n.min(99), Err(Oops::Blank) => 0, Err(Oops::Smudged) => 50,`",
 ]
-par = 52
+par = 51
 win = "You pay. It counts it, bites on it, and swallows it. \"Or was that a tip?\" it says, and the lid flies open."
 
 [[again]]
@@ -1333,7 +1333,7 @@ hints = [
   "In `act`, open the first box: `let Some(text) = asks else { return Act::Wait; };`",
   "And then the second one: `match sum(text) { Some(n) => Act::Say(n), None => Act::Shrug }`",
 ]
-par = 124
+par = 123
 win = "It has laughed so much that the hinges are bent. \"One more,\" it gasps. \"Perhaps.\""
 
 [[again]]
@@ -1466,5 +1466,5 @@ hints = [
   "If that doesn't work, it's fog, and how thick it is goes into the error: `Err(_) => Err(Oops::Fog(seen.len()))`",
   "In `act`, every case gets its own arm. `Ok(0) => Act::Hit` has to come before `Ok(n)`, and then there's `Err(Oops::Dark)` and `Err(Oops::Fog(n))`.",
 ]
-par = 163
+par = 160
 win = "You can see all the way to the bottom. There's a second, very small chest. It waves."

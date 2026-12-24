@@ -463,6 +463,16 @@ mod tests {
         assert!(errors[0].yours);
     }
 
+    /// Rust finds this one deep inside of `format!`, in a file of its own.
+    #[test]
+    fn a_mistake_inside_a_macro_points_at_your_line() {
+        for code in ["fn strike(n: i32) -> i32 {\n    let x = n;\n    let s =\n        format!(\"{x}\").as_str();\n    s.len() as i32\n}", "fn strike(n: i32) -> i32 {\n    let x = n;\n    let s =\n        vec![x, 2].iter();\n    s.count() as i32\n}"] {
+            let Verdict::Refused(errors) = duel(code, &["strike(1)"]) else { panic!("should not compile") };
+            assert_eq!((errors[0].code.as_deref(), errors[0].yours), (Some("E0716"), true), "{errors:?}");
+            assert!([3, 4].contains(&errors[0].line), "{errors:?}");
+        }
+    }
+
     #[test]
     fn an_open_bracket_is_reported_in_your_file() {
         let Verdict::Refused(errors) = duel("fn strike(n: i32) -> i32 {\n    (n * 2\n", &["strike(1)"]) else {

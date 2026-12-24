@@ -188,8 +188,8 @@ pub fn items(src: &str) -> Vec<std::ops::Range<usize>> {
     for (i, t) in tokens.iter().enumerate().filter(|(_, t)| !matches!(t.kind, Kind::Space | Kind::Comment)) {
         let text = &src[t.start..t.end];
         let start = *from.get_or_insert(t.start);
-        // The first real word, behind `#[...]` and `pub`.
-        if depth == 0 && first.is_empty() && t.kind == Kind::Keyword && text != "pub" {
+        // The first real word, behind `#[...]` and `pub`. A `const fn` is a function and no constant.
+        if depth == 0 && t.kind == Kind::Keyword && text != "pub" && (first.is_empty() || text == "fn" && first == "const") {
             first = text;
         }
         match text {
@@ -206,6 +206,37 @@ pub fn items(src: &str) -> Vec<std::ops::Range<usize>> {
         }
     }
     out
+}
+
+/// What such a thing is and what it's called: `struct Ham`, `fn grab`, `impl Actor for Ham`. There can't be
+/// two with the same name in one program. An `impl` without a `for` has no name, because there may be many.
+pub fn name(item: &str) -> Option<String> {
+    let mut words = bare_of_marks(item).into_iter().skip_while(|w| matches!(*w, "pub" | "const" | "unsafe" | "async")).peekable();
+    // `const X: i32` has lost its `const` now, so it's looked at once more.
+    let first = *words.peek()?;
+    match first {
+        "fn" | "struct" | "enum" | "trait" | "type" | "mod" => Some(words.take(2).collect::<Vec<_>>().join(" ")),
+        "impl" => {
+            let head: Vec<&str> = words.take_while(|w| *w != "{").collect();
+            head.contains(&"for").then(|| head.join(" "))
+        }
+        _ => None,
+    }
+}
+
+/// The pieces of one thing, without the `#[...]` in front of it and without the brackets of `pub(crate)`.
+fn bare_of_marks(item: &str) -> Vec<&str> {
+    let pieces: Vec<&str> = tokenize(item).iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).map(|t| &item[t.start..t.end]).collect();
+    let mut rest = &pieces[..];
+    while let ["#", "[", ..] = rest {
+        let mut depth = 0;
+        let end = rest.iter().position(|p| {
+            depth += (*p == "[") as i32 - (*p == "]") as i32;
+            *p == "]" && depth == 0
+        });
+        rest = &rest[end.map_or(rest.len(), |i| i + 1)..];
+    }
+    if let ["pub", "(", _, ")", behind @ ..] = rest { behind.to_vec() } else { rest.to_vec() }
 }
 
 /// Does the code use this word (or sign) outside comments and quotes?
@@ -245,6 +276,22 @@ mod tests {
                 (Kind::Comment, "// go"),
             ]
         );
+    }
+
+    #[test]
+    fn things_have_names() {
+        let names = [
+            ("#[derive(Debug, Clone)]\n#[allow(unused)]\npub(crate) struct Ham;", Some("struct Ham")),
+            ("// Mine.\npub const fn main() {}", Some("fn main")),
+            ("impl<'a> Foe for Rat<'a> {\n fn hit(&self) {}\n}", Some("impl < 'a > Foe for Rat < 'a >")),
+            ("impl Rat { fn new() {} }", None),
+            ("const X: i32 = 3;", None),
+            ("use a::b;", None),
+        ];
+        for (code, name) in names {
+            assert_eq!(super::name(code).as_deref(), name, "{code}");
+        }
+        assert_eq!(items("const fn a() {}\nconst X: Y = Y { z: 1 };\nfn b() {}").len(), 3);
     }
 
     #[test]

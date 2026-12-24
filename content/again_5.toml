@@ -127,7 +127,7 @@ hints = [
   "`prices.get(item)` gives you `Some` with the price, or `None`. You know how to open that with a plan B.",
   "`let price = prices.get(item);`, and then `sum += price.unwrap_or(&5);`",
 ]
-par = 60
+par = 59
 win = "It writes the bill and hangs it on its own door. \"You're a good customer,\" it hums. \"The others never pay.\""
 
 [[again]]
@@ -246,7 +246,7 @@ hints = [
   "\"For as long as\": there's a loop for that.",
   "`while more(n) { n = note(n); }`, and then `n`",
 ]
-par = 48
+par = 47
 win = "It stops. For the first time, it stops by itself. It looks at you with both slots, and it's quiet."
 
 # ----------------------------------------------------------------------------- belt
@@ -539,7 +539,7 @@ hints = [
   "A `match` can stand right behind the bars: `|w| match number(w) { ... }`",
   "`Some(n) => (n * 2).to_string(),` and `None => w.to_string(),`",
 ]
-par = 74
+par = 73
 win = "\"And who's going to do the washing-up?\" it asks, and turns to the next page before you can answer."
 
 [[again]]
@@ -653,7 +653,7 @@ hints = [
   "`while let Some(act) = walked.pop() { ... }` gives you the last one first.",
   "What goes into the plan depends on `act`: `Act::Go` stays, `Act::Left` becomes `Act::Right`, and the other way round. That's a `match`.",
 ]
-par = 93
+par = 92
 win = "It's back at the star. It looks at it for a while. Then it asks whether it may go once more."
 
 [[again]]
@@ -789,7 +789,7 @@ hints = [
   "A note that doesn't get anything has nothing between its bars: `|| ...`",
   "`left.unwrap_or_else(|| cook(eggs))`",
 ]
-par = 31
+par = 30
 win = "You eat yesterday's soup together. It takes off its fur for that. Underneath, it's green too."
 
 [[again]]
@@ -1187,7 +1187,7 @@ hints = [
   "Start a second belt inside the note, and count how many are the same: `pot.iter().filter(|b| *b == a).count() == 1`",
   "`position` gives you a box. `match` it: `Some(i) => Act::Fish(i), None => Act::Lid`",
 ]
-par = 82
+par = 81
 win = "It's a clear, golden soup now, and you can see all the way to the bottom. \"Oh,\" it says. \"I'm GOOD.\""
 
 [[again]]

@@ -23,7 +23,7 @@ ranks = [
 [[lesson]]
 id = "tag"
 title = "Whose key is this?"
-remember = "If a function gives back a borrow, its first line has to say from whom it is. The same tag on both, such as `'a`, means: this one comes from that one."
+remember = "If more than one borrow goes in and one comes out, the first line has to say which one it comes from. The same tag on both, such as `'a`, means: this one comes from that one."
 words = [
   ["lifetime", "how long something is there: from its `let` to the closing `}`"],
   ["'a", "a name for a lifetime, like a tag on a key. You say \"tick a\""],
@@ -123,8 +123,8 @@ say = """
 Does a tag make anything last longer? No, never. That's the most common misunderstanding on this floor. A tag on a key
 doesn't keep the room open. It only says which room the key is for, so that somebody can check whether it's still there.
 
-That's why it's there for everybody who reads the first line, and not for the computer. In the finished program there
-isn't a trace of it left.
+It's there for whoever reads the first line: for you, and for the compiler. In the finished program there isn't a trace
+of it left.
 """
 [[lesson.more]]
 say = """
@@ -255,7 +255,7 @@ prints = "9\n9"
 
 [[lesson.beat]]
 kind = "point"
-say = "The bell should ring for the later one of two guests. Rust stops it. In which line does somebody leave too early?"
+say = "The bell should ring for the later one of two guests. Rust stops it. Which line does it complain about?"
 code = '''
 use std::cmp::max;
 fn main() {
@@ -340,7 +340,7 @@ lesson = "stay"
 name = "The Alarm Clock"
 sprite = "alarm-clock"
 enter = "It's round, it has two bells, and it looks at you as if you'd overslept. \"It's always earlier than you think,\" it ticks."
-goal = "`table` should count the letters of the longer name. If the guest's name is shorter than `Nobody`, that's the one it takes. But `extra` is made inside the inner brackets, so it's gone at their `}`, and the last line still needs it. Let it stay long enough."
+goal = "`table` should count the letters of the longer one of two names: the guest's, or `Nobody`. But `extra` is made inside the inner brackets, so it's gone at their `}`, and the last line still needs it. Let it stay long enough."
 given = '''
 // longer(a, b): the longer one of two
 // names. All of it has the same tag.
@@ -473,8 +473,8 @@ error = "E0621"
 [[lesson.beat]]
 kind = "try"
 say = """
-Two guests want to swap rooms. Two borrows go in, and two come out, the other way round. They have nothing to do with each
-other, so they need two different tags. Announce both of them: `<'a, 'b>`.
+Two guests want to swap rooms. Two borrows go in, and two come out, the other way round. `ida` leaves early, and `bo` stays.
+So one tag for both of them isn't enough. Announce two: `<'a, 'b>`.
 """
 code = '''
 fn swap(a: &str, b: &str) -> (&str, &str) {
@@ -482,10 +482,15 @@ fn swap(a: &str, b: &str) -> (&str, &str) {
 }
 
 fn main() {
-    println!("{:?}", swap("Bo", "Ida"));
+    let bo = String::from("Bo");
+    let last = {
+        let ida = String::from("Ida");
+        swap(&bo, &ida).1
+    };
+    println!("{last}");
 }
 '''
-prints = "(\"Ida\", \"Bo\")"
+prints = "Bo"
 answer = '''
 fn swap<'a, 'b>(a: &'a str, b: &'b str)
     -> (&'b str, &'a str)
@@ -494,7 +499,12 @@ fn swap<'a, 'b>(a: &'a str, b: &'b str)
 }
 
 fn main() {
-    println!("{:?}", swap("Bo", "Ida"));
+    let bo = String::from("Bo");
+    let last = {
+        let ida = String::from("Ida");
+        swap(&bo, &ida).1
+    };
+    println!("{last}");
 }
 '''
 done = "Now you can see from the first line alone what this function does. You don't even need its name."
@@ -532,7 +542,7 @@ lesson = "only"
 name = "The Slippers"
 sprite = "slippers"
 enter = "Two of them, and they aren't a pair. \"She's mine,\" says the left one. \"I'm only visiting,\" says the right one."
-goal = "`mine` gives back `own`, or if that's empty, the text `barefoot`. The `other` slipper is only there to be counted, and it may leave as soon as `mine` is done. Right now the tags tie all of them together, so Rust makes the other one stay. Take away what's too much."
+goal = "`mine` gives back `own`, or if that's empty, the text `barefoot`. From the `other` slipper, `mine` only prints how many letters it has, and after that it may leave. Right now the tags tie all of them together, so Rust makes the other one stay. Take away what's too much."
 start = '''
 fn mine<'a>(own: &'a str, other: &'a str)
     -> &'a str
@@ -664,6 +674,7 @@ fn main() {
 }
 '''
 prints = "Ida"
+ban = ["clone", "to_string", "to_owned"]
 answer = '''
 struct Desk { guests: Vec<String> }
 
@@ -683,7 +694,8 @@ done = "It's a small thing, but you've just saved a copy. On a server that happe
 
 [[lesson.more]]
 say = """
-Here are the rules, in full. There are three, and after that Rust gives up and asks you.
+Here are the rules, in full. The two you know are number 2 and 3, and there's a step before them. If none of them fits,
+Rust asks you.
 
 1. Every borrow that goes in gets a tag of its own.
 2. If there's only one of them, everything that comes out gets the same one.
@@ -692,7 +704,7 @@ Here are the rules, in full. There are three, and after that Rust gives up and a
 [[lesson.more]]
 say = """
 Rule 3 can be wrong, and then you have to say it after all. This function sits on the board, but what it gives back comes
-from the guest. Without the two tags, Rust would think of the board, and complain about the last line.
+from the guest. Without the two tags, Rust would think that it comes from the board, and refuse the line with `guest` in it.
 """
 code = '''
 struct Board;
@@ -716,7 +728,7 @@ lesson = "silent"
 name = "Do Not Disturb"
 sprite = "do-not-disturb"
 enter = "A sloth with a sign around its neck. It opens one eye. That takes about as long as this sentence."
-goal = "The sign has two sides. `side` gives back the text of one of them, as a borrow: the `front`, or if somebody turns it around, the `back`. Don't copy the text, and don't write a tag: you don't need one here. Right now it promises a whole `String` and gives nothing."
+goal = "The sign has two sides. `side` gives back the text of one of them, as a borrow: the `front`, or if `flip` is true, the `back`. Don't copy the text, and don't write a tag: you don't need one here. Right now it promises a whole `String` and gives nothing."
 given = '''
 struct Sign {
     front: String,
@@ -875,7 +887,7 @@ done = "Two names, and still only one text in memory. That's how fast programs r
 
 [[lesson.more]]
 say = """
-If such a struct gets functions, the tag stands there twice, just like the `<T>` on the last floor: once to announce it,
+If such a struct gets functions, you write the tag twice, just like the `<T>` on the last floor: once to announce it,
 and once to use it.
 """
 code = '''
@@ -941,7 +953,7 @@ hints = [
   "The `impl` has to announce it and use it: `impl<'a> Robe<'a> {`",
   "And inside: `format!(\"{}-{}\", self.pocket, self.pocket)`",
 ]
-par = 41
+par = 40
 win = "It holds out the key to you, with an empty sleeve. Room 12. \"Nice people,\" it says. \"They left without me.\""
 
 # ---------------------------------------------------------------------------------------------
@@ -1239,7 +1251,7 @@ arena = '''
 pub fn fight() {
     let rooms: [(&str, Vec<i32>); 2] = [
         ("########\n#>...###\n#.##.###\n#.#*.###\n#.######\n########", vec![3, 2, 1]),
-        ("#######\n#>....#\n#.###.#\n#.#*#.#\n#.#...#\n#######", vec![4, 3, 2, 1]),
+        ("#####\n#>..#\n###.#\n###.#\n###.#\n##*.#\n#####", vec![2, 4, 1]),
     ];
     for (room, list) in rooms {
         round(format!("The list says {list:?}."));
@@ -1512,7 +1524,7 @@ hints = [
   "`said.split_once(after)` is an `Option`: `Some((before, rest))`, or `None` if it isn't in there.",
   "From the `rest` you want everything up to the next space: `rest.split(' ').next().unwrap_or(\"\")`",
 ]
-par = 61
+par = 60
 win = "He stops in the middle of a sentence. Nobody has ever listened that closely. \"Well,\" he says, and stands up. The desk stands up with him."
 
 [[fight]]
@@ -1524,8 +1536,8 @@ enter = "\"Now then,\" he says, and unrolls a very long paper. \"I'll read you t
 goal = """
 He reads it all out before it starts, as one long text: `duck hop ring` and so on, one word for each round. In `night`
 you've got a borrow of it. Each round, `next` gives back the first word, and moves `night` on to the rest. That's what
-you'll do then: `duck` and `hop` save you, and with `ring` you hit his bell. He can't stand that. Behind the last
-word there's no space any more, and it counts too. Don't copy anything.
+you do in that round: `duck` and `hop` save you, and with `ring` you hit his bell. He can't stand that. There's no
+space behind the last word, but it counts too. Don't copy anything.
 """
 given = '''
 struct Me<'a> { night: &'a str }
@@ -1603,7 +1615,7 @@ hints = [
   "`self.night.split_once(' ')` gives you the first word and the rest. The rest goes into `self.night`, and the word goes out.",
   "For the last word there's no space, so you get `None`. Then all that's left is the word: `None => self.night`",
 ]
-par = 58
+par = 57
 win = "The ringing goes on for a while. Then he smiles, for the first time tonight. \"Will that be all?\" he asks. It is."
 
 # ---------------------------------------------------------------------------------------------
@@ -1838,7 +1850,7 @@ println!("{}{}", ida.key, bo.key);
 '''
 prints = "77"
 decoys = ["7", "14"]
-why = "Two guests may look at the same board. It's texts, so they stand next to each other."
+why = "Two guests may look at the same board. They're texts, so one is printed right behind the other."
 
 [[call]]
 lesson = "holds"

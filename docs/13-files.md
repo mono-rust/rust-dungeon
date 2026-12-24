@@ -13,8 +13,8 @@ whole project.
 3. **Pick the main file.** For a folder that's `src/main.rs` or `src/lib.rs`, or else the file with the
    function the monster calls. All other `.rs` files come along, so `mod plan;` keeps working.
 4. **Make it fit.** The judge builds one program from your code and its own. Three things would clash:
-   - Your `main`, because the judge has one too. Yours is called `ma1n` in there. It's as long as before, so
-     no error message points to the wrong place.
+   - Your `main`, because the judge has one too. It turns into empty lines, so no error message points to the
+     wrong place, and no mistake in there stops you.
    - Lines such as `#![allow(dead_code)]`, which may only stand at the very top of a program. They turn into
      spaces.
    - Code that the game brings along, if your file has it too. It turns into empty lines.
@@ -31,7 +31,8 @@ turns into three, and a comma appears at the end of a list. So the game must not
 same list. With that, two questions have an answer that doesn't depend on the layout:
 
 - **Which code is the game's own?** `tokens::items` cuts your file into the things at its top, one `struct`, `fn` or
-  `impl` each. If the list of one of them is the same as for something the game brings, it goes.
+  `impl` each. If the list of one of them is the same as for something the game brings, it goes. So does one with the
+  same name, because you may have put a `#[derive(Debug)]` in front of the game's struct to print it (`tokens::name`).
 - **How many lines did you change?** Some monsters allow only one. For each line that you got, the game looks for its
   list somewhere in yours. What it can't find was changed.
 

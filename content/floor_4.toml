@@ -373,7 +373,7 @@ hints = [
   "A bag without a label counts as 20, so: `bag.unwrap_or(20)`",
   "`bag.unwrap_or(20) + coat.unwrap_or(3)`",
 ]
-par = 35
+par = 34
 win = "It breathes out, for the first time since the holidays. Eleven left gloves come flying out."
 
 # ---------------------------------------------------------------------------------------------
@@ -563,7 +563,7 @@ hints = [
   "For the row: `let Some(row) = row else { return -1 };`",
   "The same for the hook, with -2. The last line can stay as it is.",
 ]
-par = 57
+par = 56
 win = "\"Quack,\" it says. It's the best advice you've had all day."
 
 # ---------------------------------------------------------------------------------------------
@@ -728,7 +728,7 @@ hints = [
   "`Ok(n) => Ok(n),` is one arm. In the other one you don't need the note, so `Err(_)`.",
   "`Err(_) => Err(coin.to_string()),` makes a `String` out of the coin's text.",
 ]
-par = 49
+par = 48
 win = "Clink. It smiles with its whole face, and that's nearly all of it."
 
 # ---------------------------------------------------------------------------------------------
@@ -1113,7 +1113,7 @@ hints = [
   "`if arms < 2 { return Err(Ouch::TooFew); }` is the first one.",
   "The other one brings a number along: `if force > 10 { return Err(Ouch::TooHard(force - 10)); }`",
 ]
-par = 77
+par = 76
 win = "It says nothing, for quite a while. Then it lets go, and pats you on the back."
 
 # ---------------------------------------------------------------------------------------------
@@ -1257,7 +1257,7 @@ hints = [
   "You need one arm for `Some(\"left\")` and one for `Some(\"right\")`.",
   "Everything else, scribbles and empty tiles, goes into the last arm: `_ => Act::Go,`",
 ]
-par = 43
+par = 42
 win = "It finds the star, picks up the last note and reads it. \"Well done,\" it says. It keeps that one."
 
 # ---------------------------------------------------------------------------------------------
@@ -1348,7 +1348,7 @@ hints = [
   "In a `match`, only the arm that fits is run. Put `buy(gold)` into the arm for `None`.",
   "`Some(key) => key,` and `None => buy(gold),`. There's also `mine.unwrap_or_else(|| buy(gold))`, which waits until it's needed.",
 ]
-par = 38
+par = 37
 win = "It looks at the four keys it has bought since you came in. \"I could sell these,\" it says, and it's gone."
 
 [[fight]]
@@ -1511,7 +1511,7 @@ hints = [
   "Behind the `else`: `return Err(Oops::Blank);`",
   "And then open the second box: `match text.parse() { Ok(n) => Ok(n), Err(_) => Err(Oops::Smudged) }`",
 ]
-par = 84
+par = 82
 win = "It reads its own label, with its lips moving. \"Oh,\" it says. \"So that's what I am.\" Then the lid flies open."
 
 [[fight]]
@@ -1656,7 +1656,7 @@ hints = [
   "`count` needs two more lines, one for each half: `let a: i32 = a.parse().ok()?;`. Then `Some(a * b)`.",
   "The end of `act`: `match count(text) { Some(n) => Act::Block(n), None => Act::Duck }`",
 ]
-par = 150
+par = 148
 win = "It gives you a hat from the very bottom, a small one, with a lid. \"Maybe it fits,\" it says."
 
 # ---------------------------------------------------------------------------------------------

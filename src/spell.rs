@@ -117,17 +117,33 @@ fn lines_that_mean_something_else(before: &str, after: &str) -> usize {
     let new = tokens::bare(after);
     let ends = tokens::ends(after);
     let mut taken = vec![false; new.len()];
-    let mut gone = 0;
-    for line in old {
+    let mut places = Vec::new();
+    for line in &old {
         let place = (0..(new.len() + 1).saturating_sub(line.len())).find(|&i| new[i..i + line.len()] == line[..] && !taken[i..i + line.len()].contains(&true));
-        match place {
-            Some(i) => taken[i..i + line.len()].fill(true),
-            None => gone += 1,
+        if let Some(i) = place {
+            taken[i..i + line.len()].fill(true);
+            places.push(i..i + line.len());
         }
     }
     // What's new counts once for each place, and once more for each `;` in the middle of it.
-    let new_ones = (0..new.len()).filter(|&i| !taken[i] && (i + 1 == new.len() || taken[i + 1] || ends[i])).count();
-    new_ones.max(gone)
+    let count = |taken: &[bool], found: usize| {
+        let new_ones = (0..new.len()).filter(|&i| !taken[i] && (i + 1 == new.len() || taken[i + 1] || ends[i])).count();
+        new_ones.max(old.len() - found)
+    };
+    // A short line such as `n / 4` may have been found in the middle of a new one, and then one new line looks
+    // like two. So take back each of them once, and see if that's kinder.
+    let mut best = count(&taken, places.len());
+    let mut found = places.len();
+    for place in places.into_iter().rev() {
+        taken[place.clone()].fill(false);
+        let kinder = count(&taken, found - 1);
+        if kinder < best {
+            (best, found) = (kinder, found - 1);
+        } else {
+            taken[place].fill(true);
+        }
+    }
+    best
 }
 
 /// Whichever is more: lines that are new or lines that are gone. Empty lines, remarks and spaces at
@@ -217,6 +233,14 @@ mod tests {
         assert_eq!(changed_lines(before, "fn a() {\n    b();\n}"), 1, "taking one out is a change");
         assert_eq!(changed_lines(before, "fn a() {\n    b();\n    b();\n    c();\n}"), 1, "so is writing one twice");
         assert_eq!(changed_lines(before, "fn a() {\n    x();\n    y();\n    c();\n}"), 2);
+    }
+
+    #[test]
+    fn a_new_line_with_an_old_one_inside_is_one_line() {
+        let before = "fn beds(guests: i32) -> i32 {\n    guests / 4\n}";
+        let after = "fn beds(guests: i32) -> i32 {\n    if guests % 4 == 0 {\n        guests / 4\n    } else {\n        guests / 4 + 1\n    }\n}\n";
+        assert_eq!(changed_lines(before, after), 1);
+        assert_eq!(changed_lines(before, "fn beds(guests: i32) -> i32 {\n    let n = guests + 3;\n    n / 4\n}"), 2);
     }
 
     #[test]
