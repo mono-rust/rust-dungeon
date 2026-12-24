@@ -384,7 +384,7 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
     let all: Vec<String> = match fight.id.as_str() {
         // The first one in the ring is made of straw.
         "ring-straw" => return Vec::new(),
-        "mineotaur" if fight.number == 1 => ["flying", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
+        "mineotaur" if fight.number == 1 => ["flying", "let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.push(flying); bag.remove(i)", "bag.push(flying); let i = bag.iter().position(|t| t.len() > KK).unwrap_or(0); bag.remove(i)", "let i = (0..bag.len()).max_by_key(|&i| bag[i].len()).unwrap(); let t = bag.remove(i); bag.push(flying); t", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
         "mineotaur" if fight.number == 2 => [
             "",
             "bag.reverse();",
@@ -400,7 +400,8 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
             "Act::Block",
             "Act::Duck",
             "match arm { Arm::Slap(_) => Act::Block, Arm::Nap => Act::Hit }",
-            "match arm { Arm::Slap(_) => Act::Duck, Arm::Nap => Act::Hit }",
+            "match arm { Arm::Slap(n) if n > KK => Act::Duck, Arm::Slap(_) => Act::Block, Arm::Nap => Act::Hit }",
+            "match arm { Arm::Slap(n) if n > KK => Act::Duck, Arm::Slap(_) => Act::Block, Arm::Nap => Act::Mend }",
             "match arm { Arm::Slap(n) if n > self.shield => Act::Duck, Arm::Slap(_) => Act::Block, Arm::Nap => Act::Hit }",
             "match arm { Arm::Slap(n) if n > self.shield => Act::Duck, Arm::Slap(n) => { self.shield -= n; Act::Block } Arm::Nap => Act::Hit }",
             "match arm { Arm::Slap(n) if n > self.shield => Act::Duck, Arm::Slap(n) => { self.shield -= n; Act::Block } Arm::Nap => { self.shield += 12; Act::Mend } }",
@@ -410,7 +411,7 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         "structopus" if fight.number == 2 => [
             "match arm { Arm::Slap(n) => Act::Block(n), Arm::Nap => Act::Hit, _ => Act::Duck }",
             "match arm { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, _ => Act::Hit }",
-            "match arm { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit, _ => Act::Block(5) }",
+            "match arm { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit, _ => Act::Block(KK) }",
             "let now = if matches!(arm, Arm::Again) { self.last } else { arm }; self.last = arm; match now { Arm::Slap(n) => Act::Block(n), Arm::Nap => Act::Hit, _ => Act::Duck }",
         ]
         .map(String::from)
@@ -418,19 +419,43 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         "structopus" => [
             "Act::Duck",
             "Act::Hit",
-            "Act::Block(9)",
-            "Act::Block(4)",
+            "Act::Block(KK)",
+            "match std::mem::replace(&mut self.now, next) { Arm::Slap(_) => Act::Block(KK), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit }",
             "match next { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit }",
             "match self.now { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit }",
             "if matches!(std::mem::replace(&mut self.now, next), Arm::Nap) { Act::Hit } else { Act::Duck }",
         ]
         .map(String::from)
         .into(),
+        "maybe" if fight.number == 1 => [
+            "Act::Wait",
+            "Act::Shrug",
+            "Act::Say(KK)",
+            "if asks.is_none() { Act::Wait } else if asks.is_some_and(|t| t.contains('?')) { Act::Shrug } else { Act::Say(KK) }",
+            "if asks.is_none() { Act::Wait } else { Act::Shrug }",
+            "match asks.map(|t| t.parse()) { None => Act::Wait, Some(Ok(n)) => Act::Say(n), _ => Act::Shrug }",
+            "match asks { None => Act::Wait, Some(t) => Act::Say(t.split('+').map(|p| p.parse().unwrap_or(0)).sum()) }",
+        ]
+        .map(String::from)
+        .into(),
+        "maybe" if fight.number == 2 => [
+            "Act::Hit",
+            "Act::Light",
+            "Act::Block(KK)",
+            "match seen.parse() { Ok(0) => Act::Hit, Ok(_) => Act::Block(KK), _ if seen.is_empty() => Act::Light, _ => Act::Blow(seen.len()) }",
+            "if seen == \"0\" { Act::Hit } else { Act::Light }",
+            "match seen.parse() { Ok(0) => Act::Hit, Ok(n) => Act::Block(n), _ => Act::Light }",
+            "match seen.parse() { Ok(0) => Act::Hit, Ok(n) => Act::Block(n), _ if seen.is_empty() => Act::Light, _ => Act::Blow(KK) }",
+            "match seen.parse() { Ok(n) => Act::Block(n), _ if seen.is_empty() => Act::Light, _ => Act::Blow(seen.len()) }",
+        ]
+        .map(String::from)
+        .into(),
         "maybe" => [
             "Act::Hit",
             "Act::Duck",
-            "Act::Block(12)",
+            "Act::Block(KK)",
             "Act::Block(9999)",
+            "if lid.is_none() { Act::Knock } else if lid == Some(\"yawn\") { Act::Hit } else if lid.is_some_and(|t| t.contains('x')) { Act::Block(KK) } else { Act::Duck }",
             "if lid == Some(\"yawn\") { Act::Hit } else { Act::Duck }",
             "if lid == Some(\"yawn\") { Act::Hit } else { Act::Block(9999) }",
             "if lid == Some(\"yawn\") { Act::Hit } else { Act::Block(8) }",
@@ -445,7 +470,20 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         // The golems walk, and only one way leads to the star.
         _ => return Vec::new(),
     };
-    all
+    // Where it says `KK`, any fixed number may be the lucky one.
+    all.into_iter().flat_map(|a| if a.contains("KK") { (1..=12).map(|n| a.replace("KK", &n.to_string())).collect() } else { vec![a] }).collect()
+}
+
+/// What a monster brings along is there because you need it. Left over from another problem, it only confuses.
+#[test]
+fn nobody_brings_code_that_nobody_needs() {
+    for fight in fights() {
+        let words: Vec<&str> = fight.given.lines().filter(|l| !l.starts_with("//")).filter_map(|l| l.trim_start_matches("pub ").strip_prefix("fn ").or(l.strip_prefix("enum ")).or(l.strip_prefix("struct ")).or(l.strip_prefix("type "))).filter_map(|l| l.split(|c: char| !c.is_alphanumeric() && c != '_').next()).collect();
+        let all = format!("{} {} {} {}", fight.answer, fight.hidden, fight.arena, Prepared::new(&fight, &mut Rng::new(1)).turns.iter().map(|(_, run)| run.as_str()).collect::<Vec<_>>().join(" "));
+        for word in words {
+            assert!(tokens::uses(&all, word), "{}: brings `{word}`, and doesn't need it", place(&fight));
+        }
+    }
 }
 
 /// "Your turn" in a lesson: it isn't done before you've done something.

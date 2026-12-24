@@ -1796,7 +1796,7 @@ fn arm(plan: Plan) -> Arm {
 }
 
 pub fn fight() {
-    let (mut me, mut boss) = (16, 24);
+    let (mut me, mut boss) = (16, 28);
     begin(me, boss);
     let plans = match {0..2} {
         0 => [Plan::Slap(4), Plan::Ink, Plan::Nap, Plan::Slap({5..9}), Plan::Slap(3), Plan::Nap, Plan::Ink, Plan::Slap({5..9}), Plan::Nap, Plan::Ink, Plan::Nap, Plan::Slap(6), Plan::Nap],

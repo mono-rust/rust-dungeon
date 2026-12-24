@@ -42,6 +42,7 @@ win = "He sees his face in it. \"Good evening,\" he says to it, and waits for an
 [[again]]
 of = "politest-knight"
 goal = "He has something in each hand and wants to swap them. Give back what's in his left hand afterwards, then a comma, then what's in his right: \"cup, sword\". But if you put the one straight into the hand with the other, he's only holding one of them."
+given = ""
 start = '''
 fn swap(
     left: String,
@@ -905,7 +906,7 @@ win = "They've all moved up. The first one is at the end now, and complains abou
 
 [[again]]
 of = "weeder"
-goal = "Overnight, every plant grows by as much as its neighbour in front was tall in the evening. 1, 2, 3 becomes 1, 3, 5. But the code starts at the front, and by the time it looks at the neighbour, that one has grown already. You may change one line."
+goal = "Overnight, every plant grows by as much as its neighbour in front was tall in the evening. 1, 2, 3 becomes 1, 3, 5. But the code starts at the front, and by the time it looks at the neighbour, that one has grown already. `rev()` turns a range around. You may change one line."
 start = '''
 fn grow(row: &mut Vec<i32>) {
     for i in 1..row.len() {
@@ -1180,13 +1181,13 @@ fn throw(
 '''
 arena = '''
 pub fn fight() {
-    let (mut me, mut boss) = (20, 38);
-    begin(me, boss);
-    let (packed, comes) = match {0..2} {
-        0 => (["cork", "lantern", "umbrella"], ["boot", "cushion", "cup", "hammer", "ladder", "spoon"]),
-        1 => (["rope", "umbrella", "key"], ["cushion", "nail", "lantern", "ladder", "cup", "hammer"]),
-        _ => (["lantern", "axe", "hammer"], ["key", "umbrella", "cushion", "boot", "ladder", "nail"]),
+    let (mut boss, packed, comes) = match {0..2} {
+        0 => (45, ["nail", "wheelbarrow", "kettle"], ["boot", "bucket", "teapot", "cushion", "ladder", "chandelier"]),
+        1 => (47, ["accordion", "cushion", "umbrella"], ["key", "ladder", "bucket", "trumpet", "rope", "wheelbarrow"]),
+        _ => (46, ["key", "wheelbarrow", "lantern"], ["trumpet", "cushion", "cork", "kettle", "bucket", "accordion"]),
     };
+    let mut me = 20;
+    begin(me, boss);
     let mut bag: Vec<String> = packed.map(String::from).to_vec();
     for (i, thing) in comes.into_iter().enumerate() {
         round(format!("Round {}. A {thing} comes flying.", i + 1));
@@ -1236,7 +1237,8 @@ enter = "\"I'LL JUST TAKE IT, THEN,\" it says, and holds its hand over your bag.
 goal = """
 Each round it grabs what's on top of your `bag`: the last one in the list. If that's what it `wants`, it's happy,
 and you've lost it. If it gets something else, it's so angry that it hits itself. So put what it wants to the very
-bottom, as often as you have to: sometimes there are two of them. Nothing may get lost. You have 6 rounds.
+bottom, with `bag.insert(0, thing)`, as often as you have to: sometimes there are two of them. Nothing may get
+lost. You have 6 rounds.
 """
 start = '''
 // `bag[i]` looks at the thing at place i.
