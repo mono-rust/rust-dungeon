@@ -532,11 +532,12 @@ of = "golem-stairs"
 enter = "Somebody has been at the staircase. Every step is longer than the one above it. The golem finds that exciting."
 goal = "The first step is 1 tile long, the second one 2, the third one 3, and so on. After each of them it goes 1 tile down. There are `stairs` of them, and after the last one, there's the star. The loop is there. But it doesn't look at how long the step is."
 map = '''
-########
-#>.#####
-##...###
-####...*
-########
+#########
+#>.######
+##...####
+####....#
+#######*#
+#########
 '''
 start = '''
 fn walk(stairs: i32) {

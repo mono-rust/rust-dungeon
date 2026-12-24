@@ -4,7 +4,7 @@ use super::{Go, Screen, Voice, map::Map};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::parade::draw_arrival;
-use crate::sound::Noise;
+use crate::sound::{Air, Noise, Tune};
 use crate::veil::Veil;
 use ratatui::{
     buffer::Buffer,
@@ -37,6 +37,10 @@ impl Arrive {
 }
 
 impl Screen for Arrive {
+    fn air(&self, game: &Game) -> Option<Air> {
+        Some(Tune::Floor(game.floor().number as u32).calm())
+    }
+
     fn veil(&self) -> Veil {
         Veil::Fall
     }

@@ -55,9 +55,15 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `map` | Belt | does the same to everybody |
 | `take(3)` | Drip | nothing happens now, but at the end of the next three turns |
 | `sum()` | Sum | adds up your damage of this turn, and does it once more |
+| `trait` | Promise | does nothing now, but your next turn begins with a guard |
+| `{}` default | Stand-in | if you end your turn without any guard, somebody else holds one up for you |
+| `<T>` | Any size | fits everybody: takes a part of the health it started with |
+| `T: Hit` | Audition | a hard hit, but only for those who are about to hit you |
+| `dyn` | Cast | whatever you've done this turn, each move counts |
+| `next()` | Count | counts 3, 2, 1, and on the last one it goes off |
 
 Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
-to try it, and the one you've had the longest steps out. Moves that you honed stay.
+to try it, and the one you've had the longest steps out. Moves that you've made stronger stay.
 
 ## Is it fair?
 

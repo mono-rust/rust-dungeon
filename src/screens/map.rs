@@ -10,7 +10,7 @@ use crate::pixels::{color, mix};
 use crate::rank::time;
 use crate::scenery::Wall;
 use crate::scrap;
-use crate::sound::Noise;
+use crate::sound::{Air, Noise, Tune};
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -259,6 +259,10 @@ impl Map {
 }
 
 impl Screen for Map {
+    fn air(&self, game: &Game) -> Option<Air> {
+        Some(Tune::Floor(game.floor().number as u32).calm())
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         if self.page.take().is_some() {
             return Go::Stay;
@@ -266,11 +270,13 @@ impl Screen for Map {
         if self.menu {
             self.menu = false;
             return match key.code {
-                KeyCode::Char('m' | '+' | '=' | '-') => {
+                KeyCode::Char('m' | '+' | '=' | '-') | KeyCode::Left | KeyCode::Right => {
                     self.menu = true;
                     match key.code {
                         KeyCode::Char('m') => game.sound.toggle(),
                         KeyCode::Char('-') => game.sound.turn(-1),
+                        KeyCode::Left => game.sound.turn_music(-1),
+                        KeyCode::Right => game.sound.turn_music(1),
                         _ => game.sound.turn(1),
                     }
                     Go::Stay
@@ -391,11 +397,12 @@ impl Screen for Map {
             KEYS,
         );
         if self.menu {
-            let inner = paint::popup(buf, area, 52, 14, "Paused", paint::GOLD);
+            let inner = paint::popup(buf, area, 52, 18, "Paused", paint::GOLD);
             let played = time(game.save.played);
             let text = format!(
-                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the first screen\n\n`m`  sound: {}\n\n`-` `+`  softer, louder",
-                game.sound.status()
+                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the first screen\n\n`m`  sound: {}\n\n`-` `+`  softer, louder\n\n`F5`  music: {}\n\n`←` `→`  softer, louder",
+                game.sound.status(),
+                game.sound.music_status()
             );
             paint::write(buf, inner, paint::wrap(&text, inner.width, fg(paint::TEXT)));
         }

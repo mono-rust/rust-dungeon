@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("Rust Dungeon: beat monsters by writing real Rust.\n");
         println!("  rust-dungeon            play");
         println!("  rust-dungeon --where    show where your adventure is saved\n");
-        println!("F4 turns the sound on and off, also in the middle of a fight.");
+        println!("F4 turns the sound on and off, also in the middle of a fight. F5 does that for the music.");
         println!("RUST_DUNGEON_HOME picks another folder for the save file, RUSTC another compiler.");
         return Ok(());
     }

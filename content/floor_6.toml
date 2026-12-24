@@ -1666,10 +1666,10 @@ name = "Three in a Coat"
 sprite = "coat"
 enter = "\"Curtain!\" shouts the hat. The coat comes rolling towards you, on six feet at least. And you're standing in the light."
 goal = """
-Write the function that the trait `Fighter` asks for. Each round, one of them looks out of the coat, and that's `f`.
-If its `hit()` is 0, it's stuck in the sleeve, and that's your chance: the first time, `Grab` a pie, and the next time
-somebody is stuck, `Throw` it. Then the same again. If it does hit, `Duck` if it comes `high()`, or else `Jump`.
-`self.pie` is there to remember whether you've got a pie. Three pies are enough, and you have 14 rounds.
+Write the function that the trait `Fighter` asks for. Each round, one of them looks out of the coat: that's `f`.
+If its `hit()` is 0, it's stuck in the sleeve. The first time, `Grab` a pie, the next time, `Throw` it, and so on.
+If it does hit, `Duck` if it comes `high()`, or else `Jump`. In `self.pie` you can remember whether you've got a pie.
+Three pies are enough, and you have 14 rounds.
 """
 given = '''
 trait Foe {

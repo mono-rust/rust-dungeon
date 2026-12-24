@@ -5,12 +5,13 @@
 //! start a small program that's on nearly every desktop already, and pour the numbers into it.
 
 use super::mixer::{Mixer, Order};
+use super::music::Clock;
 use std::sync::mpsc::Receiver;
 
 /// Starts to play. Gives back what's wrong if there's no speaker, and something to hold on to if
 /// there is: when that's dropped, the sound stops.
-pub fn open(inbox: Receiver<Order>) -> Result<Device, String> {
-    system::open(inbox)
+pub fn open(inbox: Receiver<Order>, clock: Clock) -> Result<Device, String> {
+    system::open(inbox, clock)
 }
 
 pub use system::Device;
@@ -25,26 +26,26 @@ mod system {
         _stream: cpal::Stream,
     }
 
-    pub fn open(inbox: Receiver<Order>) -> Result<Device, String> {
+    pub fn open(inbox: Receiver<Order>, clock: Clock) -> Result<Device, String> {
         let device = cpal::default_host().default_output_device().ok_or("no speaker found")?;
         let config = device.default_output_config().map_err(|e| e.to_string())?;
         let format = config.sample_format();
         let config = config.config();
         // Every sound card has its favourite kind of number.
         let stream = match format {
-            SampleFormat::F32 => build::<f32>(&device, config, inbox),
-            SampleFormat::I16 => build::<i16>(&device, config, inbox),
-            SampleFormat::I32 => build::<i32>(&device, config, inbox),
-            SampleFormat::U16 => build::<u16>(&device, config, inbox),
+            SampleFormat::F32 => build::<f32>(&device, config, inbox, clock),
+            SampleFormat::I16 => build::<i16>(&device, config, inbox, clock),
+            SampleFormat::I32 => build::<i32>(&device, config, inbox, clock),
+            SampleFormat::U16 => build::<u16>(&device, config, inbox, clock),
             other => Err(format!("the speaker wants {other}, and I don't speak that")),
         }?;
         stream.play().map_err(|e| e.to_string())?;
         Ok(Device { _stream: stream })
     }
 
-    fn build<T: SizedSample + FromSample<f32>>(device: &cpal::Device, config: cpal::StreamConfig, inbox: Receiver<Order>) -> Result<cpal::Stream, String> {
+    fn build<T: SizedSample + FromSample<f32>>(device: &cpal::Device, config: cpal::StreamConfig, inbox: Receiver<Order>, clock: Clock) -> Result<cpal::Stream, String> {
         let ears = config.channels as usize;
-        let mut mixer = Mixer::new(inbox, config.sample_rate as f32);
+        let mut mixer = Mixer::new(inbox, config.sample_rate as f32, clock);
         let mut frames = Vec::new();
         // The sound card calls this whenever it's running out of numbers.
         let more = move |out: &mut [T], _: &cpal::OutputCallbackInfo| {
@@ -88,11 +89,11 @@ mod system {
 
     pub struct Device;
 
-    pub fn open(inbox: Receiver<Order>) -> Result<Device, String> {
+    pub fn open(inbox: Receiver<Order>, clock: Clock) -> Result<Device, String> {
         let player = PLAYERS.iter().find_map(|(name, how)| start(name, how)).ok_or("no speaker found (pacat or aplay is missing)")?;
         std::thread::Builder::new()
             .name("sound".into())
-            .spawn(move || pour(player, Mixer::new(inbox, RATE)))
+            .spawn(move || pour(player, Mixer::new(inbox, RATE, clock)))
             .map_err(|e| e.to_string())?;
         Ok(Device)
     }

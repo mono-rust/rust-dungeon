@@ -9,7 +9,7 @@ use crate::content::Call;
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::scrap::{self, Foe, Happening, Move, Plan};
-use crate::sound::Noise;
+use crate::sound::{Air, Noise, Tune};
 use crate::stage::{Blow, How, Stage};
 use crate::veil::Veil;
 use ratatui::{
@@ -463,6 +463,16 @@ impl Scrap {
 }
 
 impl Screen for Scrap {
+    fn air(&self, game: &Game) -> Option<Air> {
+        let heat = match self.phase {
+            Phase::Hello | Phase::Won | Phase::Lost => 0.0,
+            // Your turn: take all the time you want.
+            Phase::Choose | Phase::Asking(_) => 0.45,
+            Phase::Showing => 0.8,
+        };
+        Some(Air { tune: Tune::Fight(game.floor().number as u32), heat })
+    }
+
     fn veil(&self) -> Veil {
         Veil::Circle
     }

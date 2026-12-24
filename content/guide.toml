@@ -48,6 +48,9 @@ show = """
 «Ctrl+L»  start over     «Ctrl+O»  full message
 «Ctrl+Z»  undo           «Esc»     walk away
 """
+after = """
+Some monsters bring code along. It's in the box above yours, and if there's more of it than fits, `Ctrl+G` shows it all.
+"""
 
 [[entry]]
 title = "Another problem each time"
@@ -91,8 +94,9 @@ What counts for the last one is the number of pieces, such as words and signs. S
 title = "Scraps"
 say = """
 The small red eyes `••` on the map are quick fights without typing. You see what they're about to do, and you have 3
-energy for each turn. A move costs energy, and `Space` ends your turn. Whoever has no health left, loses. `Esc` runs away, but they get one
-last move.
+energy for each turn. A move costs energy, and `Space` ends your turn. Whoever has no health left, loses.
+
+`Esc` runs away, but they get one last move.
 
 After two moves from your bag, the next one «sparks»: you get a tiny piece of Rust and say what it prints. If you're
 right, your move is twice as strong. If you're wrong, it still works as usual.
@@ -127,7 +131,7 @@ In a fight with code you can't faint. Your last bit of health always stays.
 title = "Fire and shards"
 say = """
 At a fire `◢◣` you rest and get all your health back. The first time on each floor it's free, and after that it costs
-a shard.
+a shard. How you spend the evening is up to the fire. If you're not tired, sitting down is always free.
 
 Shards `◆` make your moves stronger too, for three each. You get them from scraps, strays and
 golems. And every «compiler error» that you meet for the first time is worth one, so it pays to break things.
@@ -246,8 +250,8 @@ The time you've played is on the first screen, behind `Esc` on the map, and in t
 
 There's one adventure at a time. `rust-dungeon --where` says where its file is.
 
-`F4` turns the sound off and on, also while you write code. How loud it is, and why you may hear nothing at all, is
-behind `Esc` on the map.
+`F4` turns the sound off and on, also while you write code, and `F5` only the music. How loud both are, and why you may
+hear nothing at all, is behind `Esc` on the map.
 """
 
 [[entry]]

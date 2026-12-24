@@ -69,6 +69,12 @@ impl Sprite {
         Self::new(self.width, self.height, self.pixels.chunks(self.width).flat_map(turn).collect())
     }
 
+    /// The same picture on its back: what was up is now on the left.
+    pub fn lying(&self) -> Self {
+        let (w, h) = (self.width, self.height);
+        Self::new(h, w, (0..w * h).map(|i| self.pixels[i % h * w + (w - 1 - i / h)]).collect())
+    }
+
     /// The colour of a pixel in the light: `color` is what it has without any.
     fn lit(&self, x: i32, y: i32, color: Rgb) -> Rgb {
         match self.light[y as usize * self.width + x as usize] {
@@ -303,8 +309,8 @@ pub fn color(c: Rgb) -> Color {
 
 /// Reads `content/sprites.txt`, and the small pictures for the map, which use the same colours.
 pub fn load() -> HashMap<String, Sprite> {
-    let text = concat!(include_str!("../content/sprites.txt"), "\n\n", include_str!("../content/map.txt"));
-    read(text).unwrap_or_else(|e| panic!("content/sprites.txt or content/map.txt: {e}"))
+    let text = concat!(include_str!("../content/sprites.txt"), "\n\n", include_str!("../content/map.txt"), "\n\n", include_str!("../content/camp.txt"));
+    read(text).unwrap_or_else(|e| panic!("sprites.txt, map.txt or camp.txt in content: {e}"))
 }
 
 /// The colours at the top of that file, by letter.

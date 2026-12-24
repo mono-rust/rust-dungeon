@@ -810,7 +810,7 @@ impl Scrap {
                     format!("Your move number {moves} this turn, so: {} damage.", each * moves)
                 }
                 "next" if self.count == 1 => format!("It's at 1, so now: {} damage.", if self.honed("next") { 24 } else { 18 }),
-                "next" => format!("It's at {}. When it gets to 0: {} damage.", self.count, if self.honed("next") { 24 } else { 18 }),
+                "next" => format!("It's at {}. On the 1: {} damage.", self.count, if self.honed("next") { 24 } else { 18 }),
                 "ends" if self.done == 0 => "Adds up your damage of this turn. None so far.".into(),
                 "ends" => format!("You did {} this turn. {} more.", self.done, self.total()),
                 "oops" => format!("{} damage: 6, and {} for each hit you took.", self.lesson_learned(), if self.honed("oops") { 4 } else { 3 }),

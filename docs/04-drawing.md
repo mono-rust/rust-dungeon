@@ -81,6 +81,34 @@ looks like after 100 seconds, without playing the 100 seconds before it. The tes
 
 Look closely at who runs along: only monsters from floors that you've been to. The others are a surprise.
 
+## A film in a function
+
+When you rest at a fire, you cook, or sleep, or somebody sits down with you. `src/campfire.rs` has six of these
+evenings. Each one is a function that gets the seconds since it began, and draws that one moment:
+
+![Soup, a flute, shadows on the wall, and a nap](images/fire.png)
+
+```rust
+fn soup(scene: &mut Scene, t: f32)
+```
+
+A cartoon needs many drawings between "the pot is up here" and "the pot hangs down there". Here it's one line. You say where it
+starts, where it ends, and how long that takes:
+
+```rust
+let hangs = ground - 7.0 - (1.0 - smooth((t / 0.5).min(1.0))) * 10.0;
+```
+
+Read it from the inside. `t / 0.5` goes from 0 to 1 in half a second, and `min` stops it there. `smooth` lets it
+start and stop softly. At the beginning ten dots are missing, and at the end none. Nearly everything that moves in
+this game is made of that one trick.
+
+Things that go on and on, like stirring, take a wave instead: `(t * speed).sin()` goes up and down for ever.
+
+Which evening you get works like a pack of cards. The six are shuffled, you take the top one, and only when
+the pack is empty is it shuffled again. With a dice, you'd get the same one twice in a row all the time, and it
+would feel broken, although it's perfectly random.
+
 ## Text with colours
 
 Texts in the floor files carry small marks: `` `code` ``, «gold», ‹faded›, ⟦red⟧ and ⟨green⟩.

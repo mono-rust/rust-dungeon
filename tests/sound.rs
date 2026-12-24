@@ -9,7 +9,7 @@ use rust_dungeon::{
     game::Game,
     rng::Rng,
     screens::{self, Pile, Screen, Title},
-    sound::{Mood, Noise},
+    sound::{Mood, Noise, Tune},
 };
 use std::time::{Duration, Instant};
 
@@ -160,7 +160,7 @@ fn a_whole_fight_is_neither_too_loud_nor_too_soft() {
     let mut ear = Ear::new(6, |game| screens::fight(game.floors[0].fights[0].clone(), game));
     let fight = ear.game.floors[0].fights[0].clone();
     ear.cast(&fight.answer);
-    let (mut plays, mut time) = (Vec::new(), 0.0);
+    let (mut plays, mut airs, mut time) = (Vec::new(), Vec::new(), 0.0);
     let started = Instant::now();
     while !ear.heard(Noise::Win) || time < 2.0 {
         assert!(started.elapsed() < Duration::from_secs(30));
@@ -171,9 +171,68 @@ fn a_whole_fight_is_neither_too_loud_nor_too_soft() {
             time += 1.0 / 30.0;
         }
         plays.extend(ear.game.sound.heard()[before..].iter().map(|p| (time, *p)));
+        airs.push((time, ear.game.sound.in_the_air()));
         std::thread::sleep(Duration::from_millis(1));
     }
-    let sound = rust_dungeon::sound::record(&plays, time + 1.0);
+    let sound = rust_dungeon::sound::record(&plays, &airs, time + 1.0);
     let peak = sound.iter().flatten().fold(0.0_f32, |most, v| most.max(v.abs()));
     assert!((0.4..=1.0).contains(&peak), "{peak}");
+    // And the music stays behind it.
+    let music = rust_dungeon::sound::record(&[], &airs, time + 1.0);
+    let music = music.iter().flatten().fold(0.0_f32, |most, v| most.max(v.abs()));
+    assert!((0.05..peak * 0.7).contains(&music), "music {music}, all together {peak}");
+}
+
+/// Every place has its music, and the drums wait until your code runs.
+#[test]
+fn the_music_fits_the_place() {
+    let mut ear = Ear::new(7, |_| Box::new(Title::default()));
+    ear.tick(0.1);
+    assert_eq!(ear.game.sound.in_the_air(), Some(Tune::Title.calm()));
+    let mut ear = Ear::new(8, |game| screens::fight(game.floors[0].fights[0].clone(), game));
+    ear.tick(0.1);
+    let thinking = ear.game.sound.in_the_air().unwrap();
+    assert_eq!(thinking, Tune::Fight(1).calm());
+    // A menu on top doesn't stop it.
+    let answer = ear.game.floors[0].fights[0].answer.clone();
+    ear.cast(&answer);
+    ear.until(Noise::Right(0));
+    assert_eq!(ear.game.sound.in_the_air().unwrap(), Tune::Fight(1).lively());
+    ear.until(Noise::Win);
+    ear.tick(0.1);
+    assert_eq!(ear.game.sound.in_the_air().unwrap(), thinking, "and it calms down again");
+}
+
+/// `F5` is for people who like the swords, but not the harp.
+#[test]
+fn f5_turns_off_the_music_alone() {
+    let mut ear = Ear::new(9, |_| Box::new(Title::default()));
+    ear.tick(0.1);
+    ear.press(KeyCode::F(5), KeyModifiers::NONE);
+    let settings = &ear.game.sound.settings;
+    assert!(settings.on && !settings.music_on);
+    assert!(ear.screen().contains("music off"), "it says so for a moment");
+    // Everything off, and then somebody asks for music: then they want to hear it.
+    ear.press(KeyCode::F(4), KeyModifiers::NONE);
+    ear.press(KeyCode::F(5), KeyModifiers::NONE);
+    let settings = &ear.game.sound.settings;
+    assert!(settings.on && settings.music_on);
+}
+
+/// More than a minute of music for every place there is: never silent, never too loud, and no bar comes late.
+#[test]
+fn the_music_never_stops_by_itself() {
+    let tunes = [Tune::Title, Tune::Fire, Tune::Floor(1), Tune::Floor(2), Tune::Floor(3), Tune::Floor(4), Tune::Floor(5), Tune::Floor(6), Tune::Fight(2), Tune::Boss(1)];
+    std::thread::scope(|scope| {
+        for tune in tunes {
+            scope.spawn(move || {
+                let sound = rust_dungeon::sound::record(&[], &[(0.0, Some(tune.lively()))], 80.0);
+                let second = rust_dungeon::sound::RATE as usize;
+                for (i, part) in sound.chunks(second).enumerate().skip(1) {
+                    let loud = part.iter().flatten().fold(0.0_f32, |most, v| most.max(v.abs()));
+                    assert!((0.004..0.75).contains(&loud), "{tune:?} is {loud} loud after {i} seconds");
+                }
+            });
+        }
+    });
 }

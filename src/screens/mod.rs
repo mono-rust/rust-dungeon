@@ -26,7 +26,7 @@ mod wardrobe;
 pub use title::Title;
 
 use crate::game::Game;
-use crate::sound::Noise;
+use crate::sound::{Air, Noise};
 use crate::veil::Veil;
 use ratatui::{
     buffer::Buffer,
@@ -67,6 +67,11 @@ pub trait Screen {
     /// The screen on top of this one has closed.
     fn resume(&mut self, _game: &mut Game) -> Go {
         Go::Stay
+    }
+
+    /// The music that belongs here. None means: whatever plays on the screen below this one.
+    fn air(&self, _game: &Game) -> Option<Air> {
+        None
     }
 
     /// How this screen comes and goes.
@@ -141,9 +146,12 @@ impl Pile {
 
     pub fn key(&mut self, key: KeyEvent, game: &mut Game) {
         game.still = 0.0;
-        // The one key that works everywhere, also where letters are for writing code.
+        // The two keys that work everywhere, also where letters are for writing code.
         if key.code == KeyCode::F(4) {
             return game.sound.toggle();
+        }
+        if key.code == KeyCode::F(5) {
+            return game.sound.toggle_music();
         }
         if let Some(top) = self.screens.last_mut() {
             let ticks = top.has_a_mark() && matches!(key.code, KeyCode::Up | KeyCode::Down | KeyCode::Char('j' | 'k'));
@@ -177,6 +185,8 @@ impl Pile {
             let go = top.tick(game, dt);
             self.follow(go, game);
         }
+        let air = self.screens.iter().rev().find_map(|s| s.air(game));
+        game.sound.air(air);
     }
 
     /// Lies over the picture while one screen turns into another. It's apart from `draw`, so that the tests

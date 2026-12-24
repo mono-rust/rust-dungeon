@@ -73,6 +73,22 @@ Done next to the work on new floors: better graphics, and sound effects.
 - **Decided:** in the smallest window a big golem room keeps its signs while you write, because two dots per tile
   are too few for a picture.
 
+### Music and evenings at the fire (24 December 2026)
+
+The aim: quiet background music, relaxing music where you rest, and more animations and resting.
+
+- The game writes its own music while you play: a scale, a chord for each bar, and a melody that comes back to
+  its idea. Harp, guitar, flute, music box, marimba, bass and drums are sums too. Each floor has its own
+  melody, and a new floor gets one by itself.
+- In a fight the drums wait until your code runs.
+- `F5` turns off the music alone. It has its own volume in the menu on the map.
+- Six ways to spend an evening at the fire: soup, a nap, the flute, a mushroom on your sword, a drink with
+  somebody you've beaten, and shadows on the wall. Each comes once before any comes back.
+- **Decided:** an evening is only to look at. It gives your health back as resting always did, and nothing more. If
+  you aren't tired, it's free, and `Enter` ends it at any moment.
+- **Decided:** the melodies for the first screen and the fire are written by hand, because you hear them most.
+- Measured, and compared with the notes it should be. Not heard on a real speaker.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).
@@ -242,7 +258,28 @@ them are mended:
 - **Decided:** what you can't guess, such as `rev()` or `insert`, is named in the task and not only in a hint.
 - Lazy answers are tried on golems too, where a room could be too kind: the one who can read has notes to run past now.
 
+## Round 13: floor six, the Old Theatre, and plainer words (24 December 2026)
+
+- Six lessons: traits, what a trait does for you by itself, code for any type (generics), what that type has to know,
+  a list of different things (`Box<dyn ...>`), and an iterator of your own. A trait is a part in a play here: whoever
+  has learned it can go on stage. Sixteen new fights with thirteen new monsters, and three small ones for scraps.
+- **The boss is played with a trait:** you write `impl Fighter for Me`, and what comes out of the coat is a `&dyn Foe`.
+- A sixth kind of wall, with curtains and a light that wanders about. Six new moves, four things to forge, a move for
+  your code called `shout()`, and somebody in the ring who copies you.
+- **Every text was read by somebody who only looked at the words**, and 159 lines were hard to understand, or said
+  something else than what happens. They're plainer now. The rules for new ones are in `docs/CHECKLIST.md`.
+- Found by playing it:
+  - When a monster brings a lot of code along, a small window only showed the start of it. `Ctrl+G` shows all of it now.
+  - In one guess the wrong answer was marked as the right one. A test looks at all of them now.
+  - A file to start with had calls in it that aren't Rust, only words that describe them.
+  - The list at the fire didn't show that it goes on, and long names ran into the text.
+- **Decided:** a task says what to do, and only the story around it may be a riddle.
+- The music and the evenings at the fire came in from the other branch. An older save still loads: it starts at the first
+  evening.
+- 187 tests.
+
 ## Ideas for later
 
-- Floors: traits and generics, lifetimes, smart pointers, threads.
+- Two more problems for each monster on floor six.
+- Floors: lifetimes, smart pointers, threads.
 - More little films for the lessons on the first four floors.

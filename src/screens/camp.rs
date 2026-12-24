@@ -1,11 +1,11 @@
-//! The fire. Rest, or make a move stronger.
+//! The fire. Rest, or make a move stronger. What resting looks like is in `campfire.rs`.
 
 use super::{Go, Screen, go_on};
+use crate::campfire::{self, Evening};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
-use crate::parade::{Rest, draw_camp};
 use crate::scrap;
-use crate::sound::Noise;
+use crate::sound::{Air, Noise, Tune};
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -20,12 +20,14 @@ pub struct Camp {
     line: String,
     /// Seconds until you hear the fire again.
     crackle: f32,
-    rest: Rest,
+    evening: Option<Evening>,
+    /// How many seconds ago you've made a move stronger.
+    honed: Option<f32>,
 }
 
 impl Camp {
     pub fn new() -> Self {
-        Self { crackle: 0.0, rest: Rest::Awake, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
+        Self { crackle: 0.0, evening: None, honed: None, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
     }
 
     /// Moves that can still be made stronger.
@@ -37,11 +39,24 @@ impl Camp {
         game.save.dungeon.as_ref().is_some_and(|d| d.rested) as usize
     }
 
+    fn sit_down(&mut self, game: &mut Game, tired: bool) {
+        self.evening = Some(Evening::new(game, game.save.evenings, tired));
+        self.honed = None;
+        game.save.evenings += 1;
+    }
+
+    fn get_up(&mut self) {
+        if let Some(evening) = self.evening.take() {
+            self.line = evening.last_words();
+        }
+    }
+
     fn pick(&mut self, game: &mut Game) {
         if self.at == 0 {
             let price = Self::rest_price(game);
             if game.save.hp == game.save.max_hp {
-                self.line = "You're not tired: you have all your health.".into();
+                // Not tired. Then it's only for the fun of it, and costs nothing.
+                self.sit_down(game, false);
             } else if game.save.shards < price {
                 self.line = "A rest costs a shard now, and you have none.".into();
             } else {
@@ -50,9 +65,7 @@ impl Camp {
                 if let Some(d) = &mut game.save.dungeon {
                     d.rested = true;
                 }
-                self.line = "You sleep like a rock. You have all your health back.".into();
-                self.rest = Rest::Asleep(0.0);
-                game.sound.play(Noise::Sleep);
+                self.sit_down(game, true);
             }
         } else if let Some(id) = Self::plain_runes(game).get(self.at - 1).cloned() {
             if game.save.shards < HONE_PRICE {
@@ -65,7 +78,7 @@ impl Camp {
             }
             self.at = 0;
             self.line = format!("{} is stronger now.", scrap::rune_text(&id).title);
-            self.rest = Rest::Honing(0.0);
+            self.honed = Some(0.0);
             game.sound.play(Noise::Hone);
         }
         game.store();
@@ -73,6 +86,10 @@ impl Camp {
 }
 
 impl Screen for Camp {
+    fn air(&self, _game: &Game) -> Option<Air> {
+        Some(self.evening.as_ref().map_or(Tune::Fire.calm(), Evening::air))
+    }
+
     fn has_a_mark(&self) -> bool {
         true
     }
@@ -83,6 +100,7 @@ impl Screen for Camp {
             KeyCode::Up | KeyCode::Char('k') => self.at = (self.at + count - 1) % count,
             KeyCode::Down | KeyCode::Char('j') => self.at = (self.at + 1) % count,
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Left => return Go::Close,
+            _ if go_on(&key) && self.evening.is_some() => self.get_up(),
             _ if go_on(&key) => self.pick(game),
             _ => {}
         }
@@ -90,8 +108,11 @@ impl Screen for Camp {
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
-        if let Rest::Asleep(t) | Rest::Honing(t) = &mut self.rest {
+        if let Some(t) = &mut self.honed {
             *t += dt;
+        }
+        if self.evening.as_mut().is_some_and(|e| !e.tick(dt, &mut game.sound)) {
+            self.get_up();
         }
         self.crackle -= dt;
         if self.crackle <= 0.0 {
@@ -102,11 +123,15 @@ impl Screen for Camp {
     }
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
-        let width = area.width.min(78);
+        // With a lot of room every dot is twice as big.
+        let scale = if area.width >= 134 && area.height >= 36 { 2 } else { 1 };
+        let width = area.width.min([78, 132][scale as usize - 1]);
         let left = area.x + (area.width - width) / 2;
-        let top = area.y + (area.height.saturating_sub(24)) / 2;
-        draw_camp(game, buf, Rect::new(left, top, width, 10), self.rest);
-        let words = Rect::new(left + 34, top + 2, width - 36, 6);
+        let high = 10 * scale;
+        let top = area.y + area.height.saturating_sub(high + 14) / 2;
+        campfire::draw(game, buf, Rect::new(left, top, width, high), self.evening.as_ref(), self.honed);
+        let from = campfire::WORDS * scale;
+        let words = Rect::new(left + from, top + 1, width - from - 1, high - 1);
         let mut lines = vec![
             Line::from(vec![
                 Span::styled("♥ ", bold(paint::RED)),
@@ -115,17 +140,19 @@ impl Screen for Camp {
             ]),
             Line::default(),
         ];
-        lines.extend(paint::wrap(&self.line, words.width, fg(paint::TEXT)));
+        let line = self.evening.as_ref().map_or(self.line.clone(), Evening::words);
+        lines.extend(paint::wrap(&line, words.width, fg(paint::TEXT)));
         paint::write(buf, words, lines);
-        let inner = paint::panel(buf, Rect::new(left, top + 10, width, 13), "The fire", paint::EMBER);
+        let inner = paint::panel(buf, Rect::new(left, top + high, width, 13), "The fire", paint::EMBER);
         let rest = match Self::rest_price(game) {
+            _ if game.save.hp == game.save.max_hp => "You're not tired. Sit down anyway, that's always free".to_string(),
             0 => "All your health back. Free, the first time on each floor".to_string(),
             n => format!("All your health back, for {n} shard"),
         };
         let mut rows = vec![("Rest".to_string(), rest)];
         for id in Self::plain_runes(game) {
             let t = scrap::rune_text(&id);
-            rows.push((format!("Make {} stronger", t.key), format!("{HONE_PRICE} shards. {}: {}", t.title, t.honed)));
+            rows.push((format!("Make {} stronger", t.key), format!("{HONE_PRICE} shards. {}", t.honed)));
         }
         // Later on there are more moves than lines, so the list scrolls.
         let high = inner.height as usize;
@@ -135,9 +162,64 @@ impl Screen for Camp {
             let on = i == self.at;
             let style = if on { bold(paint::GOLD) } else { fg(paint::TEXT) };
             buf.set_string(inner.x + 1, y, format!("{} {what}", if on { "▶" } else { " " }), style);
-            buf.set_line(inner.x + 16, y, &Line::from(paint::marked(more, fg(paint::SOFT))), inner.width - 17);
+            buf.set_line(inner.x + 24, y, &Line::from(paint::marked(more, fg(paint::SOFT))), inner.width - 25);
+        }
+        // On the frame, so that you know there's more where you can't see it.
+        let hidden = rows.len().saturating_sub(first + high);
+        for (n, y, arrow) in [(first, inner.y - 1, "▲"), (hidden, inner.bottom(), "▼")] {
+            if n > 0 {
+                buf.set_string(inner.right().saturating_sub(12), y, format!(" {arrow} {n} more "), fg(paint::GOLD));
+            }
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
-        paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", "do it"), ("Esc", "walk on")]);
+        paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", if self.evening.is_some() { "get up" } else { "do it" }), ("Esc", "walk on")]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rng::Rng;
+    use ratatui::crossterm::event::KeyModifiers;
+
+    fn enter(camp: &mut Camp, game: &mut Game) {
+        camp.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE), game);
+    }
+
+    fn at_the_fire() -> (Camp, Game) {
+        let mut game = Game::new(None, Rng::new(3)).unwrap();
+        game.enter_floor(1);
+        (game.save.hp, game.save.shards) = (3, 5);
+        (Camp::new(), game)
+    }
+
+    /// The first rest on a floor is free, the next one costs a shard, and just sitting there never costs anything.
+    #[test]
+    fn sitting_down_for_fun_is_free_and_gives_nothing() {
+        let (mut camp, mut game) = at_the_fire();
+        enter(&mut camp, &mut game);
+        assert_eq!((game.save.hp, game.save.shards), (game.save.max_hp, 5));
+        assert!(camp.evening.is_some());
+        enter(&mut camp, &mut game);
+        assert!(camp.evening.is_none(), "Enter ends it at any moment");
+        for _ in 0..10 {
+            enter(&mut camp, &mut game);
+            enter(&mut camp, &mut game);
+        }
+        assert_eq!((game.save.hp, game.save.shards, game.save.evenings), (game.save.max_hp, 5, 11));
+        game.save.hp = 3;
+        enter(&mut camp, &mut game);
+        assert_eq!((game.save.hp, game.save.shards), (game.save.max_hp, 4));
+    }
+
+    #[test]
+    fn an_evening_ends_by_itself_and_its_last_words_stay() {
+        let (mut camp, mut game) = at_the_fire();
+        enter(&mut camp, &mut game);
+        for _ in 0..200 {
+            camp.tick(&mut game, 0.1);
+        }
+        assert!(camp.evening.is_none());
+        assert!(camp.line.ends_with("Nothing hurts any more."), "{}", camp.line);
     }
 }

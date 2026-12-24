@@ -23,6 +23,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0072", "Endless box", "A type that contains itself would be endlessly big. Put a `Box` in between."),
     ("E0106", "Borrowed from whom?", "You hand back something borrowed, and Rust can't tell from which of the inputs. It wants a lifetime name such as `'a`."),
     ("E0107", "Wrong number of types", "Too many or too few types between the `< >`."),
+    ("E0117", "Not yours", "Neither the trait nor the type is yours, so you can't bring the two together. One of them has to come from your own code."),
     ("E0119", "Said twice", "Two `impl` blocks both give this trait to the same type."),
     ("E0133", "Unsafe", "This is only allowed inside `unsafe`. You shouldn't need it down here."),
     ("E0170", "A catch-all by mistake", "This arm looks like one of the cases, but it's a new name, and a new name catches everything. Write the enum's name in front: `State::Asleep`."),

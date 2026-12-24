@@ -56,6 +56,9 @@ A picture is made of letters. It can also move: `art = "@belt1"` asks for a litt
 `content/films.txt`, where the pictures stand one below the other with a `%` in between. If something moves in
 the story, such as potatoes on a belt or a sword from one hand to another, show it moving.
 
+In a `guess`, the right option is always written first, and the game shuffles them. A test makes sure that you
+haven't mixed it up.
+
 Behind the beats come `more` (the deeper explanation) and `docs` (where the official documentation
 explains it). [CHECKLIST.md](CHECKLIST.md) says what makes a lesson good.
 
@@ -92,8 +95,8 @@ One line in a floor file says how it looks there:
 scenery = { wall = "tiles", stone = "a4b0a8", ground = "5e3a32" }
 ```
 
-`stone` and `ground` colour the map. `wall` is what you see behind a fight, and there are five to choose from:
-`stones`, `columns`, `shelves`, `hooks` and `tiles`. They're painted by `src/scenery.rs`, dot by dot, with a bit
+`stone` and `ground` colour the map. `wall` is what you see behind a fight, and there are six to choose from:
+`stones`, `columns`, `shelves`, `hooks`, `tiles` and `curtains`. They're painted by `src/scenery.rs`, dot by dot, with a bit
 of arithmetic and no pictures. The kitchen has a belt with food on it that never stops, because a floor about
 iterators should have one.
 
@@ -139,6 +142,7 @@ file, and it can't lose its floors.
    lesson you need for it).
 2. Run `cargo test --test content`. It compiles your answer and your starting code and tells you what's
    wrong with them.
+   With `FLOOR=1` in front it only looks at floor one, which is a lot faster while you're trying things out.
 3. Run the game. Elites sit in the side rooms.
 
 ## Strays
@@ -164,6 +168,8 @@ Two extra words in the file make such problems possible:
 ![Everybody on floor four](images/floor-four.png)
 
 ![Everybody on floor five](images/floor-five.png)
+
+![Everybody on floor six](images/floor-six.png)
 
 | Stray | What's wrong with the code |
 | --- | --- |
@@ -192,6 +198,11 @@ Two extra words in the file make such problems possible:
 | Upside-Down Cake | `map` before `filter`, so the filter sees the wrong numbers. |
 | The Empty Bowl | `max().unwrap()` works until the evening when the list is empty. |
 | Nope's Aunt | Nothing. Break it with `E0502`: change a list while somebody looks at it. |
+| Psst | The function is there, but the trait that it comes from hasn't been brought in with `use`. |
+| Popcorn | Takes something out of a borrowed bag, and nobody has said that it can be copied. |
+| The Spotlight | Wants a `dyn Actor` itself, and Rust can't know how big that is. |
+| The Extra | Fills in one field of a struct and forgets the others. |
+| Nope's Uncle | Nothing. Break it with `E0117`: neither the trait nor the type is yours. |
 
 ## Look at a floor without playing there
 

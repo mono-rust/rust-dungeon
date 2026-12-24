@@ -8,6 +8,7 @@
 //! - `spell`    turns a monster from the files into a job for the judge, and scores the result
 
 pub mod again;
+pub mod campfire;
 pub mod closeup;
 pub mod content;
 pub mod dungeon;

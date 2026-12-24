@@ -19,7 +19,7 @@ touching the text, `byte_at` works out where that letter starts.
 ## Undo
 
 Before each change the editor puts a copy of itself on a pile. Undo takes the top one back. That's all.
-Clever editors store only what changed, but your spells are ten lines long, and copying ten lines costs
+Clever editors store only what changed, but your answers are ten lines long, and copying ten lines costs
 nothing. Letters that you type in a row are undone together, up to the last space.
 
 ## The small things

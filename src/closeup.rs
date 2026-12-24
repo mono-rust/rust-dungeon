@@ -894,8 +894,10 @@ mod tests {
             near.tick(dungeon, 0.0);
             for (width, height) in [(53, 19), (60, 19), (83, 27), (173, 47), (300, 90)] {
                 let buf = picture(&game, &near, width, height);
-                let middle = buf[(width / 2, height / 2)].bg;
-                assert_ne!(middle, crate::pixels::color(NIGHT), "floor {}: it's dark where you stand", dungeon.floor);
+                // Not only one spot: a dark label may be there, with the name of what's beside you.
+                let around = (0..45).map(|i| buf[(width / 2 + i % 9 - 4, height / 2 + i / 9 - 2)].bg);
+                let light = around.filter(|c| *c != crate::pixels::color(NIGHT)).count();
+                assert!(light > 22, "floor {}: it's dark where you stand, at {width}x{height}", dungeon.floor);
             }
         }
     }

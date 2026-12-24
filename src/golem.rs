@@ -33,8 +33,9 @@ const SMALL: [(char, [&str; 3]); 7] = [
     ('*', [".y.", "yyy", ".y."]),
     ('a', ["bb.", "bbb", "..b"]),
     ('b', ["rr.", "rrr", "..r"]),
-    ('l', ["wkw", "kkw", "wkw"]),
-    ('r', ["wkw", "wkk", "wkw"]),
+    // The words are written on them, see `draw`.
+    ('l', ["www", "www", "www"]),
+    ('r', ["www", "www", "www"]),
     ('x', ["kwk", "wkw", "kwk"]),
     ('o', ["ddd", "ddd", "ddd"]),
 ];
@@ -213,6 +214,13 @@ impl Walk {
         canvas.show(buf, area);
         if size < 5 {
             for (y, row) in self.room.iter().enumerate() {
+                // Left and right, the way the notes say it when there's no room for dots at all.
+                for (x, tile) in row.iter().enumerate().filter(|(_, c)| matches!(c, 'l' | 'r')) {
+                    let (cx, cy) = middle(x as f32, y as f32);
+                    let word = if *tile == 'l' { "le" } else { "ri" };
+                    let style = paint::bold(paint::NIGHT).bg(crate::pixels::color(PAPER));
+                    buf.set_string(area.x + (cx as u16).saturating_sub(1), area.y + cy as u16 / 2, word, style);
+                }
                 for (x, number) in row.iter().enumerate().filter(|(_, c)| c.is_ascii_digit()) {
                     let (cx, cy) = middle(x as f32, y as f32);
                     let cell = &mut buf[(area.x + cx as u16, area.y + cy as u16 / 2)];

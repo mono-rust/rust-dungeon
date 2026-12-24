@@ -31,6 +31,12 @@ pub enum Noise {
     Fall,
     Fire,
     Sleep,
+    Snore,
+    Munch,
+    /// Two mugs meet.
+    Clink,
+    /// Something damp gets close to a fire.
+    Sizzle,
     Hone,
     Paper,
     Shard,
@@ -82,7 +88,7 @@ impl Noise {
     pub fn all() -> Vec<Noise> {
         use Noise::*;
         let mut all = vec![
-            Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
+            Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Snore, Munch, Clink, Sizzle, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
             Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Down, Treasure, FloorDone,
         ];
         all.extend((0..3).map(Lint));
@@ -99,7 +105,8 @@ impl Noise {
             Tick => 0.1,
             Step(_) => 0.13,
             Page | Paper | Back => 0.2,
-            Pick | Bump | Nope => 0.26,
+            Snore | Sizzle => 0.14,
+            Pick | Bump | Nope | Munch | Clink => 0.26,
             Swing | Stab | Throw | Grab => 0.3,
             Fire | Land | Guard | Pop => 0.32,
             Spin | Cast | Fizzle | Sleep => 0.36,
@@ -208,6 +215,37 @@ impl Noise {
             }
             // A lullaby, four notes long.
             Noise::Sleep => tune(&[(0.0, 0.5, 659.3), (0.26, 0.5, 523.3), (0.52, 0.5, 440.0), (0.78, 1.0, 392.0)], bell),
+            // In through the nose, and out as a whistle.
+            Noise::Snore => Sheet::new(&[
+                Layer { rise: 0.3, fall: 1.2, wobble: (23.0, 0.35), ..l(Hiss, 0.0, 0.75, 260.0, 420.0, 1.0) },
+                Layer { rise: 0.25, fall: 1.2, wobble: (23.0, 0.06), dull: 500.0, ..l(Saw, 0.0, 0.7, 62.0, 84.0, 0.5) },
+                Layer { rise: 0.2, fall: 1.4, ..l(Hiss, 1.0, 0.7, 1500.0, 700.0, 0.35) },
+                Layer { rise: 0.15, fall: 1.6, wobble: (6.0, 0.02), ..l(Sine, 1.0, 0.65, 990.0, 520.0, 0.16) },
+            ]),
+            // Three bites. The first one is the crunchiest.
+            Noise::Munch => {
+                let mut sheet = Sheet::new(&[]);
+                for (at, pitch, loud) in [(0.0, 2300.0, 1.0), (0.2, 1500.0, 0.7), (0.39, 1700.0, 0.55)] {
+                    sheet.add(Layer { rise: 0.004, fall: 3.0, wobble: (47.0, 0.4), ..l(Hiss, at, 0.1, pitch, pitch * 0.5, loud) });
+                    sheet.add(Layer { rise: 0.004, fall: 4.0, ..l(Sine, at, 0.08, 190.0, 110.0, loud * 0.5) });
+                }
+                sheet
+            }
+            // Clay, not glass, so it's short.
+            Noise::Clink => {
+                let mut sheet = Sheet::new(&[Layer { fall: 6.0, ..l(Hiss, 0.0, 0.02, 3000.0, 2000.0, 0.4) }]);
+                for (pitch, loud) in [(1318.5, 0.8), (2217.0, 0.45), (3490.0, 0.2)] {
+                    sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Sine, 0.0, 0.3, pitch, pitch, loud) });
+                }
+                sheet
+            }
+            Noise::Sizzle => {
+                let mut sheet = Sheet::new(&[Layer { rise: 0.1, fall: 1.0, wobble: (39.0, 0.25), ..l(Hiss, 0.0, 1.3, 5200.0, 4200.0, 0.7) }]);
+                for (at, pitch) in [(0.16, 3100.0), (0.37, 2500.0), (0.52, 3600.0), (0.83, 2800.0), (1.02, 3300.0)] {
+                    sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Hiss, at, 0.03, pitch, pitch * 0.7, 1.2) });
+                }
+                sheet
+            }
             Noise::Hone => {
                 let mut sheet = Sheet::new(&[
                     Layer { rise: 0.06, fall: 1.0, ..l(Hiss, 0.0, 0.26, 3200.0, 6500.0, 0.8) },
@@ -449,7 +487,7 @@ impl Noise {
     /// Sounds of things vary a little each time. Notes and voices don't.
     pub(super) fn varies(self) -> bool {
         use Noise::*;
-        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil)
+        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil | Snore | Munch | Clink | Sizzle)
     }
 }
 
