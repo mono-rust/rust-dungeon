@@ -155,6 +155,8 @@ pub enum Role {
     Elite,
     /// A stone golem in a side room. It does exactly what your code tells it to do.
     Golem,
+    /// Walks around with a problem of its own. A new monster always means a new problem.
+    Stray,
     /// One stage of the fight at the end of the floor.
     Boss,
     /// A puzzle at the forge. Solve it, and what you made is yours.
@@ -197,6 +199,12 @@ pub struct Fight {
     /// The error the starting code gives, if it is meant to be broken.
     #[serde(default)]
     pub error: Option<String>,
+    /// Upside down: this one only falls for code that the compiler refuses with this error.
+    #[serde(default)]
+    pub wants: Option<String>,
+    /// How many lines of the starting code you may change.
+    #[serde(default)]
+    pub edits: Option<usize>,
     /// The monster's moves. Each one calls your function.
     #[serde(default)]
     pub turns: Vec<Turn>,
@@ -287,10 +295,12 @@ pub enum Slot {
     Coat,
     Scarf,
     Hair,
+    /// Lint has a wardrobe too.
+    Lint,
 }
 
 impl Slot {
-    pub const ALL: [Slot; 6] = [Slot::Weapon, Slot::Shield, Slot::Head, Slot::Coat, Slot::Scarf, Slot::Hair];
+    pub const ALL: [Slot; 7] = [Slot::Weapon, Slot::Shield, Slot::Head, Slot::Coat, Slot::Scarf, Slot::Hair, Slot::Lint];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -300,6 +310,7 @@ impl Slot {
             Slot::Coat => "Coats",
             Slot::Scarf => "Scarves and capes",
             Slot::Hair => "Hair",
+            Slot::Lint => "For Lint",
         }
     }
 }
@@ -319,7 +330,7 @@ pub struct Gear {
     pub colors: BTreeMap<char, String>,
     /// How hard it is to get, from 1 to 3.
     pub stars: usize,
-    /// `forge`, `fight:ID`, or `stars`.
+    /// `forge`, `fight:ID`, `stars` or `strays`.
     pub from: String,
     /// A function that your code may call once this is yours.
     #[serde(default)]

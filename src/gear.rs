@@ -26,6 +26,7 @@ pub fn how(gear: &Gear, game: &Game) -> String {
             None => String::new(),
         },
         None if gear.from == "forge" => format!("Solve its puzzle at the forge, from floor {} on.", gear.floor),
+        None if gear.from == "strays" => format!("Beat every stray that walks around on floor {}.", gear.floor),
         None => format!("Beat every guard on floor {} without hints, and as short as it gets.", gear.floor),
     }
 }
@@ -42,6 +43,7 @@ impl Game {
             let mine = match gear.from.split_once(':') {
                 Some((_, id)) => id == fight.id,
                 None if gear.from == "forge" => gear.puzzle.as_ref().is_some_and(|p| p.id == fight.id),
+                None if gear.from == "strays" => self.all_strays(gear.floor),
                 None => self.all_stars(gear.floor),
             };
             if mine && !self.owns(&gear.id) {
@@ -60,6 +62,11 @@ impl Game {
         self.floors.iter().filter(|f| f.number == floor).flat_map(|f| f.with_role(Role::Guard)).all(|g| {
             self.save.beaten.get(&g.id).is_some_and(|s| s.alone && s.sharp)
         })
+    }
+
+    fn all_strays(&self, floor: usize) -> bool {
+        let strays = |f: &crate::content::Floor| f.with_role(Role::Stray).all(|s| self.save.beaten.contains_key(&s.id));
+        self.floors.iter().filter(|f| f.number == floor).all(strays)
     }
 
     /// Puts it on, or takes it off if you're wearing it.
@@ -101,7 +108,7 @@ impl Game {
                 Slot::Weapon => look.weapon = gear.sprite.clone(),
                 Slot::Shield => look.shield = gear.sprite.clone(),
                 Slot::Head => look.hat = Some(gear.sprite.clone()),
-                Slot::Coat | Slot::Scarf | Slot::Hair => {
+                Slot::Coat | Slot::Scarf | Slot::Hair | Slot::Lint => {
                     for (letter, new) in &gear.colors {
                         if let (Some(old), Some(new)) = (self.palette.get(letter), hex(new)) {
                             look.colors.retain(|(from, _)| from != old);
@@ -172,6 +179,10 @@ mod tests {
                 assert!(game.sprites.contains_key(sprite), "{}: no picture called {sprite}", g.id);
             }
             assert!(g.colors.iter().all(|(l, c)| game.palette.contains_key(l) && hex(c).is_some()), "{}", g.id);
+            // Colours are swapped by what they are, so nothing else may have the same one.
+            for old in g.colors.keys().map(|l| game.palette[l]) {
+                assert_eq!(game.palette.values().filter(|c| **c == old).count(), 1, "{}: not only here", g.id);
+            }
             assert_eq!(g.colors.is_empty(), !g.sprite.is_empty(), "{}: a picture or colours", g.id);
             assert!((1..=3).contains(&g.stars) && (1..=game.floors.len()).contains(&g.floor));
             assert_eq!(g.from == "forge", g.puzzle.is_some(), "{}", g.id);

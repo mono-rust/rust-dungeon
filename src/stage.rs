@@ -717,7 +717,7 @@ impl Stage {
         let Some(moth) = sprites.get(if up { "moth-up" } else { "moth-down" }) else { return };
         let (dx, dy) = ((self.clock * 1.3).sin() * 2.5 - 9.5, (self.clock * 2.1).sin() * 1.5 - 14.0);
         let at = Place::new((x + dx * scale).max(3.0 * scale), (ground + dy * scale).max(3.0 * scale), scale);
-        canvas.sprite(moth, at, &|c| c);
+        canvas.sprite(moth, at, &|c| self.look.repaint(c));
     }
 
     fn draw_streak(&self, canvas: &mut Canvas, palm: (f32, f32), from: f32, to: f32, strength: f32) {

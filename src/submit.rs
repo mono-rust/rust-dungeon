@@ -295,7 +295,7 @@ mod tests {
     use crate::content;
     use crate::judge::{Verdict, Workshop};
     use crate::rng::Rng;
-    use crate::spell::{Prepared, score};
+    use crate::spell::{Prepared, refused_as_wanted, score};
 
     /// A new empty folder that goes away at the end of the test.
     struct Folder(PathBuf);
@@ -334,6 +334,7 @@ mod tests {
         let prepared = Prepared::new(fight, &mut Rng::new(5));
         match Workshop::open().unwrap().judge(&prepared.job(&handed.code, &handed.files)) {
             Verdict::Ran(run) => score(&prepared, &run).won,
+            Verdict::Refused(errors) if refused_as_wanted(fight, &errors).is_some() => true,
             other => panic!("{other:?}\n{}", handed.code),
         }
     }

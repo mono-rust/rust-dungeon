@@ -156,6 +156,7 @@ fn every_answer_wins_and_keeps_the_rules() {
             return Err(format!("{}: the answer breaks a rule: {rule}", fight.id));
         }
         match &verdict {
+            Verdict::Refused(errors) if spell::refused_as_wanted(fight, errors).is_some() => Ok(()),
             Verdict::Ran(run) if spell::score(&prepared, run).won => {
                 let noise: Vec<_> = run
                     .warnings
@@ -184,6 +185,9 @@ fn no_monster_loses_to_its_starting_code() {
                 }
             }
             (Some(code), other) => Err(format!("{}: should start with {code}, but: {other:?}", fight.id)),
+            (None, Verdict::Refused(errors)) if spell::refused_as_wanted(fight, &errors).is_some() => {
+                Err(format!("{}: it's refused from the start", fight.id))
+            }
             (None, Verdict::Ran(run)) if spell::score(&prepared, &run).won => {
                 Err(format!("{}: you win without doing anything", fight.id))
             }
@@ -228,7 +232,8 @@ fn everything_fits_and_nothing_is_missing() {
     for fight in fights() {
         assert!(!ids.contains(&fight.id), "two fights are called {}", fight.id);
         assert!(fight.hints.len() >= 2, "{} needs hints", fight.id);
-        assert!(fight.turns.is_empty() != fight.arena.is_empty(), "{}: turns or arena", fight.id);
+        let ways = [!fight.turns.is_empty(), !fight.arena.is_empty(), fight.wants.is_some()];
+        assert_eq!(ways.iter().filter(|w| **w).count(), 1, "{}: turns, arena or wants", fight.id);
         for line in [&fight.start, &fight.answer, &fight.given].into_iter().flat_map(|c| c.lines()) {
             assert!(line.chars().count() <= WIDEST_FIGHT, "{}: too wide ({}): {line}", fight.id, line.chars().count());
         }

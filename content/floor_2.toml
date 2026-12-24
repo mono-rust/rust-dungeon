@@ -958,7 +958,7 @@ Rust can't check that beforehand, because it doesn't know how long the text will
 if you aren't sure: it hands back a box that may be empty, and those boxes have a floor of their own.
 
 And one more thing to know: the numbers count bytes, not letters. For plain English that's the same.
-For `é` or `日` it isn't, and cutting one of those in half is a panic too.
+For `é` or `€` it isn't, and cutting one of those in half is a panic too.
 """
 code = '''
 fn main() {
@@ -1198,6 +1198,213 @@ hints = [
 ]
 par = 68
 win = "It has never been on this side of the doors before. It pats one of them, gently, with its one hand."
+
+# ---------------------------------------------------------------------------------------------
+# Strays.
+
+[[fight]]
+id = "boo"
+role = "stray"
+after = "borrow"
+name = "Boo"
+sprite = "boo"
+enter = "It only takes what you've given away already. You feel your pockets. Something is missing."
+goal = "`shout` takes the name for good, and then the code needs it once more. Let `shout` only look at it. You may change two lines, and no `clone`: it eats copies."
+start = '''
+fn shout(name: String) -> usize {
+    name.len()
+}
+
+fn greet(name: String) -> String {
+    let loud = shout(name);
+    format!("{name} {loud}")
+}
+'''
+answer = '''
+fn shout(name: &String) -> usize {
+    name.len()
+}
+
+fn greet(name: String) -> String {
+    let loud = shout(&name);
+    format!("{name} {loud}")
+}
+'''
+error = "E0382"
+edits = 2
+ban = ["clone"]
+hints = [
+  "The compiler says where the name went: into `shout`, and `shout` never gives anything back.",
+  "`shout` only counts letters. It doesn't have to own the name for that, a look is enough.",
+  "`fn shout(name: &String)` and `shout(&name)`",
+]
+par = 41
+win = "It turns its pockets inside out. All your things fall out, and two things that aren't yours."
+
+[[fight.turns]]
+show = "greet(\"Boo\")"
+run = "greet(String::from(\"Boo\"))"
+
+[[fight.turns]]
+show = "greet(\"Lint\")"
+run = "greet(String::from(\"Lint\"))"
+
+[[fight.turns]]
+show = "greet(\"\")"
+run = "greet(String::new())"
+
+[[fight]]
+id = "nope-sister"
+role = "stray"
+after = "lend"
+name = "Nope's Sister"
+sprite = "nope-sister"
+enter = "\"he says you got past him,\" she says. \"I'm not him.\""
+goal = "Break this code so that Rust refuses it with `E0499`: two `&mut` to the same thing, and both are still needed. Don't add anything. Putting the lines in another order is enough."
+start = '''
+fn nope() {
+    let mut page = String::from("a");
+    let first = &mut page;
+    first.push('b');
+    let second = &mut page;
+    second.push('c');
+}
+'''
+answer = '''
+fn nope() {
+    let mut page = String::from("a");
+    let first = &mut page;
+    let second = &mut page;
+    first.push('b');
+    second.push('c');
+}
+'''
+wants = "E0499"
+hints = [
+  "This works because `first` is done before `second` comes along. A pen that nobody uses any more doesn't count.",
+  "Make both pens first, and only then write with the first one.",
+]
+par = 45
+win = "\"fine,\" she says. It sounds like it hurts."
+
+[[fight]]
+id = "weeder"
+role = "stray"
+after = "lend"
+name = "Weeder"
+sprite = "weeder"
+enter = "It pulls weeds out of a row, from front to back. Each time the row closes up, and it steps on a flower."
+goal = "Take every 0 out of `row`. The code goes from the front, but when one is gone, everything after it moves up a place. In the end it reaches for a place that isn't there. You may change one line."
+start = '''
+fn weed(row: &mut Vec<i32>) {
+    for i in 0..row.len() {
+        if row[i] == 0 {
+            row.remove(i);
+        }
+    }
+}
+'''
+answer = '''
+fn weed(row: &mut Vec<i32>) {
+    for i in (0..row.len()).rev() {
+        if row[i] == 0 {
+            row.remove(i);
+        }
+    }
+}
+'''
+edits = 1
+hints = [
+  "Try it with 0 0 5. Place 0 goes, and now the second 0 stands in place 0. But the loop is at place 1 already.",
+  "What if you start at the back? Then only things move up that you've already looked at.",
+  "A range can run backwards: `(0..row.len()).rev()`",
+]
+par = 48
+win = "It walks the row backwards, very carefully, and every flower is still there."
+
+[[fight.turns]]
+show = "weed(4 5 6)"
+run = "let mut r = vec![4, 5, 6]; weed(&mut r); r"
+
+[[fight.turns]]
+show = "weed(0 0 5)"
+run = "let mut r = vec![0, 0, 5]; weed(&mut r); r"
+
+[[fight.turns]]
+show = "weed(1 0 0 {2..9} 0)"
+run = "let mut r = vec![1, 0, 0, {2..9}, 0]; weed(&mut r); r"
+
+[[fight]]
+id = "carbon"
+role = "stray"
+after = "clone"
+name = "Carbon"
+sprite = "carbon"
+enter = "It has healed your whole party. It shows you the paper that says so."
+goal = "Everybody in `team` should get 5 health. The code does it neatly, for a copy, and then throws the copy away. You may change two lines, and you don't need `clone`."
+start = '''
+fn heal(team: &mut Vec<i32>) {
+    let mut healed = team.clone();
+    for hp in healed.iter_mut() {
+        *hp += 5;
+    }
+}
+'''
+answer = '''
+fn heal(team: &mut Vec<i32>) {
+    for hp in team.iter_mut() {
+        *hp += 5;
+    }
+}
+'''
+edits = 2
+hints = [
+  "`healed` is a team of its own. What happens to it at the last bracket?",
+  "You've got the pen for the real team: `team` is a `&mut`. Go through that one.",
+  "Take the first line out, and write `for hp in team.iter_mut()`",
+]
+par = 29
+win = "It tears up the paper. You feel better. You really do."
+
+[[fight.turns]]
+show = "heal(10 {1..9})"
+run = "let mut t = vec![10, {1..9}]; heal(&mut t); t"
+
+[[fight.turns]]
+show = "heal(nobody)"
+run = "let mut t = vec![]; heal(&mut t); t"
+
+[[fight.turns]]
+show = "heal(0 0 {5..30})"
+run = "let mut t = vec![0, 0, {5..30}]; heal(&mut t); t"
+
+[[fight]]
+id = "accent"
+role = "stray"
+after = "slice"
+name = "Accent"
+sprite = "accent"
+enter = "\"It's not a decoration,\" it says. \"It's part of my name.\""
+goal = "Give back the first letter of a name. The code cuts off the first byte, and an É is two bytes long, so it saws a letter in half and stops. `chars()` hands out whole letters. You may change one line."
+start = '''
+fn initial(name: &str) -> String {
+    name[..1].to_string()
+}
+'''
+answer = '''
+fn initial(name: &str) -> String {
+    name.chars().take(1).collect()
+}
+'''
+edits = 1
+turns = ["initial(\"Bo\")", "initial(\"Élan\")", "initial(\"ñu\")", "initial(\"€uro\")"]
+hints = [
+  "The numbers in `name[..1]` count bytes and not letters. `B` is one byte, `É` is two, `€` is three.",
+  "`name.chars()` goes letter by letter, and `.take(1)` stops after the first. `.collect()` puts what's left into a `String`.",
+  "`name.chars().take(1).collect()`",
+]
+par = 26
+win = "\"Thank you,\" says Élan. You'd never have known its name."
 
 # ---------------------------------------------------------------------------------------------
 # The boss.

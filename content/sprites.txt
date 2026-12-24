@@ -36,6 +36,8 @@ F bd7f62
 7 f0b44a
 8 9aa4bd
 9 5d6684
+a f5ebe6
+A bbafc9
 
 blob half
 ........
@@ -656,14 +658,14 @@ shield full
 ..88..
 
 moth-up full
-gw.wg
-.wkw.
+Aa.aA
+.aka.
 ..n..
 
 moth-down full
 .....
-.wkw.
-gwnwg
+.aka.
+AanaA
 
 # Things to wear. Hats lie over a head: the last eight rows are the head's own.
 
@@ -855,3 +857,185 @@ NnNNNNnn
 Nnnnnnnn
 NNNNNNNN
 .kk.....
+
+# Strays. Each of them walks around with a problem of its own.
+
+fencepost full
+.......nn.......
+......nnnn......
+.....nnnnnn.....
+.....nwknkwn....
+.....nnnnnnn....
+.....nnkknnn....
+......nnnnN.....
+nnnn..nnnnN..nnn
+nnnnnnnnnnNnnnnn
+NNNN..nnnnN..NNN
+......nnnnN.....
+nnnn..nnnnN..nnn
+nnnnnnnnnnNnnnnn
+NNNN..nnnnN..NNN
+......nnnnN.....
+.....NNNNNNN....
+
+overspill half
+......yy
+....byyc
+...bcccc
+..bccccc
+.bbbbbbb
+bbbbbbbb
+bbwkbbbb
+bbkkbbbb
+bbbbbbbb
+bbbbbkkk
+bbbbkRRR
+bbbbbkkk
+BbbbbbbB
+.BbbbbBB
+..BBBBBB
+..kk....
+
+nil half
+........
+...RRRRR
+..RRrrrr
+.RRrrrrr
+.Rrrrrrr
+RRrrwwrr
+RRrrwkrr
+Rrrrrrrr
+Rrrrrkkk
+RRrrrkwk
+.RRrrrkk
+.RRrrrrr
+..RRrrrr
+...RRrrr
+....RRRR
+...R..R.
+
+nope half
+.r......
+.rr...rr
+..rrrrrr
+..rrrrrr
+.rrrrrrr
+.rrkkrrr
+.rrwwkrr
+.rrwwwrr
+.rrrrrrr
+.rrrkkkk
+.rrkrrrr
+RrrrrrrR
+R.RrrrRR
+R..RRRRR
+....RR..
+...kkk..
+
+nope-sister half
+.p......
+.pp...pp
+..pppppp
+.yypppPp
+.ppppppp
+.ppkkppp
+.ppwwkpp
+.ppwwwpp
+.ppppppp
+.pppkkkk
+.ppkpppp
+PppppppP
+P.PpppPP
+P..PPPPP
+....PP..
+...kkk..
+
+other-one full
+....sssss.......
+...sssssss......
+..sswksskws.ccc.
+..sswwsswws.cccc
+..sssssssss.kwck
+..ssskkksss.wwcw
+...sssssss.ccccc
+....sssss.cckkcc
+...sssssss.cccc.
+..sssssssss.ccc.
+.sssssssssss.ccc
+.ss.sssss.ss.ccc
+....sssss..cccc.
+....ss.ss...cc..
+...sss.sss.ccc..
+...kkk.kkk..c...
+
+boo half
+.....www
+...wwwww
+..wwwwww
+..wwwwww
+.wwwkkww
+.wwwkkww
+.wwwkkww
+.wwwwwww
+.wwwwwkk
+wwwwwwkk
+wwwwwwww
+.wwwwwww
+.wwwwwww
+.ggwwwgg
+..gg.ggw
+..g...gg
+
+weeder full
+.........mm.....
+...mm...mmm..m..
+....mmmmmmm.mm..
+..mmmmmmmmmmm...
+.....mmmmmmm....
+....eeeeeeeee...
+...eewkeeewkee..
+...eewweeewwee..
+...eeeeeeeeeee..
+....eekkkkkee...
+.....eeeeeee....
+..EE.eeeeeee.EE.
+.EwEEEeeeeeEEwE.
+.EwE.EEeeeEE.wE.
+......EE.EE.....
+.....EEE.EEE....
+
+accent half
+.......o
+......oo
+.....oo.
+.....o..
+........
+....iiii
+..iiiiii
+.iiiaaii
+.iiwkiii
+.iiwwiii
+.iiiiiii
+.iiiikkk
+.niiiiii
+..nniiii
+....nnnn
+....n...
+
+carbon full
+wwwwwwwwwww.....
+wggggggggwww....
+wwwwwwwwwwwbbb..
+wgwkwwwwkgwBbbb.
+wwwwwwwwwwwbbbb.
+wgggwkkwgwwBwkb.
+wwwwwwwwwwwbbbb.
+wggggggggwwBbkb.
+wwwwwwwwwwwbbbb.
+wgggggwwwwwBbbb.
+wwwwwwwwwwwbbbb.
+..BBBBBBBBBBBBB.
+...bbbbbbbbbbbb.
+....GG....GG....
+....GG....GG....
+...kkk...kkk....

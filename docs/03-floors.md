@@ -9,7 +9,7 @@ starts the next thing in a list.
 ```toml
 [[fight]]
 id = "nameless-blob"
-role = "guard"             # "guard", "elite" (on a treasure) or "boss"
+role = "guard"             # "guard", "elite" (on a treasure), "stray" or "boss"
 lesson = "let"             # the lesson it belongs to
 name = "Nameless Blob"
 sprite = "blob"            # a picture from content/sprites.txt
@@ -81,3 +81,32 @@ file, and it can't lose its floors.
 2. Run `cargo test --test content`. It compiles your answer and your starting code and tells you what's
    wrong with them.
 3. Run the game. Elites sit in the side rooms.
+
+## Strays
+
+A stray is a monster that walks around instead of standing in a door. The rule for them: **a new monster
+means a new problem.** No lesson has told you about it. Mostly it's code that looks right and isn't, the way
+you'd find it at work.
+
+![The ten strays](images/strays.png)
+
+Two extra words in the file make such problems possible:
+
+- `edits = 1` means that you may only change one line. So you have to find the mistake, and can't just write
+  it all again. `changed_lines` in `src/spell.rs` counts: lines that are new, or lines that are gone,
+  whichever is more.
+- `wants = "E0384"` turns the fight upside down. This one only gives up when the compiler refuses your code,
+  with exactly that error. To break code on purpose you have to know why it worked.
+
+| Stray | What's wrong with the code |
+| --- | --- |
+| Nope | Nothing. Break it with `E0384`: change something that isn't `mut`. |
+| Overspill | Adds two `u8` before making them bigger, so it's too late. |
+| Zero Percent | Divides before it multiplies, and whole numbers drop the rest. |
+| The Other One | A second `let` inside the brackets makes a new label, and the old one never changes. |
+| Fencepost | `1..n` leaves out the last one. |
+| Boo | Uses a name after giving it away. |
+| Nope's Sister | Nothing. Break it with `E0499`: two pens for one page. |
+| Weeder | Takes things out of a list while walking through it from the front. |
+| Carbon | Heals a copy and throws it away. |
+| Accent | Cuts a text after one byte, in the middle of an É. |

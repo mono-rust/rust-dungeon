@@ -227,14 +227,25 @@ pub fn popup(buf: &mut Buffer, screen: Rect, width: u16, height: u16, title: &st
 }
 
 /// The row of keys at the bottom: `[("Enter", "go on"), ...]`.
+/// If they don't all fit, there's a … at the end. The test robot never wants to see that.
 pub fn keys(buf: &mut Buffer, area: Rect, list: &[(&str, &str)]) {
     fill(buf, area, NIGHT);
-    let mut spans = Vec::new();
-    for (key, what) in list {
-        spans.push(Span::styled(format!(" {key} "), bold(NIGHT).bg(SOFT)));
-        spans.push(Span::styled(format!(" {what}  "), fg(SOFT)));
+    let row = |gap: &str| {
+        let mut spans = Vec::new();
+        for (key, what) in list {
+            spans.push(Span::styled(format!(" {key} "), bold(NIGHT).bg(SOFT)));
+            spans.push(Span::styled(format!(" {what}{gap}"), fg(SOFT)));
+        }
+        Line::from(spans)
+    };
+    // The gap behind the last key doesn't have to fit.
+    let fits = |line: &Line, gap: usize| line.width() <= area.width as usize + gap;
+    let (wide, tight) = (row("  "), row(" "));
+    let (line, fits) = if fits(&wide, 2) { (wide, true) } else { (tight.clone(), fits(&tight, 1)) };
+    Paragraph::new(line).render(area, buf);
+    if !fits {
+        buf.set_string(area.right() - 1, area.y, "…", fg(SOFT));
     }
-    Paragraph::new(Line::from(spans)).render(area, buf);
 }
 
 /// A bar such as a health bar. `part` is from 0.0 to 1.0. It moves in eighths of a cell.

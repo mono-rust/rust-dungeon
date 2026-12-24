@@ -5,7 +5,7 @@
 //! holes, checks the monster's rules (words you may not or must use), and scores the outcome.
 
 use crate::content::{Fight, Turn};
-use crate::judge::{End, Event, Job, Run};
+use crate::judge::{End, Event, Job, Problem, Run};
 use crate::rng::Rng;
 use crate::tokens;
 
@@ -40,6 +40,8 @@ fn fill(text: &str, rng: &mut Rng, known: &mut Vec<(String, i32)>) -> String {
     out + rest
 }
 
+const HAPPY: &str = "pub fn fight() { begin(1, 1); lose(\"It works. That's the last thing it wanted, so it's delighted.\"); }";
+
 /// A fight with its numbers filled in.
 #[derive(Debug, Clone)]
 pub struct Prepared {
@@ -67,7 +69,9 @@ impl Prepared {
                 }
             })
             .collect();
-        Self { fight: fight.clone(), turns, arena: fill_each(&fight.arena, rng) }
+        // Whoever wants an error is happy when there is none.
+        let arena = if fight.wants.is_some() { HAPPY } else { &fight.arena };
+        Self { fight: fight.clone(), turns, arena: fill_each(arena, rng) }
     }
 
     /// `files` are the ones that belong to an answer from outside, see `submit.rs`.
@@ -86,9 +90,42 @@ impl Prepared {
         if let Some(word) = self.fight.ban.iter().find(|w| tokens::uses(code, w)) {
             return Some(format!("{} doesn't allow `{word}` here.", self.fight.name));
         }
+        if let Some(most) = self.fight.edits {
+            let changed = changed_lines(&self.fight.start, code);
+            if changed > most {
+                let lines = if most == 1 { "one line".to_string() } else { format!("{most} lines") };
+                return Some(format!("{} only allows you to change {lines}, and you've changed {changed}.", self.fight.name));
+            }
+        }
         let missing = self.fight.need.iter().find(|w| !tokens::uses(code, w))?;
         Some(format!("{} can only be beaten with `{missing}`.", self.fight.name))
     }
+}
+
+/// How many lines are different, whichever is more: lines that are new or lines that are gone.
+/// Empty lines, remarks and spaces at the edges don't count.
+pub fn changed_lines(before: &str, after: &str) -> usize {
+    fn lines(code: &str) -> Vec<&str> {
+        code.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).collect()
+    }
+    let (old, new) = (lines(before), lines(after));
+    let extra = |of: &[&str], than: &[&str]| {
+        let mut than = than.to_vec();
+        of.iter().filter(|l| than.iter().position(|t| t == *l).map(|i| than.remove(i)).is_none()).count()
+    };
+    extra(&new, &old).max(extra(&old, &new))
+}
+
+/// This monster wants to be refused, and that's what the compiler did: a fight as if it had run.
+pub fn refused_as_wanted(fight: &Fight, problems: &[Problem]) -> Option<Run> {
+    let wants = fight.wants.as_ref()?;
+    problems.iter().find(|p| p.yours && p.code.as_ref() == Some(wants))?;
+    let events = vec![
+        Event::Called { call: "rustc".into(), gave: format!("error[{wants}]") },
+        Event::HurtFoe { damage: 1, left: 0, text: "Rust refuses it, and that's what hurts.".into(), what: String::new() },
+        Event::Win("It has never lost an argument before".into()),
+    ];
+    Some(Run { events, end: End::Finished, warnings: Vec::new() })
 }
 
 fn fill_each(text: &str, rng: &mut Rng) -> String {
@@ -142,6 +179,16 @@ mod tests {
                 text[4..text.len() - 1].split(", ").map(|n| n.parse().unwrap()).collect();
             assert!((4..=6).contains(&numbers[0]) && (10..=12).contains(&numbers[1]), "{text}");
         }
+    }
+
+    #[test]
+    fn counts_changed_lines() {
+        let before = "fn a() {\n    b();\n    c();\n}";
+        assert_eq!(changed_lines(before, before), 0);
+        assert_eq!(changed_lines(before, "// hi\nfn a() {\n\n  b();\n    d();\n}"), 1);
+        assert_eq!(changed_lines(before, "fn a() {\n    b();\n}"), 1, "taking one out is a change");
+        assert_eq!(changed_lines(before, "fn a() {\n    b();\n    b();\n    c();\n}"), 1, "so is writing one twice");
+        assert_eq!(changed_lines(before, "fn a() {\n    x();\n    y();\n    c();\n}"), 2);
     }
 
     #[test]

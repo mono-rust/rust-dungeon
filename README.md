@@ -56,6 +56,8 @@ Every fight has three tabs. `Ctrl+N` goes from one to the next.
 - **Scraps** are quick fights with small monsters, no typing. Every idea you've learned is a move that
   works the way it works in Rust: `let` pins a plan so it can't change, `move` takes something away for
   good, `&mut` makes everybody else wait.
+- **Strays** wander about with code that looks right and isn't. Find the mistake, and change one line, or
+  two. A few of them want the opposite: break code that works, with exactly the error they ask for.
 - **Bosses** are too quick to fight by hand. You write how you fight, and then you watch: both of you are
   on the screen, and the line of your code that runs is lit.
 - **Golems** do exactly what your code tells them. That's harder than it sounds.

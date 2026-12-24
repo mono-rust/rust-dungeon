@@ -8,8 +8,8 @@
 # write `turn`. That isn't a gift either. It's one more thing to use well, or badly.
 #
 # `from` says how you get it: `forge` (it has its own puzzle there), `fight:ID` (beat that one),
-# `stars` (both extra stars on every guard of its floor), or `ring:ID`.
-# `colors` repaints your clothes: 1 2 hair, 3 4 coat, 5 6 cape, 7 scarf, 8 9 shield.
+# `stars` (both extra stars on every guard of its floor), or `strays` (every stray on its floor).
+# `colors` repaints your clothes: 1 2 hair, 3 4 coat, 5 6 cape, 7 scarf, 8 9 shield, a A Lint.
 
 # ----------------------------------------------------------------------------- floor 1, the forge
 
@@ -229,6 +229,16 @@ colors = { 7 = "8fd8ff", 5 = "3a4a8c", 6 = "252f5e" }
 stars = 3
 from = "stars"
 what = "For somebody who beat every guard of the first floor without a hint, and in as few pieces as it gets."
+
+[[gear]]
+id = "blue-lint"
+floor = 1
+slot = "lint"
+name = "Lint, dusted blue"
+colors = { a = "8fd8ff", A = "5596ee" }
+stars = 2
+from = "strays"
+what = "\"It's only pollen,\" says Lint, and flies past the shield to look at it again."
 
 # ----------------------------------------------------------------------------- floor 2, the forge
 
@@ -497,6 +507,16 @@ colors = { 3 = "f2c84b", 4 = "a8761f", 5 = "f4efe2", 6 = "b8b2c4" }
 stars = 3
 from = "stars"
 what = "For somebody who beat every guard of the second floor without a hint, and in as few pieces as it gets."
+
+[[gear]]
+id = "ember-lint"
+floor = 2
+slot = "lint"
+name = "Lint, a bit too close to the fire"
+colors = { a = "f2913d", A = "8c2a3e" }
+stars = 2
+from = "strays"
+what = "The edges still glow. Lint insists it was on purpose."
 
 # ----------------------------------------------------------------------------- the ring
 

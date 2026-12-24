@@ -54,6 +54,8 @@ pub struct Save {
     pub pages: Vec<(usize, usize)>,
     pub scraps_won: usize,
     pub scraps_seen: usize,
+    /// Lint has said what a stray is.
+    pub stray_seen: bool,
     pub faints: usize,
     /// Floors whose boss is beaten.
     pub cleared: Vec<usize>,
@@ -91,6 +93,7 @@ impl Default for Save {
             pages: Vec::new(),
             scraps_won: 0,
             scraps_seen: 0,
+            stray_seen: false,
             faints: 0,
             cleared: Vec::new(),
             dungeon: None,
@@ -129,8 +132,16 @@ impl Game {
         if save.blade.iter().sum::<i32>() > IRON {
             save.blade = FIRST_BLADE.to_vec();
         }
+        let floors = content::load()?;
+        let mut rng = rng;
+        // A floor from an older version of the game may be missing its strays.
+        if let Some(dungeon) = &mut save.dungeon
+            && let Some(floor) = floors.get(dungeon.floor.wrapping_sub(1))
+        {
+            dungeon.bring_strays(floor, |id| save.beaten.contains_key(id), &mut rng);
+        }
         Ok(Self {
-            floors: content::load()?,
+            floors,
             wardrobe: content::wardrobe()?,
             sprites: pixels::load(),
             palette: pixels::palette(),
@@ -233,6 +244,7 @@ impl Game {
         }
         if let Some(d) = &mut self.save.dungeon {
             d.remove(&What::Fight(fight.id.clone()));
+            d.remove(&What::Stray(fight.id.clone()));
         }
         self.store();
     }

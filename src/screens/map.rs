@@ -89,6 +89,12 @@ impl Map {
         let Some(dungeon) = &mut game.save.dungeon else { return Go::Close };
         dungeon.hero = to;
         dungeon.look();
+        let stray = dungeon.things.iter().any(|t| matches!(t.what, What::Stray(_)) && dungeon.lit(t.at));
+        if stray && !game.save.stray_seen {
+            game.save.stray_seen = true;
+            self.way.clear();
+            game.news.push("\"That one's a stray,\" Lint whispers. \"It wanders about with a problem that no stone will tell you about. But you know enough to work it out.\"".into());
+        }
         if let Some(i) = dungeon.move_mobs(&mut game.rng) {
             let mob = dungeon.things[i].clone();
             return self.touch(game, mob);
@@ -110,6 +116,15 @@ impl Map {
                 if skipped && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
                     game.tell("Lint tugs at your sleeve. \"There's a glowing stone in this room, and it's about this one. Walk into it again if you'd rather just fight.\"");
+                    return Go::Stay;
+                }
+                Go::Open(Box::new(Duel::new(fight, game)))
+            }
+            What::Stray(id) => {
+                let Some(fight) = game.fight(id).cloned() else { return Go::Stay };
+                if !game.save.read.contains(&fight.after) && self.warned.as_ref() != Some(id) {
+                    self.warned = Some(id.clone());
+                    game.tell("\"Not yet,\" says Lint. \"Its stone is further on. Walk into it again if you're curious anyway.\"");
                     return Go::Stay;
                 }
                 Go::Open(Box::new(Duel::new(fight, game)))
@@ -308,7 +323,7 @@ impl Screen for Map {
         paint::keys(
             buf,
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
-            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
+            &[("arrows", "walk"), ("Tab", "next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
         );
         if self.menu {
             let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);
@@ -328,13 +343,14 @@ impl Screen for Map {
 }
 
 fn draw_help(buf: &mut Buffer, area: Rect) {
-    let inner = paint::popup(buf, area, 68, 22, "What's what", paint::GOLD);
+    let inner = paint::popup(buf, area, 68, 23, "What's what", paint::GOLD);
     let rows: &[(&str, ratatui::style::Color, &str)] = &[
         ("@†", paint::GOLD, "you"),
         ("▟▙", paint::CYAN, "a glowing stone: a new idea, with a story and a try-out"),
         ("òó", paint::EMBER, "a guard: beat it with code to open the door"),
         ("ÒÓ", paint::PURPLE, "sits on a treasure: harder, and you may walk past it"),
         ("••", paint::RED, "something small: a quick scrap with the moves you know"),
+        ("°°", paint::CYAN, "a stray: it has a problem you haven't seen yet"),
         ("◢◣", paint::EMBER, "a fire: rest, or make a move stronger"),
         ("▀┳", paint::SOFT, "the forge: things to make, your blade, and the ring"),
         ("▣▣", paint::BLUE, "a golem: it walks exactly as your code tells it to"),
@@ -369,6 +385,7 @@ fn sign(game: &Game, thing: &Thing) -> (&'static str, (u8, u8, u8)) {
             Some(Role::Golem) => ("▣▣", (150, 190, 220)),
             _ => (blink(game, thing, "òó", "──"), (242, 158, 80)),
         },
+        What::Stray(_) => (blink(game, thing, "°°", "──"), (124, 222, 180)),
         What::Boss => (blink(game, thing, "◣◢", "▂▂"), (250, 80, 70)),
         What::Mob(_) => (blink(game, thing, "••", "··"), (238, 98, 92)),
         What::Camp => {
@@ -433,7 +450,7 @@ fn draw_world(game: &Game, dungeon: &Dungeon, buf: &mut Buffer, area: Rect, fade
             }
             if let Some(i) = dungeon.thing_at(at) {
                 let thing = &dungeon.things[i];
-                let moves = matches!(thing.what, What::Mob(_));
+                let moves = matches!(thing.what, What::Mob(_) | What::Stray(_));
                 // Things that walk are only shown where you can see them right now.
                 if light > 0.0 || !moves {
                     let (text, own) = sign(game, thing);
@@ -471,6 +488,15 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
     put(buf, vec![Line::default()], 1);
     if let Some((_, text)) = Map::goal(game) {
         put(buf, paint::wrap(&text, w, fg(paint::TEXT)), 1);
+    }
+    let strays: Vec<&str> = floor.with_role(Role::Stray).map(|s| s.id.as_str()).collect();
+    if !strays.is_empty() {
+        let beaten = strays.iter().filter(|id| save.beaten.contains_key(**id)).count();
+        let line = vec![
+            Span::styled("°° ", bold(paint::CYAN)),
+            Span::styled(format!("strays: {beaten} of {}", strays.len()), fg(paint::SOFT)),
+        ];
+        put(buf, vec![Line::from(line)], 1);
     }
     let carried = game.carried();
     if !carried.is_empty() {

@@ -35,6 +35,8 @@ pub enum What {
     Stone(String),
     /// A monster you beat with code. It stands in a doorway or on a treasure.
     Fight(String),
+    /// A monster with a problem of its own. It wanders about, but it never comes after you.
+    Stray(String),
     /// The boss, with all its stages.
     Boss,
     /// A small monster that walks around. The text is its kind.
@@ -240,9 +242,22 @@ impl Dungeon {
         }
         let hole = d.free_spot(main_rooms[0], rng)?;
         d.things.push(Thing { what: What::Hole, at: hole });
+        // Strays live behind the lesson they need, in the road or next to it.
+        for stray in floor.with_role(Role::Stray) {
+            let after = lessons.iter().position(|l| *l == stray.after).unwrap_or(0);
+            let homes: Vec<Room> = main_rooms[after + 1..lessons.len()]
+                .iter()
+                .chain(side.iter().zip(&side_rooms).filter(|((from, _, _), _)| *from > after).map(|(_, room)| room))
+                .copied()
+                .collect();
+            // The last lesson has no room behind it but the boss's.
+            let home = if homes.is_empty() { main_rooms[lessons.len()] } else { *rng.pick(&homes) };
+            let at = d.free_spot(home, rng)?;
+            d.things.push(Thing { what: What::Stray(stray.id.clone()), at });
+        }
         // Small monsters live anywhere but in the first room and with the boss.
         if !mobs.is_empty() {
-            for i in 0..6 {
+            for i in 0..4 {
                 let homes = main_rooms[1..lessons.len()].iter().chain(&side_rooms).collect::<Vec<_>>();
                 let at = d.free_spot(*homes[(i * 2 + rng.below(2)) % homes.len()], rng)?;
                 d.things.push(Thing { what: What::Mob(rng.pick(mobs).to_string()), at });
@@ -255,6 +270,25 @@ impl Dungeon {
         }
         d.look();
         Some(d)
+    }
+
+    /// Puts every stray that is neither here nor beaten next to the stone of its lesson.
+    pub fn bring_strays(&mut self, floor: &Floor, beaten: impl Fn(&str) -> bool, rng: &mut Rng) {
+        for stray in floor.with_role(Role::Stray) {
+            let what = What::Stray(stray.id.clone());
+            if beaten(&stray.id) || self.find(&what).is_some() {
+                continue;
+            }
+            let Some(stone) = self.find(&What::Stone(stray.after.clone())).map(|t| t.at) else { continue };
+            let free: Vec<Pos> = (-3..=3)
+                .flat_map(|dx| (-2..=2).map(move |dy| (stone.0 + dx, stone.1 + dy)))
+                .filter(|&at| self.tile(at) == Tile::Floor && at != self.hero && self.thing_at(at).is_none())
+                .collect();
+            if !free.is_empty() {
+                let at = *rng.pick(&free);
+                self.things.push(Thing { what, at });
+            }
+        }
     }
 
     /// A floor tile in the room with nothing on it and nothing right next to it. The middle row
@@ -375,11 +409,12 @@ impl Dungeon {
     /// Small monsters take a step. Gives back the kind of one that walked into you.
     pub fn move_mobs(&mut self, rng: &mut Rng) -> Option<usize> {
         for i in 0..self.things.len() {
-            if !matches!(self.things[i].what, What::Mob(_)) {
+            let is_mob = matches!(self.things[i].what, What::Mob(_));
+            if !is_mob && !matches!(self.things[i].what, What::Stray(_)) {
                 continue;
             }
             let at = self.things[i].at;
-            let hunting = distance(at, self.hero) <= 6.0 && self.sees(at, self.hero);
+            let hunting = is_mob && distance(at, self.hero) <= 6.0 && self.sees(at, self.hero);
             let to = if hunting && rng.chance(60) {
                 let (dx, dy) = (self.hero.0 - at.0, self.hero.1 - at.1);
                 if dx.abs() > dy.abs() { (at.0 + dx.signum(), at.1) } else { (at.0, at.1 + dy.signum()) }
@@ -390,7 +425,10 @@ impl Dungeon {
                 continue;
             };
             if to == self.hero {
-                return Some(i);
+                if is_mob {
+                    return Some(i);
+                }
+                continue;
             }
             if self.tile(to) == Tile::Floor && self.thing_at(to).is_none() {
                 self.things[i].at = to;
@@ -442,6 +480,22 @@ mod tests {
     use super::*;
     use crate::content;
 
+    #[test]
+    fn strays_come_to_older_floors_once() {
+        for floor in &content::load().unwrap() {
+            let mut rng = Rng::new(5);
+            let mut d = Dungeon::new(floor, &["rat"], &mut rng);
+            let strays = |d: &Dungeon| d.things.iter().filter(|t| matches!(t.what, What::Stray(_))).count();
+            let all = floor.with_role(Role::Stray).count();
+            assert_eq!(strays(&d), all);
+            d.things.retain(|t| !matches!(t.what, What::Stray(_)));
+            d.bring_strays(floor, |id| id == "nope", &mut rng);
+            assert_eq!(strays(&d), all - usize::from(floor.number == 1), "all but the beaten one");
+            d.bring_strays(floor, |id| id == "nope", &mut rng);
+            assert_eq!(strays(&d), all - usize::from(floor.number == 1), "and nobody twice");
+        }
+    }
+
     fn build(seed: u64) -> (Floor, Dungeon) {
         let floor = content::load().unwrap().remove(0);
         let d = Dungeon::new(&floor, &["rat"], &mut Rng::new(seed));
@@ -452,7 +506,7 @@ mod tests {
     fn every_dungeon_can_be_finished_in_order() {
         for seed in 0..60 {
             let (floor, mut d) = build(seed);
-            d.things.retain(|t| !matches!(t.what, What::Mob(_) | What::Scribble(_)));
+            d.things.retain(|t| !matches!(t.what, What::Mob(_) | What::Scribble(_) | What::Stray(_)));
             for (i, lesson) in floor.lessons.iter().enumerate() {
                 let stone = d.find(&What::Stone(lesson.id.clone())).unwrap().at;
                 assert!(d.way_to(stone, false).is_some(), "seed {seed}: no way to {}", lesson.id);

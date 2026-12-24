@@ -40,6 +40,7 @@ impl Robot {
     fn tick(&mut self, dt: f32) {
         self.pile.tick(&mut self.game, dt);
         self.pile.draw(&self.game, &mut self.buf);
+        assert!(!self.footer().contains('…'), "keys cut off: {}", self.footer());
     }
 
     fn press(&mut self, code: KeyCode) {
@@ -90,6 +91,9 @@ impl Robot {
     fn fight_on_screen(&self) -> Fight {
         let title = self.rows()[0].clone();
         let all: Vec<&Fight> = self.game.floors.iter().flat_map(|f| &f.fights).chain(self.game.wardrobe.fights()).filter(|f| title.contains(&f.name)).collect();
+        // "Nope's Sister" is not "Nope".
+        let longest = all.iter().map(|f| f.name.len()).max().unwrap_or(0);
+        let all: Vec<&Fight> = all.into_iter().filter(|f| f.name.len() == longest).collect();
         let part = title.split("part ").nth(1).and_then(|p| p[..1].parse::<usize>().ok()).unwrap_or(1);
         (*all.get(part - 1).unwrap_or_else(|| panic!("no fight for {title}"))).clone()
     }
@@ -98,12 +102,12 @@ impl Robot {
     fn act(&mut self) {
         let footer = self.footer();
         let has = |s: &str| footer.contains(s);
-        if has("to the next thing") {
+        if has("next thing") {
             let before = self.game.save.dungeon.as_ref().unwrap().hero;
             self.press(KeyCode::Tab);
             for _ in 0..60 {
                 self.tick(0.1);
-                if !self.footer().contains("to the next thing") {
+                if !self.footer().contains("next thing") {
                     return;
                 }
             }
@@ -211,7 +215,7 @@ fn a_robot_finishes_the_game_in_a_big_window() {
 fn the_hole_leads_to_the_boss_and_out_again() {
     let mut robot = Robot::new(4, 100, 30);
     robot.press(KeyCode::Enter);
-    while !robot.footer().contains("to the next thing") {
+    while !robot.footer().contains("next thing") {
         robot.act();
     }
     let d = robot.game.save.dungeon.as_mut().unwrap();
@@ -225,7 +229,7 @@ fn the_hole_leads_to_the_boss_and_out_again() {
         _ => KeyCode::Up,
     };
     robot.press(key);
-    assert!(robot.footer().contains("to the next thing"), "the first step only warns");
+    assert!(robot.footer().contains("next thing"), "the first step only warns");
     robot.press(key);
     for _ in 0..40 {
         if robot.game.save.cleared.contains(&1) {
@@ -366,6 +370,46 @@ fn everything_at_the_forge_can_be_won() {
     assert!(missing.is_empty(), "{missing:?}");
     assert_eq!(robot.game.skills().len(), 3);
     assert_eq!(robot.game.save.hp, 30, "nothing of it makes you stronger");
+}
+
+/// Strays: every one of them can be met and beaten, and all of a floor bring something for Lint.
+#[test]
+fn every_stray_can_be_beaten() {
+    let mut robot = Robot::new(9, 80, 24);
+    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint")] {
+        robot.game.enter_floor(number);
+        let floor = robot.game.floors[number - 1].clone();
+        for stray in floor.fights.iter().filter(|f| f.role == rust_dungeon::content::Role::Stray) {
+            assert!(!robot.game.owns(prize));
+            let d = robot.game.save.dungeon.as_ref().unwrap();
+            assert!(d.find(&What::Stray(stray.id.clone())).is_some(), "{} walks around", stray.id);
+            robot.pile = Pile::new(rust_dungeon::screens::fight(stray.clone(), &mut robot.game));
+            robot.tick(0.1);
+            robot.act();
+            let d = robot.game.save.dungeon.as_ref().unwrap();
+            assert!(d.find(&What::Stray(stray.id.clone())).is_none(), "{} is gone", stray.id);
+        }
+        assert!(robot.game.owns(prize));
+    }
+}
+
+/// Somebody who wants an error isn't impressed by code that works, or by another error.
+#[test]
+fn nope_wants_its_own_error() {
+    let mut robot = Robot::new(9, 80, 24);
+    let nope = robot.game.fight("nope").unwrap().clone();
+    robot.pile = Pile::new(rust_dungeon::screens::fight(nope.clone(), &mut robot.game));
+    for (code, says) in [(nope.start.as_str(), "delighted"), ("fn nope() { let a: i32 = true; }", "It wants E0384")] {
+        robot.write_code(code);
+        robot.ctrl('r');
+        let started = Instant::now();
+        while !robot.words().contains(says) || !robot.footer().contains("cast") {
+            assert!(started.elapsed() < Duration::from_secs(20), "{says}\n{}", robot.rows().join("\n"));
+            robot.tick(0.1);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+    assert!(robot.game.save.beaten.is_empty());
 }
 
 /// The three places for code, one after the other, in one fight.

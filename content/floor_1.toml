@@ -1113,6 +1113,170 @@ par = 35
 win = "It bows, and a pebble falls out of its ear. In its chest, something small begins to glow."
 
 # ---------------------------------------------------------------------------------------------
+# Strays. They walk around, and each one is a problem that no lesson has shown yet: mostly code
+# that looks right and isn't. That's how it is outside, too.
+
+[[fight]]
+id = "nope"
+role = "stray"
+after = "mut"
+name = "Nope"
+sprite = "nope"
+enter = "\"nope,\" it says, before you've done anything at all."
+goal = "It only gives in when Rust does not. Break this code: the compiler must refuse it with `E0384`, which means that something without `mut` gets a second value. Code that works makes it happy. So does any other error."
+start = '''
+fn nope() {
+    let mut rock = 1;
+    println!("{rock}");
+    rock = 2;
+    println!("{rock}");
+}
+'''
+answer = '''
+fn nope() {
+    let rock = 1;
+    println!("{rock}");
+    rock = 2;
+    println!("{rock}");
+}
+'''
+wants = "E0384"
+hints = [
+  "Right now `rock` is allowed to change. Who gave it permission?",
+  "Take the `mut` away.",
+]
+par = 25
+win = "\"no no no no,\" it says, and then, very quietly, \"yes\"."
+
+[[fight]]
+id = "overspill"
+role = "stray"
+after = "as"
+name = "Overspill"
+sprite = "overspill"
+enter = "It swallowed 200 coins, and then 100 more. It says there are 44 in it. It doesn't look well."
+goal = "Each bag holds up to 255 coins, so its number fits in a `u8`. Two bags together may be too much for one. Give back the real sum, without a crash. You may change one line."
+start = '''
+fn sum(a: u8, b: u8) -> u32 {
+    (a + b) as u32
+}
+'''
+answer = '''
+fn sum(a: u8, b: u8) -> u32 {
+    a as u32 + b as u32
+}
+'''
+edits = 1
+turns = ["sum(3, 4)", "sum(200, 100)", "sum({130..255}, {130..255})", "sum(255, 255)"]
+hints = [
+  "`a + b` happens first, while both are still small jugs. By the time `as u32` comes along, it has already spilled.",
+  "Pour first, add later: make both of them bigger before the `+`.",
+  "`a as u32 + b as u32`",
+]
+par = 22
+win = "It burps up 256 coins. They were in there the whole time."
+
+[[fight]]
+id = "nil"
+role = "stray"
+after = "fn"
+name = "Zero Percent"
+sprite = "nil"
+enter = "It has drunk half of the pond. It tells everybody that it was zero percent."
+goal = "How many percent of `all` is `part`? Whole numbers are fine, and what's left over may go. The code says 0 nearly every time. You may change one line."
+start = '''
+fn percent(part: i32, all: i32) -> i32 {
+    part / all * 100
+}
+'''
+answer = '''
+fn percent(part: i32, all: i32) -> i32 {
+    part * 100 / all
+}
+'''
+edits = 1
+turns = ["percent(1, 2)", "percent(3, 4)", "percent({1..49}, 50)", "percent({1..30}, {31..99})"]
+hints = [
+  "`1 / 2` with whole numbers is 0, and 100 times 0 is still 0.",
+  "The dropping happens when you divide. So divide as late as you can.",
+  "`part * 100 / all`",
+]
+par = 20
+win = "\"fifty,\" it says, astonished. \"it was fifty.\""
+
+[[fight]]
+id = "other-one"
+role = "stray"
+after = "if"
+name = "The Other One"
+sprite = "other-one"
+enter = "Two of them, with the same name. One of them only exists between two curly brackets."
+goal = "With a `rage` of more than 3 the hit should be 20, and otherwise 5. This code always hits for 5, because the `power` inside the brackets is a new one, and it's gone when they close. You may change two lines."
+start = '''
+fn strike(rage: i32) -> i32 {
+    let power = 5;
+    if rage > 3 {
+        let power = 20;
+    }
+    power
+}
+'''
+answer = '''
+fn strike(rage: i32) -> i32 {
+    let mut power = 5;
+    if rage > 3 {
+        power = 20;
+    }
+    power
+}
+'''
+edits = 2
+turns = ["strike(2)", "strike(3)", "strike(4)", "strike({5..90})"]
+hints = [
+  "`let` always makes something new. Inside the brackets you don't want a new one, you want the old one to change.",
+  "So no `let` in there, just `power = 20;`. And then Rust will want to know if that's allowed.",
+  "`let mut power = 5;` at the top, and `power = 20;` inside.",
+]
+par = 28
+win = "They look at each other. Then there's only one."
+
+[[fight]]
+id = "fencepost"
+role = "stray"
+after = "for"
+name = "Fencepost"
+sprite = "fencepost"
+enter = "It counts its posts. Nine. It counts again. Nine. It used to be ten, and it's sure of that."
+goal = "The posts are numbered from 1 to `posts`. Add up all the numbers. The code always comes out too low. You may change one line."
+start = '''
+fn count(posts: i32) -> i32 {
+    let mut sum = 0;
+    for post in 1..posts {
+        sum += post;
+    }
+    sum
+}
+'''
+answer = '''
+fn count(posts: i32) -> i32 {
+    let mut sum = 0;
+    for post in 1..=posts {
+        sum += post;
+    }
+    sum
+}
+'''
+edits = 1
+turns = ["count(1)", "count(2)", "count(10)", "count({20..99})"]
+hints = [
+  "`count(2)` should be 1 and 2, so 3. Which posts does the loop really visit?",
+  "`1..posts` stops before the last one. There's a way to write it that doesn't.",
+  "`1..=posts`",
+]
+par = 31
+win = "\"ten,\" it says. It says it again, just because it can."
+
+# ---------------------------------------------------------------------------------------------
 # The boss.
 
 [[fight]]

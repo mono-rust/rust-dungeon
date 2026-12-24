@@ -261,10 +261,18 @@ impl Duel {
             Verdict::Broken(why) => self.say("Lint", vec![format!("⟦{why}⟧")]),
             Verdict::Refused(problems) => {
                 let new = game.meet_errors(&problems);
+                if let Some(run) = spell::refused_as_wanted(self.fight(), &problems) {
+                    self.phase = Phase::Playing { events: run.events.clone().into(), run, wait: 0.15 };
+                    self.message = Message::Task;
+                    return;
+                }
                 let first = &problems[0];
                 let mut lines = vec![problem_line(first)];
                 lines.extend(new.iter().map(|code| found_line(code)));
                 let mut text = vec![lint::explain(first)];
+                if let Some(wants) = &self.fight().wants {
+                    text.insert(0, format!("«It wants `{wants}`, and this is something else.»"));
+                }
                 if let Some(help) = first.help.first().filter(|_| first.yours) {
                     text.push(format!("‹The compiler suggests:› {help}"));
                 }
@@ -553,6 +561,11 @@ impl Duel {
                 game.tell("The golem digs in its chest and holds out three shards.");
                 game.store();
             }
+            Role::Stray => {
+                game.save.shards += 2;
+                game.tell("It leaves two shards behind.");
+                game.store();
+            }
             Role::Boss => {
                 game.clear_floor();
                 game.tell("You feel stronger: 5 more health, and all of it back.");
@@ -741,7 +754,7 @@ impl Screen for Duel {
                     Tab::File if new_file => ("Ctrl+S", "new file"),
                     Tab::Pad => ("Ctrl+L", "clean pad"),
                     _ if !self.last_problems.is_empty() => ("Ctrl+O", "full error"),
-                    _ if !self.log.is_empty() => ("Ctrl+O", "the fight again"),
+                    _ if !self.log.is_empty() => ("Ctrl+O", "watch again"),
                     Tab::File => ("Tab", "complete"),
                     Tab::Answer => ("Ctrl+L", "start over"),
                 });
@@ -939,6 +952,22 @@ impl Duel {
         }
     }
 
+    /// What this monster is particular about, on the lower edge of the code.
+    fn draw_rules(&self, buf: &mut Buffer, area: Rect) {
+        let rule = if let Some(wants) = &self.fight().wants {
+            Some((format!(" it wants error[{wants}] "), true))
+        } else {
+            self.fight().edits.map(|most| {
+                let changed = spell::changed_lines(&self.fight().start, &self.editor.text());
+                (format!(" {changed} of {most} {} changed ", if most == 1 { "line" } else { "lines" }), changed <= most)
+            })
+        };
+        if let Some((rule, fine)) = rule {
+            let x = area.right().saturating_sub(rule.chars().count() as u16 + 2);
+            buf.set_string(x, area.bottom() - 1, rule, if fine { fg(paint::GOLD) } else { bold(paint::RED) });
+        }
+    }
+
     fn draw_code(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let mut area = area;
         let given = self.fight().given.trim_matches('\n').to_string();
@@ -959,6 +988,7 @@ impl Duel {
             _ => paint::EDGE,
         };
         let inner = paint::panel(buf, area, "", edge);
+        self.draw_rules(buf, area);
         // The tabs, on the upper edge.
         let mut spans = vec![Span::raw(" ")];
         for (i, (tab, name)) in TABS.iter().enumerate() {
@@ -1192,6 +1222,8 @@ fn forge_fight(game: &Game) -> Fight {
         ),
         skills: false,
         floor: 0,
+        wants: None,
+        edits: None,
         ban: Vec::new(),
         need: Vec::new(),
         hints: vec![

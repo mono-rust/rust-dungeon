@@ -52,6 +52,21 @@ The aim: a fight should be more than a line of text that says "swings for 5 dama
 - **Decided:** gear never makes a fight easier. So the old treasures with extra damage, guard and health are
   gone, and the blade always has iron for 32 damage, no matter how far you've come.
 
+## Round 5: strays (24 December 2026)
+
+The aim: new monsters also mean new problems to solve.
+
+- Ten monsters that walk around, five on each floor. Each has a problem that no lesson has shown: adding too
+  late, dividing too early, a label that hides another one, use after move, and so on.
+- Two new kinds of fight for them: "change only one line", and "make the compiler refuse this, with exactly
+  this error".
+- Every stray of a floor beaten: something new for Lint to wear.
+- Played by hand: Carbon forbade the very code it started with, so you couldn't try it and see what's wrong.
+  Now you can. In the smallest window the last keys at the bottom were cut off. Now they fit, and the test
+  robot looks at that line all the time.
+- A save from an older version gets the strays too.
+- 89 tests.
+
 ## Ideas for later
 
 - Floors: structs and enums, `Option` and `Result`, lists and iterators, traits, lifetimes, smart pointers,
