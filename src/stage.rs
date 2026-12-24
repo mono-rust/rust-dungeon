@@ -110,6 +110,8 @@ pub struct FoeActor {
     flash: f32,
     push: f32,
     crumble: f32,
+    /// It walks off to the right, and this is how far it is.
+    walk: f32,
     windup: f32,
     calm: f32,
     guard: f32,
@@ -402,6 +404,13 @@ impl Stage {
         0.55
     }
 
+    /// It has somewhere else to be.
+    pub fn foe_leaves(&mut self, foe: usize) -> f32 {
+        self.foes[foe].walk = 0.01;
+        self.foe_says(0.0, foe, Mood::Bye);
+        1.1
+    }
+
     pub fn foe_splits(&mut self, foe: usize) -> f32 {
         let mut half = FoeActor::new(&self.foes[foe].sprite);
         (half.health, half.shown, half.flash) = (self.foes[foe].health, self.foes[foe].health, 1.0);
@@ -491,7 +500,7 @@ impl Stage {
     }
 
     pub fn is_dead(&self, foe: usize) -> bool {
-        self.foes[foe].crumble > 0.0
+        self.foes[foe].crumble > 0.0 || self.foes[foe].walk > 0.0
     }
 
     pub fn set_hero_health(&mut self, part: f32) {
@@ -571,7 +580,7 @@ impl Stage {
     /// The big light goes to whoever does something, and rests on the monster in between.
     fn follow(&mut self, dt: f32) {
         let mine = matches!(self.hero.act, Act::Attack(..) | Act::Cheer | Act::Hurt);
-        let its = self.foes.iter().position(|f| f.leap.is_some() || f.windup > 0.0).or(self.foes.iter().position(|f| f.crumble == 0.0));
+        let its = self.foes.iter().position(|f| f.leap.is_some() || f.windup > 0.0).or(self.foes.iter().position(|f| f.crumble == 0.0 && f.walk == 0.0));
         let to = match its {
             Some(i) if !mine => self.foe_home(i),
             Some(i) if matches!(self.hero.act, Act::Attack(..)) => (self.hero_home() + self.foe_home(i)) / 2.0,
@@ -620,6 +629,9 @@ impl Stage {
         foe.calm = (foe.calm - dt).max(0.0);
         if foe.windup > 0.0 {
             foe.windup += dt;
+        }
+        if foe.walk > 0.0 {
+            foe.walk = (foe.walk + dt * 0.9).min(1.0);
         }
         if foe.crumble > 0.0 {
             foe.crumble = (foe.crumble + dt * 1.9).min(1.0);
@@ -923,7 +935,7 @@ impl Stage {
     fn draw_foe(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>, i: usize, sway: f32) {
         let foe = &self.foes[i];
         let (Some(sprite), scale) = (sprites.get(&foe.sprite), self.size.2) else { return };
-        if foe.crumble >= 1.0 {
+        if foe.crumble >= 1.0 || foe.walk >= 1.0 {
             return;
         }
         let home = self.foe_home(i);
@@ -938,6 +950,11 @@ impl Stage {
         // Nobody jumps higher than the picture.
         let lift = (pose.lift * scale).min((self.ground() - sprite.height as f32 * scale).max(0.0));
         let mut place = Place::new(home + (near - home) * pose.way + foe.push * scale + sway, self.ground() + 1.0 - lift, scale);
+        if foe.walk > 0.0 {
+            // Small quick steps, and out of the picture.
+            place.x += foe.walk * foe.walk * (self.size.0 - home + sprite.width as f32 * scale);
+            place.ground -= ((foe.walk * 34.0).sin().max(0.0) * 1.6 * scale).round();
+        }
         (place.tall, place.wide, place.lean) = (pose.tall, pose.wide, pose.lean);
         let posture = company.map(Company::posture);
         if let Some(p) = posture {
@@ -1252,7 +1269,7 @@ impl Stage {
 
 impl FoeActor {
     fn new(sprite: &str) -> Self {
-        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
     }
 }
 

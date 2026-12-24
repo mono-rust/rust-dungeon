@@ -35,8 +35,8 @@ now red. That's why everything fits everybody, in every pose.
 
 ## Skills: new moves for your code
 
-Seven pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()`, `snatch()`,
-`foresee()` and `shout()`.
+Eight pieces teach your code a function it can call: `parry()`, `peek()`, `dig_in()`, `look()`, `snatch()`,
+`foresee()`, `shout()` and `snooze()`.
 It's not a gift either. `parry()` sends a blow back, but for that round you don't punch. Whether that's a good idea depends
 on the blow, and deciding that is your code's job.
 
@@ -63,6 +63,9 @@ And `shout()` makes your enemy cover its ears: nobody hits anybody for a round, 
 counts double. But only the first time. After that it has bread in its ears, or everybody could be beaten by
 shouting every other round. Only the Mime falls for it every time.
 
+`snooze()` puts a blow off by one round, and then it comes together with the next one. That sounds like a bad idea,
+and mostly it is. But the Revolving Door only gets hurt by blows that are bigger than any of its own.
+
 By now there are more moves than fit next to your code in a small window. So only four are explained there: those
 that the task speaks of, and the newest. The rest is only named, and the wardrobe knows what each of them does.
 
@@ -72,4 +75,5 @@ name, and Rust would complain. Things that came in through a star step aside for
 The function itself only leaves a note: "used: parry". The fight, `ring::bout` in `harness.rs`, reads that note
 after your `turn` and does the rest.
 
-A test makes sure that none of the skills wins a fight by itself.
+Tests make sure that none of the skills wins a fight by itself, and that no rhythm does either, such as one thing in
+every odd round and another one in every even one.

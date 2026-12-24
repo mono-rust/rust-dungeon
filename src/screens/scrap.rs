@@ -231,7 +231,8 @@ impl Scrap {
         // What the stage doesn't make a sound for itself.
         match &happening {
             Happening::Flipped { .. } => game.sound.play(Noise::Paper),
-            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) => game.sound.play(Noise::Boost),
+            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) | Happening::Unsaid(_) | Happening::Pocket(_) | Happening::Always(_) => game.sound.play(Noise::Boost),
+            Happening::Tagged { .. } | Happening::Due { .. } => game.sound.play(Noise::Paper),
             Happening::Dripping(_) => game.sound.play(Noise::Pop.loud(0.8).pitch(0.7)),
             Happening::Rises { .. } => game.sound.play(Noise::Split.loud(0.7).pitch(0.8)),
             Happening::Counts(n) => game.sound.play(Noise::Pop.loud(0.8).pitch(1.3 - 0.2 * *n as f32)),
@@ -421,6 +422,48 @@ impl Scrap {
                 self.stage.over_hero(format!("-{amount} energy"), paint::RED);
                 0.45
             }
+            Happening::Tagged { foe, amount } => {
+                self.line = format!("{} has a tag now. As long as it's there, it loses {amount} every turn.", name(self, foe));
+                let how = self.how.unwrap_or(How::Throw((226, 196, 122)));
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text: "tagged".into(), color: paint::GOLD, left, weight: 0.1, stopped: false })
+            }
+            Happening::Due { foe, damage } => {
+                self.line = format!("{} has until the end of your next turn. Then it's {damage} damage.", name(self, foe));
+                self.stage.over_foe(foe, "check-out", paint::PURPLE);
+                0.45
+            }
+            Happening::Unsaid(n) => {
+                self.line = if n == 1 { "You don't have to say everything. Your next move costs 1 less.".into() } else { format!("You don't have to say everything. Your next {n} moves cost 1 less each.") };
+                self.stage.over_hero("...", paint::GOLD);
+                0.3
+            }
+            Happening::Pocket(0) => {
+                self.line = "Whatever your guard stops this turn goes into your pocket.".into();
+                self.stage.over_hero("pocket open", paint::PURPLE);
+                0.3
+            }
+            Happening::Pocket(n) => {
+                self.line = format!("Look what's in your pocket: your next move does {n} more.");
+                self.stage.over_hero(format!("next +{n}"), paint::PURPLE);
+                0.4
+            }
+            Happening::Always(n) => {
+                self.line = format!("From now on, every turn of yours begins with {n} guard.");
+                self.stage.over_hero("forever", paint::CYAN);
+                0.35
+            }
+            Happening::Slips { foe } => {
+                self.line = format!("Your hit slides off {}. The next one won't.", name(self, foe));
+                let how = self.how.unwrap_or_else(|| self.stage.next_swing());
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text: "slips off".into(), color: paint::SOFT, left, weight: 0.0, stopped: true })
+            }
+            Happening::Leaves { foe } => {
+                self.line = format!("\"My train!\" {} is off, and takes its shards along.", name(self, foe));
+                self.stage.over_foe(foe, "bye!", paint::GOLD);
+                self.stage.foe_leaves(foe)
+            }
             Happening::NewTurn => 0.0,
             Happening::Won => {
                 self.stage.shards(self.rules.shards);
@@ -455,6 +498,9 @@ impl Scrap {
         if healed > 0 {
             game.heal(healed);
             prize.push(format!("{healed} health back"));
+        }
+        if self.rules.shards == 0 {
+            prize[0] = "a feather and no shards".into();
         }
         self.prize = prize.join(", ");
         game.sound.play(Noise::Shard);
@@ -664,6 +710,20 @@ impl Scrap {
         buf.set_string(bar.right() + 1, bar.y, format!("{}", self.shown[i]), bold(paint::TEXT));
         let plan = self.plan_text(foe, area.width < 24);
         paint::center(buf, Rect::new(area.x, area.y + 2, area.width, 1), plan);
+        let mut notes = Vec::new();
+        if foe.tagged > 0 {
+            notes.push(Span::styled(format!(" tag {} ", foe.tagged), bold(paint::GOLD)));
+        }
+        if let Some((turns, damage)) = foe.due {
+            notes.push(Span::styled(format!(" out {damage} {} ", if turns == 1 { "now" } else { "soon" }), bold(paint::PURPLE)));
+        }
+        if foe.traits.leaves > 0 {
+            let more = (foe.traits.leaves + 1).saturating_sub(self.rules.turn);
+            notes.push(Span::styled(format!(" stays {more} turn{} ", if more == 1 { "" } else { "s" }), bold(paint::EMBER)));
+        }
+        if !notes.is_empty() {
+            paint::center(buf, Rect::new(area.x, area.y + 3, area.width, 1), Line::from(notes));
+        }
     }
 
     fn plan_text(&self, foe: &Foe, short: bool) -> Line<'static> {
@@ -710,7 +770,7 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0;
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0 || self.rules.unsaid > 0 || self.rules.pocket.is_some() || self.rules.always > 0;
         let mut spans = if more {
             // There's little room, so the sparks have to do without words.
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
@@ -726,6 +786,15 @@ impl Scrap {
         }
         if self.rules.note > 0 {
             spans.push(Span::styled(format!("  next +{}", self.rules.note), bold(paint::PURPLE)));
+        }
+        if self.rules.unsaid > 0 {
+            spans.push(Span::styled("  1 cheaper", bold(paint::GOLD)));
+        }
+        if self.rules.pocket.is_some() {
+            spans.push(Span::styled("  pocket", bold(paint::PURPLE)));
+        }
+        if self.rules.always > 0 {
+            spans.push(Span::styled(format!("  forever {}", self.rules.always), bold(paint::CYAN)));
         }
         if self.rules.stand_in > 0 {
             spans.push(Span::styled(format!("  stand-in {}", self.rules.stand_in), bold(paint::CYAN)));
@@ -769,7 +838,9 @@ impl Scrap {
                 Span::styled(format!("{} ", "●".repeat(self.rules.cost(m).max(0) as usize)), tone(paint::GOLD)),
             ];
             let used: usize = spans.iter().map(Span::width).sum();
-            spans.push(Span::raw(" ".repeat(7usize.saturating_sub(used))));
+            // A long word starts a bit earlier, so that the names stay under each other.
+            let early = key.chars().count().saturating_sub(6);
+            spans.push(Span::raw(" ".repeat(7usize.saturating_sub(used + early))));
             spans.push(Span::styled(format!("{key:6} "), tone(paint::PURPLE)));
             spans.push(Span::styled(format!("{title:10}"), tone(paint::TEXT)));
             buf.set_line(area.x, y, &Line::from(spans), area.width);

@@ -1791,6 +1791,288 @@ stars = 2
 from = "strays"
 what = "It says it hates being looked at. It has been sitting in that light for an hour."
 
+# ----------------------------------------------------------------------------- floor 7, at the forge
+
+[[gear]]
+id = "pillbox"
+floor = 7
+slot = "head"
+name = "Pillbox hat"
+sprite = "hat-pillbox"
+stars = 1
+from = "forge"
+what = "Small, round and very red. Whoever wears it is asked where the lift is, all day long."
+
+[gear.puzzle]
+id = "forge-pillbox"
+role = "forge"
+name = "Pillbox hat"
+sprite = "anvil"
+enter = "A hat needs a band, and on the band there's a name. The forge has been embroidering for hours. It has got as far as the comma."
+goal = "`band` gets a text like `Ida, room 12` and gives back only the name, so whatever's in front of the comma. If there's no comma, that's all of it. The name should be a borrow of `text`, and not a copy. Right now it copies everything."
+start = '''
+fn band(text: &str) -> String {
+    text.to_string()
+}
+'''
+answer = '''
+fn band(text: &str) -> &str {
+    text.split(',').next().unwrap_or(text)
+}
+'''
+ban = ["to_string", "to_owned", "String", "clone"]
+hints = [
+  "There's only one borrow going in, so Rust knows by itself where the one that comes out is from: `-> &str`, without a tag.",
+  "`text.split(',')` cuts it at the commas, and `next()` gives you the first part, in a box.",
+  "`text.split(',').next().unwrap_or(text)`",
+]
+par = 28
+win = "It sits a little to one side. That's how it's worn, says the forge, and it has never been in a hotel."
+
+[[gear.puzzle.turns]]
+show = "band(\"Ida, room 12\")"
+run = "{ let t = String::from(\"Ida, room 12\"); let name: &str = band(&t); name.to_string() }"
+
+[[gear.puzzle.turns]]
+show = "band(\"Bo, {2..9} nights, late\")"
+run = "{ let t = String::from(\"Bo, {2..9} nights, late\"); let name: &str = band(&t); name.to_string() }"
+
+[[gear.puzzle.turns]]
+show = "band(\"Nobody\")"
+run = "{ let t = String::from(\"Nobody\"); let name: &str = band(&t); name.to_string() }"
+
+[[gear]]
+id = "feather-duster"
+floor = 7
+slot = "weapon"
+name = "Feather duster"
+sprite = "feather-duster"
+stars = 2
+from = "forge"
+what = "It tickles. After three hits, most monsters have to sit down, and after five they apologize."
+
+[gear.puzzle]
+id = "forge-feather-duster"
+role = "forge"
+name = "Feather duster"
+sprite = "anvil"
+enter = "The forge has a list of feathers. It takes one look at it, picks one feather, and throws the list into the fire. That's how it always does it."
+goal = "`longest` gives back the longest name on the list, or `bald` if the list is empty. The list goes into the fire right after that, but the name should stay. So there are two borrows in there: the list, and the names on it. Only the names need the same tag as what comes out."
+start = '''
+fn longest(all: &[&str]) -> &str {
+    all.iter()
+        .copied()
+        .max_by_key(|f| f.len())
+        .unwrap()
+}
+'''
+answer = '''
+fn longest<'a>(all: &[&'a str])
+    -> &'a str
+{
+    all.iter()
+        .copied()
+        .max_by_key(|f| f.len())
+        .unwrap_or("bald")
+}
+'''
+error = "E0106"
+hints = [
+  "In `&[&str]` there are two `&`. The first one is the list, the second one is each name. Which of them should last?",
+  "The tag goes behind the inner one: `&[&'a str]`. And don't forget to announce it, with `<'a>`.",
+  "`fn longest<'a>(all: &[&'a str]) -> &'a str`, and at the end `.unwrap_or(\"bald\")`",
+]
+par = 47
+win = "Achoo. The forge has dusted itself, for the first time in its life. There's a face under there."
+
+[[gear.puzzle.turns]]
+show = "longest: goose, swan"
+run = "{ let farm = String::from(\"goose swan\"); let name = { let list: Vec<&str> = farm.split(' ').collect(); longest(&list) }; name.to_string() }"
+
+[[gear.puzzle.turns]]
+show = "longest: owl, ostrich, hen"
+run = "{ let farm = String::from(\"owl ostrich hen\"); let name = { let list: Vec<&str> = farm.split(' ').collect(); longest(&list) }; name.to_string() }"
+
+[[gear.puzzle.turns]]
+show = "longest: nothing"
+run = "longest(&[]).to_string()"
+
+[[gear]]
+id = "silver-tray"
+floor = 7
+slot = "shield"
+name = "Silver tray"
+sprite = "shield-tray"
+stars = 2
+from = "forge"
+what = "You can see yourself in it. So can the monsters, and for some of them that's a shock."
+
+[gear.puzzle]
+id = "forge-silver-tray"
+role = "forge"
+name = "Silver tray"
+sprite = "anvil"
+enter = "It's so shiny that the forge has been waving at itself all morning. But there's nothing on it yet, and a guest is waiting."
+goal = "The `menu` is one long text, with a space between the dishes. `serve` puts all of those on the tray that have `like` in them. Nothing is copied: the list that comes out is full of borrows, and Rust wants to know from whom they are. Only the `menu` has to stay for that. Right now everything's on the tray."
+start = '''
+fn serve(menu: &str, like: &str)
+    -> Vec<&str>
+{
+    menu.split(' ').collect()
+}
+'''
+answer = '''
+fn serve<'a>(menu: &'a str, like: &str)
+    -> Vec<&'a str>
+{
+    menu.split(' ')
+        .filter(|d| d.contains(like))
+        .collect()
+}
+'''
+error = "E0106"
+hints = [
+  "The dishes are pieces of the `menu`. So the `menu` and what's in the `Vec` get the same tag, and `like` gets none.",
+  "In a `Vec`, the tag stands at the same place as always, behind the `&`: `Vec<&'a str>`",
+  "Between `split` and `collect`, you need `.filter(|d| d.contains(like))`.",
+]
+par = 49
+win = "You hold it up. Somebody with a very good haircut looks out of it. Lint has seen itself, and says that it's lovely to meet another moth."
+
+[[gear.puzzle.turns]]
+show = "soups"
+run = "{ let menu = String::from(\"peasoup cake icesoup\"); let tray = { let like = String::from(\"soup\"); serve(&menu, &like) }; tray.join(\", \") }"
+
+[[gear.puzzle.turns]]
+show = "anything with \"cake\""
+run = "{ let menu = String::from(\"pancake egg cheesecake tea\"); let tray = { let like = String::from(\"cake\"); serve(&menu, &like) }; tray.join(\", \") }"
+
+[[gear.puzzle.turns]]
+show = "anything with \"fish\""
+run = "{ let menu = String::from(\"egg tea\"); let tray = { let like = String::from(\"fish\"); serve(&menu, &like) }; tray.join(\", \") }"
+
+[[gear]]
+id = "nightcap"
+floor = 7
+slot = "head"
+name = "Night cap"
+sprite = "hat-nightcap"
+stars = 3
+from = "forge"
+skill = "snooze"
+what = "You pull it over your eyes, and whatever is about to happen has to wait for five more minutes."
+
+[gear.puzzle]
+id = "forge-nightcap"
+role = "forge"
+name = "Night cap"
+sprite = "anvil"
+enter = "It's full of dreams, right up to the bobble. The forge would like to keep a nice one. The dreams themselves are gone in the morning."
+goal = "`Dreams` doesn't own its dreams, it only borrows them from the `night`. `nice` should give back the first one without a `spider` in it, or `zzz` if there's none. You may keep that one for as long as the night, even after the `Dreams` are gone. Without a tag, Rust takes the lifetime of `&self`, and that's too short."
+given = '''
+struct Dreams<'night> {
+    all: Vec<&'night str>,
+}
+'''
+start = '''
+impl<'night> Dreams<'night> {
+    fn nice(&self) -> &str {
+        self.all[0]
+    }
+}
+'''
+answer = '''
+impl<'night> Dreams<'night> {
+    fn nice(&self) -> &'night str {
+        self.all.iter()
+          .copied()
+          .find(|d| !d.contains("spider"))
+          .unwrap_or("zzz")
+    }
+}
+'''
+hints = [
+  "What comes out isn't from the `Dreams`, it's from the night. That lifetime has a name already, up there at the `impl`.",
+  "`-> &'night str`. And `find` gives you the first one for which something is true. `!` in front means \"not\".",
+  "`self.all.iter().copied().find(|d| !d.contains(\"spider\")).unwrap_or(\"zzz\")`",
+]
+par = 52
+win = "You pull it down to your nose. It smells of lavender. From now on your code can `snooze()`: a blow waits for one round, and then it comes together with the next one."
+
+[[gear.puzzle.turns]]
+show = "spiders, then a picnic"
+run = "{ let night = String::from(\"nine spiders|a picnic|falling\"); let kept = { let d = Dreams { all: night.split('|').collect() }; d.nice() }; kept.to_string() }"
+
+[[gear.puzzle.turns]]
+show = "flying, then a spider"
+run = "{ let night = String::from(\"flying|a spider\"); let kept = { let d = Dreams { all: night.split('|').collect() }; d.nice() }; kept.to_string() }"
+
+[[gear.puzzle.turns]]
+show = "only spiders"
+run = "{ let night = String::from(\"a spider|two spiders\"); let kept = { let d = Dreams { all: night.split('|').collect() }; d.nice() }; kept.to_string() }"
+
+# ----------------------------------------------------------------------------- floor 7, from fights
+
+[[gear]]
+id = "luggage-strap"
+floor = 7
+slot = "scarf"
+name = "Luggage strap"
+colors = { 7 = "f8d65a", 5 = "b8862c", 6 = "7a5a1f" }
+stars = 2
+from = "fight:golem-corridor"
+what = "So that nothing falls out of you on the way. The golem fastened it itself, a bit too tight."
+
+[[gear]]
+id = "guest-robe"
+floor = 7
+slot = "coat"
+name = "The Bathrobe's cousin"
+colors = { 3 = "f5ebe6", 4 = "bbafc9", 5 = "7be4e4", 6 = "3f8f8b" }
+stars = 2
+from = "fight:bathrobe"
+what = "Very soft, and a bit too long. There's still a mint in the pocket."
+
+[[gear]]
+id = "napkin"
+floor = 7
+slot = "scarf"
+name = "A napkin"
+colors = { 7 = "f4efe2", 5 = "b8b2c4", 6 = "8a849c" }
+stars = 2
+from = "fight:room-service"
+what = "Folded into a swan. You unfolded it, and now it's sad."
+
+[[gear]]
+id = "porter-cap"
+floor = 7
+slot = "head"
+name = "The Concierge's cap"
+sprite = "hat-porter"
+stars = 2
+from = "fight:concierge"
+what = "It's much too small, and that's how it's meant to be. You suddenly know every room number by heart."
+
+[[gear]]
+id = "house-uniform"
+floor = 7
+slot = "coat"
+name = "Uniform of the house"
+colors = { 3 = "b8324a", 4 = "701c34", 5 = "f8d65c", 6 = "b8862e" }
+stars = 3
+from = "stars"
+what = "For somebody who got all three stars from every guard of the seventh floor."
+
+[[gear]]
+id = "folded-lint"
+floor = 7
+slot = "lint"
+name = "Lint, ironed"
+colors = { a = "dff3f0", A = "8fbfc4" }
+stars = 2
+from = "strays"
+what = "It got into the laundry. It's very smooth now, and it smells of lavender. It pretends to hate that."
+
 # ----------------------------------------------------------------------------- the ring
 
 [[gear]]
@@ -1812,6 +2094,16 @@ colors = { 1 = "d8443c", 2 = "93262b" }
 stars = 3
 from = "fight:ring-timer"
 what = "It rings when it's done. Nobody knows what that means for hair."
+
+[[gear]]
+id = "static-hair"
+floor = 7
+slot = "hair"
+name = "Static in your hair"
+colors = { 1 = "8fd8f8", 2 = "3f7fc0" }
+stars = 3
+from = "fight:ring-door"
+what = "It stands up by itself. It will be there for as long as the program runs."
 
 [[gear]]
 id = "seal-hair"
@@ -2184,3 +2476,50 @@ hints = [
 ]
 par = 35
 win = "It bows. You bow. It bows. You try to stop, and so does it."
+
+[[ring]]
+id = "ring-door"
+role = "ring"
+floor = 7
+name = "The Revolving Door"
+sprite = "revolving-door"
+skills = true
+enter = "You go in, you come out again, and you're where you were. It thinks that this is very funny."
+goal = "A punch only turns it, so that does nothing. And when you send a blow back with `parry()`, the first 10 of it do nothing either. But when it swings, it's always with 9. So make a blow wait: with `snooze()` it comes one round later, together with the next one. That takes the whole round, and no blow waits twice. Sometimes the door stands still, and nothing comes. You have 12 health, it has 22, 12 rounds."
+start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
+fn turn(round: i32, incoming: i32) -> i32 {
+    incoming
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    let all = foresee();
+    let next = all.get(1).unwrap_or(&0);
+    if incoming > 10 {
+        parry()
+    } else if incoming + next > 10 {
+        snooze()
+    } else {
+        incoming
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let blows = match {0..2} {
+        0 => [9, 0, 9, 9, 0, 9, 9, 0, 9, 0, 9, 9],
+        1 => [9, 9, 0, 9, 9, 0, 9, 0, 9, 0, 9, 9],
+        _ => [0, 9, 9, 9, 9, 0, 9, 0, 9, 0, 9, 9],
+    };
+    ring::bout(ring::Rules { me: 12, foe: 22, spins: true, ..ring::PLAIN }, &blows, turn);
+}
+'''
+hints = [
+  "Two blows together are more than 10, and that's the only thing that hurts it. So `snooze()` first, and `parry()` right after that.",
+  "But if nothing comes in the next round, there's no second blow. `foresee()` is a list of what's coming, and number 1 is the next one.",
+  "Three cases: if `incoming` is over 10, `parry()`. If `incoming` and the next one together are over 10, `snooze()`. Otherwise a shield as big as `incoming`.",
+]
+par = 63
+win = "It turns once more, very slowly, and lets you out on the right side. For the first time tonight."

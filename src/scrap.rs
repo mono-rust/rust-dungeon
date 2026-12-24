@@ -46,6 +46,12 @@ pub struct Traits {
     pub boos: i32,
     /// When it gets through your guard, you have this much less energy next turn.
     pub trips: i32,
+    /// Every second hit slides off it.
+    pub slips: bool,
+    /// Every hit loses this much on its way in.
+    pub fluffy: i32,
+    /// At the end of this turn it goes, with its shards. 0 means that it stays.
+    pub leaves: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -67,6 +73,12 @@ pub struct Foe {
     poked: bool,
     /// It has taken its bow this turn. The next hit doesn't miss.
     bowed: bool,
+    /// `tag`: it loses this much at the end of every turn.
+    pub tagged: i32,
+    /// `stay`: in how many turns it's due, and how hard.
+    pub due: Option<(u8, i32)>,
+    /// The next hit slides off.
+    slick: bool,
     plans: &'static [Plan],
     step: usize,
     grown: i32,
@@ -84,7 +96,7 @@ struct Kind {
     hello: &'static str,
 }
 
-const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0, bows: false, boos: 0, trips: 0 };
+const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0, bows: false, boos: 0, trips: 0, slips: false, fluffy: 0, leaves: 0 };
 
 const KINDS: &[Kind] = &[
     Kind {
@@ -267,6 +279,36 @@ const KINDS: &[Kind] = &[
         shards: 2,
         hello: "Whenever it gets through your guard, you've got 1 energy less next turn.",
     },
+    Kind {
+        id: "soap",
+        name: "Bar of Soap",
+        count: 1,
+        hp: 26,
+        plans: &[Plan::Hit(8), Plan::Hit(10), Plan::Rest, Plan::Guard(7)],
+        traits: Traits { slips: true, ..PLAIN },
+        shards: 2,
+        hello: "It's slippery: every second hit of yours slides off.",
+    },
+    Kind {
+        id: "towel",
+        name: "Folded Towel",
+        count: 1,
+        hp: 28,
+        plans: &[Plan::Guard(6), Plan::Hit(9), Plan::Rest, Plan::Hit(11)],
+        traits: Traits { fluffy: 2, ..PLAIN },
+        shards: 2,
+        hello: "It's very soft: each hit does 2 less. So hit it hard, and not often.",
+    },
+    Kind {
+        id: "early-bird",
+        name: "Early Bird",
+        count: 1,
+        hp: 40,
+        plans: &[Plan::Hit(9), Plan::Rest, Plan::Hit(11), Plan::Guard(8)],
+        traits: Traits { leaves: 5, ..PLAIN },
+        shards: 3,
+        hello: "It has to catch a train. After turn 5 it's gone, and so are its shards.",
+    },
 ];
 
 /// Which small monsters live on a floor.
@@ -277,7 +319,8 @@ pub fn mobs(floor: usize) -> &'static [&'static str] {
         3 => &["flipbook", "stamp", "slime", "imp", "ram", "shade"],
         4 => &["egg", "puffer", "flipbook", "stamp", "imp", "ram"],
         5 => &["onion", "dough", "kettle", "egg", "puffer", "imp"],
-        _ => &["star", "heckler", "trapdoor", "onion", "kettle", "stamp"],
+        6 => &["star", "heckler", "trapdoor", "onion", "kettle", "stamp"],
+        _ => &["soap", "towel", "early-bird", "star", "trapdoor", "heckler"],
     }
 }
 
@@ -349,6 +392,12 @@ pub fn rune_text(id: &str) -> RuneText {
         "generic" => ("<T>", "Any size", "Fits everybody: takes off a sixth of the health it had at the start. Once a turn.", "A quarter."),
         "bound" => ("T: Hit", "Audition", "Only for those who are about to hit you: 13 damage. Once a turn.", "17 damage."),
         "dyn" => ("dyn", "Cast", "Whatever moves you've made this turn, each of them counts: 4 damage for each, this one too. Once a turn.", "5 for each move."),
+        "tag" => ("'a", "Tag", "It gets a tag, and for as long as it's there, it loses 5 health at the end of every turn, whatever its guard. One tag for each foe.", "7 health."),
+        "stay" => ("{ }'a", "Check-out", "It has to be gone by the end of your next turn: then it's 18 damage. Not twice at the same time.", "24 damage."),
+        "only" => ("'b", "Untied", "Its guard has nothing to do with this one: 9 damage, straight to its health. Once a turn.", "13 damage."),
+        "silent" => ("&self", "Unsaid", "Costs nothing, and your next move costs 1 less. Once a turn.", "The next two moves."),
+        "holds" => ("<'a>", "Pocket", "Guard 7. What your guard stops this turn goes into your pocket, and your next move does that much more, up to 12. Once a turn.", "Guard 10."),
+        "forever" => ("'static", "Forever", "From now on, every turn of yours begins with 3 guard more, until the scrap is over. Once a turn.", "4 guard."),
         "next" => ("next()", "Count", "Costs nothing. It counts 3, 2, 1, once a turn, and on the 1 it goes off: 18 damage. Then it starts again.", "24 damage."),
         _ => ("?", "Unknown", "", ""),
     };
@@ -411,6 +460,20 @@ pub enum Happening {
     Boos { foe: usize },
     /// You stumble: less energy next turn.
     Trips { foe: usize, amount: i32 },
+    /// It has a tag now, and loses this much every turn.
+    Tagged { foe: usize, amount: i32 },
+    /// At the end of your next turn, this is coming.
+    Due { foe: usize, damage: i32 },
+    /// So many of your next moves cost 1 less.
+    Unsaid(i32),
+    /// Whatever your guard stops now is yours. With 0 the pocket is new, otherwise this is what was in it.
+    Pocket(i32),
+    /// Every turn begins with this much guard from now on.
+    Always(i32),
+    /// Your hit slid off.
+    Slips { foe: usize },
+    /// It has a train to catch.
+    Leaves { foe: usize },
     NewTurn,
     Won,
     Lost,
@@ -463,6 +526,12 @@ pub struct Scrap {
     pub stand_in: i32,
     /// `next`: how far it is from going off.
     pub count: i32,
+    /// `silent` was played: so many of your next moves cost 1 less.
+    pub unsaid: i32,
+    /// `holds` was played: what your guard has stopped since then.
+    pub pocket: Option<i32>,
+    /// `forever` was played: every turn begins with this much guard.
+    pub always: i32,
     /// Energy you've lost for the next turn.
     tripped: i32,
     rng: Rng,
@@ -492,6 +561,9 @@ impl Scrap {
                     bursting: false,
                     poked: false,
                     bowed: false,
+                    tagged: 0,
+                    due: None,
+                    slick: false,
                     plans: kind.plans,
                     step,
                     // Deeper down, everything hits a bit harder.
@@ -529,6 +601,9 @@ impl Scrap {
             promised: 0,
             stand_in: 0,
             count: 3,
+            unsaid: 0,
+            pocket: None,
+            always: 0,
             tripped: 0,
             rng: Rng::new(rng.roll()),
             shards: kind.shards,
@@ -559,13 +634,20 @@ impl Scrap {
     }
 
     pub fn cost(&self, m: &Move) -> i32 {
+        let full = self.full_cost(m);
+        // `for` takes whatever there is, so there's nothing to save.
+        if self.unsaid > 0 && *m != Move::Rune("for".into()) { (full - 1).max(0) } else { full }
+    }
+
+    /// Without anything that makes it cheaper.
+    fn full_cost(&self, m: &Move) -> i32 {
         match m {
             Move::Blade | Move::Guard => 1,
             Move::Combo => !self.honed("fn") as i32,
             Move::Rune(id) if id == "for" => self.energy.max(1),
             Move::Rune(id) if ["move", "clone", "inside"].contains(&id.as_str()) => 2 - self.honed(id) as i32,
             Move::Rune(id) if ["slice", "result"].contains(&id.as_str()) => 2,
-            Move::Rune(id) if ["option", "letelse", "default", "next"].contains(&id.as_str()) => 0,
+            Move::Rune(id) if ["option", "letelse", "default", "next", "silent"].contains(&id.as_str()) => 0,
             Move::Rune(_) => 1,
         }
     }
@@ -575,7 +657,7 @@ impl Scrap {
         if self.cost(m) > self.energy {
             return Some("You don't have the energy for that. Space ends your turn.");
         }
-        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next"].contains(&id.as_str()));
+        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next", "only", "silent", "holds", "forever"].contains(&id.as_str()));
         if once && self.used_this_turn.contains(m) {
             return Some("That one works once a turn.");
         }
@@ -602,6 +684,9 @@ impl Scrap {
             Move::Rune(id) if id == "letelse" && self.energy == 0 => Some("There's no energy left to take along."),
             Move::Rune(id) if id == "lazy" && self.drip.0 > 0 => Some("One is dripping already."),
             Move::Rune(id) if id == "ends" && self.done == 0 => Some("Do some damage first. Then there's something to add up."),
+            Move::Rune(id) if id == "tag" && self.foes[foe].tagged > 0 => Some("This one has a tag already."),
+            Move::Rune(id) if id == "stay" && self.foes[foe].due.is_some() => Some("It knows already when it has to be gone."),
+            Move::Rune(id) if id == "silent" && self.unsaid > 0 => Some("Your next move is cheaper already."),
             Move::Rune(id) if id == "for" && self.energy == 0 => Some("You need some energy to whirl."),
             _ => None,
         }
@@ -610,7 +695,7 @@ impl Scrap {
     /// The last move of this turn, if it's one that can be made again.
     fn copyable(&self) -> Option<Move> {
         let last = self.used_this_turn.last()?;
-        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy", "trait", "default", "next"].contains(&id.as_str()));
+        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy", "trait", "default", "next", "tag", "stay", "silent", "holds", "forever"].contains(&id.as_str()));
         fits.then(|| last.clone())
     }
 
@@ -811,6 +896,13 @@ impl Scrap {
                 }
                 "next" if self.count == 1 => format!("It's at 1, so now: {} damage.", if self.honed("next") { 24 } else { 18 }),
                 "next" => format!("It's at {}. On the 1: {} damage.", self.count, if self.honed("next") { 24 } else { 18 }),
+                "tag" => format!("{} damage at the end of every turn, past its guard.", if self.honed("tag") { 7 } else { 5 }),
+                "stay" => format!("At the end of your next turn: {} damage.", if self.honed("stay") { 24 } else { 18 }),
+                "only" => format!("{} damage, and its guard doesn't count.", if self.honed("only") { 13 } else { 9 }),
+                "silent" if self.honed("silent") => "Your next two moves cost 1 less each.".into(),
+                "silent" => "Your next move costs 1 less.".into(),
+                "holds" => format!("Guard {}. What it stops, your next move does more.", if self.honed("holds") { 10 } else { 7 }),
+                "forever" => format!("From now on, each turn begins with {} guard.", self.always + if self.honed("forever") { 4 } else { 3 }),
                 "ends" if self.done == 0 => "Adds up your damage of this turn. None so far.".into(),
                 "ends" => format!("You did {} this turn. {} more.", self.done, self.total()),
                 "oops" => format!("{} damage: 6, and {} for each hit you took.", self.lesson_learned(), if self.honed("oops") { 4 } else { 3 }),
@@ -833,8 +925,10 @@ impl Scrap {
         let mut out = Vec::new();
         // The note was for this move, so after it, it's gone. (Unless this is the note itself.)
         let note = self.note;
+        let cheaper = self.unsaid > 0 && self.full_cost(m) > 0 && *m != Move::Rune("for".into());
         self.paid = if *m == Move::Rune("for".into()) { self.energy } else { self.cost(m) };
         self.energy -= self.cost(m);
+        self.unsaid -= cheaper as i32;
         let copied = self.copyable();
         if self.used_this_turn.contains(m) {
             for (i, foe) in self.foes.iter_mut().enumerate().filter(|(_, f)| f.hp > 0 && f.traits.boos > 0) {
@@ -1068,6 +1162,34 @@ impl Scrap {
                         self.hit(foe, if self.honed("bound") { 17 } else { 13 } * times, out);
                     }
                 }
+                "tag" => {
+                    let amount = if self.honed("tag") { 7 } else { 5 } * times;
+                    self.foes[foe].tagged = amount;
+                    out.push(Happening::Tagged { foe, amount });
+                }
+                "stay" => {
+                    let damage = if self.honed("stay") { 24 } else { 18 } * times;
+                    self.foes[foe].due = Some((2, damage));
+                    out.push(Happening::Due { foe, damage });
+                }
+                "only" => {
+                    let guard = std::mem::take(&mut self.foes[foe].guard);
+                    self.hit(foe, if self.honed("only") { 13 } else { 9 } * times, out);
+                    self.foes[foe].guard = guard;
+                }
+                "silent" => {
+                    self.unsaid = if self.honed("silent") { 2 } else { 1 } + (times - 1);
+                    out.push(Happening::Unsaid(self.unsaid));
+                }
+                "holds" => {
+                    self.raise_guard(if self.honed("holds") { 10 } else { 7 } * times, out);
+                    self.pocket = Some(0);
+                    out.push(Happening::Pocket(0));
+                }
+                "forever" => {
+                    self.always += if self.honed("forever") { 4 } else { 3 } * times;
+                    out.push(Happening::Always(self.always));
+                }
                 "dyn" => self.hit(foe, self.used_this_turn.len() as i32 * if self.honed("dyn") { 5 } else { 4 } * times, out),
                 "next" => {
                     self.count -= 1;
@@ -1110,13 +1232,26 @@ impl Scrap {
             out.push(Happening::Bows { foe });
             return;
         }
+        if f.traits.slips {
+            f.slick = !f.slick;
+            if !f.slick {
+                out.push(Happening::Slips { foe });
+                return;
+            }
+        }
+        let damage = (damage - f.traits.fluffy).max(0);
         let guarded = f.guard.min(damage);
         f.guard -= guarded;
         let mut through = damage - guarded;
         if f.traits.layers > 0 {
             through = through.min(f.traits.layers);
         }
-        let blocked = damage - through;
+        self.wound(foe, through, damage - through, out);
+    }
+
+    /// This much of its health is gone, whatever it hides behind.
+    fn wound(&mut self, foe: usize, through: i32, blocked: i32, out: &mut Vec<Happening>) {
+        let f = &mut self.foes[foe];
         f.hp -= through;
         f.poked |= through > 0;
         self.done += through;
@@ -1152,6 +1287,9 @@ impl Scrap {
     fn take(&mut self, damage: i32) -> (i32, i32) {
         let guarded = self.guard.min(damage);
         self.guard -= guarded;
+        if let Some(kept) = &mut self.pocket {
+            *kept += guarded;
+        }
         let mut through = damage - guarded;
         if through > 0 {
             let saved = self.plan_b.min(through);
@@ -1240,6 +1378,21 @@ impl Scrap {
                 self.hit(foe, hard, &mut out);
             }
         }
+        for i in 0..self.foes.len() {
+            if self.foes[i].tagged > 0 && self.foes[i].hp > 0 {
+                self.wound(i, self.foes[i].tagged, 0, &mut out);
+            }
+            match self.foes[i].due.take() {
+                Some((1, damage)) => self.hit(i, damage, &mut out),
+                Some((turns, damage)) => self.foes[i].due = Some((turns - 1, damage)),
+                None => {}
+            }
+        }
+        for (foe, f) in self.foes.iter_mut().enumerate().filter(|(_, f)| f.hp > 0 && f.traits.leaves == self.turn) {
+            f.hp = 0;
+            self.shards = 0;
+            out.push(Happening::Leaves { foe });
+        }
         if self.foes.iter().all(|f| f.hp <= 0) {
             out.push(Happening::Won);
             return out;
@@ -1256,10 +1409,16 @@ impl Scrap {
         }
         self.done = 0;
         self.turn += 1;
-        self.guard = std::mem::take(&mut self.promised);
+        self.guard = std::mem::take(&mut self.promised) + self.always;
+        self.unsaid = 0;
         self.energy = (ENERGY + std::mem::take(&mut self.saved) - std::mem::take(&mut self.tripped)).max(1);
         self.used_this_turn.clear();
         out.push(Happening::NewTurn);
+        // What was in your pocket goes into your next move, like the note of `closure`.
+        if let Some(kept @ 1..) = self.pocket.take() {
+            self.note = kept.min(12);
+            out.push(Happening::Pocket(self.note));
+        }
         out
     }
 }
@@ -1553,6 +1712,59 @@ mod tests {
     }
 
     #[test]
+    fn moves_of_the_seventh_floor() {
+        let seventh: Vec<(String, bool)> = ["tag", "stay", "only", "silent", "holds", "forever"].iter().map(|r| (r.to_string(), false)).collect();
+        let mut s = Scrap::new("rat", 7, &mut Rng::new(4)).with_hero(90, 90, &[4], &seventh);
+        (s.foes[0].hp, s.foes[0].max, s.foes[0].plan) = (120, 120, Plan::Hit(3));
+        s.play(&rune("silent"), 0, false);
+        assert_eq!((s.energy, s.unsaid), (ENERGY, 1));
+        s.play(&rune("tag"), 0, false);
+        assert_eq!((s.energy, s.unsaid), (ENERGY, 0), "for free, but only this one");
+        assert!(s.problem_with(&rune("tag"), 0).is_some(), "one tag each");
+        s.play(&rune("stay"), 0, false);
+        s.play(&rune("holds"), 0, false);
+        s.play(&rune("forever"), 0, false);
+        assert_eq!((s.energy, s.guard, s.always), (0, 7, 3));
+        s.end_turn();
+        assert_eq!(s.foes[0].hp, 120 - 5, "the tag, but it's not check-out time yet");
+        assert_eq!((s.hp, s.guard, s.note), (90, 3, 3), "what the guard stopped is in the pocket");
+
+        s.foes[0].plan = Plan::Rest;
+        s.foes[0].guard = 9;
+        s.play(&rune("only"), 0, false);
+        assert_eq!((s.foes[0].hp, s.foes[0].guard), (115 - 12, 9), "past its guard, with the 3 from the pocket");
+        s.foes[0].guard = 0;
+        s.end_turn();
+        assert_eq!(s.foes[0].hp, 103 - 5 - 18);
+        assert_eq!((s.guard, s.foes[0].due), (3, None), "every turn begins with a bit of guard");
+        s.end_turn();
+        assert_eq!(s.foes[0].hp, 80 - 5, "the tag stays");
+    }
+
+    #[test]
+    fn the_hotel_has_soap_and_towels_and_an_early_bird() {
+        let mut s = Scrap::new("soap", 7, &mut Rng::new(4)).with_hero(90, 90, &[10], &[]);
+        let before = s.foes[0].hp;
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.play(&Move::Blade, 0, false), [Happening::Slips { foe: 0 }]);
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].hp, before - 20, "every second one");
+
+        let mut s = Scrap::new("towel", 7, &mut Rng::new(4)).with_hero(90, 90, &[10], &[]);
+        let before = s.foes[0].hp;
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].hp, before - 8);
+
+        let mut s = Scrap::new("early-bird", 7, &mut Rng::new(4)).with_hero(90, 90, &[1], &[]);
+        for _ in 0..4 {
+            assert!(!s.end_turn().contains(&Happening::Leaves { foe: 0 }));
+        }
+        let last = s.end_turn();
+        assert!(last.contains(&Happening::Leaves { foe: 0 }) && last.contains(&Happening::Won));
+        assert_eq!(s.shards, 0);
+    }
+
+    #[test]
     fn the_theatre_has_its_own_manners() {
         let mut s = Scrap::new("star", 6, &mut Rng::new(4)).with_hero(90, 90, &[10], &[]);
         let before = s.foes[0].hp;
@@ -1735,6 +1947,11 @@ mod tests {
         for id in mobs(6) {
             cases.extend([(6, *id, FIFTH), (6, *id, SIXTH), (6, *id, COSTUME)]);
         }
+        const SEVENTH: &[&str] = &["tag", "stay", "only", "silent", "holds", "forever"];
+        const LUGGAGE: &[&str] = &["for", "match", "closure", "bound", "silent", "tag"];
+        for id in mobs(7) {
+            cases.extend([(7, *id, SIXTH), (7, *id, SEVENTH), (7, *id, LUGGAGE)]);
+        }
         // Thinking takes a while, so several of them think at the same time.
         let results = std::sync::Mutex::new(Vec::new());
         crate::side_by_side(cases, |case| {
@@ -1754,7 +1971,7 @@ mod tests {
 
     #[test]
     fn scraps_are_winnable_but_not_free() {
-        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle", "star", "heckler", "trapdoor"] {
+        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle", "star", "heckler", "trapdoor", "soap", "towel", "early-bird"] {
             for runes in [&["let"][..], &["let", "mut", "as", "fn", "if", "for"]] {
                 let results: Vec<Option<i32>> = (0..300).map(|seed| random_player(id, runes, seed)).collect();
                 let wins = results.iter().flatten().count();

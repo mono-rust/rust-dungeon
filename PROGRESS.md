@@ -321,6 +321,23 @@ them are mended:
   Mineotaur for two of them, so they blinked. So did a nose and some popcorn. Pupils have to be dark now, and what's
   right in the middle is a nose.
 
+## Round 14: floor seven, The Last Night Hotel (24 December 2026)
+
+- Six lessons on lifetimes: whose key is this (`'a`), the shorter one decides, not everybody needs the same tag, when
+  you can leave the tags out, a borrow in a struct, and `'static`. A borrow is a key here, and no key may last longer
+  than its room. The word "lifetime" and the word "tag" are both there from the first lesson on.
+- Thirteen new monsters, and three small ones for scraps: a bar of soap that every second hit slides off, a towel that
+  makes every hit softer, and a bird that has a train to catch.
+- **The boss reads out the whole night before it starts,** as one long text, and your code cuts one word after the other
+  from the front of it without copying anything. That's what lifetimes are good for, and you can see it.
+- Six new moves, four things to forge, `snooze()` for your code, and a revolving door in the ring.
+- Found by playing it:
+  - Three hats covered the eyes of whoever wore them, two of them since floor six. A test looks at every hat now.
+  - The last line of a lesson, with what the program prints, was missing in a small window. A test looks for it.
+- **Decided:** silver tray and feather duster only work if the borrow comes from the right one of two. Whoever puts the
+  same tag everywhere gets stopped by the monster's code, and the task says why.
+- 208 tests, with what came in from the other branch.
+
 ## Polish: made, found, and dragged home (24 December 2026)
 
 - **You see where new things come from.** In the forge you hit the glowing piece three times, it goes into the barrel, and it
@@ -349,5 +366,5 @@ them are mended:
 
 ## Ideas for later
 
-- Floors: lifetimes, smart pointers, threads.
+- Floors: smart pointers, threads.
 - More little films for the lessons on the first four floors.
