@@ -65,6 +65,14 @@ Done next to the work on new floors: better graphics, and sound effects.
 - Every floor shows its own wall when you arrive.
 - **Decided:** none of this ever makes you wait. The keys go to the new screen from the first moment.
 
+### Golem rooms and the fire (24 December 2026)
+
+- The golem's room is a picture now. The lamp in its chest shines where it looks, so "left" and "right" are easy to
+  follow, it leaves footprints, and you hear it walk. While it runs, the room gets the whole width of the window.
+- At the fire you sit there yourself. You fall asleep when you rest, and hold your blade into it when you hone a move.
+- **Decided:** in the smallest window a big golem room keeps its signs while you write, because two dots per tile
+  are too few for a picture.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

@@ -3,7 +3,7 @@
 use super::{Go, Screen, go_on};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
-use crate::pixels::Effect;
+use crate::parade::{Rest, draw_camp};
 use crate::scrap;
 use crate::sound::Noise;
 use ratatui::{
@@ -20,11 +20,12 @@ pub struct Camp {
     line: String,
     /// Seconds until you hear the fire again.
     crackle: f32,
+    rest: Rest,
 }
 
 impl Camp {
     pub fn new() -> Self {
-        Self { crackle: 0.0, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
+        Self { crackle: 0.0, rest: Rest::Awake, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
     }
 
     /// Moves that can still be made stronger.
@@ -50,6 +51,7 @@ impl Camp {
                     d.rested = true;
                 }
                 self.line = "You sleep like a rock. Nothing hurts any more.".into();
+                self.rest = Rest::Asleep(0.0);
                 game.sound.play(Noise::Sleep);
             }
         } else if let Some(id) = Self::plain_runes(game).get(self.at - 1).cloned() {
@@ -63,6 +65,7 @@ impl Camp {
             }
             self.at = 0;
             self.line = format!("{} glows brighter now.", scrap::rune_text(&id).title);
+            self.rest = Rest::Honing(0.0);
             game.sound.play(Noise::Hone);
         }
         game.store();
@@ -87,6 +90,9 @@ impl Screen for Camp {
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        if let Rest::Asleep(t) | Rest::Honing(t) = &mut self.rest {
+            *t += dt;
+        }
         self.crackle -= dt;
         if self.crackle <= 0.0 {
             self.crackle = 1.5;
@@ -99,10 +105,8 @@ impl Screen for Camp {
         let width = area.width.min(78);
         let left = area.x + (area.width - width) / 2;
         let top = area.y + (area.height.saturating_sub(24)) / 2;
-        let flicker = ((game.clock * 11.0).sin() * 0.7) as i32;
-        let glow = (game.clock * 8.0).sin() * 0.06 + 0.06;
-        game.sprite("fire").draw(buf, Rect::new(left, top, 24, 9), Effect { shift: flicker, flash: glow, ..Effect::default() });
-        let words = Rect::new(left + 26, top + 2, width - 28, 6);
+        draw_camp(game, buf, Rect::new(left, top, width, 10), self.rest);
+        let words = Rect::new(left + 34, top + 2, width - 36, 6);
         let mut lines = vec![
             Line::from(vec![
                 Span::styled("♥ ", bold(paint::RED)),

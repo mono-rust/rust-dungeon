@@ -7,6 +7,7 @@ use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, pa
 use crate::content::{Fight, Role};
 use crate::editor::Editor;
 use crate::game::{FIRST_BLADE, Game, Stars};
+use crate::golem::Walk;
 use crate::judge::{End, Event, Problem, Run, Verdict};
 use crate::lint;
 use crate::paint::{self, bold, fg};
@@ -119,7 +120,7 @@ pub struct Duel {
     /// The story of a boss battle, line by line.
     log: Vec<Line<'static>>,
     /// The golem's room as it looks right now.
-    room: String,
+    room: Walk,
     /// The compiler's complete message, when you ask for it.
     full: Option<(String, usize)>,
     last_problems: Vec<Problem>,
@@ -179,7 +180,7 @@ impl Duel {
         let code = game.code_for(&stages[stage]).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
         let open_hints = game.hints_for(&stages[stage]);
-        let room = stages[stage].map.clone();
+        let room = Walk::new(&stages[stage].map);
         let mut scene = Stage::new(game.look(), &[&stages[stage].sprite]);
         scene.foe_says_hello();
         Self {
@@ -271,7 +272,7 @@ impl Duel {
         self.editor.problems.clear();
         self.last_problems.clear();
         self.log.clear();
-        self.room = self.fight().map.clone();
+        self.room = Walk::new(&self.fight().map);
         self.arena = None;
         self.stage = Stage::new(game.look(), &[&self.fight().sprite]);
         self.now = Default::default();
@@ -418,7 +419,7 @@ impl Duel {
                 0.0
             }
             Event::Picture(room) => {
-                self.room = room;
+                self.room.step(&room);
                 0.09
             }
             Event::Say(text) => {
@@ -759,6 +760,8 @@ impl Screen for Duel {
             self.stage.tick((dt / (dt / 0.05).ceil()).min(0.05));
         }
         self.stage.sing(&mut game.sound);
+        self.room.tick(dt);
+        self.room.sing(&mut game.sound);
         self.lit.1 += dt;
         if matches!(self.phase, Phase::Won { .. }) {
             self.won_for += dt;
@@ -806,7 +809,7 @@ impl Screen for Duel {
         // shows both, a small one takes turns.
         let two = area.width >= 116 || area.height >= 36;
         let middle = Rect::new(area.x, area.y + 1, area.width, area.height - 2);
-        if matches!(self.phase, Phase::Playing { .. } | Phase::Won { .. }) && self.room.is_empty() {
+        if matches!(self.phase, Phase::Playing { .. } | Phase::Won { .. }) {
             self.draw_battle(game, buf, middle);
         } else {
             self.draw_desk(game, buf, middle, two);
@@ -928,8 +931,12 @@ impl Duel {
         let need = game.sprite(&self.fight().sprite).rows() + 2;
         let high = (area.height * 3 / 5).max(need).min(area.height - 7);
         let scene = Rect { height: high, ..area };
-        self.stage.draw(&game.sprites, buf, scene, 1);
-        self.draw_bars(buf, scene);
+        if self.room.is_empty() {
+            self.stage.draw(&game.sprites, buf, scene, 1);
+            self.draw_bars(buf, scene);
+        } else {
+            self.room.draw(&game.sprites, game.floor().scenery, buf, scene, game.clock);
+        }
         // One small line: what's going on, and what your code said to it.
         let strip = Rect::new(area.x, scene.bottom(), area.width, 1);
         let mut spans = Vec::new();
@@ -998,7 +1005,7 @@ impl Duel {
 
     fn draw_foe(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         if !self.room.is_empty() {
-            return draw_room(&self.room, buf, area, game.clock);
+            return self.room.draw(&game.sprites, game.floor().scenery, buf, area, game.clock);
         }
         let high = (game.sprite(&self.fight().sprite).rows() + 2).min(area.height.saturating_sub(4));
         let scene = Rect::new(area.x, area.y, area.width, high);
@@ -1238,49 +1245,6 @@ impl Duel {
 /// The question makes way for what your code said to it, which is the part you want to see.
 fn shorten(text: &str, room: usize) -> String {
     if text.chars().count() <= room { text.to_string() } else { text.chars().take(room.saturating_sub(1)).chain(['…']).collect() }
-}
-
-/// The golem's room, seen from above. Each letter of the map is one tile, two cells wide.
-fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
-    paint::fill(buf, area, paint::PANEL);
-    let rows: Vec<&str> = room.trim_matches('\n').lines().collect();
-    let wide = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0) as u16 * 2;
-    let left = area.x + area.width.saturating_sub(wide) / 2;
-    let top = area.y + area.height.saturating_sub(rows.len() as u16) / 2;
-    for (y, row) in rows.iter().enumerate() {
-        for (x, tile) in row.chars().enumerate() {
-            let at = (left + x as u16 * 2, top + y as u16);
-            if at.0 + 1 >= area.right() || at.1 >= area.bottom() {
-                continue;
-            }
-            let floor = if (x + y) % 2 == 0 { (58, 44, 52) } else { (64, 49, 56) };
-            let glow = pixels::color(pixels::mix((200, 150, 60), (255, 230, 140), (clock * 4.0).sin() * 0.5 + 0.5));
-            let (text, front, back) = match tile {
-                '#' => ("  ", paint::NIGHT, (116, 86, 78)),
-                '>' => ("▐▶", paint::NIGHT, (248, 200, 96)),
-                '<' => ("◀▌", paint::NIGHT, (248, 200, 96)),
-                '^' => ("▲▲", paint::NIGHT, (248, 200, 96)),
-                'v' => ("▼▼", paint::NIGHT, (248, 200, 96)),
-                '*' => ("★ ", glow, floor),
-                'a' => ("o╼", paint::BLUE, floor),
-                'b' => ("o╼", paint::RED, floor),
-                // Notes on the floor: left, right, and one that nobody can read.
-                'l' => ("le", paint::NIGHT, (226, 218, 200)),
-                'r' => ("ri", paint::NIGHT, (226, 218, 200)),
-                // A hole in the floor, and a carpet.
-                'o' => ("◖◗", paint::EDGE, (14, 10, 18)),
-                'c' => ("░░", paint::RED, (128, 44, 58)),
-                'x' => ("~~", paint::NIGHT, (196, 186, 170)),
-                'A' => ("▒▒", paint::BLUE, (40, 60, 110)),
-                'B' => ("▒▒", paint::RED, (110, 40, 40)),
-                ' ' => continue,
-                _ => ("  ", paint::NIGHT, floor),
-            };
-            for (i, letter) in text.chars().enumerate() {
-                buf[(at.0 + i as u16, at.1)].set_char(letter).set_style(bold(front)).set_bg(pixels::color(back));
-            }
-        }
-    }
 }
 
 /// The forge is a fight too: against a piece of iron that only holds so much.

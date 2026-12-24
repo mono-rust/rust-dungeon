@@ -24,8 +24,9 @@ const GAP: f32 = 19.0;
 /// How long the hall stays empty before somebody comes.
 const PAUSE: f32 = 1.2;
 
-/// A wall and a piece of ground, lit by a few lamps, with darkness above. `scale` is how big a dot is.
-fn hall(canvas: &mut Canvas, scenery: Scenery, lamps: &[(f32, f32)], scale: f32, clock: f32) {
+/// A wall and a piece of ground, lit by a few lamps, with darkness above. `scale` is how big a dot is, and
+/// `reach` how far a lamp shines, as a part of the whole width.
+fn hall(canvas: &mut Canvas, scenery: Scenery, lamps: &[(f32, f32)], reach: f32, scale: f32, clock: f32) {
     let (w, h) = (canvas.w as f32, canvas.h as f32);
     let ground = h - scale * 2.0;
     let clock = crate::closeup::flicker(clock);
@@ -36,7 +37,7 @@ fn hall(canvas: &mut Canvas, scenery: Scenery, lamps: &[(f32, f32)], scale: f32,
             let glow = lamps
                 .iter()
                 .map(|(lx, ly)| {
-                    let (dx, dy) = ((fx - lx) / (w * 0.34), (fy - ly) / (h * 1.1));
+                    let (dx, dy) = ((fx - lx) / (w * reach), (fy - ly) / (h * 1.1));
                     (1.0 - (dx * dx + dy * dy).sqrt()).max(0.0) * flicker
                 })
                 .fold(0.0, f32::max);
@@ -53,11 +54,119 @@ pub fn draw_arrival(game: &Game, buf: &mut Buffer, area: Rect) {
     let mut canvas = Canvas::new(area);
     let clock = game.clock;
     let middle = (canvas.w as f32 / 2.0, canvas.h as f32 * 0.55 + (clock * 2.4).sin() * 1.4);
-    hall(&mut canvas, game.floor().scenery, &[middle], 1.0, clock);
+    hall(&mut canvas, game.floor().scenery, &[middle], 0.34, 1.0, clock);
     if let Some(lint) = game.sprites.get("lint") {
         let place = Place::new(middle.0, (middle.1 + lint.height as f32 / 2.0).round(), 1.0);
         canvas.outline(lint, place, 0.5);
         canvas.sprite(lint, place, &|c| game.look().repaint(c));
+    }
+    canvas.show(buf, area);
+}
+
+/// What has just happened at the fire, and how many seconds ago.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Rest {
+    Awake,
+    Asleep(f32),
+    Honing(f32),
+}
+
+/// How long you sleep. In the picture, that is.
+pub const NIGHT_OVER: f32 = 3.2;
+
+/// You at a fire, with Lint, who can't keep away from it.
+pub fn draw_camp(game: &Game, buf: &mut Buffer, area: Rect, rest: Rest) {
+    let mut canvas = Canvas::new(area);
+    let clock = game.clock;
+    let look = game.look();
+    let ground = canvas.h as f32 - 1.0;
+    // The words stand to the right of it.
+    let fire = (canvas.w as f32 * 0.24).max(26.0).round();
+    let burst = if let Rest::Honing(t) = rest { (1.0 - t / 0.9).max(0.0) } else { 0.0 };
+    hall(&mut canvas, look.scenery, &[(fire, ground - 7.0)], 0.4 + burst * 0.2, 1.0, clock);
+    // The words stand on the wall, so it steps back a little.
+    for y in 0..canvas.h {
+        for x in fire as i32 + 9..canvas.w {
+            canvas.blend(x, y, NIGHT, ((x as f32 - fire - 9.0) / 8.0).min(1.0) * 0.55);
+        }
+    }
+    // On the ground around it the light is warmer than anywhere else.
+    for x in 0..canvas.w {
+        let near = (1.0 - (x as f32 - fire).abs() / 30.0).max(0.0) * (0.85 + (clock * 7.0).sin() * 0.1);
+        for y in 1..=2 {
+            canvas.blend(x, canvas.h - y, (255, 150, 70), near * 0.45);
+        }
+    }
+    let sprite = |name: &str| game.sprites.get(name);
+    let repaint = |c: Rgb| look.repaint(c);
+    let asleep = matches!(rest, Rest::Asleep(t) if t < NIGHT_OVER);
+    let me = fire - 17.0;
+    if let (Some(body), Some(head)) = (sprite(if asleep { "body-down" } else { "body-low" }), sprite(&look.head)) {
+        let breath = if (clock * 1.6).sin() > 0.4 { 1.0 } else { 0.0 };
+        let stands = Place::new(me, ground, 1.0);
+        let neck = Place::new(me + if asleep { 1.0 } else { 0.0 }, ground - body.height as f32 + breath, 1.0);
+        shadow(&mut canvas, me, ground, 7.0);
+        let hat = look.hat.as_ref().and_then(|h| sprite(h));
+        for (part, place) in [(Some(body), stands), (Some(head), neck), (hat, neck)] {
+            if let Some(part) = part {
+                canvas.outline(part, place, 0.5);
+            }
+        }
+        canvas.sprite(body, stands, &repaint);
+        let shut = asleep || clock % 4.1 < 0.13;
+        canvas.sprite(&head.looking(if shut { Gaze::Shut } else { Gaze::Ahead }), neck, &repaint);
+        if let Some(hat) = hat {
+            canvas.sprite(hat, neck, &repaint);
+        }
+        if let Some(weapon) = sprite(&look.weapon) {
+            // Over your knees, or in the fire when it gets honed.
+            let (palm, angle) = if burst > 0.0 { ((me + 6.0, ground - 6.0), -0.15) } else { ((me + 3.0, ground - 2.5), 0.05) };
+            canvas.turned(weapon, (1.5, weapon.height as f32 / 2.0), palm, angle, 1.0, &repaint);
+            canvas.dot(palm.0, palm.1, 2.0, (234, 182, 142), 1.0);
+        }
+        if let Rest::Asleep(t) = rest {
+            // Three small letters, one after the other, and then you're as good as new.
+            for i in 0..3 {
+                let own = t * 0.9 - i as f32 * 0.6;
+                if (0.0..1.6).contains(&own) && asleep {
+                    let (x, y) = ((me + 7.0 + own * 3.0) as i32, (ground - 11.0 - own * 5.0) as i32);
+                    for (dx, dy) in [(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)] {
+                        canvas.blend(x + dx, y + dy, (200, 210, 240), 1.0 - own / 1.6);
+                    }
+                }
+            }
+            if !asleep {
+                for i in 0..10 {
+                    let own = (t - NIGHT_OVER) * 1.2 + i as f32 * 0.07;
+                    let x = me - 6.0 + (i * 5 % 13) as f32;
+                    canvas.dot(x, ground - own * 16.0, 1.0, (130, 214, 112), (1.0 - own).max(0.0));
+                }
+            }
+        }
+    }
+    if let Some(flames) = sprite("fire") {
+        let mut place = Place::new(fire, ground, 1.0);
+        place.lean = (clock * 6.0).sin() * 0.08 + (clock * 14.0).sin() * 0.05;
+        place.tall = 1.0 + (clock * 9.0).sin() * 0.05 + burst * 0.25;
+        place.tint = ((255, 240, 190), ((clock * 8.0).sin() * 0.06 + 0.06 + burst * 0.5).min(0.6));
+        canvas.outline(flames, place, 0.3);
+        canvas.sprite(flames, place, &|c| c);
+    }
+    for i in 0..9 {
+        let own = (clock * 0.45 + i as f32 * 0.137).fract();
+        let side = (clock * 1.7 + i as f32 * 2.1).sin() * (2.0 + own * 5.0);
+        canvas.dot(fire + side, ground - 9.0 - own * canvas.h as f32 * 0.8, 1.0, (255, 176, 84), (1.0 - own) * 0.9);
+    }
+    if burst > 0.0 {
+        for i in 0..16 {
+            let turn = i as f32 * 0.83;
+            let far = (1.0 - burst) * (9.0 + (i % 4) as f32 * 5.0);
+            canvas.dot(fire - 4.0 + turn.cos() * far, ground - 7.0 - turn.sin().abs() * far * 0.8, 1.0, (255, 232, 160), burst);
+        }
+    }
+    if let Some(moth) = sprite(if (clock * 14.0).sin() > 0.0 { "moth-up" } else { "moth-down" }) {
+        let turn = clock * 1.6;
+        canvas.sprite(moth, Place::new(fire + turn.cos() * 11.0, ground - 12.0 + turn.sin() * 3.0, 1.0), &repaint);
     }
     canvas.show(buf, area);
 }
@@ -109,7 +218,7 @@ pub fn draw_chase(game: &Game, buf: &mut Buffer, area: Rect) {
         look.head = if round.is_multiple_of(2) { "head-her" } else { "head-him" }.into();
     }
     let lamps = [(torches[0], high), (torches[1], high), ((at(hero) / 3.0).round() * 3.0 * scale, canvas.h as f32 * 0.7)];
-    hall(&mut canvas, look.scenery, &lamps, scale, clock);
+    hall(&mut canvas, look.scenery, &lamps, 0.34, scale, clock);
     for (i, x) in torches.into_iter().enumerate() {
         torch(&mut canvas, (x, high), scale, clock + i as f32 * 2.3);
     }
@@ -226,6 +335,9 @@ mod tests {
                     let mut buf = Buffer::empty(area);
                     draw_chase(&game, &mut buf, area);
                     draw_arrival(&game, &mut buf, area);
+                    for rest in [Rest::Awake, Rest::Asleep(moment as f32 * 0.1), Rest::Honing(moment as f32 * 0.05)] {
+                        draw_camp(&game, &mut buf, area, rest);
+                    }
                 }
             }
         }
