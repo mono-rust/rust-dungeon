@@ -217,14 +217,13 @@ fn collect(base: &Path, folder: &Path, depth: usize, found: &mut Vec<String>) {
 
 /// Makes a file fit into the judge's program without moving any line.
 ///
-/// The judge has a `main` of its own, so yours gets another name. Lines such as `#![allow(...)]`
-/// are only allowed at the very top of a program, so they go. And code that the monster brings
-/// along itself would be there twice, so that goes too.
+/// The judge has a `main` of its own, so yours goes. Lines such as `#![allow(...)]` are only allowed
+/// at the very top of a program, so they go too. And code that the monster brings along itself would be
+/// there twice.
 fn ready(code: &str, fight: &Fight) -> String {
-    let code = without_the_games_own(code, fight);
+    let code = answer_only(&without_the_games_own(code, fight));
     let mut out = String::with_capacity(code.len());
     let mut depth = 0i32;
-    let mut before = "";
     let mut skipping = false;
     let tokens = tokenize(&code);
     for (i, token) in tokens.iter().enumerate() {
@@ -245,18 +244,16 @@ fn ready(code: &str, fight: &Fight) -> String {
         if skipping {
             out += &" ".repeat(text.chars().count());
             skipping = !(text == "]" && depth == 0);
-        } else if depth == 0 && before == "fn" && text == "main" {
-            out += "ma1n";
         } else {
             out += text;
         }
-        before = text;
     }
     out
 }
 
 /// Your editor may have tidied up the file, and then nothing looks as it did. So this compares the
-/// pieces of the code, and not the letters.
+/// pieces of the code, and not the letters. And perhaps you've put a `#[derive(Debug)]` in front of the
+/// game's struct, to print it in your `main`. So whatever has the same name as something of the game's goes too.
 fn without_the_games_own(code: &str, fight: &Fight) -> String {
     fn meaning(item: &str) -> Vec<&str> {
         let mut all = tokens::bare(item);
@@ -271,25 +268,36 @@ fn without_the_games_own(code: &str, fight: &Fight) -> String {
     let doors: String = gear::SKILLS.iter().map(|(id, _)| gear::door(id)).collect();
     let own = [fight.given.as_str(), &fight.hidden, &stand_ins, &doors];
     let own: Vec<Vec<&str>> = own.iter().flat_map(|text| tokens::items(text).into_iter().map(|r| meaning(&text[r]))).collect();
+    let names: Vec<String> = [&fight.given, &fight.hidden].iter().flat_map(|text| tokens::items(text).into_iter().filter_map(|r| tokens::name(&text[r]))).collect();
+    without(code, |item| own.contains(&meaning(item)) || tokens::name(item).is_some_and(|n| names.contains(&n)))
+}
+
+/// Turns some of the things at the top of a file into spaces. All other lines stay where they are.
+fn without(code: &str, goes: impl Fn(&str) -> bool) -> String {
     let mut out = code.to_string();
-    for item in tokens::items(code).into_iter().rev().filter(|r| own.contains(&meaning(&code[r.clone()]))) {
+    for item in tokens::items(code).into_iter().rev().filter(|r| goes(&code[r.clone()])) {
         let empty: String = code[item.clone()].chars().map(|c| if c == '\n' { '\n' } else { ' ' }).collect();
         out.replace_range(item, &empty);
     }
     out
 }
 
-/// Only what counts as the answer: a `main` for your own tries doesn't make it longer.
+/// Only what counts as the answer: a `main` for your own tries doesn't make it longer, and no mistake in
+/// there stops you.
 pub fn answer_only(code: &str) -> String {
-    let Some(start) = code.find("fn ma1n") else { return code.to_string() };
-    let mut depth = 0;
-    let end = tokenize(&code[start..]).into_iter().find_map(|t| {
-        let text = &code[start + t.start..start + t.end];
-        depth += (text == "{") as i32 - (text == "}") as i32;
-        (text == "}" && depth == 0).then_some(start + t.end)
-    });
-    format!("{}{}", &code[..start], &code[end.unwrap_or(code.len())..])
+    without(code, |item| tokens::name(item).is_some_and(|n| n == "fn main"))
 }
+
+/// What a golem can do, for your own editor. In its room, the real ones take over.
+const GOLEM: &[(&str, &str)] = &[
+    ("struct Key", "struct Key(char);"),
+    ("fn grab()", "fn grab() -> Key { Key('a') }"),
+    ("fn open(key: Key) -> Key", "fn open(key: Key) -> Key { key }"),
+    ("fn open(key: Key) {", "fn open(_key: Key) {}"),
+    ("fn go(", "fn go(_steps: i32) {}"),
+    ("fn left(", "fn left() {}"),
+    ("fn right(", "fn right() {}"),
+];
 
 /// A file to start with: the task, what the monster brings along, and the starting code.
 pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
@@ -318,7 +326,7 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
         out += &format!("    println!(\"{{:?}}\", {show});\n");
     }
     out += "}\n";
-    // Without that, the file would be full of errors in your own editor. A golem's `go()` only works in its room.
+    // Without that, the file would be full of errors in your own editor.
     let mut hidden = fight.hidden.clone();
     let mut stand_ins = String::new();
     for (id, code) in gear::STAND_INS {
@@ -328,7 +336,10 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
         }
     }
     let hidden = hidden.trim();
-    if !hidden.is_empty() && !hidden.contains("golem::") {
+    if hidden.contains("golem::") {
+        let all: String = GOLEM.iter().filter(|(real, _)| hidden.contains(real)).map(|(_, code)| format!("{code}\n")).collect();
+        out += &format!("\n// So that your editor knows them. In its room, the golem really walks.\n{all}");
+    } else if !hidden.is_empty() {
         out += &format!("\n// The game's own code, so that this file works by itself.\n{hidden}\n");
     }
     if !stand_ins.is_empty() {
@@ -453,7 +464,7 @@ mod tests {
     fn a_starting_file_with_the_answer_in_it_compiles_by_itself() {
         let folder = Folder::new("alone");
         let all = everything();
-        let brings: Vec<&Fight> = all.iter().filter(|f| !f.hidden.trim().is_empty() && !f.hidden.contains("golem::") && f.wants.is_none()).collect();
+        let brings: Vec<&Fight> = all.iter().filter(|f| !f.hidden.trim().is_empty() && f.wants.is_none()).collect();
         assert!(brings.len() > 10);
         crate::side_by_side(brings, |f| {
             let prepared = Prepared::new(f, &mut Rng::new(1));
@@ -586,8 +597,21 @@ mod tests {
         fight.given = "struct A;".into();
         fight.hidden = String::new();
         let out = ready(code, &fight);
-        assert_eq!(out, "            \n           \n    \n         \nfn ma1n() { fn main() {} }\nfn b() {}\n");
+        assert_eq!(out, "            \n           \n    \n         \n                          \nfn b() {}\n");
         assert_eq!(out.lines().count(), code.lines().count());
-        assert_eq!(answer_only(&out).trim(), "fn b() {}");
+    }
+
+    /// To print it in your own `main`, you may need a `#[derive(Debug)]` on something of the game's.
+    #[test]
+    fn you_may_put_something_in_front_of_the_games_own_code() {
+        let folder = Folder::new("marks");
+        let f = fight("bellhop");
+        let answer = f.answer.trim_matches('\n');
+        for mark in ["#[derive(Debug)]\n", "pub ", "#[derive(Debug, Clone)]\n#[allow(unused)]\npub(crate) "] {
+            let text = format!("{mark}{}\n{answer}\n\nconst fn twice(n: i32) -> i32 {{ 2 * n }}\nconst fn main() {{\n    this is no Rust\n}}\n", f.given.trim());
+            let handed = read(&folder.put("ham.rs", &text), &f).unwrap();
+            assert!(!handed.code.contains("struct Case") && !handed.code.contains("no Rust") && handed.code.contains("twice"), "{}", handed.code);
+            assert!(wins(&f, &handed), "{}", handed.code);
+        }
     }
 }

@@ -336,7 +336,14 @@ them are mended:
   - The last line of a lesson, with what the program prints, was missing in a small window. A test looks for it.
 - **Decided:** silver tray and feather duster only work if the borrow comes from the right one of two. Whoever puts the
   same tag everywhere gets stopped by the monster's code, and the task says why.
-- 208 tests, with what came in from the other branch.
+- Two more problems for each of them followed: a letter for the golem with `g`, `r` and `l` in it, a paper that the boss
+  holds upside down, and a thick book in which you have to find the right room.
+- Found by the checker (rows 59 to 68 of its list):
+  - Sergeant Clamp and Hush had 4 health too many. With the lowest throws of the dice, the right answer didn't win. A test
+    tries every right answer with the lowest and the highest numbers now.
+  - In your own file you may put `#[derive(Debug)]` in front of the game's struct, and your `main` may be full of mistakes.
+  - A mistake inside `format!` or `vec!` points at your line, and not at the inside of Rust.
+- 214 tests, with what came in from the other branch.
 
 ## Polish: made, found, and dragged home (24 December 2026)
 
@@ -372,7 +379,17 @@ them are mended:
 - **Every floor has its own lamps:** torches, candles, green office lamps, a storm lantern, lamps with white shades, a stage light, and cloth shades in the hotel.
 - **Over 60 monsters sound like what they are,** before they say a word: ringing, squeaking, barking, bubbling.
 
+## The plan
+
+| Floor | About | Where it stands |
+| --- | --- | --- |
+| 8 | Smart pointers: `Box`, `Rc`, `RefCell` | next |
+| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | after that |
+| 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
+
+Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and
+"Read more" says what a big one such as Tokio does on top of that.
+
 ## Ideas for later
 
-- Floors: smart pointers, threads.
 - More little films for the lessons on the first four floors.

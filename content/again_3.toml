@@ -42,7 +42,7 @@ hints = [
   "You get at the boxes of `a` with a dot: `a.color`, `a.wool`.",
   "`Ball { color: a.color, wool: a.wool + b.wool }`",
 ]
-par = 53
+par = 51
 win = "One big ball with two faces rolls away. They're arguing about which way."
 
 [[again]]
@@ -87,7 +87,7 @@ hints = [
   "Take off all of it first. If `foe.wool` is below 0 then, that's exactly what goes off its health.",
   "`foe.wool -= by;` and then `if foe.wool < 0 { foe.hp += foe.wool; foe.wool = 0; }`",
 ]
-par = 62
+par = 61
 win = "It looks at the pile of wool on the floor. \"Has anybody seen my left side?\" it asks."
 
 # ----------------------------------------------------------------------------- impl
@@ -135,7 +135,7 @@ hints = [
   "Add it, and if it's over 100 after that, put it back to 100. Only then compare.",
   "`self.heat += by; if self.heat > 100 { self.heat = 100; } self.heat == 100`",
 ]
-par = 52
+par = 51
 win = "It whistles. It has a beautiful voice, and it's very embarrassed about it."
 
 [[again]]
@@ -190,7 +190,7 @@ hints = [
   "`lift` needs `&mut self`. For `pour`, looking is enough, but it has to look at the lid too.",
   "`fn lift(&mut self)`, and in `pour`: `if self.open { self.water } else { 0 }`",
 ]
-par = 57
+par = 56
 win = "Clack. The lid stays down. For four seconds you can hear the clock on the wall. Then: \"Hic.\""
 
 # ----------------------------------------------------------------------------- enum
@@ -247,7 +247,7 @@ hints = [
   "So `Mood::Angry`. And on the other side, the mood itself and not a borrow of it.",
   "`if *mood == Mood::Angry {`",
 ]
-par = 57
+par = 56
 win = "\"That many?\" it says, and rains a little, very quietly."
 
 [[again]]
@@ -291,7 +291,7 @@ hints = [
   "`mood as i32 * 10` is how loud it is by day.",
   "`let loud = mood as i32 * 10;` and then `if dark { loud * 2 } else { loud }`",
 ]
-par = 47
+par = 46
 win = "It thunders once, for you alone, as loud as it can. Then it asks if that was all right."
 
 # ----------------------------------------------------------------------------- match
@@ -340,7 +340,7 @@ hints = [
   "Between the numbers of an arm there's a `|`. It means \"or\".",
   "`2 | 4 | 6 => Jump::Hop, 3 | 5 => Jump::Leap, _ => Jump::Cheat,`",
 ]
-par = 64
+par = 62
 win = "It rolls a 7. Nobody knows how. It leaps over your head and is never seen again, until next time."
 
 [[again]]
@@ -395,7 +395,7 @@ hints = [
   "One lower is a number below zero: `-1`.",
   "`Move::Down => -1,` and `Move::Nap => 0,`",
 ]
-par = 63
+par = 61
 win = "It's at the top. It looks down, and swallows, and asks whether you could carry it."
 
 # ----------------------------------------------------------------------------- inside
@@ -441,7 +441,7 @@ hints = [
   "A `Snake` has its boxes with names, so it looks like a struct: `Parcel::Snake { bites, each: 5 }`.",
   "`if coins > 0 { Parcel::Gold(coins) } else if bites > 0 { ... } else { Parcel::Socks }`",
 ]
-par = 79
+par = 78
 win = "It inspects the bow, very strictly. \"I've seen worse,\" it says. It has seen none, but you can't know that."
 
 [[again]]
@@ -493,7 +493,7 @@ hints = [
   "`*n -= 1` for the gold. The snake gets an arm of its own.",
   "`Parcel::Snake { bites, .. } => *bites += 1,`",
 ]
-par = 78
+par = 77
 win = "It rattles. \"I said DON'T,\" it says, and a single coin rolls out from under it."
 
 # ----------------------------------------------------------------------------- iflet
@@ -546,7 +546,7 @@ hints = [
   "`n` is on loan, because the whole pile is. The number itself is `*n`.",
   "`if let Mail::Key(n) = mail { return *n; }`",
 ]
-par = 53
+par = 52
 win = "It sneezes, and there's the key on your nose. \"Room service,\" it says."
 
 [[again]]
@@ -599,7 +599,7 @@ hints = [
   "And not every bill is too high. Look at the number before you cross it out.",
   "`for mail in pile.iter_mut()`, and in the middle: `if *n > 100 { *n = 100; }`",
 ]
-par = 71
+par = 70
 win = "\"FINAL NOTICE,\" it mumbles, but its heart isn't in it any more."
 
 # ----------------------------------------------------------------------------- the elites
@@ -651,7 +651,7 @@ hints = [
   "After that, only members are special. And then there are two days left for everybody else.",
   "`(Day::Sunday, _) => 99, (_, true) => 0, (Day::Friday, _) => 30, (Day::Week, _) => 5,`",
 ]
-par = 71
+par = 69
 win = "It lets you past the queue. \"But don't tell anybody,\" it says, very loudly."
 
 [[again]]
@@ -681,7 +681,7 @@ hints = [
   "`(4, _, 1..=3)` is the first setting. The second one needs an arm of its own.",
   "`(4, _, 1..=3) => true, (0, 0, 0) => true, _ => false,`",
 ]
-par = 56
+par = 55
 win = "Click, click, click. It's open. The door behind it was open too."
 
 [[again]]
@@ -734,7 +734,7 @@ hints = [
   "The larger of two numbers is `dx.max(dy)`.",
   "`let dx = (to.x - self.x).abs();`, the same for `dy`, and then `dx.max(dy)`",
 ]
-par = 94
+par = 93
 win = "It has found you, three steps away. It's so happy that it runs right past you."
 
 [[again]]
@@ -788,7 +788,7 @@ hints = [
   "Swap the two in the subtraction: `(self.x - dog.x).signum()` points away from it.",
   "And at the end, don't go through the wall: `(self.x + dx).clamp(0, 9)`",
 ]
-par = 109
+par = 107
 win = "You're in the corner, and it's right in front of you. It puts a very wet ball down on your foot."
 
 # ----------------------------------------------------------------------------- the golem
@@ -866,7 +866,7 @@ hints = [
   "The `_` takes both, the wall and the hole. But something else should happen for each of them.",
   "`Tile::Hole => Act::Jump, Tile::Wall => Act::Right,`",
 ]
-par = 39
+par = 38
 win = "It stands in front of the star and looks at its feet. All of them are still there. It counts them once more."
 
 [[again]]
@@ -936,7 +936,7 @@ hints = [
   "On a carpet it doesn't matter what's ahead. You know the sign for that.",
   "`(Floor::Carpet, _) => Act::Right,` at the very top.",
 ]
-par = 59
+par = 58
 win = "It takes the star, and then it goes all the way back, just for the carpets."
 
 # ----------------------------------------------------------------------------- strays
@@ -976,7 +976,7 @@ hints = [
   "The one for `==` is called `PartialEq`. The one for `{:?}` is called `Debug`.",
   "`#[derive(Debug)]`",
 ]
-par = 35
+par = 34
 win = "\"Oh,\" it says. \"THAT'S what it says.\" It turns the card around and looks at the other side."
 
 [[again]]
@@ -1015,7 +1015,7 @@ hints = [
   "With a dot you get at a box: `a.value`.",
   "`a.value == b.value`",
 ]
-par = 43
+par = 42
 win = "It holds up the seven of hearts and the seven of spades. \"Same same,\" it whispers, with tears in its eyes."
 
 [[again]]
@@ -1061,7 +1061,7 @@ hints = [
   "For looking, a borrow is enough.",
   "`fn look(&self) -> i32 {`",
 ]
-par = 55
+par = 54
 win = "You look twice, and both times there's tea in it. It's the best day of its life."
 
 [[again]]
@@ -1112,7 +1112,7 @@ hints = [
   "A new cup, and it's left standing there. Take it, in place of the old one.",
   "`cup = cup.sip();`",
 ]
-par = 75
+par = 74
 win = "Empty. It says it always knew. But it's very warm now, and it hums."
 
 [[again]]
@@ -1141,7 +1141,7 @@ hints = [
   "So don't put `lucky` in the pattern, but in a question behind it.",
   "`_ if n == lucky => true,`",
 ]
-par = 31
+par = 30
 win = "It hisses at the 7. Then it lays one. It's made of brass, but you don't say so."
 
 [[again]]
@@ -1187,7 +1187,7 @@ hints = [
   "It needs one of its own, somewhere above the `_`.",
   "`Coin::Pebble => 0,`",
 ]
-par = 49
+par = 47
 win = "It throws the pebbles at you, one after the other. \"Worthless!\" it honks. It keeps the smallest one."
 
 [[again]]
@@ -1225,7 +1225,7 @@ hints = [
   "So ask for one that nobody has baked.",
   "`Pie::Cheese => 2,`",
 ]
-par = 35
+par = 33
 win = "\"CHEESE!\" it shouts, clear as a bell. Its brother looks very surprised."
 
 [[again]]
@@ -1255,7 +1255,7 @@ hints = [
   "Something in quotation marks is a text, and an `i32` can't be a text.",
   "`1 => \"ten\",`",
 ]
-par = 27
+par = 26
 win = "\"ten!\" it shouts, and holds up seven fingers."
 
 [[again]]
@@ -1289,7 +1289,7 @@ hints = [
   "Start with the strictest question and end with the most generous one.",
   "64, then 17, then 0, and the `_` stays at the bottom.",
 ]
-par = 43
+par = 42
 win = "It says that it's 70. It's six. It gets one piece, and it's first in line for it."
 
 [[again]]
@@ -1335,7 +1335,7 @@ hints = [
   "A child who's a friend fits two arms. Which of them should win?",
   "Friends first, then children, then everybody else.",
 ]
-par = 57
+par = 55
 win = "It pays 10, although it's a child, and although it's your friend by now. It only wanted to be first."
 
 # ----------------------------------------------------------------------------- the boss
@@ -1411,7 +1411,7 @@ hints = [
   "`State::Done => 3,` for the arm. Then an `if` decides: under 3 it's `State::Open(next)`, otherwise `State::Done`.",
   "And `missing` opens the box: `match self.state { State::Open(n) => 3 - n, State::Done => 0 }`",
 ]
-par = 115
+par = 111
 win = "Thump, thump, thump. It looks for a mistake, with all eight arms. There isn't any. It rolls up its sleeves."
 
 [[again]]
@@ -1470,7 +1470,7 @@ hints = [
   "`\"hug\" => Kind::Hug { arms: n },`",
   "A question gives back `true` or `false`, so it can go right into the box: `Move { kind, angry: n > 5 }`",
 ]
-par = 104
+par = 101
 win = "It reads its own notes. \"Hug?\" it says. \"Who has written 'hug'?\" All eight arms go behind its back."
 
 [[again]]
@@ -1595,7 +1595,7 @@ hints = [
   "When you block, two things happen, so it needs curly brackets: `{ self.shield -= n; Act::Block }`",
   "The nap works the same way: `Arm::Nap if self.shield < 8 => { self.shield += 12; Act::Mend }`, and below it `Arm::Nap => Act::Hit,`",
 ]
-par = 120
+par = 118
 win = "It's tied up in its own arms, and there's a paper bow on top. \"Is there a form for this?\" it asks."
 
 [[again]]
@@ -1734,5 +1734,5 @@ hints = [
   "And remember it for the next time. But don't ever write down an `Again`: after two of them in a row, you wouldn't know any more what it was about.",
   "`self.last = match arm { Arm::Again => self.last, new => new };`, and then `match self.last { ... }`",
 ]
-par = 117
+par = 114
 win = "\"Again?\" it asks from inside the knot. No. Not again."

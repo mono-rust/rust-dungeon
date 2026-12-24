@@ -570,7 +570,7 @@ hints = [
   "`for bar in bars` lends you one after the other. `bar.heat` reaches into the box.",
   "`for bar in bars { if bar.heat >= 5 { iron += bar.iron; } }`",
 ]
-par = 53
+par = 52
 win = "Three blows, and the head sits on the handle as if it had grown there."
 
 [[gear.puzzle.turns]]
@@ -639,7 +639,7 @@ hints = [
   "Every fold multiplies the layers by something. What does `Flip` multiply them by?",
   "A `match` is a value: `layers *= match fold { Fold::Half => 2, ... };`",
 ]
-par = 62
+par = 60
 win = "It's a hat. If you turn it over, it's a boat. You leave it as a hat."
 
 [[gear.puzzle.turns]]
@@ -707,7 +707,7 @@ hints = [
   "When it boils, two things have to happen: the heat goes down to 60, and the answer is `true`.",
   "`let boils = self.heat >= 100;`, then `if boils { self.heat = 60; }`, and `boils` as the last line.",
 ]
-par = 53
+par = 52
 win = "Not a drop on the floor. The cook gives you the lid, and a spoon."
 
 [[gear.puzzle.turns]]
@@ -788,7 +788,7 @@ hints = [
   "In the arm for `Rain(n)`: only if it isn't open, `wet += n;`. And afterwards it is open, in any case.",
   "For the wind: `Sky::Wind(n) => { if *n > 6 { open = false; } }`. The `*` is there because `n` is only borrowed from the list.",
 ]
-par = 103
+par = 101
 win = "It opens by itself, politely, over you. From now on your code can `look()`."
 
 [[gear.puzzle.turns]]
@@ -911,7 +911,7 @@ hints = [
   "The arm with the condition has to come first, or the other one gets everything.",
   "`Some(w) if w > 60 => Light::Hot,` and then `Some(_) => Light::Cosy,`",
 ]
-par = 46
+par = 45
 win = "It fits you perfectly, and there's still a little light in it."
 
 [[gear.puzzle.turns]]
@@ -1039,7 +1039,7 @@ hints = [
   "In the last arm it may still be a number, so there's another `match` in there: `match tag.parse() { ... }`",
   "`Ok(n) => Ok(n),` and `Err(_) => Err(tag.to_string()),`",
 ]
-par = 77
+par = 75
 win = "It fits. \"Then it's yours,\" says the man at the desk, and crosses something out."
 
 [[gear.puzzle.turns]]
@@ -1595,7 +1595,7 @@ hints = [
   "The smaller one of two numbers is `x.min(12)`, and for \"both of them\" there's `&&`.",
   "`Ring { bells: (self.bells + other.bells).min(12), loud: self.loud && other.loud }`",
 ]
-par = 57
+par = 56
 win = "Ting. The forge has tears in its eyes. It wants to play it at your wedding."
 
 [[gear.puzzle.turns]]
@@ -1654,7 +1654,7 @@ hints = [
   "Which of the two fields is on top? That's the one that decides.",
   "`bend` has to stand above `length`.",
 ]
-par = 51
+par = 50
 win = "Boing. It's the best one. The forge squeezes it once more, to say goodbye."
 
 [[gear.puzzle.turns]]
@@ -1940,8 +1940,8 @@ par = 49
 win = "You hold it up. Somebody with a very good haircut looks out of it. Lint has seen itself, and says that it's lovely to meet another moth."
 
 [[gear.puzzle.turns]]
-show = "soups"
-run = "{ let menu = String::from(\"peasoup cake icesoup\"); let tray = { let like = String::from(\"soup\"); serve(&menu, &like) }; tray.join(\", \") }"
+show = "anything with \"soup\""
+run = "{ let menu = String::from(\"peasoup soupbowl cake\"); let tray = { let like = String::from(\"soup\"); serve(&menu, &like) }; tray.join(\", \") }"
 
 [[gear.puzzle.turns]]
 show = "anything with \"cake\""
@@ -2205,7 +2205,7 @@ name = "Sergeant Clamp"
 sprite = "sergeant"
 skills = true
 enter = "\"You call that a stance?\" You didn't call it anything."
-goal = "It hits so hard that a shield leaves you nothing to punch with. Send the hard ones back with `parry()`: all 10 go into the shield, and it takes its own blow. But against a soft blow, a punch does more. You have 15 health, it has 74, 10 rounds."
+goal = "It hits so hard that a shield leaves you nothing to punch with. Send the hard ones back with `parry()`: all 10 go into the shield, and it takes its own blow. But against a soft blow, a punch does more. You have 15 health, it has 70, 10 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2229,7 +2229,7 @@ pub fn fight() {
         1 => [{7..9}, {7..9}, {1..3}, {7..9}, {1..3}, {1..3}, {7..9}, {1..3}, {7..9}, {1..3}],
         _ => [{1..3}, {7..9}, {1..3}, {7..9}, {7..9}, {7..9}, {7..9}, {7..9}, {1..3}, {1..3}],
     };
-    ring::bout(ring::Rules { me: 15, foe: 74, ..ring::PLAIN }, &blows, turn);
+    ring::bout(ring::Rules { me: 15, foe: 70, ..ring::PLAIN }, &blows, turn);
 }
 '''
 hints = [
@@ -2248,7 +2248,7 @@ name = "Hush"
 sprite = "hush"
 skills = true
 enter = "You don't hear it. You don't see it move. Then your ear hurts."
-goal = "You can't see its blows coming, so `incoming` is always 0. Only `peek()` tells you how hard this one really is. Some are soft, some are hard, so you'll want `parry()` too. You have 15 health, it has 74, 10 rounds."
+goal = "You can't see its blows coming, so `incoming` is always 0. Only `peek()` tells you how hard this one really is. Some are soft, some are hard, so you'll want `parry()` too. You have 15 health, it has 70, 10 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2273,7 +2273,7 @@ pub fn fight() {
         1 => [{7..9}, {1..3}, {7..9}, {1..3}, {1..3}, {7..9}, {1..3}, {7..9}, {7..9}, {1..3}],
         _ => [{7..9}, {7..9}, {1..3}, {1..3}, {7..9}, {7..9}, {7..9}, {7..9}, {1..3}, {1..3}],
     };
-    ring::bout(ring::Rules { me: 15, foe: 74, hidden: true, ..ring::PLAIN }, &blows, turn);
+    ring::bout(ring::Rules { me: 15, foe: 70, hidden: true, ..ring::PLAIN }, &blows, turn);
 }
 '''
 hints = [
@@ -2357,7 +2357,7 @@ hints = [
   "`match look() { ... }` with one arm for `Blow::Real(n)` and one for `Blow::Feint`.",
   "For a real blow the shield is exactly `n`. For a feint you don't need any: `0`.",
 ]
-par = 36
+par = 35
 win = "\"I let you win,\" says the Fibber. For once you know exactly what that is."
 
 [[ring]]
@@ -2398,7 +2398,7 @@ hints = [
   "If you've caught something, nothing can hit you this round. So you don't need the shield: `0`.",
   "`match snatch() { Some(_) => 0, None => incoming }`",
 ]
-par = 32
+par = 31
 win = "It claps with both flippers. Then it looks into the crate, and the crate is empty."
 
 [[ring]]
@@ -2440,7 +2440,7 @@ hints = [
   "In the last round there's no number 1 any more. `foresee().get(1)` gives you a box, so nothing falls over.",
   "`match foresee().get(1) { Some(n) if *n > 10 => dig_in(), _ => incoming }`",
 ]
-par = 44
+par = 43
 win = "Rrrring. \"Done,\" it says. Nobody has put any eggs on."
 
 [[ring]]
@@ -2474,7 +2474,7 @@ hints = [
   "When it doesn't hit you, so when your last punch was a 0. After that, you punch with everything, and after that everything comes back at you.",
   "It's a dance in three steps: `shout()`, then a shield of 0, then a shield of 10. `round % 3` tells you which one it is.",
 ]
-par = 35
+par = 34
 win = "It bows. You bow. It bows. You try to stop, and so does it."
 
 [[ring]]
@@ -2485,7 +2485,7 @@ name = "The Revolving Door"
 sprite = "revolving-door"
 skills = true
 enter = "You go in, you come out again, and you're where you were. It thinks that this is very funny."
-goal = "A punch only turns it, so that does nothing. And when you send a blow back with `parry()`, the first 10 of it do nothing either. But when it swings, it's always with 9. So make a blow wait: with `snooze()` it comes one round later, together with the next one. That takes the whole round, and no blow waits twice. Sometimes the door stands still, and nothing comes. You have 12 health, it has 22, 12 rounds."
+goal = "A punch only turns it and does nothing. When you send a blow back with `parry()`, the first 10 of it do nothing either, and its blows are always 9. So make one wait: with `snooze()`, it comes one round later, together with the next one. That takes the whole round, and no blow waits twice. In some rounds nothing comes, and `foresee()` shows you when. You have 12 health, it has 22, 12 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.

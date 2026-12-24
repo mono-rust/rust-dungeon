@@ -434,7 +434,7 @@ impl Scrap {
                 0.45
             }
             Happening::Unsaid(n) => {
-                self.line = if n == 1 { "You don't have to say everything. Your next move costs 1 less.".into() } else { format!("You don't have to say everything. Your next {n} moves cost 1 less each.") };
+                self.line = if n == 1 { "No need to say everything. Your next move this turn costs 1 less.".into() } else { format!("No need to say everything. Your next {n} moves this turn cost 1 less each.") };
                 self.stage.over_hero("...", paint::GOLD);
                 0.3
             }

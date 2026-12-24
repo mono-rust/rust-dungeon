@@ -246,7 +246,7 @@ hints = [
   "`wool: i32,` goes into `struct Foe`. After that Rust will tell you what's missing in `meet`.",
   "In `meet`: `Foe { hp, wool }`. The label and the box have the same name, so once is enough.",
 ]
-par = 51
+par = 50
 win = "It rolls itself up, all of it, for the first time in years. It fits through the door."
 
 # ---------------------------------------------------------------------------------------------
@@ -423,7 +423,7 @@ hints = [
   "`self.left` is how much it can still take. Take off what it stopped: `self.left -= stopped;`",
   "The smaller of two numbers is `hit.min(self.left)`. That's what gets stopped, and `hit - stopped` gets through.",
 ]
-par = 48
+par = 47
 win = "One last, very small hiccup. The lid settles. You could make tea with it now."
 
 [[fight.turns]]
@@ -628,7 +628,7 @@ hints = [
   "Then an `if` with an `else if` and an `else`. Each of them gives back one mood, such as `Mood::Tired`.",
   "`if hp > 20 { Mood::Angry } else if hp > 0 { Mood::Tired } else { Mood::Gone }`",
 ]
-par = 53
+par = 52
 win = "It ticks a box, looks at it for a while, and starts to rain. You think it's happy."
 
 # ---------------------------------------------------------------------------------------------
@@ -807,7 +807,7 @@ hints = [
   "Each new arm looks like the first one: what the toad shows, `=>`, what beats it, and a comma.",
   "`Hand::Paper => Hand::Scissors,` and `Hand::Scissors => Hand::Rock,`",
 ]
-par = 56
+par = 54
 win = "It looks at its hand, then at yours. \"Best of five?\" it asks."
 
 # ---------------------------------------------------------------------------------------------
@@ -1028,7 +1028,7 @@ hints = [
   "Gold is `Parcel::Gold(n) => n,`. The snake has named boxes, so its pattern has curly brackets: `Parcel::Snake { bites, each }`.",
   "For the snake: `-bites * each`. If the line gets too long, put it in `{ }` on the next one.",
 ]
-par = 67
+par = 65
 win = "The tongue goes back in. Inside there was another parcel, smaller, addressed to you."
 
 # ---------------------------------------------------------------------------------------------
@@ -1222,7 +1222,7 @@ hints = [
   "`if let Mail::Coins(n) = mail { }` goes inside the loop. What's in the brackets is called `n` then.",
   "`if let Mail::Coins(n) = mail { purse += n; }`",
 ]
-par = 59
+par = 58
 win = "It collapses into a heap. On top there's one letter that really is for you. It says \"keep going\"."
 
 # ---------------------------------------------------------------------------------------------
@@ -1280,7 +1280,7 @@ hints = [
   "An arm for two things at once looks like this: `(Door::Open, false) => Door::Shut,`",
   "The other three: shut and pushed gives open, shut and key gives locked, locked and key gives shut.",
 ]
-par = 96
+par = 94
 win = "Click. For the first time in years it knows exactly what state it's in."
 
 [[fight]]
@@ -1334,7 +1334,7 @@ hints = [
   "There's a method for that: `(to.x - self.x).signum()` is 1, 0 or -1, depending on whether the number is above, at or below zero.",
   "`let dx = (to.x - self.x).signum();`, the same for `dy`, and then a new `Pos` with `self.x + dx` and `self.y + dy`.",
 ]
-par = 91
+par = 89
 win = "It finds you, licks your hand, and has no idea what to do next. It never got this far."
 
 [[fight]]
@@ -1403,7 +1403,7 @@ hints = [
   "So one more arm, and it has to come first: if it's free on the right, go right, no matter what's ahead.",
   "`(Tile::Free, _) => Act::Right,` at the top.",
 ]
-par = 59
+par = 58
 win = "It stands in front of the star and looks back at the maze. It isn't that big."
 
 # ---------------------------------------------------------------------------------------------
@@ -1450,7 +1450,7 @@ hints = [
   "It's a `derive`, like the one for `Debug`. The one for `==` is called `PartialEq`.",
   "`#[derive(PartialEq)]` above `struct Card`",
 ]
-par = 39
+par = 38
 win = "\"Same,\" it says, relieved. Then it holds up two spoons."
 
 [[fight]]
@@ -1508,7 +1508,7 @@ hints = [
   "`mut self` is a cup of its own that may be changed. You want to write on the cup that `pour` was called on.",
   "`fn pour(&mut self)`",
 ]
-par = 75
+par = 74
 win = "Full to the brim. It doesn't dare to move."
 
 [[fight]]
@@ -1557,7 +1557,7 @@ hints = [
   "`Coin::Gold => 100,` and the other two just like that.",
   "The way with one line: `use Coin::*;` as the first line in the function. It means: from here on, I say these names without `Coin::`.",
 ]
-par = 43
+par = 41
 win = "It looks at a button for a long time. \"Button,\" it says, quietly, and gives it back."
 
 [[fight]]
@@ -1594,7 +1594,7 @@ hints = [
   "Give the last arm a range that starts too late. A range without an end works too: `200..`",
   "`101.. => 3,`. Now nobody waits for the 100.",
 ]
-par = 38
+par = 37
 win = "\"ope!\" it shouts, delighted, and falls over. Its brother comes to pick it up. He says nothing."
 
 [[fight]]
@@ -1632,7 +1632,7 @@ hints = [
   "The pickiest arm goes to the top: exactly 100.",
   "100, then 50 to 100, then 0 to 100, and `_` at the end.",
 ]
-par = 37
+par = 36
 win = "It stands at the very end of the queue and looks around. It's nice back there. You meet people."
 
 # ---------------------------------------------------------------------------------------------
@@ -1705,7 +1705,7 @@ hints = [
   "A `match` is a value, so you can keep it for a moment: `let once = match self.kind { ... };`, with a `;` at the end.",
   "Then the last line: `if self.angry { once * 2 } else { once }`",
 ]
-par = 93
+par = 90
 win = "It stamps your form. Eight times. Then it puts down the coffee, one cup after the other, and stands up."
 
 [[fight]]
@@ -1868,7 +1868,7 @@ hints = [
   "Then a `match now` with three arms. `Arm::Slap(n)` hands you the number, and `Act::Block(n)` uses it.",
   "`Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit,`",
 ]
-par = 109
+par = 105
 win = "It waves goodbye with whatever still moves. On your form there's a new stamp now: a small moth."
 
 # ---------------------------------------------------------------------------------------------

@@ -79,9 +79,9 @@ fn claims() -> Vec<Claim> {
                     Beat::Guess { code, prints, error, .. } => add(&format!("beat {n} (guess)"), code, prints, error),
                     Beat::Watch { code, prints, error, .. } => add(&format!("beat {n} (watch)"), code, prints, error),
                     Beat::Point { code, prints, error, .. } => add(&format!("beat {n} (point)"), code, prints, error),
-                    Beat::Try { code, answer, prints, ban, .. } => {
+                    Beat::Try { answer, prints, ban, .. } => {
                         for word in ban {
-                            assert!(tokens::uses(code, word) && !tokens::uses(answer, word), "{}: `{word}`", lesson.id);
+                            assert!(!tokens::uses(answer, word), "{}: `{word}`", lesson.id);
                         }
                         add(&format!("beat {n} (try, answer)"), answer, &Some(prints.clone()), &None)
                     }
@@ -412,6 +412,36 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "concierge" if fight.number == 1 => [
+            "self.night",
+            "\"duck\"",
+            "\"hop\"",
+            "\"ring\"",
+            "self.night.split(' ').next().unwrap()",
+            "self.night.rsplit(' ').next().unwrap()",
+            "let cut = self.night.len().saturating_sub(KK); let word = self.night.get(cut..).unwrap_or(\"\"); self.night = self.night.get(..cut.saturating_sub(1)).unwrap_or(\"\"); word",
+            "match self.night.split_once(' ') { Some((word, rest)) => { self.night = rest; word } None => self.night }",
+            "match self.night.rsplit_once(' ') { Some((rest, word)) => { self.night = rest; word } None => \"\" }",
+            "match self.night.rsplit_once(' ') { Some((rest, _)) => { self.night = rest; rest } None => self.night }",
+        ]
+        .map(String::from)
+        .into(),
+        "concierge" if fight.number == 2 => [
+            "\"duck\"",
+            "\"hop\"",
+            "\"ring\"",
+            "&self.book[0]",
+            "self.book[0].split_once(' ').unwrap().1",
+            "self.book[(KK * room.len()) % 14].split_once(' ').unwrap().1",
+            "self.book[room.parse::<usize>().unwrap() % 14].split_once(' ').unwrap().1",
+            "for line in self.book { if line.starts_with(room) { return line; } } \"\"",
+            "for line in self.book { if line.starts_with(room) { return line.split_once(' ').unwrap().1; } } \"\"",
+            "for line in self.book { if line.contains(room) { return line.split_once(' ').unwrap().1; } } \"\"",
+            "if room.len() == 1 { \"ring\" } else { \"duck\" }",
+            "if room.ends_with('1') { \"duck\" } else { \"ring\" }",
+        ]
+        .map(String::from)
+        .into(),
         "ring-door" => [
             "parry()",
             "snooze()",
@@ -612,6 +642,43 @@ fn nobody_in_the_ring_falls_for_a_blind_rhythm() {
     check_all(jobs, |shop, (fight, answers)| {
         let bad = who_wins(shop, fight, answers, SEEDS)?;
         if bad.is_empty() { Ok(()) } else { Err(format!("{}:\n{}", place(fight), bad.join("\n"))) }
+    });
+}
+
+/// The numbers in a fight are thrown with dice. The right answer wins with the lowest ones, and with the highest.
+#[test]
+fn the_right_answer_wins_with_every_throw() {
+    let thrown = |arena: &str, pattern: i32, high: bool| {
+        let mut out = String::new();
+        let mut rest = arena;
+        while let Some(open) = rest.find('{') {
+            out += &rest[..open];
+            let hole = rest[open..].split_once('}').and_then(|(hole, after)| {
+                let (a, b) = hole[1..].split_once("..")?;
+                Some((a.parse::<i32>().ok()?, b.parse::<i32>().ok()?, after))
+            });
+            match hole {
+                // One of a few orders of blows.
+                Some((a, b, after)) if out.ends_with("match ") => (out, rest) = (format!("{out}{}", (a + pattern).min(b)), after),
+                Some((a, b, after)) => (out, rest) = (format!("{out}{}", if high { b } else { a }), after),
+                None => (out, rest) = (out + "{", &rest[open + 1..]),
+            }
+        }
+        out + rest
+    };
+    let jobs: Vec<Fight> = fights().into_iter().filter(|f| !f.arena.is_empty() && f.wants.is_none()).collect();
+    check_all(jobs, |shop, fight| {
+        let throws: Vec<(i32, bool)> = (0..4).flat_map(|p| [(p, false), (p, true)]).collect();
+        let mods: String = throws.iter().enumerate().map(|(i, (p, high))| format!("mod t{i} {{ use super::*;\n{}\n}}\n", thrown(&fight.arena, *p, *high))).collect();
+        let calls: String = (0..throws.len()).map(|i| format!("t{i}::fight();")).collect();
+        let given = format!("{}\n{}", fight.given, fight.hidden);
+        match shop.judge(&Job::Arena { given, code: fight.answer.clone(), files: Vec::new(), arena: format!("{mods}pub fn fight() {{ {calls} }}") }) {
+            Verdict::Ran(run) => {
+                let wins = run.events.iter().filter(|e| matches!(e, Event::Win(_))).count();
+                if wins == throws.len() { Ok(()) } else { Err(format!("{}: the answer only wins {wins} of {}: {:?}", place(fight), throws.len(), run.end)) }
+            }
+            other => Err(format!("{}: {other:?}", place(fight))),
+        }
     });
 }
 

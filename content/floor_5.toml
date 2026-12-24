@@ -181,7 +181,7 @@ hints = [
   "Three cases: no plate yet, a top plate that's wide enough, and one that isn't. In only one of them you don't push.",
   "`match stack.last() { Some(&top) if plate > top => {} _ => stack.push(plate), }`",
 ]
-par = 62
+par = 61
 win = "It lets go of its breath. Very, very carefully."
 
 # ---------------------------------------------------------------------------------------------
@@ -1525,7 +1525,7 @@ hints = [
   "`position(|b| Some(b.wait) == min)` gives you the place in a box. If there isn't any, take the lid.",
   "And at the very top: `air.iter().filter(|b| b.wait == 1).count()`. If that's more than 1, `return Act::Lid;`",
 ]
-par = 119
+par = 118
 win = "You take a spoon and taste it. It needs salt. The Soup is so moved that it can't say a word. Blub."
 
 # ---------------------------------------------------------------------------------------------

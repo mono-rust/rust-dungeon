@@ -52,6 +52,13 @@ struct Span {
     column_end: usize,
     is_primary: bool,
     label: Option<String>,
+    /// If it's inside a macro such as `format!`: where that macro was called.
+    expansion: Option<Box<Expansion>>,
+}
+
+#[derive(Deserialize)]
+struct Expansion {
+    span: Span,
 }
 
 #[derive(Deserialize)]
@@ -114,11 +121,11 @@ fn without_backstage(full: &str) -> String {
 
 fn boil_down(m: Message) -> Problem {
     let mine = |s: &&Span| s.file_name != super::WRAPPER && !s.file_name.starts_with(['/', '<']) && !s.file_name.contains(":\\");
-    let place = m
-        .spans
-        .iter()
-        .find(|s| s.is_primary && mine(s))
-        .or_else(|| m.spans.iter().find(|s| s.is_primary));
+    // A mistake in `format!("...")` is somewhere deep inside of Rust's own code. Follow it back to your line.
+    let from_you = |s| std::iter::successors(Some(s), |s: &&Span| s.expansion.as_ref().map(|e| &e.span)).find(mine);
+    let first = || m.spans.iter().filter(|s| s.is_primary);
+    let label = first().find_map(|s| from_you(s).and(s.label.clone()));
+    let place = first().find_map(from_you).or_else(|| first().next());
     let help = m
         .children
         .iter()
@@ -135,7 +142,7 @@ fn boil_down(m: Message) -> Problem {
     Problem {
         is_error: m.level.starts_with("error"),
         code: m.code.map(|c| c.code),
-        label: place.and_then(|s| s.label.clone()).unwrap_or_default(),
+        label: label.or_else(|| place.and_then(|s| s.label.clone())).unwrap_or_default(),
         yours: place.is_some_and(|s| mine(&s)),
         file: place.filter(|s| mine(s) && s.file_name != "spell.rs").map(|s| s.file_name.clone()).unwrap_or_default(),
         line: place.map_or(0, |s| s.line_start),
