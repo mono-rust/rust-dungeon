@@ -1,0 +1,1010 @@
+# The other problems of the monsters on floor 1. Each one is about the same idea as the first, but
+# there's something else to do. A monster gives you the next one when you've beaten it, or when you
+# faint after you've tried it.
+
+# ----------------------------------------------------------------------------- let
+
+[[again]]
+of = "nameless-blob"
+goal = "This time it's about its arms and legs. Make a label `limbs` for all of them together. The last line needs that label twice, and that's what labels are good for: you work it out once, and use it as often as you like."
+start = '''
+fn strike(arms: i32, legs: i32) -> i32 {
+    // Make the label `limbs` here.
+
+    limbs * limbs
+}
+'''
+answer = '''
+fn strike(arms: i32, legs: i32) -> i32 {
+    let limbs = arms + legs;
+    limbs * limbs
+}
+'''
+error = "E0425"
+turns = ["strike(1, 2)", "strike({2..6}, {2..6})", "strike(0, {3..9})"]
+hints = [
+  "The last line says `limbs` twice, but nobody has made that label.",
+  "All limbs together: that's the arms plus the legs.",
+  "`let limbs = arms + legs;`",
+]
+par = 25
+win = "It counts along on its fingers, as far as it has any. Then it lets you through."
+
+[[again]]
+of = "nameless-blob"
+goal = "It has fallen in two. `half` is half of `shell`, cut down to a whole number, and `rest` is what's left when you take that half away. Two labels, one after the other. The second one may already use the first."
+start = '''
+fn strike(shell: i32) -> i32 {
+    // Make `half`, and then `rest`.
+
+    half * rest
+}
+'''
+answer = '''
+fn strike(shell: i32) -> i32 {
+    let half = shell / 2;
+    let rest = shell - half;
+    half * rest
+}
+'''
+error = "E0425"
+turns = ["strike(10)", "strike(7)", "strike({11..30})"]
+hints = [
+  "`let half = ...` comes first, because `rest` needs it.",
+  "Half of `shell` is `shell / 2`. With whole numbers, half of 7 is 3.",
+  "`let half = shell / 2;` and then `let rest = shell - half;`",
+]
+par = 28
+win = "The two halves look at each other. \"Gary?\" says one. \"Gary!\" says the other."
+
+# ----------------------------------------------------------------------------- mut
+
+[[again]]
+of = "inkfiend"
+enter = "It has got hold of a rubber, and it has no idea what that's for."
+goal = "There's room for 100 blots on a page. `ink` of them are taken, and then it needs 5 more. Somebody has already written `mut` in here, but at the wrong label. Only one of the two ever changes."
+start = '''
+fn strike(ink: i32) -> i32 {
+    let mut page = 100;
+    let left = page - ink;
+    left -= 5;
+    left
+}
+'''
+answer = '''
+fn strike(ink: i32) -> i32 {
+    let page = 100;
+    let mut left = page - ink;
+    left -= 5;
+    left
+}
+'''
+error = "E0384"
+turns = ["strike(10)", "strike({20..60})", "strike(95)"]
+hints = [
+  "Which label gets a new value after it was made? That's the one that needs the pencil.",
+  "`page` is always 100. It doesn't need a `mut`.",
+  "`let page = 100;` and `let mut left = page - ink;`",
+]
+par = 29
+win = "It rubs out its own nose. Then it draws a nicer one."
+
+[[again]]
+of = "inkfiend"
+goal = "What comes in through the brackets is written in ink too, just like any other label. Here `power` wants to grow by 5, and then it's doubled. The missing word may also stand between the brackets."
+start = '''
+fn strike(power: i32) -> i32 {
+    power += 5;
+    power * 2
+}
+'''
+answer = '''
+fn strike(mut power: i32) -> i32 {
+    power += 5;
+    power * 2
+}
+'''
+error = "E0384"
+turns = ["strike(1)", "strike({4..9})", "strike({10..30})"]
+hints = [
+  "`power` is made in the first line, in the brackets. That's where you say whether it may change.",
+  "The word goes in front of the name, just as with `let`.",
+  "`fn strike(mut power: i32) -> i32 {`",
+]
+par = 19
+win = "\"In the BRACKETS?\" it says. It has to sit down for a moment."
+
+# ----------------------------------------------------------------------------- as
+
+[[again]]
+of = "decimole"
+goal = "It has dug two holes, at `a` and at `b`, and it wants to live right in the middle. Exactly in the middle, with a point: between 1 and 2, that's 1.5. The answer needs to be an `f64`, and everything in here is an `i32`."
+start = '''
+fn middle(a: i32, b: i32) -> f64 {
+    (a + b) / 2
+}
+'''
+answer = '''
+fn middle(a: i32, b: i32) -> f64 {
+    (a + b) as f64 / 2.0
+}
+'''
+error = "E0308"
+turns = ["middle(1, 2)", "middle(4, 8)", "middle({3..9}, {10..20})", "middle(0, 7)"]
+hints = [
+  "Pour before you divide. If you divide whole numbers first, the half is gone already.",
+  "`(a + b) as f64` is a number with a point. It can only be divided by another one with a point.",
+  "`(a + b) as f64 / 2.0`",
+]
+par = 24
+win = "It moves in, right in the middle, and hangs up a very small picture."
+
+[[again]]
+of = "decimole"
+goal = "`as i32` doesn't round, it cuts: 2.9 becomes a 2. The Decimole has had enough of that. A `depth` of 2.6 should be a 3, and 2.4 a 2. Numbers with a point know how to do that themselves: `depth.round()`."
+start = '''
+fn strike(depth: f64) -> i32 {
+    depth as i32
+}
+'''
+answer = '''
+fn strike(depth: f64) -> i32 {
+    depth.round() as i32
+}
+'''
+turns = ["strike(2.6)", "strike({3..9}.4)", "strike({3..9}.7)", "strike(0.5)"]
+hints = [
+  "Round it first, and pour it afterwards.",
+  "`depth.round()` still has a point: 2.6 becomes 3.0. So you still need `as i32`.",
+  "`depth.round() as i32`",
+]
+par = 18
+win = "For the first time in its life somebody has rounded it up. It's glowing."
+
+# ----------------------------------------------------------------------------- fn
+
+[[again]]
+of = "corker"
+goal = "It has corked a whole row of bottles, and one of them was empty. Build a machine called `litres`. In go `bottles`, a whole number, and out comes how much was in them: 3 litres in each, except for the empty one."
+start = '''
+// Build `litres` here, from nothing.
+'''
+answer = '''
+fn litres(bottles: i32) -> i32 {
+    (bottles - 1) * 3
+}
+'''
+turns = ["litres(5)", "litres(1)", "litres({6..20})"]
+hints = [
+  "It starts like every machine: `fn litres(...) -> i32 { ... }`. Between the brackets stands what goes in, with its kind.",
+  "First take away the empty bottle, and then times 3. To make that happen first, it needs brackets.",
+  "`fn litres(bottles: i32) -> i32 { (bottles - 1) * 3 }`",
+]
+par = 18
+win = "It lifts the empty one up, and looks through it. There you are, very small and upside down."
+
+[[again]]
+of = "corker"
+goal = "Two machines this time, and one of them uses the other. `double` gives back twice the number that goes in. `strike` puts its number through `double`, puts what comes out through `double` again, and then adds 1."
+start = '''
+fn strike(n: i32) -> i32 {
+
+}
+'''
+answer = '''
+fn double(n: i32) -> i32 {
+    n * 2
+}
+
+fn strike(n: i32) -> i32 {
+    double(double(n)) + 1
+}
+'''
+error = "E0308"
+turns = ["double(4)", "strike(3)", "strike({5..20})", "double({5..20})"]
+hints = [
+  "`double` doesn't exist yet. Build it above `strike`: `fn double(n: i32) -> i32 { ... }`",
+  "`double(n)` is a number, so it can go into `double` again.",
+  "`double(double(n)) + 1`",
+]
+par = 34
+win = "POP. And POP again. It was the double cork that you heard."
+
+# ----------------------------------------------------------------------------- if
+
+[[again]]
+of = "flincher"
+goal = "It has got itself a second coat of armour. If `armour` is more than 20, hit with 40. If not, but it's more than 10, hit with 25. And otherwise 6 is plenty."
+start = '''
+fn strike(armour: i32) -> i32 {
+    if armour > 10 { 25 } else { 6 }
+}
+'''
+answer = '''
+fn strike(armour: i32) -> i32 {
+    if armour > 20 {
+        40
+    } else if armour > 10 {
+        25
+    } else {
+        6
+    }
+}
+'''
+turns = ["strike(3)", "strike(15)", "strike(20)", "strike(21)", "strike({22..90})", "strike(10)"]
+hints = [
+  "Now there are three ways to go. Between `if` and `else` there's room for an `else if`.",
+  "The order matters: 30 is also more than 10. So ask the bigger question first.",
+  "`if armour > 20 { 40 } else if armour > 10 { 25 } else { 6 }`",
+]
+par = 30
+win = "Two coats of armour, and it still jumps when you say \"boo\"."
+
+[[again]]
+of = "flincher"
+goal = "You have two fists, `left` and `right`, and it's only afraid of the stronger one. Hit with the bigger of the two, and 3 more on top. An `if` gives back a value, so you can put it right behind a `let`."
+start = '''
+fn strike(left: i32, right: i32) -> i32 {
+    let fist = left;
+    fist + 3
+}
+'''
+answer = '''
+fn strike(left: i32, right: i32) -> i32 {
+    let fist = if left > right {
+        left
+    } else {
+        right
+    };
+    fist + 3
+}
+'''
+turns = ["strike(5, 2)", "strike(2, 5)", "strike({1..9}, {10..20})", "strike(4, 4)"]
+hints = [
+  "Only the first line is wrong. `fist` should be `left` or `right`, whichever is bigger.",
+  "`let fist = if ... { left } else { right };` and don't forget the `;` at the end, because it's still a `let`.",
+  "`let fist = if left > right { left } else { right };`",
+]
+par = 33
+win = "It holds out its own two fists, compares them, and hides both of them behind its back."
+
+# ----------------------------------------------------------------------------- for
+
+[[again]]
+of = "hundredfoot"
+goal = "It has bought boots, but only for every second leg. The legs 2, 4, 6 and so on wear one, and they kick for 10. The others kick for 3. Add up all the kicks, from leg 1 up to and including `legs`."
+start = '''
+fn strike(legs: i32) -> i32 {
+    let mut total = 0;
+    for leg in 1..=legs {
+        total += 3;
+    }
+    total
+}
+'''
+answer = '''
+fn strike(legs: i32) -> i32 {
+    let mut total = 0;
+    for leg in 1..=legs {
+        if leg % 2 == 0 {
+            total += 10;
+        } else {
+            total += 3;
+        }
+    }
+    total
+}
+'''
+turns = ["strike(1)", "strike(2)", "strike({5..9})", "strike(100)"]
+hints = [
+  "The loop is right. But inside, it has to look at which leg it is.",
+  "`leg % 2` is what's left over when you divide by 2. For every second leg that's 0.",
+  "`if leg % 2 == 0 { total += 10; } else { total += 3; }`",
+]
+par = 46
+win = "Fifty boots, and all of them are left ones. Nobody in the shop had said a word."
+
+[[again]]
+of = "hundredfoot"
+goal = "It's tired today. The first kick has the strength `first`, and each one after that is 2 weaker than the one before. Add up all of its kicks. How many there are is in `kicks`."
+start = '''
+fn strike(first: i32, kicks: i32) -> i32 {
+    let mut total = 0;
+
+    total
+}
+'''
+answer = '''
+fn strike(first: i32, kicks: i32) -> i32 {
+    let mut total = 0;
+    for n in 0..kicks {
+        total += first - n * 2;
+    }
+    total
+}
+'''
+turns = ["strike(10, 1)", "strike(10, 3)", "strike({20..30}, {4..8})", "strike(9, 0)"]
+hints = [
+  "Go around once for each kick: `for n in 0..kicks`. The first time, `n` is 0.",
+  "The first kick loses nothing, the second one 2, the third one 4. That's `n * 2`.",
+  "`total += first - n * 2;`",
+]
+par = 38
+win = "The last kick is so weak that it says sorry for it."
+
+# ----------------------------------------------------------------------------- elites
+
+[[again]]
+of = "chanter"
+enter = "It has given up counting. Now it sings what time it is, all day long, and nobody asked."
+goal = "`hour` goes from 0 to 23. Before 6 it sings \"snore\", and before 12 \"toast\". At 12 on the dot it's \"soup\". After that and before 18 it's \"cake\", and in the evening \"snore\" again."
+start = '''
+// `&'static str` just means: text that is
+// written right here in the code.
+fn sing(hour: i32) -> &'static str {
+
+}
+'''
+answer = '''
+fn sing(hour: i32) -> &'static str {
+    if hour < 6 {
+        "snore"
+    } else if hour < 12 {
+        "toast"
+    } else if hour == 12 {
+        "soup"
+    } else if hour < 18 {
+        "cake"
+    } else {
+        "snore"
+    }
+}
+'''
+error = "E0308"
+turns = ["sing(3)", "sing(6)", "sing(11)", "sing(12)", "sing(13)", "sing({14..17})", "sing(18)"]
+hints = [
+  "Go through the day from the morning on. Whoever gets as far as the second question is past 6 already.",
+  "\"On the dot\" is `==`, with two of them. One `=` would put something in.",
+  "`if hour < 6 { \"snore\" } else if hour < 12 { \"toast\" } else if hour == 12 { \"soup\" } ...`",
+]
+par = 48
+win = "\"Cake,\" it sings, very softly, and looks at you with hope."
+
+[[again]]
+of = "chanter"
+enter = "It sings a song for every year there has ever been. It's at 1652, and it's hoarse."
+goal = "It wants to know which years have a 29th of February. Every 4th year is \"long\", so 1996. But not the full hundreds, such as 1900: those are \"short\". Unless you can divide them by 400, as with 2000: \"long\" again. All the others are \"short\"."
+start = '''
+fn sing(year: i32) -> &'static str {
+    if year % 4 == 0 {
+        "long"
+    } else {
+        "short"
+    }
+}
+'''
+answer = '''
+fn sing(year: i32) -> &'static str {
+    if year % 400 == 0 {
+        "long"
+    } else if year % 100 == 0 {
+        "short"
+    } else if year % 4 == 0 {
+        "long"
+    } else {
+        "short"
+    }
+}
+'''
+turns = ["sing(1996)", "sing(2023)", "sing(1900)", "sing(2000)", "sing(2100)", "sing(2028)"]
+hints = [
+  "Start with the rarest case. 2000 can be divided by 400, by 100 and by 4, and only the first one should count.",
+  "First 400, then 100, then 4, and then everything else.",
+  "`if year % 400 == 0 { \"long\" } else if year % 100 == 0 { \"short\" } else if ...`",
+]
+par = 46
+win = "\"So I have a birthday this year?\" it asks. It was born on the 29th of February. That explains a lot."
+
+[[again]]
+of = "mould"
+goal = "It starts at `size` and doubles every day, and this time nothing stops it. After how many days is it at least as big as the `cave`? If it is already, that's 0 days. You don't know beforehand how often you'll go around, so take a `while`: it goes on as long as its question is true."
+start = '''
+fn strike(size: i32, cave: i32) -> i32 {
+    let mut days = 0;
+
+    days
+}
+'''
+answer = '''
+fn strike(size: i32, cave: i32) -> i32 {
+    let mut now = size;
+    let mut days = 0;
+    while now < cave {
+        now *= 2;
+        days += 1;
+    }
+    days
+}
+'''
+turns = ["strike(3, 12)", "strike(5, 5)", "strike(1, 1000)", "strike({2..9}, {100..900})", "strike(3, 13)"]
+hints = [
+  "You need two labels that change: how big it is now, and how many days it took.",
+  "`while now < cave { ... }`, and in there it doubles, and a day goes by.",
+  "`while now < cave { now *= 2; days += 1; }`, with `let mut now = size;` above it.",
+]
+par = 42
+win = "\"Eight days,\" it says, and nods. It's going to need a bigger calendar."
+
+[[again]]
+of = "mould"
+goal = "It starts at `size`, and every day it grows by 3. But every 7th day somebody comes and cleans, and after that only half of it is left: whole numbers, so half of 7 is 3. How big is it after `days` days?"
+start = '''
+fn strike(size: i32, days: i32) -> i32 {
+    let mut now = size;
+    for day in 1..=days {
+        now += 3;
+    }
+    now
+}
+'''
+answer = '''
+fn strike(size: i32, days: i32) -> i32 {
+    let mut now = size;
+    for day in 1..=days {
+        now += 3;
+        if day % 7 == 0 {
+            now /= 2;
+        }
+    }
+    now
+}
+'''
+turns = ["strike(5, 3)", "strike(5, 7)", "strike({2..9}, {15..30})", "strike(40, 0)", "strike(1, 70)"]
+hints = [
+  "The growing is there already. The cleaning is missing, and it comes after the growing.",
+  "Every 7th day: `if day % 7 == 0 { ... }`",
+  "`now /= 2;` is the same as `now = now / 2;`",
+]
+par = 47
+win = "It has hidden behind the radiator. That's where they never clean."
+
+# ----------------------------------------------------------------------------- golem
+
+[[again]]
+of = "golem-stairs"
+enter = "The golem has been standing in the corner since you last saw it, with its face to the wall. It thought that was part of it."
+goal = "This time it goes around the block. Every side of it is `size` tiles long. Walk it along three sides, and turn right at every corner. At the end of the third side, there's the star. It does what you write, all of it, and nothing else."
+map = '''
+######
+#>...#
+#.##.#
+#.##.#
+#*...#
+######
+'''
+start = '''
+fn walk(size: i32) {
+    go(size);
+    right();
+}
+'''
+answer = '''
+fn walk(size: i32) {
+    for _ in 0..3 {
+        go(size);
+        right();
+    }
+}
+'''
+arena = '''
+fn room(size: usize) -> String {
+    let mut rows = vec![vec!['#'; size + 3]; size + 3];
+    for i in 1..=size + 1 {
+        for (y, x) in [(1, i), (i, 1), (size + 1, i), (i, size + 1)] {
+            rows[y][x] = '.';
+        }
+    }
+    rows[1][1] = '>';
+    rows[size + 1][1] = '*';
+    rows.into_iter().map(|r| r.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n")
+}
+
+pub fn fight() {
+    for size in [3, {4..5}, {6..8}] {
+        round(format!("A block with sides of {size}."));
+        golem::enter(&room(size));
+        walk(size as i32);
+        golem::check();
+        say("Once around the block, nearly. It's in no hurry.");
+    }
+    win("It bows, and a pebble falls out of its ear.");
+}
+'''
+hints = [
+  "The start goes along one side and turns. That's a third of the way.",
+  "The same two lines, three times. So they belong into a loop.",
+  "`for _ in 0..3 { go(size); right(); }`",
+]
+par = 26
+
+[[again]]
+of = "golem-stairs"
+enter = "Somebody has been at the staircase. Every step is longer than the one above it. The golem finds that exciting."
+goal = "The first step is 1 tile long, the second one 2, the third one 3, and so on. After each of them it goes 1 tile down. There are `stairs` of them, and after the last one, there's the star. The loop is there. But it doesn't look at how long the step is."
+map = '''
+########
+#>.#####
+##...###
+####...*
+########
+'''
+start = '''
+fn walk(stairs: i32) {
+    for step in 1..=stairs {
+        go(1);
+        right();
+        go(1);
+        left();
+    }
+}
+'''
+answer = '''
+fn walk(stairs: i32) {
+    for step in 1..=stairs {
+        go(step);
+        right();
+        go(1);
+        left();
+    }
+}
+'''
+arena = '''
+fn room(stairs: usize) -> String {
+    let wide = stairs * (stairs + 1) / 2;
+    let mut rows = vec![vec!['#'; wide + 3]; stairs + 3];
+    let (mut x, mut y) = (1, 1);
+    for step in 1..=stairs {
+        for _ in 0..step {
+            rows[y][x] = '.';
+            x += 1;
+        }
+        rows[y][x] = '.';
+        y += 1;
+        rows[y][x] = '.';
+    }
+    rows[y][x] = '*';
+    rows[1][1] = '>';
+    rows.into_iter().map(|r| r.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n")
+}
+
+pub fn fight() {
+    for stairs in [2, 3, {4..5}] {
+        round(format!("A staircase with {stairs} steps, and each one is longer."));
+        golem::enter(&room(stairs));
+        walk(stairs as i32);
+        golem::check();
+        say("It stands on the star, and looks back up. That was a long one.");
+    }
+    win("It bows, and a pebble falls out of its ear.");
+}
+'''
+hints = [
+  "Run it once and watch where it stops. The first step is fine, the second one is too short.",
+  "The loop counts the steps: the first time `step` is 1, then 2, then 3. That's exactly how long each of them is.",
+  "`go(step);` for the long part. The way down stays `go(1);`",
+]
+par = 36
+
+# ----------------------------------------------------------------------------- strays
+
+[[again]]
+of = "nope"
+enter = "\"still nope,\" it says. It has practised in front of a mirror."
+goal = "Break this code, and the compiler must refuse it with `E0384` again: something without `mut` gets a new value. This time it's the loop that needs the pencil."
+start = '''
+fn nope() {
+    let mut sum = 0;
+    for n in 1..4 {
+        sum += n;
+    }
+    println!("{sum}");
+}
+'''
+answer = '''
+fn nope() {
+    let sum = 0;
+    for n in 1..4 {
+        sum += n;
+    }
+    println!("{sum}");
+}
+'''
+hints = [
+  "`sum` changes three times. What allows it to?",
+  "Take away what allows it.",
+  "`let sum = 0;`",
+]
+par = 28
+
+[[again]]
+of = "nope"
+enter = "\"NOPE,\" it says. It has learned to write in capitals."
+goal = "This one works without any `mut`, because the second `let` makes a new label with the same name. Break it, with `E0384`: the second line should write on the old label, and that one is in ink."
+start = '''
+fn nope() {
+    let door = 5;
+    let door = door + 1;
+    println!("{door}");
+}
+'''
+answer = '''
+fn nope() {
+    let door = 5;
+    door = door + 1;
+    println!("{door}");
+}
+'''
+hints = [
+  "What makes the second `door` a new one, and not the old one with another value?",
+  "One word in the second line has to go.",
+  "`door = door + 1;`, without the `let`.",
+]
+par = 22
+
+[[again]]
+of = "overspill"
+enter = "It had 3 coins, and spent 5. It says there are 254 left, and it feels rich."
+goal = "How much is left when you `have` some coins and `spent` some? If you've spent more than you had, that's a number below zero, and a `u8` can't do that: it only knows 0 to 255. You may change one line."
+start = '''
+fn left(have: u8, spent: u8) -> i32 {
+    (have - spent) as i32
+}
+'''
+answer = '''
+fn left(have: u8, spent: u8) -> i32 {
+    have as i32 - spent as i32
+}
+'''
+edits = 1
+turns = ["left(9, 4)", "left(3, 5)", "left(0, 255)", "left({10..90}, {100..200})"]
+hints = [
+  "`have - spent` happens first, and both of them are `u8`. 3 minus 5 doesn't exist there.",
+  "Pour both of them into an `i32` first, and take away afterwards.",
+  "`have as i32 - spent as i32`",
+]
+par = 22
+win = "\"So I owe somebody two coins,\" it says. It's gone very pale, for something that blue."
+
+[[again]]
+of = "overspill"
+enter = "It has been counting the seconds of its life. At 69 it went through the roof."
+goal = "A year has 31536000 seconds. How many are there in `years` years? An `i32` goes up to about 2 billion, and that's full after 68 years. An `i64` has room for ages, but only if you get there in time. You may change one line."
+start = '''
+fn seconds(years: i32) -> i64 {
+    (years * 31536000) as i64
+}
+'''
+answer = '''
+fn seconds(years: i32) -> i64 {
+    years as i64 * 31536000
+}
+'''
+edits = 1
+turns = ["seconds(1)", "seconds(68)", "seconds(69)", "seconds({80..120})"]
+hints = [
+  "In here two `i32` are multiplied, and what comes out doesn't fit into an `i32` any more. The `as i64` comes too late.",
+  "If `years` is an `i64` already, the multiplying happens with plenty of room.",
+  "`years as i64 * 31536000`",
+]
+par = 16
+win = "\"Three billion,\" it whispers. \"And I've spent most of them on coins.\""
+
+[[again]]
+of = "nil"
+enter = "It has a party on an island, and there's only one kind of boat. Somebody is always left standing on the shore."
+goal = "Four of them fit into a boat. How many boats do you need for `guests` guests? For 9 of them that's 3, and the last one is nearly empty. The code leaves that ninth one standing there. You may change one line."
+start = '''
+fn boats(guests: i32) -> i32 {
+    guests / 4
+}
+'''
+answer = '''
+fn boats(guests: i32) -> i32 {
+    (guests + 3) / 4
+}
+'''
+edits = 1
+turns = ["boats(8)", "boats(9)", "boats(1)", "boats(0)", "boats({10..90})"]
+hints = [
+  "`9 / 4` is 2, because what's behind the point is cut off. You'd like to round up instead.",
+  "If you add something before you divide, 9 gets over the edge to the next boat. But 8 mustn't.",
+  "`(guests + 3) / 4`",
+]
+par = 18
+win = "It gets the last boat all to itself. It drinks half of the lake on the way."
+
+[[again]]
+of = "nil"
+enter = "It has got an American thermometer. It says that it's 0 outside, no matter what."
+goal = "From Fahrenheit to Celsius: take away 32, then times 5, then divided by 9. The code has all of that in it, and still it says 0 every time. Whole numbers are fine. You may change one line."
+start = '''
+fn celsius(f: i32) -> i32 {
+    5 / 9 * (f - 32)
+}
+'''
+answer = '''
+fn celsius(f: i32) -> i32 {
+    5 * (f - 32) / 9
+}
+'''
+edits = 1
+turns = ["celsius(212)", "celsius(32)", "celsius({50..110})", "celsius(-40)"]
+hints = [
+  "`5 / 9` comes first here, and with whole numbers that's 0.",
+  "Divide last. Until then, nothing gets lost.",
+  "`5 * (f - 32) / 9`",
+]
+par = 20
+win = "\"minus forty,\" it says. \"that's the same in both. I looked it up.\""
+
+[[again]]
+of = "other-one"
+enter = "Two of them again. One of them is new each time around, and it's always sure that it's the first."
+goal = "Every hit does 4, and all of them should be added up in `total`. But this code always gives 0, because the `let` in the loop makes a new `total` each time around, and that one's gone when the brackets close. You may change two lines."
+start = '''
+fn strike(hits: i32) -> i32 {
+    let total = 0;
+    for _ in 0..hits {
+        let total = total + 4;
+    }
+    total
+}
+'''
+answer = '''
+fn strike(hits: i32) -> i32 {
+    let mut total = 0;
+    for _ in 0..hits {
+        total = total + 4;
+    }
+    total
+}
+'''
+edits = 2
+turns = ["strike(0)", "strike(1)", "strike(3)", "strike({5..50})"]
+hints = [
+  "There should only be one `total`, and the loop should write on that one.",
+  "Without the `let`, `total = total + 4;` writes on the label outside. But is it allowed to change?",
+  "`let mut total = 0;` outside, and no `let` inside.",
+]
+par = 32
+
+[[again]]
+of = "other-one"
+enter = "One of them is standing between two brackets and waves. The other one can't see it."
+goal = "`hit` starts at 30, and then the `armour` takes something off it. That happens in here too, but between brackets of its own, and with a label of its own. Outside, nobody hears about it. You may change two lines."
+start = '''
+fn strike(armour: i32) -> i32 {
+    let hit = 30;
+    {
+        let hit = hit - armour;
+    }
+    hit
+}
+'''
+answer = '''
+fn strike(armour: i32) -> i32 {
+    let mut hit = 30;
+    {
+        hit = hit - armour;
+    }
+    hit
+}
+'''
+edits = 2
+turns = ["strike(0)", "strike(5)", "strike({6..29})"]
+hints = [
+  "What happens between the brackets happens to a second `hit`. It's gone at the `}`.",
+  "There are two ways: write on the outer `hit`, or take the brackets away.",
+  "`let mut hit = 30;` and then `hit = hit - armour;`, without the `let`.",
+]
+par = 26
+
+[[again]]
+of = "almost"
+enter = "Now it's crawling over stepping stones. It has counted them, and it never gets to the last one."
+goal = "The stones have numbers. It crawls from stone `from` to stone `to`, and both of those count. From 3 to 5, that's three stones: 3, 4 and 5. The code always says one too few. You may change one line."
+start = '''
+fn stones(from: i32, to: i32) -> i32 {
+    to - from
+}
+'''
+answer = '''
+fn stones(from: i32, to: i32) -> i32 {
+    to - from + 1
+}
+'''
+edits = 1
+turns = ["stones(3, 5)", "stones(1, 1)", "stones(1, {10..40})", "stones({2..9}, {20..50})"]
+hints = [
+  "From 1 to 1: how many stones is that? And what does the code say?",
+  "`to - from` counts the hops between the stones, and there's always one stone more than hops.",
+  "`to - from + 1`",
+]
+par = 20
+win = "It sits on the last stone, and has a look at the view. It's a wall."
+
+[[again]]
+of = "almost"
+enter = "On the last day it wanted to have a rest. Now it's so far past the door that it can't see it any more."
+goal = "On day 1 it crawls 1 step, on day 2 it crawls 2, and so on. But on the last of its `days` it rests, so that one doesn't count. The code always comes out too high now. You may change one line."
+start = '''
+fn crawl(days: i32) -> i32 {
+    let mut steps = 0;
+    for day in 1..=days {
+        steps += day;
+    }
+    steps
+}
+'''
+answer = '''
+fn crawl(days: i32) -> i32 {
+    let mut steps = 0;
+    for day in 1..days {
+        steps += day;
+    }
+    steps
+}
+'''
+edits = 1
+turns = ["crawl(1)", "crawl(2)", "crawl(10)", "crawl({20..99})"]
+hints = [
+  "With 1 day, it only rests: 0 steps. What does the loop do with `1..=1`?",
+  "`1..=days` goes up to the last day, and takes it along. There's a kind that stops right before it.",
+  "`for day in 1..days`",
+]
+par = 30
+win = "It has pulled in both eyes. Do not disturb."
+
+# ----------------------------------------------------------------------------- the boss
+
+[[again]]
+of = "semicolossus-seal"
+enter = "\"YOU AGAIN;\" says the very large person made of stone and full stops; \"I HAVE BEEN PRACTISING;\""
+goal = "It has broken your battle cry again, in three places. This time a whole crowd joins in: each of the `people` adds a `breath`. But the hall can only take 100, so it never gets louder than that. Mend it."
+start = '''
+fn cry(breath: i32, people: i32) -> i32 {
+    let loud = 0;
+    for _ in 1..people {
+        loud += breath;
+    }
+    if loud > 100 { 100 } else { loud };
+}
+'''
+answer = '''
+fn cry(breath: i32, people: i32) -> i32 {
+    let mut loud = 0;
+    for _ in 0..people {
+        loud += breath;
+    }
+    if loud > 100 { 100 } else { loud }
+}
+'''
+error = "E0308"
+turns = ["cry(4, 2)", "cry({3..9}, {3..9})", "cry(20, {6..9})", "cry(7, 0)", "cry(9, 1)"]
+hints = [
+  "One word is missing, one character is too many, and somebody in the crowd stays quiet.",
+  "The `;` at the very end swallows the answer. And something that grows needs a `mut`.",
+  "`1..people` leaves one of them out. `0..people` goes around exactly `people` times.",
+]
+par = 44
+
+[[again]]
+of = "semicolossus-seal"
+enter = "It has put a full stop on each of its shoulders. It looks very final;"
+goal = "It has broken your battle cry, again in three places. `loud` is `breath` times `rest`, as a whole number, with what's behind the point cut off. And over 50, the windows would break, so 50 is the most. Mend it."
+start = '''
+fn cry(breath: i32, rest: f64) -> i32 {
+    let loud = breath * rest;
+    if loud > 50 {
+        let loud = 50;
+    }
+    loud
+}
+'''
+answer = '''
+fn cry(breath: i32, rest: f64) -> i32 {
+    let exact = breath as f64 * rest;
+    let mut loud = exact as i32;
+    if loud > 50 {
+        loud = 50;
+    }
+    loud
+}
+'''
+error = "E0277"
+turns = ["cry(10, 1.5)", "cry({5..9}, 2.25)", "cry({40..60}, 3.5)", "cry(0, 9.9)"]
+hints = [
+  "Start with the first line: an `i32` times an `f64` doesn't go. Pour it one way, and at the end pour it back.",
+  "The `let` inside the `if` makes a second `loud`, and that one's gone at the `}`.",
+  "`let mut loud = (breath as f64 * rest) as i32;`, and then `loud = 50;`, without the `let`.",
+]
+par = 43
+
+[[again]]
+of = "semicolossus"
+goal = """
+Each round you have 10 strength. `turn` says how much goes into your shield (0 to 10). The rest is
+your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
+
+This time it doesn't count to three. But whenever it swings for 8 or more, it leans so far forward
+that its guard is down: your punch counts three times. You have 20 health, it has 80, and there are
+9 rounds.
+"""
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    5
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    if incoming >= 8 {
+        0
+    } else {
+        incoming
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let blows = match {0..2} {
+        0 => [{4..6}, 8, {3..6}, {4..6}, 9, {4..6}, {3..5}, {4..7}, {4..6}],
+        1 => [{4..6}, {3..6}, {4..7}, 9, {4..6}, {3..5}, {4..6}, 8, {4..6}],
+        _ => [{4..6}, {3..5}, 8, {4..7}, {4..6}, {3..6}, 9, {4..6}, {4..6}],
+    };
+    ring::bout(ring::Rules { me: 20, foe: 80, gap: |_, blow| blow >= 8, ..ring::PLAIN }, &blows, turn);
+}
+'''
+hints = [
+  "Against a normal blow, a shield of exactly `incoming` stops everything and wastes nothing.",
+  "When it leans forward, all your strength counts three times, so 30. You can take two such blows.",
+  "`if incoming >= 8 { 0 } else { incoming }`",
+]
+par = 26
+win = "It falls over forwards, very slowly, and lies there like a comma,"
+
+[[again]]
+of = "semicolossus"
+goal = """
+Each round you have 10 strength. `turn` says how much goes into your shield (0 to 10). The rest is
+your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
+
+It starts out fresh. But it's made of stone, and that's heavy: from round 7 on it can't hold its guard
+up any more, and your punch counts three times. You have 20 health, it has 95, and there are 9 rounds.
+"""
+start = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    5
+}
+'''
+answer = '''
+fn turn(round: i32, incoming: i32) -> i32 {
+    if round >= 7 {
+        0
+    } else {
+        incoming
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let blows = [{7..9}, {7..9}, {7..9}, {7..9}, {7..9}, {7..9}, 6, {5..6}, 6];
+    ring::bout(ring::Rules { me: 20, foe: 95, gap: |round, _| round >= 7, ..ring::PLAIN }, &blows, turn);
+}
+'''
+hints = [
+  "In the first six rounds you only need to stay on your feet. A shield of exactly `incoming` does that.",
+  "From round 7 on, a punch of 10 counts as 30. You've saved all your health for this, so use it.",
+  "`if round >= 7 { 0 } else { incoming }`",
+]
+par = 26
+win = "It sits down. \"nobody told me that you could get tired\" it says, without any full stop"

@@ -2,7 +2,9 @@
 fn main() {
     let floors = rust_dungeon::content::load().unwrap();
     let wardrobe = rust_dungeon::content::wardrobe().unwrap();
-    for f in floors.iter().flat_map(|f| &f.fights).chain(wardrobe.fights()) {
-        println!("{} {} {}", f.id, rust_dungeon::tokens::length(&f.answer), f.par);
+    for first in floors.iter().flat_map(|f| &f.fights).chain(wardrobe.fights()) {
+        for f in (0..first.problems()).map(|n| first.problem(n)) {
+            println!("{}#{} {} {}", f.id, f.number, rust_dungeon::tokens::length(&f.answer), f.par);
+        }
     }
 }

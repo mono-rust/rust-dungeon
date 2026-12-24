@@ -59,6 +59,31 @@ the story, such as potatoes on a belt or a sword from one hand to another, show 
 Behind the beats come `more` (the deeper explanation) and `docs` (where the official documentation
 explains it). [CHECKLIST.md](CHECKLIST.md) says what makes a lesson good.
 
+## More than one problem
+
+If a monster always asked the same, you'd get past it with an answer that you know by heart. So each of them has three
+problems about its idea. The first one is in the floor file, and the other two are in `content/again_N.toml`:
+
+```toml
+[[again]]
+of = "flincher"
+goal = "You have two fists, `left` and `right`, and it's only afraid of the stronger one. ..."
+start = "..."
+answer = "..."
+turns = ["strike(5, 2)", "strike(2, 5)"]
+```
+
+They have to be about the same idea, and still be something else to do. Other names and other numbers aren't enough.
+What a problem doesn't say, such as `given`, stays as it was in the first one.
+
+Which one you get is up to `src/again.rs`, and it's a short file. It remembers three things about every monster: which
+problem is open, whether you've tried it, and which one you solved last. The open one only changes in two places: in
+`solved`, when you've beaten it, and in `everybody_thinks_again`, when you faint. Walking away doesn't call either of
+them, and neither does quitting. That's all it takes to make sure that you find your half-written answer again.
+
+Your code is kept under the name of the monster, and for the second and third problem there's a number behind it:
+`flincher`, `flincher#2`, `flincher#3`. The first one has no number, because that's what older save files have in them.
+
 ## A place of its own
 
 One line in a floor file says how it looks there:

@@ -96,6 +96,10 @@ pub struct Duel {
     part: usize,
     prepared: Prepared,
     is_forge: bool,
+    /// You've beaten this one before and only want to play. There's no prize for it.
+    rematch: bool,
+    /// Seconds since you last typed something that isn't saved yet.
+    unsaved: Option<f32>,
     tab: Tab,
     editor: Editor,
     pad: Pad,
@@ -158,6 +162,11 @@ impl Duel {
         Self::with_stages(stages, first, false, game)
     }
 
+    /// Once more, from the notebook, with the problem that it has thought of since.
+    pub fn rematch(fight: Fight, game: &mut Game) -> Self {
+        Self { rematch: true, ..Self::new(fight, game) }
+    }
+
     pub fn forge(game: &mut Game) -> Self {
         Self::with_stages(vec![forge_fight(game)], 0, true, game)
     }
@@ -165,7 +174,7 @@ impl Duel {
     fn with_stages(stages: Vec<Fight>, stage: usize, is_forge: bool, game: &mut Game) -> Self {
         let stages: Vec<Fight> = stages.into_iter().map(|f| game.with_skills(f)).collect();
         let prepared = Prepared::new(&stages[stage], &mut game.rng);
-        let code = game.save.spells.get(&stages[stage].id).cloned().unwrap_or_else(|| stages[stage].start.clone());
+        let code = game.code_for(&stages[stage]).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
         let room = stages[stage].map.clone();
         let scene = Stage::new(game.look(), &[&stages[stage].sprite]);
@@ -175,6 +184,8 @@ impl Duel {
             part: stage,
             prepared,
             is_forge,
+            rematch: false,
+            unsaved: None,
             tab: Tab::Answer,
             editor: Editor::new(&code),
             pad: Pad::new(game),
@@ -211,7 +222,16 @@ impl Duel {
     }
 
     fn keep_code(&self, game: &mut Game) {
-        game.save.spells.insert(self.fight().id.clone(), self.editor.text());
+        let code = self.editor.text();
+        game.keep_code(self.fight(), code);
+    }
+
+    /// Your answer, the scratch pad and the path, into the save file.
+    fn keep_all(&self, game: &mut Game) {
+        self.keep_code(game);
+        game.save.pad = self.pad.editor.text();
+        game.save.file = self.path.clone();
+        game.store();
     }
 
     /// Ctrl+R: your answer fights, or your file does, or the scratch pad runs.
@@ -509,6 +529,7 @@ impl Duel {
         if self.is_forge {
             return self.say("The iron cracks", text);
         }
+        game.failed(self.fight());
         // Never more than three, and never the last one. This is a place to try things.
         let cost = (score.turns - score.hits).clamp(1, 3) as i32;
         let cost = cost.min(game.save.hp - 1).max(0);
@@ -530,7 +551,7 @@ impl Duel {
         let text = self.judged.clone();
         let length = tokens::length(&text);
         if self.handed.is_some() {
-            game.save.spells.insert(self.fight().id.clone(), text.clone());
+            game.keep_code(self.fight(), text.clone());
         }
         if self.is_forge {
             game.save.blade = run
@@ -563,11 +584,15 @@ impl Duel {
         }
         if self.part + 1 < self.stages.len() {
             let next = self.part + 1;
-            let stages = self.stages.iter().filter_map(|f| game.fight(&f.id).cloned()).collect();
+            let stages = self.stages.iter().filter_map(|f| game.meet(&f.id)).collect();
             *self = Self::with_stages(stages, next, false, game);
             return Go::Stay;
         }
         let fight = self.fight().clone();
+        if self.rematch {
+            // Unless this was the star that was still missing.
+            return treasure::after(&fight, game);
+        }
         game.tell(fight.win.clone());
         match fight.role {
             Role::Golem => {
@@ -660,12 +685,10 @@ impl Screen for Duel {
                 Tab::File => self.path.clear(),
             }
         } else if key.code == KeyCode::Esc {
-            self.keep_code(game);
-            game.save.pad = self.pad.editor.text();
-            game.save.file = self.path.clone();
-            game.store();
+            self.keep_all(game);
             return Go::Close;
         } else {
+            self.unsaved = Some(0.0);
             match self.tab {
                 Tab::Answer => editor_key(&mut self.editor, &key),
                 Tab::Pad => editor_key(&mut self.pad.editor, &key),
@@ -690,6 +713,7 @@ impl Screen for Duel {
 
     fn paste(&mut self, text: &str) {
         if matches!(self.phase, Phase::Write) {
+            self.unsaved = Some(0.0);
             match self.tab {
                 Tab::Answer => self.editor.paste(text),
                 Tab::Pad => self.pad.editor.paste(text),
@@ -712,6 +736,14 @@ impl Screen for Duel {
             self.won_for += dt;
         }
         self.pad.tick(game);
+        // A moment after you stop typing, your code is safe, whatever happens to the window.
+        if let Some(quiet) = &mut self.unsaved {
+            *quiet += dt;
+            if *quiet > 1.5 && matches!(self.phase, Phase::Write) {
+                self.unsaved = None;
+                self.keep_all(game);
+            }
+        }
         if let Phase::Judging(answer) = &self.phase
             && let Ok(verdict) = answer.try_recv()
         {
@@ -1153,7 +1185,7 @@ impl Duel {
             format!("Yours is {length} pieces long. Lint's is {}", fight.par)
         };
         lines.push(star(stars.sharp, short));
-        if !fight.lesson.is_empty() {
+        if !fight.lesson.is_empty() && !self.rematch {
             let rune = scrap::rune_text(&fight.lesson);
             lines.push(Line::default());
             lines.push(Line::from(vec![
@@ -1163,7 +1195,13 @@ impl Duel {
             ]));
             lines.extend(paint::wrap(rune.what, 58, fg(paint::TEXT)));
         }
-        let title = if self.part + 1 < self.stages.len() { "That worked" } else { "You win" };
+        let last = self.part + 1 == self.stages.len();
+        if last && fight.problems() > 1 {
+            lines.push(Line::default());
+            let text = "Fight it again and it has a new problem for you: in your notebook (`n`), under Spells.";
+            lines.extend(paint::wrap(text, 58, fg(paint::SOFT)));
+        }
+        let title = if last { "You win" } else { "That worked" };
         let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4, title, paint::GOLD);
         paint::write(buf, Rect::new(inner.x + 2, inner.y + 1, inner.width - 4, inner.height - 1), lines);
     }
@@ -1223,6 +1261,8 @@ fn forge_fight(game: &Game) -> Fight {
         game.save.blade_code.clone()
     };
     Fight {
+        again: Vec::new(),
+        number: 0,
         id: FORGE.into(),
         role: Role::Forge,
         lesson: String::new(),

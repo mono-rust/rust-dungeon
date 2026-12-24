@@ -1,5 +1,6 @@
 //! Everything the screens share: the floors, the pictures, and your saved adventure.
 
+use crate::again::Meeting;
 use crate::content::{self, Fight, Floor, Lesson, Slot, Wardrobe};
 use crate::dungeon::{Dungeon, Thing, What};
 use crate::judge::{self, Problem, Workshop};
@@ -42,6 +43,8 @@ pub struct Save {
     pub beaten: BTreeMap<String, Stars>,
     /// Your code for each fight, also when you walked away halfway.
     pub spells: BTreeMap<String, String>,
+    /// Which of its problems each monster gives you right now. See `again.rs`.
+    pub meetings: BTreeMap<String, Meeting>,
     /// Compiler errors you have met, and how often.
     pub errors: BTreeMap<String, usize>,
     /// Quick calls you got right and wrong, by lesson. Weak spots come back more often.
@@ -90,6 +93,7 @@ impl Default for Save {
             read: Vec::new(),
             beaten: BTreeMap::new(),
             spells: BTreeMap::new(),
+            meetings: BTreeMap::new(),
             errors: BTreeMap::new(),
             calls: BTreeMap::new(),
             pad: String::new(),
@@ -248,6 +252,7 @@ impl Game {
         let best = before.unwrap_or_default();
         let stars = Stars { alone: stars.alone || best.alone, sharp: stars.sharp || best.sharp };
         self.save.beaten.insert(fight.id.clone(), stars);
+        self.solved(fight);
         if !fight.lesson.is_empty() {
             self.learn(&fight.lesson);
         }
@@ -305,6 +310,7 @@ impl Game {
     /// Your health is gone. Lint drags you back to where the floor starts.
     pub fn faint(&mut self) {
         self.save.faints += 1;
+        self.everybody_thinks_again();
         self.save.hp = self.save.max_hp;
         if let Some(d) = &mut self.save.dungeon {
             d.hero = d.start;

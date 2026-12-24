@@ -1,6 +1,6 @@
 //! The first screen.
 
-use super::{Go, Screen, go_on, map::Map, pick::Pick};
+use super::{Go, Screen, go_on, guide::Guide, map::Map, pick::Pick};
 use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
 use crate::pixels::{self, Effect, Sprite};
@@ -31,9 +31,9 @@ pub struct Title {
 impl Title {
     fn options(game: &Game) -> Vec<&'static str> {
         if game.save.dungeon.is_some() {
-            vec!["Go on", "Start again from nothing", "Leave"]
+            vec!["Go on", "How it works", "Start again from nothing", "Leave"]
         } else {
-            vec!["Fall in", "Leave"]
+            vec!["Fall in", "How it works", "Leave"]
         }
     }
 
@@ -43,6 +43,7 @@ impl Title {
             "Go on" if game.save.hero.is_empty() => Go::Open(Box::new(Pick::new(game))),
             "Go on" => Go::Open(Box::new(Map::new())),
             "Fall in" => Go::Open(Box::new(Pick::new(game))),
+            "How it works" => Go::Open(Box::new(Guide::new())),
             "Start again from nothing" => {
                 self.sure = true;
                 Go::Stay
@@ -57,7 +58,8 @@ impl Screen for Title {
         if self.sure {
             self.sure = false;
             if key.code == KeyCode::Char('y') {
-                game.save = Save::default();
+                // Whoever you met has had time to think, so they won't ask the same again.
+                game.save = Save { meetings: std::mem::take(&mut game.save.meetings), ..Save::default() };
                 self.choice = 0;
                 return Go::Open(Box::new(Pick::new(game)));
             }

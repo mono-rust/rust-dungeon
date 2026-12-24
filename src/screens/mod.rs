@@ -10,6 +10,7 @@ mod bag;
 mod camp;
 mod duel;
 mod forge;
+mod guide;
 mod lesson;
 mod map;
 mod notebook;
