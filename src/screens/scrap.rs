@@ -11,6 +11,7 @@ use crate::paint::{self, bold, fg};
 use crate::scrap::{self, Foe, Happening, Move, Plan};
 use crate::sound::Noise;
 use crate::stage::{Blow, How, Stage};
+use crate::veil::Veil;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -421,6 +422,10 @@ impl Scrap {
 }
 
 impl Screen for Scrap {
+    fn veil(&self) -> Veil {
+        Veil::Circle
+    }
+
     fn has_a_mark(&self) -> bool {
         matches!(self.phase, Phase::Choose | Phase::Asking(_))
     }

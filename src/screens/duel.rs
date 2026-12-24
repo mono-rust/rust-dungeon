@@ -17,6 +17,7 @@ use crate::spell::{self, Prepared};
 use crate::stage::{Blow, How, Stage};
 use crate::submit;
 use crate::tokens;
+use crate::veil::Veil;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
@@ -633,6 +634,10 @@ impl Duel {
 }
 
 impl Screen for Duel {
+    fn veil(&self) -> Veil {
+        Veil::Circle
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         if let Some((_, scroll)) = &mut self.full {
             match key.code {

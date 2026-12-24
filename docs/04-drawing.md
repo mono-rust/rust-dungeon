@@ -46,6 +46,41 @@ side.
 
 None of it needs a second picture.
 
+## From one screen to the next
+
+When you walk into a monster, a circle closes around you, and it opens again on the fight. When you go down the
+stairs, the old floor flies up past you. That's `src/veil.rs`, and no screen knows about it.
+
+A screen only draws itself, always complete. In `main.rs` that happens first, and then the veil lies on top:
+
+```rust
+pile.draw(game, buf);
+pile.cover(buf);
+```
+
+`cover` remembers the last picture. While one screen turns into another, it has both, the old one and the new
+one, and decides for each cell how bright it is. For the circle that's one line: how far is this cell from the place
+where you're looking?
+
+There are two good things about doing it apart. A new screen gets it without a single line. And the tests draw
+without the veil, so they always see the real screen.
+
+You never have to wait for it. Your keys already go to the new screen while the circle is still closing.
+
+## The chase on the first screen
+
+`src/parade.rs` has no list of who is where. It asks the clock. Everybody runs at the same speed, so the place is the
+time times the speed, minus how far back in the line somebody is:
+
+```rust
+let along = gone - place * GAP - 12.0;
+```
+
+Nothing to remember means that nothing can go wrong. You can also ask for any moment, for example what it
+looks like after 100 seconds, without playing the 100 seconds before it. The tests do that.
+
+Look closely at who runs along: only monsters from floors that you've been to. The others are a surprise.
+
 ## Text with colours
 
 Texts in the floor files carry small marks: `` `code` ``, «gold», ‹faded›, ⟦red⟧ and ⟨green⟩.

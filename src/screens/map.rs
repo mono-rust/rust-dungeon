@@ -358,6 +358,11 @@ impl Screen for Map {
         promotion::due(game)
     }
 
+    /// You, in the middle of the world, which has the panel to its right and the news below it.
+    fn heart(&self, area: Rect) -> (u16, u16) {
+        (area.width.saturating_sub(SIDE) / 2, area.height.saturating_sub(5) / 2)
+    }
+
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
         let Some(dungeon) = &game.save.dungeon else { return };
         let news = 4;

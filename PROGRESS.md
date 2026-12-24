@@ -57,6 +57,14 @@ Done next to the work on new floors: better graphics, and sound effects.
 - `z` shows the whole floor with the signs from before, and there's a small overview at the side.
 - **Decided:** the rules of the map haven't changed at all. `src/dungeon.rs` is the same as before.
 
+### The first screen, and the way from one to the next (24 December 2026)
+
+- On the first screen monsters chase you through the hall of your floor, and then you chase them back. It's always
+  others, but only ones from floors you've been to.
+- A circle closes around you when a fight starts. The old floor flies up past you when you go down.
+- Every floor shows its own wall when you arrive.
+- **Decided:** none of this ever makes you wait. The keys go to the new screen from the first moment.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

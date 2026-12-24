@@ -19,6 +19,7 @@ pub mod judge;
 pub mod lint;
 pub mod moves;
 pub mod paint;
+pub mod parade;
 pub mod pixels;
 pub mod rank;
 pub mod rng;
@@ -32,6 +33,7 @@ pub mod stage;
 pub mod submit;
 pub mod tokens;
 pub mod trace;
+pub mod veil;
 
 /// For the slow tests: does the same with many things, several of them at the same time.
 #[cfg(test)]

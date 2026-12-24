@@ -3,8 +3,9 @@
 use super::{Go, Screen, Voice, map::Map};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
-use crate::pixels::Effect;
+use crate::parade::draw_arrival;
 use crate::sound::Noise;
+use crate::veil::Veil;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -36,6 +37,10 @@ impl Arrive {
 }
 
 impl Screen for Arrive {
+    fn veil(&self) -> Veil {
+        Veil::Fall
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         game.sound.play(Noise::Page);
         if self.at + 1 < self.lines.len() && key.code != KeyCode::Esc {
@@ -57,8 +62,7 @@ impl Screen for Arrive {
         paint::center(buf, row(1), Line::styled(format!("Floor {}", self.number), fg(paint::SOFT)));
         paint::center(buf, row(2), Line::styled(self.name.clone(), bold(paint::GOLD)));
         paint::center(buf, row(3), Line::styled(self.tagline.clone(), fg(paint::SOFT)));
-        let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
-        game.sprite("lint").draw(buf, Rect::new(area.x, top + 5, area.width, 7), Effect { drop: bob, ..Effect::default() });
+        draw_arrival(game, buf, Rect::new(area.x, top + 5, area.width, 8));
         let width = 60.min(area.width);
         let left = area.x + (area.width - width) / 2;
         let mut y = top + 14;
