@@ -60,10 +60,28 @@ fn dice(x: i32, y: i32) -> u32 {
 
 const NIGHT: Rgb = (20, 15, 28);
 
+/// In a hotel: how many dots there are from one door to the next, and how high a door is as a part of the wall.
+pub const DOOR_EVERY: f32 = 30.0;
+pub const DOOR_HIGH: f32 = 0.7;
+
 impl Scenery {
     /// A stage has a light that follows whoever matters right now. And people who clap.
     pub fn is_stage(&self) -> bool {
         self.wall == Wall::Curtains
+    }
+
+    /// Somebody sleeps behind these walls, or tries to.
+    pub fn is_hotel(&self) -> bool {
+        self.wall == Wall::Wallpaper
+    }
+
+    /// Where a lamp can hang that should be about `x` dots from the left. Nobody screws one onto a door or a flag.
+    pub fn lamp_near(&self, x: f32) -> f32 {
+        match self.wall {
+            Wall::Wallpaper => ((x / DOOR_EVERY).round() * DOOR_EVERY).max(4.0),
+            Wall::Columns => ((x - 3.0) / 26.0).round().max(0.0) * 26.0 + 3.0,
+            _ => x,
+        }
     }
 
     /// One dot of the wall behind a fight. `x` and `y` are counted in the dots of the monsters,
@@ -219,12 +237,12 @@ fn curtains(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     mix(cloth, (255, 214, 160), 0.2 * (1.0 - far).clamp(0.0, 0.35) / 0.35)
 }
 
-/// A corridor in a hotel: every thirty dots there's a door.
+/// A corridor in a hotel, door after door. Who looks out of them is in `guests.rs`.
 fn wallpaper(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     let gold = (150, 118, 58);
     let up = high - y;
-    let (number, across) = ((x / 30.0).floor() as i32, x.rem_euclid(30.0) - 15.0);
-    let top = high * 0.7;
+    let (number, across) = ((x / DOOR_EVERY).floor() as i32, x.rem_euclid(DOOR_EVERY) - DOOR_EVERY / 2.0);
+    let top = high * DOOR_HIGH;
     if across.abs() < 6.0 && up < top {
         let wood = (78, 48, 40);
         let awake = !dice(number, 5).is_multiple_of(3);

@@ -63,6 +63,18 @@ impl Sprite {
         new
     }
 
+    /// The same picture, but everything above `row` has gone down by `down` dots, and what's in front of it hides it.
+    /// That's how somebody ducks behind a desk.
+    pub fn ducked(&self, row: usize, down: usize) -> Self {
+        let mut new = self.clone();
+        for at in 0..row.min(self.height) * self.width {
+            let from = at.checked_sub(down * self.width);
+            (new.pixels[at], new.light[at]) = from.map_or((None, 0), |i| (self.pixels[i], self.light[i]));
+        }
+        new.eyes.clear();
+        new
+    }
+
     /// The same picture in a mirror.
     pub fn flipped(&self) -> Self {
         let turn = |row: &[Option<Rgb>]| row.iter().rev().copied().collect::<Vec<_>>();
@@ -75,6 +87,11 @@ impl Sprite {
     pub fn lying(&self) -> Self {
         let (w, h) = (self.width, self.height);
         Self::new(h, w, (0..w * h).map(|i| self.pixels[i % h * w + (w - 1 - i / h)]).collect())
+    }
+
+    /// One pixel of it, with light and shadow, for those who draw it dot by dot.
+    pub fn shaded(&self, x: i32, y: i32) -> Option<Rgb> {
+        self.at(x, y).map(|color| self.lit(x, y, color))
     }
 
     /// The colour of a pixel in the light: `color` is what it has without any.

@@ -2,7 +2,8 @@
 
 use crate::game::Game;
 use crate::moves::smooth;
-use crate::parade::{hall, torch};
+use crate::lamps;
+use crate::parade::hall;
 use crate::pixels::{Canvas, mix};
 use crate::scene::{NIGHT, Scene, ZED};
 use crate::scrap;
@@ -57,12 +58,12 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, t: f32) {
     let night = smooth(((t - 0.5) / 2.5).clamp(0.0, 1.0));
     let morning = smooth(((t - WAKES + 0.4) / 0.9).clamp(0.0, 1.0));
     let light = 0.34 - night * 0.13 + morning * 0.2;
-    let lamps = [(middle * 0.4, ground * 0.4), (middle * 1.4, ground * 0.4)];
     let scenery = scene.look.scenery;
+    let lamps = [0.4, 1.4].map(|part| (scenery.lamp_near(middle * part), ground * 0.4));
     let at = lamps.map(|(x, y)| (x * scene.scale, y * scene.scale));
     hall(&mut scene.canvas, scenery, &at, light, scene.scale, clock);
     for lamp in at {
-        torch(&mut scene.canvas, lamp, scene.scale, clock);
+        lamps::draw(&mut scene.canvas, scenery.wall, lamp, scene.scale, clock);
     }
     stairs(&mut scene, end - 14.0);
 

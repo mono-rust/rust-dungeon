@@ -10,13 +10,15 @@
 
 use crate::company::{Company, Heard};
 use crate::dust::Dust;
+use crate::guests::Guests;
+use crate::lamps;
 use crate::moves::{self, LANDS as LEAP_LANDS, OVER as LEAP_OVER, Pose, Style, smooth};
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scene::ZED;
-use crate::scenery::Scenery;
+use crate::scenery::{DOOR_HIGH, Scenery};
 use crate::shade::Gaze;
-use crate::sound::{Mood, Noise, Play, Speaker, Throat};
+use crate::sound::{Mood, Noise, Play, Speaker, Throat, things};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
 use std::f32::consts::PI;
@@ -168,6 +170,8 @@ pub struct Stage {
     dust: Dust,
     /// In a theatre: where the big light points, as a part of the width.
     spot: f32,
+    /// In a hotel: whoever can't sleep because of you.
+    guests: Guests,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
@@ -194,6 +198,7 @@ impl Stage {
             bubbles: Vec::new(),
             dust: Dust::default(),
             spot: 0.5,
+            guests: Guests::default(),
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
@@ -227,7 +232,23 @@ impl Stage {
         let foe = &self.foes[foe];
         if foe.voice != "anvil" {
             let throat = Throat::of(&foe.voice, foe.wide > 18.0);
-            self.noise(wait, Noise::Voice(throat, mood), 0.45);
+            // A kettle whistles first, and speaks then.
+            let thing = things::of(&foe.voice).filter(|_| matches!(mood, Mood::Hello | Mood::Attack));
+            let late = if thing.is_some() { 0.14 } else { 0.0 };
+            if let Some(thing) = thing {
+                self.noise(wait, thing, 0.45);
+            }
+            self.noise(wait + late, Noise::Voice(throat, mood), 0.45);
+        }
+    }
+
+    /// That was loud, and in a hotel somebody minds.
+    fn wakes(&mut self, weight: f32) {
+        if self.look.scenery.is_hotel() && weight >= 0.4 {
+            let (wide, scale) = (self.size.0, self.size.2);
+            let mut hidden = vec![self.hero_home() / scale];
+            hidden.extend((0..self.foes.len()).filter(|i| !self.is_dead(*i)).map(|i| self.foe_home(i) / scale));
+            self.guests.wake(wide / scale, &hidden);
         }
     }
 
@@ -475,6 +496,9 @@ impl Stage {
         if self.look.scenery.is_stage() {
             self.applaud();
         }
+        if self.look.scenery.is_hotel() {
+            self.guests.wake_all(self.size.0 / self.size.2);
+        }
     }
 
     /// They clap, and somebody throws flowers.
@@ -532,6 +556,13 @@ impl Stage {
             foe.shown += (foe.health - foe.shown) * ease;
         }
         self.shake = (self.shake - dt * 3.5).max(0.0);
+        let (doors, voices) = self.guests.tick(dt);
+        if doors > 0 {
+            self.noise(0.0, Noise::Creak.loud(0.5), 0.0);
+        }
+        for i in 0..voices.min(3) {
+            self.noise(0.0, Noise::Hush.loud(0.8).pitch(1.0 - i as f32 * 0.12), i as f32 * 0.4 - 0.4);
+        }
         for f in &mut self.floats {
             f.age += dt;
         }
@@ -548,7 +579,7 @@ impl Stage {
         }
         // Now and then something glowing rises from a torch.
         for torch in self.torches() {
-            if self.part() < dt * 3.0 {
+            if lamps::burns(self.look.scenery.wall) && self.part() < dt * 3.0 {
                 self.dust.ember((torch.0, torch.1 - 2.0 * scale));
             }
         }
@@ -649,6 +680,7 @@ impl Stage {
             Style::Stomp if blow.is_some() => {
                 self.dust.puff(there, 8, DUST, scale);
                 self.shake = self.shake.max(0.45);
+                self.wakes(1.0);
             }
             Style::Charge | Style::Roll if before < 0.22 && now >= 0.22 => self.dust.puff((self.foe_home(i), self.ground()), 4, DUST, scale),
             _ => {}
@@ -663,6 +695,7 @@ impl Stage {
         self.freeze = 0.03 + blow.weight * 0.05;
         self.hero.health = blow.left;
         let (x, y) = (self.hero_home() + 5.0 * self.size.2, self.ground() - 8.0 * self.size.2);
+        self.wakes(blow.weight);
         let color = if blow.stopped { (123, 228, 228) } else { (240, 96, 76) };
         self.dust.star((x, y), (6.0 + blow.weight * 5.0) * self.size.2, color);
         self.dust.flare(0.35 + blow.weight * 0.4, x, color);
@@ -691,6 +724,7 @@ impl Stage {
             self.foes[i].flash = if blow.stopped { 0.2 } else { 1.0 };
             self.foes[i].push = if blow.stopped { 1.0 } else { 2.0 + blow.weight * 4.0 };
             self.shake = self.shake.max(blow.weight * 0.5);
+            self.wakes(blow.weight);
             self.freeze = 0.03 + blow.weight * 0.06;
             let colors: &[Rgb] = match how {
                 _ if blow.stopped => &[(154, 164, 189), (244, 239, 226)],
@@ -786,6 +820,7 @@ impl Stage {
             .unwrap_or(1.0);
         self.size = (canvas.w as f32, canvas.h as f32, scale);
         self.draw_hall(&mut canvas);
+        self.guests.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
         self.dust.draw_behind(&mut canvas, scale);
         let sway = if self.shake > 0.0 { (self.clock * 75.0).sin() * self.shake * 3.0 * scale } else { 0.0 };
         for i in 0..self.foes.len() {
@@ -813,6 +848,14 @@ impl Stage {
             if left + (number.len() as u16) < area.right() && row < area.bottom() {
                 let (r, g, blue) = bubble_color(b.wait);
                 buf.set_string(left, row, &number, paint::bold(paint::NIGHT).bg(Color::Rgb(r, g, blue)));
+            }
+        }
+        let above = ((self.size.1 / scale - 2.0) * (1.0 - DOOR_HIGH) * scale / 2.0) as u16;
+        for (x, words) in self.guests.says() {
+            let wide = words.chars().count() as u16 + 2;
+            let left = area.x + ((x * scale) as u16).saturating_sub(wide / 2);
+            if left + wide <= area.right() && above > top && above < area.height + 1 {
+                buf.set_string(left, area.y + above - 1, format!(" {words} "), paint::bold(paint::SOFT).bg(paint::NIGHT));
             }
         }
         for f in &self.floats {
@@ -856,7 +899,7 @@ impl Stage {
         // What's higher up than the names of the fighters isn't worth drawing.
         if h > 14.0 * scale {
             for (i, (x, y)) in torches.into_iter().enumerate() {
-                self.draw_torch(canvas, x, y, i as f32 * 2.3);
+                lamps::draw(canvas, self.look.scenery.wall, (x, y), scale, self.clock + i as f32 * 2.3);
             }
         }
     }
@@ -886,34 +929,7 @@ impl Stage {
         let snap = |v: f32| (v / scale).round() * scale;
         // When you're alone you stand in the middle, and they hang to your left and right.
         let parts = if self.foes.is_empty() { [0.14, 0.86] } else { [0.4, 0.94] };
-        parts.map(|part| (snap(w * part), snap(h * 0.34)))
-    }
-
-    /// A stick in an iron ring, and a flame that never looks the same twice.
-    fn draw_torch(&self, canvas: &mut Canvas, x: f32, y: f32, own: f32) {
-        let scale = self.size.2;
-        let mut dot = |dx: f32, dy: f32, color: Rgb, amount: f32| canvas.dot(x + dx * scale, y + dy * scale, scale, color, amount);
-        for dy in 1..5 {
-            dot(0.0, dy as f32, if dy % 2 == 0 { (92, 58, 40) } else { (110, 70, 46) }, 1.0);
-        }
-        for dx in [-1.0, 0.0, 1.0] {
-            dot(dx, 1.0, (98, 91, 120), 1.0);
-        }
-        // Four rows, each a bit narrower, and each one sways a bit more than the one below it.
-        let t = self.clock * 9.0 + own;
-        let (sway, tall) = ((t * 0.8).sin(), (t * 1.7).sin() > -0.2);
-        let tip = (sway * 0.9).round();
-        let rows: [(f32, f32, Rgb, Rgb); 4] = [
-            (0.0, 1.0, (248, 200, 90), (226, 92, 48)),
-            (0.0, 1.0, (255, 236, 150), (242, 145, 61)),
-            (tip * 0.5, 0.5, (248, 200, 90), (242, 145, 61)),
-            (tip, 0.0, (242, 145, 61), (242, 145, 61)),
-        ];
-        for (up, (shift, half, middle, edge)) in rows.into_iter().enumerate().take(if tall { 4 } else { 3 }) {
-            for dx in [-half, half, 0.0] {
-                dot((dx + shift).round(), -(up as f32), if dx == 0.0 { middle } else { edge }, 1.0);
-            }
-        }
+        parts.map(|part| (snap(self.look.scenery.lamp_near(w * part / scale) * scale), snap(h * 0.34)))
     }
 
     /// Something dark under somebody's feet. The higher up they are, the smaller and paler it is.

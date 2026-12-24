@@ -364,6 +364,14 @@ them are mended:
   in, and Lint's light shows what's there. At the last sentence, a pair of eyes looks at you out of the dark.
 - Seven monsters blinked with the wrong part of their face, such as their teeth.
 
+## Polish: the hotel at night (25 December 2026)
+
+- **Loud fights wake people up.** On floor seven, doors open behind you, and somebody in a nightcap asks for quiet. When you win, it's the whole corridor.
+- **The Concierge makes an entrance:** Lint lands on his bell, three times, and he comes up from behind his desk.
+- **The hotel has a tune of its own,** for a guitar and a vibraphone. That's a new instrument.
+- **Every floor has its own lamps:** torches, candles, green office lamps, a storm lantern, lamps with white shades, a stage light, and cloth shades in the hotel.
+- **Over 60 monsters sound like what they are,** before they say a word: ringing, squeaking, barking, bubbling.
+
 ## Ideas for later
 
 - Floors: smart pointers, threads.

@@ -5,7 +5,7 @@ use crate::content::{DOCS_HOME, Role};
 use crate::friends;
 use crate::game::Game;
 use crate::lint;
-use crate::sound::{Mood, Noise, Throat};
+use crate::sound::{Mood, Noise, Throat, things};
 use crate::paint::{self, bold, fg};
 use crate::rank;
 use ratatui::{
@@ -233,6 +233,9 @@ impl Screen for Notebook {
             let rows = self.rows(game);
             if let Some(fight) = rows.get(self.at).and_then(|(id, _)| game.fight(id)) {
                 let voice = Throat::of(&fight.sprite, fight.role == Role::Boss);
+                if let Some(thing) = things::of(&fight.sprite) {
+                    game.sound.play(thing);
+                }
                 game.sound.play(Noise::Voice(voice, Mood::Hello).loud(0.6));
             }
         }

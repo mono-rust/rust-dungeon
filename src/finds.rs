@@ -4,7 +4,8 @@
 use crate::content::{Gear, Slot};
 use crate::game::Game;
 use crate::moves::smooth;
-use crate::parade::{hall, torch};
+use crate::lamps;
+use crate::parade::hall;
 use crate::pixels::{Rgb, Sprite, mix};
 use crate::scene::Scene;
 use crate::shade::Gaze;
@@ -250,7 +251,7 @@ fn found(scene: &mut Scene, piece: &Gear, look: &Look, t: f32) {
     let lamps = [((mid - 26.0) * scene.scale, ground * 0.45 * scene.scale), (chest * scene.scale, (ground - 8.0) * scene.scale)];
     let scenery = scene.look.scenery;
     hall(&mut scene.canvas, scenery, if open > 0.0 { &lamps } else { &lamps[..1] }, 0.3 + open * 0.1, scene.scale, clock);
-    torch(&mut scene.canvas, lamps[0], scene.scale, clock);
+    lamps::draw(&mut scene.canvas, scenery.wall, lamps[0], scene.scale, clock);
 
     // Somebody in there can't wait.
     let rattles = if (0.95..OPENS).contains(&t) { (t * 55.0).sin() * ((t - 0.95) * 2.0).min(1.0) } else { 0.0 };

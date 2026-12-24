@@ -6,6 +6,7 @@
 
 use crate::content::Role;
 use crate::game::Game;
+use crate::lamps;
 use crate::moves;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scenery::Scenery;
@@ -112,7 +113,7 @@ pub fn draw_chase(game: &Game, buf: &mut Buffer, area: Rect) {
     let lamps = [(torches[0], high), (torches[1], high), ((at(hero) / 3.0).round() * 3.0 * scale, canvas.h as f32 * 0.7)];
     hall(&mut canvas, look.scenery, &lamps, 0.34, scale, clock);
     for (i, x) in torches.into_iter().enumerate() {
-        torch(&mut canvas, (x, high), scale, clock + i as f32 * 2.3);
+        lamps::draw(&mut canvas, look.scenery.wall, (x, high), scale, clock + i as f32 * 2.3);
     }
     for (i, sprite) in monsters.iter().enumerate() {
         let place = if back { i as f32 } else { i as f32 + 1.3 };
@@ -182,31 +183,6 @@ fn shadow(canvas: &mut Canvas, x: f32, y: f32, half: f32) {
         let away = ((px as f32 - x) / half).abs();
         canvas.blend(px, y as i32, (6, 4, 10), 0.6 - away * 0.3);
         canvas.blend(px, y as i32 - 1, (6, 4, 10), 0.35 - away * 0.2);
-    }
-}
-
-pub fn torch(canvas: &mut Canvas, at: (f32, f32), scale: f32, clock: f32) {
-    let snap = |v: f32| (v / scale).round() * scale;
-    let (x, y) = (snap(at.0), snap(at.1));
-    let mut dot = |dx: f32, dy: f32, color: Rgb| canvas.dot(x + dx * scale, y + dy * scale, scale, color, 1.0);
-    for dy in 1..4 {
-        dot(0.0, dy as f32, (104, 66, 44));
-    }
-    let t = clock * 9.0;
-    let tip = ((t * 0.8).sin() * 0.9).round();
-    for (dx, dy, color) in [
-        (-1.0, 0.0, (226, 92, 48)),
-        (1.0, 0.0, (226, 92, 48)),
-        (0.0, 0.0, (248, 200, 90)),
-        (-1.0, -1.0, (242, 145, 61)),
-        (1.0, -1.0, (242, 145, 61)),
-        (0.0, -1.0, (255, 236, 150)),
-        (tip * 0.5, -2.0, (248, 200, 90)),
-    ] {
-        dot(dx, dy, color);
-    }
-    if (t * 1.7).sin() > -0.2 {
-        dot(tip, -3.0, (242, 145, 61));
     }
 }
 

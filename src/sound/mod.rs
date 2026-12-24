@@ -2,6 +2,7 @@
 //!
 //! - `synth`   makes sounds and voices out of numbers
 //! - `noises`  the list of all sounds, and what each one is made of
+//! - `things`  which monsters are things that make a sound of their own
 //! - `band`    the musicians: harp, flute, drums
 //! - `song`    the composer: which notes they play
 //! - `music`   keeps the music going, and fades from one piece into the next
@@ -18,6 +19,7 @@ mod music;
 mod noises;
 mod song;
 mod synth;
+pub mod things;
 
 pub use music::Air;
 pub use noises::Noise;

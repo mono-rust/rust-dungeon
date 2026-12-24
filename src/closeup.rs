@@ -8,6 +8,7 @@
 use crate::content::Role;
 use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, WIDTH, What, distance};
 use crate::game::Game;
+use crate::lamps;
 use crate::moves::{Habit, habit};
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
@@ -360,8 +361,11 @@ impl View<'_> {
             if self.has_torch(at) && self.dungeon.seen(at) {
                 let x = at.0 * size + size / 2 - self.corner.0;
                 let y = at.1 * size + size * 6 / 10 - self.corner.1;
-                flame(canvas, (x as f32, y as f32), size > 5, clock + (dice(at.0, at.1, 3) % 7) as f32);
-                canvas.put(x, y + 1, (92, 58, 40));
+                let clock = clock + (dice(at.0, at.1, 3) % 7) as f32;
+                if !lamps::small(canvas, self.scenery.wall, (x as f32, y as f32), size > 5, clock) {
+                    flame(canvas, (x as f32, y as f32), size > 5, clock);
+                    canvas.put(x, y + 1, (92, 58, 40));
+                }
             }
         }
     }

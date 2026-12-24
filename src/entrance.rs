@@ -1,12 +1,13 @@
 //! A boss comes in. Only the first time you meet it, and any key gets you past it.
 //!
 //! Like the evenings at the fire it's a film made of a function: tell it which second it is, and it knows where
-//! everybody stands. There are five ways to come in. The big ones have picked theirs, and a boss that nobody has thought
+//! everybody stands. There are six ways to come in. The big ones have picked theirs, and a boss that nobody has thought
 //! about yet gets one from its name.
 
 use crate::game::Game;
 use crate::moves::{self, smooth};
-use crate::parade::{hall, torch};
+use crate::lamps;
+use crate::parade::hall;
 use crate::pixels::{Rgb, Sprite, mix};
 use crate::scene::{NIGHT, Scene};
 use crate::shade::Gaze;
@@ -31,7 +32,15 @@ pub enum Come {
     Drops,
     /// It has been there all along, behind a curtain.
     Waits,
+    /// There's a desk with a bell on it. You know what to do.
+    Rings,
 }
+
+/// When somebody lands on the bell, and when somebody comes up from behind the desk.
+const DINGS: [f32; 3] = [0.4, 0.78, 0.93];
+const COMES_UP: (f32, f32) = (1.2, 1.85);
+/// In the picture of whoever comes like that: where the desk begins.
+const DESK: usize = 20;
 
 impl Come {
     pub fn of(sprite: &str) -> Self {
@@ -41,6 +50,7 @@ impl Come {
             "structopus" | "soup" => Self::Rises,
             "maybe" => Self::Drops,
             "coat" => Self::Waits,
+            "concierge" => Self::Rings,
             other => [Self::Stomps, Self::Charges, Self::Rises, Self::Drops][other.bytes().map(usize::from).sum::<usize>() % 4],
         }
     }
@@ -52,7 +62,7 @@ impl Come {
             Self::Charges => &[1.45],
             Self::Rises => &[0.5, 1.0, 1.5],
             Self::Drops => &[0.9, 1.35],
-            Self::Waits => &[],
+            Self::Waits | Self::Rings => &[],
         }
     }
 
@@ -83,6 +93,7 @@ impl Come {
                 (0.0, (1.0 - falls * falls) * 60.0 + hop, 0.0)
             }
             Self::Waits => (0.0, 0.0, 0.75 * (1.0 - part(1.0, 1.9))),
+            Self::Rings => (0.0, 0.0, 0.0),
         }
     }
 
@@ -95,6 +106,10 @@ impl Come {
             Self::Rises => all.extend([(0.1, Noise::Stone.loud(1.0).pitch(0.6)), (0.8, Noise::Stone.loud(1.0).pitch(0.7)), (1.3, Noise::Crumble.loud(0.7))]),
             Self::Drops => all.extend([(0.3, Noise::Fall.loud(0.7)), (1.7, Noise::Door.loud(0.7))]),
             Self::Waits => all.extend([(0.0, Noise::Lint(1).loud(0.8)), (0.5, Noise::Paper.loud(1.0).pitch(0.6)), (0.9, Noise::Paper.loud(1.0).pitch(0.5)), (1.5, Noise::Applause.loud(0.5))]),
+            Self::Rings => {
+                all.extend(DINGS.map(|at| (at, Noise::Ding.loud(1.0))));
+                all.push((COMES_UP.0, Noise::Creak.loud(1.0).pitch(0.7)));
+            }
         }
         all.push((THERE + 0.05, Noise::Voice(Throat::of(sprite, true), Mood::Hello).loud(1.1)));
         all.push((NAMED + 0.12, Noise::Anvil.loud(0.9).pitch(0.55)));
@@ -154,16 +169,25 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, sprite: &str, name: &str,
     let sway = (t * 80.0).sin() * shake * 1.2;
     let (you, home) = ((wide * 0.24).floor(), (wide * 0.66).floor());
     let scenery = scene.look.scenery;
-    let lamps = [(wide * 0.42, ground * 0.45), (wide * 0.92, ground * 0.45)];
+    let lamps = [0.42, 0.92].map(|part| (scenery.lamp_near(wide * part), ground * 0.45));
     // The torches don't like it either.
     let calm = 0.24 + 0.2 * smooth((t / THERE).min(1.0)) - shake * 0.1;
     hall(&mut scene.canvas, scenery, &lamps.map(|(x, y)| (x * scale, y * scale)), calm, scale, clock);
     for (x, y) in lamps {
-        torch(&mut scene.canvas, (x * scale, y * scale), scale, clock);
+        lamps::draw(&mut scene.canvas, scenery.wall, (x * scale, y * scale), scale, clock);
     }
 
     let (side, up, dark) = come.place(t, boss.height as f32 + 2.0);
-    draw_boss(&mut scene, boss, sprite, (home + side + sway, up), dark, t);
+    if come == Come::Rings {
+        // Too fast at first, and then a bit slower. He isn't the youngest any more.
+        let own = ((t - COMES_UP.0) / (COMES_UP.1 - COMES_UP.0)).clamp(0.0, 1.0);
+        let down = ((1.0 - smooth(own)) * DESK as f32).round() as usize;
+        let low = boss.ducked(DESK, down);
+        draw_boss(&mut scene, if down > 0 { &low } else { boss }, sprite, (home, 0.0), 0.0, t);
+        bell(&mut scene, home - 9.0, ground - 6.0, t);
+    } else {
+        draw_boss(&mut scene, boss, sprite, (home + side + sway, up), dark, t);
+    }
     for bang in come.bangs() {
         dust(&mut scene, home + come.place(*bang, 0.0).0, boss.width as f32 * 0.5, t - bang);
     }
@@ -178,7 +202,9 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, sprite: &str, name: &str,
     let ready = smooth(((t - THERE) / 0.4).clamp(0.0, 1.0));
     scene.blade(hand, 0.5 - ready * 1.1);
     scene.arm(neck, you, hand);
-    scene.moth(you - 8.0 + (t * 25.0).sin() * 0.4, neck - 1.0 + (clock * 2.4).sin(), true);
+    let moth = (you - 8.0 + (t * 25.0).sin() * 0.4, neck - 1.0 + (clock * 2.4).sin());
+    let moth = if come == Come::Rings { rings(t, moth, (home - 9.0, ground - 8.0)) } else { moth };
+    scene.moth(moth.0, moth.1, true);
 
     if t >= NAMED {
         // It gets darker up there, so that the name stands out.
@@ -216,6 +242,35 @@ fn draw_boss(scene: &mut Scene, boss: &Sprite, name: &str, (x, up): (f32, f32), 
     if dark > 0.3 {
         scene.eyes(&looks, x, scene.ground + 1.0 - up, dark);
     }
+}
+
+/// A small bell on a desk. It jumps a little when it's hit.
+fn bell(scene: &mut Scene, x: f32, y: f32, t: f32) {
+    let brass = (232, 188, 92);
+    let hit = DINGS.iter().any(|at| (0.0..0.07).contains(&(t - at)));
+    for dx in -1..=1 {
+        scene.dot(x + dx as f32, y - 0.5, (112, 76, 40), 1.0);
+        scene.dot(x + dx as f32, y - 1.5, if dx == -1 { (255, 236, 170) } else { brass }, 1.0);
+    }
+    scene.dot(x, y - if hit { 1.5 } else { 2.5 }, brass, 1.0);
+    for at in DINGS {
+        let own = (t - at) / 0.3;
+        for (dx, dy) in [(-3.0, -2.0), (0.0, -4.0), (3.0, -2.0)] {
+            if (0.0..1.0).contains(&own) {
+                scene.dot(x + dx * (1.0 + own), y - 1.0 + dy * (0.6 + own), (255, 236, 170), 1.0 - own);
+            }
+        }
+    }
+}
+
+/// Lint has always wanted to do this. Where it is when it isn't at `home`: on the bell, three times, and then very
+/// quickly back behind you.
+fn rings(t: f32, home: (f32, f32), bell: (f32, f32)) -> (f32, f32) {
+    let there = smooth((t / DINGS[0]).min(1.0)) * (1.0 - smooth(((t - DINGS[2] - 0.2) / 0.45).clamp(0.0, 1.0)));
+    // Between two landings it's in the air.
+    let hop = DINGS.windows(2).map(|w| ((t - w[0]) / (w[1] - w[0]), w[1] - w[0])).find(|(own, _)| (0.0..1.0).contains(own));
+    let up = hop.map_or(0.0, |(own, long)| (own * PI).sin() * long * 14.0) + (there * PI).sin() * 6.0;
+    (home.0 + (bell.0 - home.0) * there, home.1 + (bell.1 - home.1) * there - up)
 }
 
 /// What a heavy foot kicks up.
@@ -312,7 +367,7 @@ mod tests {
 
     #[test]
     fn it_ends_where_it_belongs() {
-        for come in [Come::Stomps, Come::Charges, Come::Rises, Come::Drops, Come::Waits] {
+        for come in [Come::Stomps, Come::Charges, Come::Rises, Come::Drops, Come::Waits, Come::Rings] {
             let (side, up, dark) = come.place(THERE + 0.01, 22.0);
             assert!(side.abs() < 0.5 && up.abs() < 0.1 && dark < 0.05, "{come:?}: {side}, {up}, {dark}");
         }

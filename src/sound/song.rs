@@ -183,6 +183,8 @@ const WALTZ: Figure = &[(0.0, 0), (1.0, 4), (1.0, 7), (2.0, 4), (2.0, 9)];
 const CLOCK: Figure = &[(0.0, 0), (1.0, 7), (1.5, 4), (2.5, 9), (3.0, 7)];
 /// Low, high, low, high: the left hand of somebody who plays the piano in a bar.
 const STRIDE: Figure = &[(0.0, 0), (1.0, 4), (1.0, 7), (2.0, 2), (3.0, 4), (3.0, 9)];
+/// Low on the beat, and the rest of the chord just after it, as if somebody had all night.
+const BOSSA: Figure = &[(0.0, 0), (1.5, 6), (1.5, 9), (2.0, 4), (3.5, 6), (3.5, 9)];
 const SWAY: Figure = &[(0.0, 0), (0.67, 4), (1.5, 7), (2.0, 4), (2.67, 9), (3.5, 7)];
 
 /// The melody of the first screen, eight bars and eight more. Written by hand.
@@ -286,6 +288,8 @@ impl Song {
         const JOLLY: [Chords; 2] = [[0, 6, 3, 0, 0, 6, 4, 0], [3, 3, 0, 0, 1, 6, 4, 0]];
         // Round and round, always the same four. Every theatre in the world has played it.
         const VAUDEVILLE: [Chords; 2] = [[0, 5, 1, 4, 0, 5, 4, 0], [3, 3, 0, 5, 1, 1, 4, 0]];
+        // One chord always leads to the next, and in the end you're back at the desk.
+        const LOBBY: [Chords; 2] = [[1, 4, 0, 5, 1, 4, 2, 5], [3, 6, 2, 5, 1, 4, 0, 0]];
         let style = |beat, beats, home, scale, chords, figure, picks, sings| Style { beat, beats, home, scale, chords, figure, picks, sings, seed: who };
         let styles = [
             style(0.95, 4, 57, MINOR, SAD, SLOW_HARP, Player::Harp, Player::Flute),
@@ -294,6 +298,7 @@ impl Song {
             style(0.66, 3, 52, MINOR, SAD, WALTZ, Player::MusicBox, Player::Flute),
             style(0.7, 4, 53, MIXOLYDIAN, JOLLY, SWAY, Player::Marimba, Player::Guitar),
             style(0.6, 4, 55, MAJOR, VAUDEVILLE, STRIDE, Player::Guitar, Player::Flute),
+            style(0.72, 4, 51, MAJOR, LOBBY, BOSSA, Player::Guitar, Player::Vibes),
             style(0.9, 4, 55, DORIAN, SAD, DROPS, Player::Guitar, Player::Flute),
         ];
         styles[(who as usize).wrapping_sub(1) % styles.len()].clone()
