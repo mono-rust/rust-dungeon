@@ -1215,7 +1215,7 @@ after = "holds"
 name = "The Golem Who Checks In"
 sprite = "semicolossus"
 enter = "It has a small suitcase and a very long list. The list isn't its own. It's holding it with two fingers, so as not to crease it."
-goal = "The golem has a borrowed list in `plan`. Each number says how many steps it goes, and after that it turns right by itself. `next` gives back the first number, and moves the window on by one, so that `plan` only shows the rest: `&self.plan[1..]`. If there's nothing left, give back 0, and then it stops."
+goal = "The golem has a borrowed list in `plan`. Each number says how many steps it goes, and after that it turns right by itself. `next` gives back the first number, and moves the window on by one, so that `plan` only shows the rest: `&self.plan[1..]`. If there's nothing left, give back 0, and then it stops. The `impl` doesn't name the struct's lifetime yet, so do that too."
 map = '''
 ########
 #>...###
@@ -1537,7 +1537,8 @@ goal = """
 He reads it all out before it starts, as one long text: `duck hop ring` and so on, one word for each round. In `night`
 you've got a borrow of it. Each round, `next` gives back the first word, and moves `night` on to the rest. That's what
 you do in that round: `duck` and `hop` save you, and with `ring` you hit his bell. He can't stand that. There's no
-space behind the last word, but it counts too. Don't copy anything.
+space behind the last word, but it counts too. Don't copy anything. The `impl` doesn't name the struct's lifetime yet, so
+do that too.
 """
 given = '''
 struct Me<'a> { night: &'a str }

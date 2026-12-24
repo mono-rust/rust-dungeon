@@ -1,0 +1,2115 @@
+# Floor 8: smart pointers. A box, a thing with several owners, and a rule that's only checked at the counter.
+
+number = 8
+name = "Lost and Found"
+tagline = "boxes and shared things"
+scenery = { wall = "boxes", stone = "7a6a8e", ground = "4a5a72" }
+arrive = [
+  "Shelves, up to the ceiling and beyond it. On every shelf there are boxes, and in every box there's something that somebody misses.",
+  "\"So this is where it all goes,\" whispers Lint. \"The left gloves. The second slippers. The things you had in your hand a moment ago.\"",
+  "Far at the back, something very big breathes in and out. There's a ticket tied to it. Nobody has ever come for it.",
+]
+pages = [
+  "Day 83. I came here to look for my other boot. They found it in four minutes. Everything's on a ticket, they said, and a ticket is always the same size, whatever's in the box. I'm wearing two boots again. It's a good day.",
+  "Day 85. I asked whether anybody had ever asked for me. They looked it up. A moth, they said. Upstairs, every evening. I wrote an answer on the back of a ticket, and I hope it can read my writing.",
+  "Day 88. There's somebody here whom nobody has come for in forty years. It takes up two rooms. I sat with it for a while. As long as somebody holds your ticket, they said, you aren't lost. So I took one.",
+]
+ranks = [
+  { name = "Finder of Left Gloves", says = "\"You put things in boxes, and you know where you've put the ticket,\" says Lint. \"I know people who can do only one of these.\"" },
+  { name = "Friend of the Unclaimed", says = "\"Not a single thing in here is lost any more,\" says Lint. \"It's only waiting. That's something else.\"" },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "box"
+title = "A ticket for a box"
+remember = "`Box::new(thing)` puts it into the big store room, the heap, and you keep a small ticket for it. The ticket always has the same size, whatever's in the box."
+words = [
+  ["heap", "the big store room in memory: there's room for things of any size, and you need a ticket to find them again"],
+  ["Box", "a ticket for one thing on the heap. Whoever has the ticket owns the thing"],
+]
+docs = [
+  { title = "The Rust Book: Using Box<T> to Point to Data on the Heap", page = "book/ch15-01-box.html" },
+  { title = "Rust by Example: Box, stack and heap", page = "rust-by-example/std/box.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+A parcel. You open it, and there's a parcel in it. In that one, there's a parcel too. Behind the counter, a pigeon looks up
+from its form. "Size?" it asks. "I need the size. How big is it?" You hold up the parcel. You really don't know.
+"""
+art = '''
+   ┌───────────────┐
+   │ ┌───────────┐ │
+   │ │ ┌───────┐ │ │      size: ⟦?⟧
+   │ │ │  «...»  │ │ │
+   │ │ └───────┘ │ │
+   │ └───────────┘ │
+   └───────────────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "A parcel is either empty, or there's another parcel in it. That's how you'd say it, so that's how it's written down here. What does it print?"
+code = '''
+enum Parcel {
+    Empty,
+    Wrapped(Parcel),
+}
+
+fn main() {
+    let small = Parcel::Empty;
+    let _big = Parcel::Wrapped(small);
+    println!("packed");
+}
+'''
+options = ["Rust refuses it", "packed", "It never ends"]
+right = "Right. For every value, Rust has to know how much room it takes. A `Parcel` has to have room for a `Parcel`, and that one for a `Parcel` too. There's no number that's big enough."
+wrong = "Rust refuses it. For every value, it has to know how much room it takes. A `Parcel` has to have room for a `Parcel`, and that one for a `Parcel` too. There's no number that's big enough."
+error = "E0072"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+enum Parcel {
+    Empty,
+    Wrapped(Box<Parcel>),
+}
+fn main() {
+    let small = Parcel::Empty;
+    let _big = Parcel::Wrapped(Box::new(small));
+    println!("{} bytes", size_of::<Parcel>());
+}
+'''
+prints = "8 bytes"
+  [[lesson.beat.step]]
+  say = "One word is new: `Box`. In a `Wrapped` there's no parcel any more. There's only a ticket that says where to find one."
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "`Box::new(small)` carries the small parcel into the store room and gives you the ticket. That store room is called the heap."
+  lines = [6, 7]
+  art = "@boxed"
+  [[lesson.beat.step]]
+  say = "And all tickets are the same size. So now there's an answer: 8 bytes, however many parcels are in each other."
+  lines = [8]
+  art = '''
+  big  ┌────────┐        ⟨heap⟩
+       │ «ticket» ┼──▶  ┌───────┐
+       └────────┘     │ Empty │
+        ⟨8 bytes⟩       └───────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Something you know from the second floor, only in a box. What happens?"
+code = '''
+fn main() {
+    let mine = Box::new(String::from("left glove"));
+    let yours = mine;
+    println!("{mine}");
+}
+'''
+options = ["Rust refuses it", "left glove", "It prints an empty line"]
+right = "Right. There's one ticket, and it's yours now. A `Box` has exactly one owner, like a `String`. When it moves, only the ticket moves. The glove stays where it is, on its shelf."
+wrong = "Rust refuses it. There's one ticket, and it's yours now. A `Box` has exactly one owner, like a `String`. When it moves, only the ticket moves. The glove stays where it is, on its shelf."
+error = "E0382"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+A long shelf: every box says which one stands next to it, and the last one says `None`. But a `Shelf` with a whole `Shelf` in
+it would have to be endless. Put the next one in a `Box`, in the struct, and down there where it's made.
+"""
+code = '''
+struct Shelf {
+    what: String,
+    next: Option<Shelf>,
+}
+
+fn main() {
+    let sock = Shelf { what: "sock".into(), next: None };
+    let next = Some(sock);
+    let glove = Shelf { what: "glove".into(), next };
+    println!("{}", glove.next.unwrap().what);
+}
+'''
+prints = "sock"
+answer = '''
+struct Shelf {
+    what: String,
+    next: Option<Box<Shelf>>,
+}
+
+fn main() {
+    let sock = Shelf { what: "sock".into(), next: None };
+    let next = Some(Box::new(sock));
+    let glove = Shelf { what: "glove".into(), next };
+    println!("{}", glove.next.unwrap().what);
+}
+'''
+done = "\"Eight bytes,\" says the pigeon, and stamps the form three times. Did you notice? You went through the box without a thought. A dot finds the way by itself."
+
+[[lesson.more]]
+say = """
+Most of your values live in a pile called the stack. It's very fast, but the pile only works if every value has a fixed size.
+Whatever can grow lives on the heap. A `String` and a `Vec` have always done that, and you've never had to look.
+
+A `Box` is the simplest of these: one thing on the heap, one owner, and when the owner goes, the thing goes too.
+"""
+[[lesson.more]]
+say = """
+To get at the thing itself, there's the star: `*ticket` means "what's in the box". With a dot, as in `ticket.len()`, Rust puts
+the star there for you.
+"""
+code = '''
+fn main() {
+    let mut coins = Box::new(5);
+    *coins += 2;
+    println!("{}", *coins * 10);
+}
+'''
+prints = "70"
+[[lesson.more]]
+say = """
+You've met it before, on the sixth floor: `Box<dyn Actor>`. Different actors have different sizes, so a list can't hold the
+actors themselves. It can hold tickets. When do you need a `Box`? Mostly in these two cases: a type that contains itself, and
+a trait where you only find out later who it is.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "nest"
+title = "The same question, one size smaller"
+remember = "A function may call itself. It needs two things: a case where it stops, and a call that comes closer to that case each time."
+words = [
+  ["recursion", "a function that calls itself, with something smaller each time"],
+]
+docs = [
+  { title = "The Rust Book: Enabling Recursive Types with Boxes", page = "book/ch15-01-box.html#enabling-recursive-types-with-boxes" },
+  { title = "Rust by Example: Linked list", page = "rust-by-example/custom_types/enum/testcase_linked_list.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+How many parcels are in this one? You can't see it from the outside. But you have an idea: you take off one layer, and hand
+the rest to somebody else with the same question. That's 1, plus whatever they say. They do just the same.
+"""
+art = '''
+   «you»      «Lint»     «a pigeon»    «a spider»
+
+   ┌─────┐  ┌───┐     ┌─┐         ⟨·⟩
+   │     │  │   │     └─┘
+   └─────┘  └───┘
+   ⟨1 +⟩      ⟨1 +⟩      ⟨1 +⟩         ⟨0!⟩
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Look at the third line: this function calls itself. What does that do?"
+code = '''
+fn layers(n: i32) -> i32 {
+    if n == 0 { return 0; }
+    1 + layers(n - 1)
+}
+
+fn main() {
+    println!("{}", layers(3));
+}
+'''
+options = ["3", "It never ends", "Rust refuses it"]
+right = "Right. `layers(3)` asks `layers(2)`, that one asks `layers(1)`, and that one asks `layers(0)`. And 0 is where it stops: no more questions, just an answer. Then all of them add their 1 on the way back."
+wrong = "It prints `3`. `layers(3)` asks `layers(2)`, that one asks `layers(1)`, and that one asks `layers(0)`. And 0 is where it stops: no more questions, just an answer. Then all of them add their 1 on the way back."
+prints = "3"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+enum Parcel { Empty, Wrapped(Box<Parcel>) }
+
+fn count(p: &Parcel) -> i32 {
+    match p {
+        Parcel::Empty => 0,
+        Parcel::Wrapped(inner) => 1 + count(inner),
+    }
+}
+fn main() {
+    let one = Parcel::Wrapped(Box::new(Parcel::Empty));
+    println!("{}", count(&Parcel::Wrapped(Box::new(one))));
+}
+'''
+prints = "2"
+  [[lesson.beat.step]]
+  say = "`match` looks which of the two it is. An empty one is easy: 0, and that's it. This is the case where it stops."
+  lines = [4, 5]
+  [[lesson.beat.step]]
+  say = "If it's wrapped, `inner` is the ticket for the one inside. It counts 1 for this layer, and asks the same question about `inner`."
+  lines = [6]
+  art = "@count"
+  [[lesson.beat.step]]
+  say = "A type that contains itself, and a function that calls itself: these two nearly always come together. Each fits into the other."
+  lines = [1, 6]
+
+[[lesson.beat]]
+kind = "point"
+say = "For an empty parcel, this works. For any other one, it asks and asks, until the program has no more room and dies. In which line does it ask the wrong question?"
+code = '''
+enum Parcel { Empty, Wrapped(Box<Parcel>) }
+
+fn count(p: &Parcel) -> i32 {
+    match p {
+        Parcel::Empty => 0,
+        Parcel::Wrapped(_) => 1 + count(p),
+    }
+}
+fn main() { println!("{}", count(&Parcel::Empty)); }
+'''
+line = 6
+right = "Yes. It asks about `p` again, the very same parcel, and not about the one inside. So it never comes to an end. Rust can't see that for you. The program dies with a \"stack overflow\": too many open questions."
+wrong = "It's line 6. It asks about `p` again, the very same parcel, and not about the one inside. So it never comes to an end. Rust can't see that for you. The program dies with a \"stack overflow\": too many open questions."
+prints = "0"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Now every layer has a weight, and in the middle there's a `Thing` with a weight of its own. `weigh` should add up all of it.
+At the moment it only weighs the paper on the outside.
+"""
+code = '''
+enum Parcel { Thing(i32), Wrapped(i32, Box<Parcel>) }
+use Parcel::*;
+
+fn weigh(p: &Parcel) -> i32 {
+    match p {
+        Thing(grams) => *grams,
+        Wrapped(paper, inner) => *paper,
+    }
+}
+
+fn main() {
+    let small = Wrapped(10, Box::new(Thing(70)));
+    let duck = Wrapped(20, Box::new(small));
+    println!("{}", weigh(&duck));
+}
+'''
+prints = "100"
+answer = '''
+enum Parcel { Thing(i32), Wrapped(i32, Box<Parcel>) }
+use Parcel::*;
+
+fn weigh(p: &Parcel) -> i32 {
+    match p {
+        Thing(grams) => *grams,
+        Wrapped(paper, inner) => *paper + weigh(inner),
+    }
+}
+
+fn main() {
+    let small = Wrapped(10, Box::new(Thing(70)));
+    let duck = Wrapped(20, Box::new(small));
+    println!("{}", weigh(&duck));
+}
+'''
+done = "Exactly 100 grams, and it's a rubber duck. It has been waiting for somebody to ask."
+
+[[lesson.more]]
+say = """
+Couldn't you do that with a loop? Often, yes. You walk from box to box with a `while let`, until there's none left. For a
+long chain that's even better, because a loop doesn't pile up any open questions.
+"""
+code = '''
+struct Shelf { grams: i32, next: Option<Box<Shelf>> }
+
+fn main() {
+    let last = Shelf { grams: 5, next: None };
+    let next = Some(Box::new(last));
+    let first = Shelf { grams: 7, next };
+    let mut sum = 0;
+    let mut here = Some(&first);
+    while let Some(shelf) = here {
+        sum += shelf.grams;
+        here = shelf.next.as_deref();
+    }
+    println!("{sum}");
+}
+'''
+prints = "12"
+[[lesson.more]]
+say = """
+Where recursion is really good: when there isn't one thing inside, but several. Folders with folders in them. A menu with
+menus in it. The windows on your screen. Then a loop gets complicated, and the function that calls itself stays just as short.
+
+`as_deref()` up there turns an `&Option<Box<Shelf>>` into an `Option<&Shelf>`. You'll see it wherever there's an
+`Option<Box<...>>`.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "drop"
+title = "The last one turns off the light"
+remember = "When something goes away, Rust calls its `drop` by itself. That happens at the `}`, and what was made last goes first. `drop(thing)` does it right now."
+words = [
+  ["Drop", "a trait with one function, `drop`. It says what still has to be done when something goes away"],
+]
+docs = [
+  { title = "The Rust Book: Running Code on Cleanup with the Drop Trait", page = "book/ch15-03-drop.html" },
+  { title = "Rust by Example: Drop", page = "rust-by-example/trait/drop.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+At the door hangs a list, in very neat writing: "Whoever leaves last: windows, tap, light." Nobody reads it, and nobody has
+to. Things down here do it by themselves when they go. You only have to write down once what that is.
+"""
+art = '''
+   ┌───────────────────┐
+   │  ⟨when you go:⟩     │
+   │                   │        «*»
+   │  [«x»] window       │       ‹( )›
+   │  [«x»] tap          │        ‹#›
+   │  [ ] light        │
+   └───────────────────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Two lamps, and nobody turns them off. But they have a `drop`. What's the last line that this prints?"
+code = '''
+struct Lamp(&'static str);
+impl Drop for Lamp {
+    fn drop(&mut self) { println!("{} off", self.0); }
+}
+fn main() {
+    let _hall = Lamp("hall");
+    let _cellar = Lamp("cellar");
+    println!("good night");
+}
+'''
+options = ["hall off", "good night", "cellar off"]
+right = "Right. At the last `}` both of them go, and Rust calls `drop` for each. The one that was made last goes first: the cellar, and then the hall. Like plates: you take away the top one first."
+wrong = "It's `hall off`. At the last `}` both of them go, and Rust calls `drop` for each. The one that was made last goes first: the cellar, and then the hall. Like plates: you take away the top one first."
+prints = "good night\ncellar off\nhall off"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+struct Door;
+impl Drop for Door {
+    fn drop(&mut self) { println!("click"); }
+}
+
+fn main() {
+    let door = Door;
+    println!("in");
+    drop(door);
+    println!("out");
+}
+'''
+prints = "in\nclick\nout"
+  [[lesson.beat.step]]
+  say = "`Drop` is a trait like the ones in the theatre, with one single function. `impl Drop for Door` says what a door does when it goes away."
+  lines = [2, 3, 4]
+  [[lesson.beat.step]]
+  say = "Normally it would only go at the very end. But sometimes you want it now. For that there's `drop(door)`: you give it away, and nobody keeps it."
+  lines = [9]
+  art = "@door"
+  [[lesson.beat.step]]
+  say = "So it clicks before the last line, and not after it. And `door` is gone for good. Rust won't let you use it down here any more."
+  lines = [10]
+
+[[lesson.beat]]
+kind = "point"
+say = "Rust refuses this one. Somebody wants to do it by hand. Which line?"
+code = '''
+struct Tap;
+impl Drop for Tap {
+    fn drop(&mut self) { println!("closed"); }
+}
+
+fn main() {
+    let tap = Tap;
+    println!("water");
+    tap.drop();
+}
+'''
+line = 9
+right = "Yes. You may never call `drop` as a method. At the `}` Rust would do it a second time, and a tap that's closed twice is how accidents happen. What you want is `drop(tap)`: that takes the tap away from you, so it's done only once."
+wrong = "It's line 9. You may never call `drop` as a method. At the `}` Rust would do it a second time, and a tap that's closed twice is how accidents happen. What you want is `drop(tap)`: that takes the tap away from you, so it's done only once."
+error = "E0040"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+The pigeon wants to go home, and nobody has written down what a `Shop` does when it closes. Write its `drop`: it prints `closed`.
+You don't have to call it anywhere.
+"""
+code = '''
+struct Shop;
+
+fn main() {
+    let _shop = Shop;
+    println!("open");
+}
+'''
+prints = "open\nclosed"
+answer = '''
+struct Shop;
+
+impl Drop for Shop {
+    fn drop(&mut self) {
+        println!("closed");
+    }
+}
+
+fn main() {
+    let _shop = Shop;
+    println!("open");
+}
+'''
+done = "The light goes out, the shutter comes down, and you haven't called anybody. The pigeon is on its way home already."
+
+[[lesson.more]]
+say = """
+This is why you never see "close" in Rust programs. A file closes itself when it goes. So does a connection to a database, and
+so does a lock. In other languages that's a line that you forget, and then your server runs out of connections at three in
+the morning. Here, nobody can forget it, not even if the function stops early with a `?`.
+"""
+[[lesson.more]]
+say = """
+Things in a struct go too, after the struct itself, from the first field to the last. You don't have to do anything for that.
+You only write a `Drop` when there's something to do that isn't in a field.
+"""
+code = '''
+struct Lamp(i32);
+impl Drop for Lamp {
+    fn drop(&mut self) { print!("{} ", self.0); }
+}
+struct Room { left: Lamp, right: Lamp }
+
+fn main() {
+    let _room = Room { right: Lamp(2), left: Lamp(1) };
+}
+'''
+prints = "1 2 "
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "rc"
+title = "One umbrella, three people"
+remember = "`Rc::new(thing)` makes a thing that can have several owners. `Rc::clone(&it)` gives out one more ticket and copies nothing. When the last ticket is gone, the thing goes."
+words = [
+  ["Rc", "short for *reference counted*: a ticket that counts how many tickets there are for the same thing"],
+]
+docs = [
+  { title = "The Rust Book: Rc<T>, the Reference Counted Smart Pointer", page = "book/ch15-04-rc.html" },
+  { title = "Rust by Example: Rc", page = "rust-by-example/std/rc.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+It's raining in the back room. Nobody knows why. Three people stand under one umbrella, and the pigeon wants to know whose it
+is. "Mine," say all three. Who takes it home? And who folds it up, so that it isn't still standing there tomorrow?
+"""
+art = '''
+        ‹'  '   '  '   '  '  '   '›
+             ⟦▄▄▄▄▄▄▄▄▄▄▄▄▄⟧
+           ⟦▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄⟧
+        ‹'›    «☻»    «☻»    «☻»    ‹'›
+           ⟨mine⟩  ⟨mine⟩  ⟨mine⟩
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`Rc` gives out tickets, and it counts them. What does it say here?"
+code = '''
+use std::rc::Rc;
+
+fn main() {
+    let ida = Rc::new(String::from("umbrella"));
+    let bo = Rc::clone(&ida);
+    let mo = Rc::clone(&ida);
+    println!("{} {} {}", ida, bo, mo);
+    println!("{}", Rc::strong_count(&ida));
+}
+'''
+options = ["3", "1", "Rust refuses it"]
+right = "Right, there are 3 tickets, and all of them are for the same umbrella. `Rc::clone` sounds like a copy, but nobody has copied an umbrella. It only gives out one more ticket and counts along."
+wrong = "It says 3: that many tickets are there, and all of them are for the same umbrella. `Rc::clone` sounds like a copy, but nobody has copied an umbrella. It only gives out one more ticket and counts along."
+prints = "umbrella umbrella umbrella\n3"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::rc::Rc;
+fn main() {
+    let ida = Rc::new("umbrella");
+    {
+        let bo = Rc::clone(&ida);
+        println!("{bo} {}", Rc::strong_count(&ida));
+    }
+    println!("{}", Rc::strong_count(&ida));
+}
+'''
+prints = "umbrella 2\n1"
+  [[lesson.beat.step]]
+  say = "Ida opens the umbrella, and she's the only one with a ticket. The umbrella itself is on the heap, like with a `Box`."
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "Bo comes along and gets a ticket for the same umbrella. Now there are two, and both of them are owners. No tag, no waiting, nobody has borrowed anything."
+  lines = [5, 6]
+  art = "@umbrella"
+  [[lesson.beat.step]]
+  say = "At the `}` Bo leaves. His ticket is gone, and it counts down to 1. The umbrella stays open, because Ida's still there. Only when she goes too, it's folded up."
+  lines = [7, 8]
+
+[[lesson.beat]]
+kind = "point"
+say = "Rust refuses this one. Three people, two tickets. In which line does somebody take the last ticket away?"
+code = '''
+use std::rc::Rc;
+
+fn main() {
+    let ida = Rc::new("umbrella");
+    let bo = Rc::clone(&ida);
+    let mo = ida;
+    println!("{bo} and {mo}");
+    println!("{ida}");
+}
+'''
+line = 6
+right = "Yes. `let mo = ida;` moves Ida's own ticket over to Mo, and she stands in the rain. An `Rc` moves like everything else. If you want one more ticket, you have to say it: `Rc::clone(&ida)`."
+wrong = "It's line 6. `let mo = ida;` moves Ida's own ticket over to Mo, and she stands in the rain. An `Rc` moves like everything else. If you want one more ticket, you have to say it: `Rc::clone(&ida)`."
+error = "E0382"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+Two players stand on the same map. The map is huge, so nobody wants to copy it. Each of them should get a ticket, and there
+should be one left for you, down in the last line.
+"""
+code = '''
+use std::rc::Rc;
+
+struct Player { name: &'static str, map: Rc<Vec<i32>> }
+
+fn main() {
+    let map = Rc::new(vec![0; 1000]);
+    let ida = Player { name: "Ida", map: map };
+    let bo = Player { name: "Bo", map: map };
+    println!("{} {}", ida.name, ida.map.len());
+    println!("{} {}", bo.name, Rc::strong_count(&map));
+}
+'''
+prints = "Ida 1000\nBo 3"
+answer = '''
+use std::rc::Rc;
+
+struct Player { name: &'static str, map: Rc<Vec<i32>> }
+
+fn main() {
+    let map = Rc::new(vec![0; 1000]);
+    let ida = Player { name: "Ida", map: Rc::clone(&map) };
+    let bo = Player { name: "Bo", map: Rc::clone(&map) };
+    println!("{} {}", ida.name, ida.map.len());
+    println!("{} {}", bo.name, Rc::strong_count(&map));
+}
+'''
+done = "One map, three tickets. With a hundred players it would still be one map. On a server that's the difference between a few kilobytes and none left."
+
+[[lesson.more]]
+say = """
+Why not just borrow? A borrow is fine when you know who stays the longest. Then that one owns it, and the others borrow. But
+sometimes you don't know: whoever goes last should fold up the umbrella, and who that is, you only find out when it rains.
+That's what `Rc` is for.
+"""
+[[lesson.more]]
+say = """
+Many people write `ida.clone()`, and it does the same. `Rc::clone(&ida)` is longer, but whoever reads it sees at once: here,
+nothing big is copied. It's only one more ticket.
+
+There's one thing you can't do with it: change what's inside. If three people hold one thing, nobody can change it without the
+others noticing. The next stone is about that.
+"""
+[[lesson.more]]
+say = """
+And `Rc` only works in one thread. When several cores work at the same time, two of them could count at the same moment, and
+get it wrong. For that there's a bigger sister, `Arc`. You'll meet her one floor down.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "cell"
+title = "Ask at the counter"
+remember = "A `RefCell` checks the rule of borrowing only while the program runs: `borrow()` to look, `borrow_mut()` to change. If somebody still has it, the program stops with a panic."
+words = [
+  ["RefCell", "a counter where you ask for a thing: to look at it, or to change it"],
+]
+docs = [
+  { title = "The Rust Book: RefCell<T> and the Interior Mutability Pattern", page = "book/ch15-05-interior-mutability.html" },
+  { title = "The standard library: std::cell", page = "std/cell/index.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+"The rule's the same as upstairs," says the pigeon at the counter. "Many may look, or one may write. But here, I'm the one who
+checks. Not beforehand. When you stand in front of me." It looks at you. "And if you've lied to me, everybody goes home."
+"""
+art = '''
+              «(o>»
+       ┌──────//\\───────────┐
+       │      ⟨COUNTER⟩       │
+       │  look: ⟨as many as⟩  │
+       │        ⟨you like⟩    │
+       │  write: ⟦one⟧        │
+       └────────────────────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`page` isn't `mut`. But it's in a `RefCell`, and `borrow_mut()` asks at the counter for the pen. What does it print?"
+code = '''
+use std::cell::RefCell;
+
+fn main() {
+    let page = RefCell::new(String::from("Hi"));
+    page.borrow_mut().push_str(" Ida");
+    println!("{}", page.borrow());
+}
+'''
+options = ["Hi Ida", "Hi", "Rust refuses it"]
+right = "Right. From the outside, nobody changes `page`, so it needs no `mut`. Inside, it changes all the same, because the counter allows it. In line 5 you're the only one, so you get the pen. At the end of that line you've given it back."
+wrong = "It prints `Hi Ida`. From the outside, nobody changes `page`, so it needs no `mut`. Inside, it changes all the same, because the counter allows it. In line 5 you're the only one, so you get the pen. At the end of that line you've given it back."
+prints = "Hi Ida"
+
+[[lesson.beat]]
+kind = "guess"
+say = "And if two of them want it at the same time?"
+code = '''
+use std::cell::RefCell;
+
+fn main() {
+    let page = RefCell::new(1);
+    let ida = page.borrow_mut();
+    println!("Ida has it");
+    let bo = page.borrow_mut();
+    println!("{ida} {bo}");
+}
+'''
+options = ["It stops with a panic", "Rust refuses it", "1 1"]
+right = "Right. Rust lets it through, because it can't look behind the counter. The program starts, Ida gets the pen, and then Bo asks for it too. The counter says no, and that's a panic: the program stops."
+wrong = "It stops with a panic. Rust lets it through, because it can't look behind the counter. The program starts, Ida gets the pen, and then Bo asks for it too. The counter says no, and the program stops."
+prints = "Ida has it\npanic: RefCell already borrowed"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::cell::RefCell;
+
+fn main() {
+    let page = RefCell::new(1);
+    let mut ida = page.borrow_mut();
+    *ida += 1;
+    drop(ida);
+    let mut bo = page.borrow_mut();
+    *bo += 1;
+    println!("{bo}");
+}
+'''
+prints = "3"
+  [[lesson.beat.step]]
+  say = "Ida asks for the pen, and she gets it. As long as `ida` is there, nobody else gets anything, not even to look."
+  lines = [5, 6]
+  art = "@counter"
+  [[lesson.beat.step]]
+  say = "`drop(ida)` brings it back. You know that one: whatever has something to do when it goes, does it here. This one gives back the pen."
+  lines = [7]
+  [[lesson.beat.step]]
+  say = "Now Bo can have it. So the trick is always the same: ask late, give back early. The best thing is to do both in one line."
+  lines = [8, 9, 10]
+
+[[lesson.beat]]
+kind = "try"
+say = """
+This one compiles, and then it stops with a panic: `look` is still there while somebody wants to write. Let `look` go before
+that. You can do it with one word, or with one line less.
+"""
+code = '''
+use std::cell::RefCell;
+
+fn main() {
+    let coins = RefCell::new(vec![5, 2]);
+    let look = coins.borrow();
+    println!("{} coins", look.len());
+    coins.borrow_mut().push(1);
+    println!("{} coins", coins.borrow().len());
+}
+'''
+prints = "2 coins\n3 coins"
+answer = '''
+use std::cell::RefCell;
+
+fn main() {
+    let coins = RefCell::new(vec![5, 2]);
+    let look = coins.borrow();
+    println!("{} coins", look.len());
+    drop(look);
+    coins.borrow_mut().push(1);
+    println!("{} coins", coins.borrow().len());
+}
+'''
+done = "\"See?\" says the pigeon. \"It's no trouble at all if everybody brings things back.\" It doesn't look at Lint while it says that. It really doesn't."
+
+[[lesson.more]]
+say = """
+So is it better to check early or late? Early, always. If Rust can check it before the program starts, nobody can ever run into
+it at night. A `RefCell` is for the few cases where you know that it's right, but Rust can't see it: a counter in something
+that everybody only borrows, for example, or a thing with several owners.
+"""
+[[lesson.more]]
+say = """
+For a number or a `bool` there's something smaller: `Cell`. It doesn't lend anything out. You take the value, or you put in a
+new one. So nobody can be in anybody's way, and it never panics.
+"""
+code = '''
+use std::cell::Cell;
+
+struct Door { opened: Cell<i32> }
+impl Door {
+    fn open(&self) {
+        self.opened.set(self.opened.get() + 1);
+    }
+}
+fn main() {
+    let door = Door { opened: Cell::new(0) };
+    door.open();
+    door.open();
+    println!("{}", door.opened.get());
+}
+'''
+prints = "2"
+[[lesson.more]]
+say = """
+If you'd rather ask politely: `try_borrow_mut()` gives you a `Result`. If somebody else has it, that's an `Err`, and no panic.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "shared"
+title = "One jar, many hands"
+remember = "`Rc<RefCell<T>>` is a thing with several owners that all of them may change: `Rc` gives out the tickets, and `RefCell` makes sure that only one writes at a time."
+words = [
+  ["Rc<RefCell<T>>", "read it from the outside in: a ticket for a counter, and behind the counter there's a `T`"],
+]
+docs = [
+  { title = "The Rust Book: Allowing Multiple Owners of Mutable Data", page = "book/ch15-05-interior-mutability.html#allowing-multiple-owners-of-mutable-data-with-rct-and-refcellt" },
+  { title = "The Rust Book: Reference Cycles Can Leak Memory", page = "book/ch15-06-reference-cycles.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+A big jar stands on the counter. LOST COINS, it says. The pigeon puts one in, Lint puts one in, and a spider that you've never
+seen before does it too. It belongs to all of them, and everybody may put something in. How do you write that down?
+"""
+art = '''
+      «(o>»        «ƸӜƷ»        «/\\oo/\\»
+        ╲         │         ╱
+         ▼        ▼        ▼
+            ┌───────────┐
+            │ ⟨o  o oo⟩   │
+            │ ⟨oo o ooo⟩  │
+            └───────────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "Two owners, one jar. Bo puts in 5. How much does Ida find?"
+code = '''
+use std::cell::RefCell;
+use std::rc::Rc;
+
+fn main() {
+    let ida = Rc::new(RefCell::new(10));
+    let bo = Rc::clone(&ida);
+    *bo.borrow_mut() += 5;
+    println!("{}", ida.borrow());
+}
+'''
+options = ["15", "10", "Rust refuses it"]
+right = "Right, 15. Both tickets are for the same jar. Whatever Bo does to it, Ida sees it too. With `Rc` alone, you couldn't have changed anything. With `RefCell` alone, there'd be only one owner. Together they can do both."
+wrong = "She finds 15. Both tickets are for the same jar. Whatever Bo does to it, Ida sees it too. With `Rc` alone, you couldn't have changed anything. With `RefCell` alone, there'd be only one owner. Together they can do both."
+prints = "15"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::{cell::RefCell, rc::Rc};
+struct Guest { jar: Rc<RefCell<i32>> }
+
+fn main() {
+    let jar = Rc::new(RefCell::new(0));
+    let ida = Guest { jar: Rc::clone(&jar) };
+    let bo = Guest { jar };
+    *ida.jar.borrow_mut() += 2;
+    *bo.jar.borrow_mut() += 3;
+    println!("{}", ida.jar.borrow());
+}
+'''
+prints = "5"
+  [[lesson.beat.step]]
+  say = "Read the type from the outside in. `Rc`: a ticket, and there can be several. `RefCell`: a counter where you ask. `i32`: what's behind it."
+  lines = [2]
+  [[lesson.beat.step]]
+  say = "Ida gets a ticket, and Bo gets the first one. There's still only one jar."
+  lines = [5, 6, 7]
+  art = "@jar"
+  [[lesson.beat.step]]
+  say = "Each of them asks at the counter, puts something in, and is done at the end of the line. So nobody's ever in the way."
+  lines = [8, 9]
+  [[lesson.beat.step]]
+  say = "And everybody sees the same: 5."
+  lines = [10]
+
+[[lesson.beat]]
+kind = "try"
+say = """
+A log that two parts of the program write to. At the moment each of them has a log of its own, so the last line only finds one
+entry. Let both of them write into the same one.
+"""
+code = '''
+use std::{cell::RefCell, rc::Rc};
+type Log = Rc<RefCell<Vec<&'static str>>>;
+
+fn main() {
+    let shop: Log = Rc::new(RefCell::new(vec![]));
+    let door: Log = Rc::new(RefCell::new(vec![]));
+    door.borrow_mut().push("open");
+    shop.borrow_mut().push("sold");
+    println!("{}", shop.borrow().join(", "));
+}
+'''
+prints = "open, sold"
+answer = '''
+use std::{cell::RefCell, rc::Rc};
+type Log = Rc<RefCell<Vec<&'static str>>>;
+
+fn main() {
+    let shop: Log = Rc::new(RefCell::new(vec![]));
+    let door: Log = Rc::clone(&shop);
+    door.borrow_mut().push("open");
+    shop.borrow_mut().push("sold");
+    println!("{}", shop.borrow().join(", "));
+}
+'''
+done = "Two hands, one list, and everything's in the right order. You've just built what half of all programs in the world are held together with."
+
+[[lesson.more]]
+say = """
+Don't reach for this too early. If one part of your program can own the thing and lend it to the others, that's simpler, and
+Rust checks it for you beforehand. `Rc<RefCell<T>>` is for when that really doesn't work: windows that all belong to the same
+screen, or players that all sit at the same table.
+"""
+[[lesson.more]]
+say = """
+There's one trap. If two things hold a ticket for each other, neither of them ever gets to zero, and both stay forever. So one
+of them only gets a weak ticket: `Weak` knows where the thing is, but it isn't counted as an owner. Before you use it, you have
+to ask whether the thing is still there: `upgrade()` gives you an `Option`.
+"""
+code = '''
+use std::rc::{Rc, Weak};
+
+fn main() {
+    let shop = Rc::new("open");
+    let pigeon: Weak<&str> = Rc::downgrade(&shop);
+    println!("{:?}", pigeon.upgrade());
+    drop(shop);
+    println!("{:?}", pigeon.upgrade());
+}
+'''
+prints = "Some(\"open\")\nNone"
+[[lesson.more]]
+say = """
+On a server, several threads share things. There it's nearly the same picture, only with two other words: `Arc` in place of
+`Rc`, and `Mutex` in place of `RefCell`. If you can read this one, you can read that one already.
+"""
+
+# ---------------------------------------------------------------------------------------------
+# The guards.
+
+[[fight]]
+id = "moving-box"
+role = "guard"
+lesson = "box"
+name = "The Moving Box"
+sprite = "moving-box"
+enter = "FRAGILE, it says on its side, and THIS WAY UP. It's standing on its head. \"There's another one in me,\" it says. \"And in that one, too. I think.\""
+goal = "`wrap` puts one crate into a bigger one. But a `Crate` with a whole `Crate` in it would be endlessly big, so Rust refuses it. Put the inner one into a `Box`: once in the type, in the struct, and once in `wrap`, where it's put in."
+start = '''
+struct Crate {
+    what: String,
+    inside: Option<Crate>,
+}
+
+fn wrap(inner: Crate, what: &str)
+    -> Crate
+{
+    Crate {
+        what: what.into(),
+        inside: Some(inner),
+    }
+}
+'''
+answer = '''
+struct Crate {
+    what: String,
+    inside: Option<Box<Crate>>,
+}
+
+fn wrap(inner: Crate, what: &str)
+    -> Crate
+{
+    Crate {
+        what: what.into(),
+        inside: Some(Box::new(inner)),
+    }
+}
+'''
+error = "E0072"
+turns = [
+  { show = "a key into a tin", run = '{ let c = wrap(Crate { what: "key".into(), inside: None }, "tin"); format!("{} in {}", c.inside.unwrap().what, c.what) }' },
+  { show = "and that into a bag", run = '{ let c = wrap(wrap(Crate { what: "key".into(), inside: None }, "tin"), "bag"); let tin = c.inside.unwrap(); format!("{} in {} in {}", tin.inside.unwrap().what, tin.what, c.what) }' },
+]
+hints = [
+  "A ticket always has the same size. So in the struct there should only be a ticket for the inner crate.",
+  "The type is `Option<Box<Crate>>`: maybe there's a ticket, and maybe not.",
+  "And where it's put in: `inside: Some(Box::new(inner))`",
+]
+par = 55
+win = "It opens its flaps, and there's a smaller one in it, and that one opens its flaps too. All of them wave."
+
+[[fight]]
+id = "dolly"
+role = "guard"
+lesson = "nest"
+name = "The Nesting Doll"
+sprite = "dolly"
+enter = "She's round, and there's a rattle in her when she moves. \"Guess who's in me,\" she says. From inside, a smaller voice says: \"Guess who's in ME!\""
+goal = "Every doll has a name, and inside there's either nobody (`Small`), or another one (`Around`). `smallest` should give back the name of the one in the very middle. Right now, a big one only says her own name. Let `smallest` ask itself about the `inner` one."
+given = '''
+enum Doll {
+    Small(String),
+    Around(String, Box<Doll>),
+}
+'''
+start = '''
+fn smallest(doll: &Doll) -> &str {
+    match doll {
+        Doll::Small(name) => name,
+        Doll::Around(name, inner) => name,
+    }
+}
+'''
+answer = '''
+fn smallest(doll: &Doll) -> &str {
+    match doll {
+        Doll::Small(name) => name,
+        Doll::Around(_, inner) => {
+            smallest(inner)
+        }
+    }
+}
+'''
+turns = [
+  { show = "Olga, and Mia in her", run = '{ let mia = Doll::Small("Mia".into()); let olga = Doll::Around("Olga".into(), Box::new(mia)); smallest(&olga).to_string() }' },
+  { show = "only Mia", run = '{ let mia = Doll::Small("Mia".into()); smallest(&mia).to_string() }' },
+  { show = "{3..9} dolls, one in one", run = '{ let mut doll = Doll::Small("Pip".into()); for i in 2..={3..9} { doll = Doll::Around(format!("no. {i}"), Box::new(doll)); } smallest(&doll).to_string() }' },
+]
+hints = [
+  "`Small` is where it stops, and that part is right. For `Around`, the answer is whatever the inner one says.",
+  "The one who can answer that is `smallest`, with `inner` in place of `doll`.",
+  "`Doll::Around(_, inner) => smallest(inner)`. The `_` says that you don't need her name.",
+]
+par = 41
+win = "She opens in the middle. So does the next one, and the next one. The very last one is as big as a pea, and she says: \"At last!\""
+
+[[fight]]
+id = "last-light"
+role = "guard"
+lesson = "drop"
+name = "The Last Light"
+sprite = "last-light"
+enter = "A bulb, and it's been burning since the shop opened. It has rings under its eyes. \"Everybody goes home,\" it says. \"And who turns ME off?\""
+goal = "When a `Light` goes away, it should write down which one it was, with ` off` behind it: `hall off`. `note` writes a text into the log. So `Light` needs an `impl Drop`. You don't have to call it anywhere, Rust does that."
+given = '''
+struct Light { place: String }
+// note(text) writes a line into the log.
+'''
+hidden = '''
+thread_local! { static LOG: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) }; }
+fn note(text: impl Into<String>) { LOG.with_borrow_mut(|log| log.push(text.into())); }
+fn log() -> String { LOG.take().join(", ") }
+'''
+start = '''
+// Write what a `Light` does
+// when it goes away.
+'''
+answer = '''
+impl Drop for Light {
+    fn drop(&mut self) {
+        let place = &self.place;
+        note(format!("{place} off"));
+    }
+}
+'''
+turns = [
+  { show = "the hall, until the }", run = '{ { let _hall = Light { place: "hall".into() }; note("good night"); } log() }' },
+  { show = "the hall, then the cellar", run = '{ { let _hall = Light { place: "hall".into() }; let _cellar = Light { place: "cellar".into() }; } log() }' },
+  { show = "room {10..99}, off early", run = '{ let room = Light { place: "room {10..99}".into() }; note("on"); drop(room); note("bye"); log() }' },
+]
+hints = [
+  "It's a trait like any other: `impl Drop for Light { ... }`, with one function in it.",
+  "Its first line is always the same: `fn drop(&mut self)`. In there, `self.place` is the name of the room.",
+  "`let place = &self.place;`, and then `note(format!(\"{place} off\"));`",
+]
+par = 31
+win = "Click. It's dark, and for the first time in years somebody snores up there on the ceiling."
+
+[[fight]]
+id = "umbrella"
+role = "guard"
+lesson = "rc"
+name = "The Shared Umbrella"
+sprite = "umbrella-crowd"
+enter = "One umbrella, and six feet under it. \"There's room for one more!\" says somebody. \"There isn't,\" says somebody else."
+goal = "`share` should give out `n` tickets for the same umbrella, in a list. But `one` moves into the list in the first round of the loop, and for the second round nobody has it any more. Put a new ticket into the list each time, with `Rc::clone`. Don't make a second umbrella."
+given = '''
+use std::rc::Rc;
+'''
+start = '''
+fn share(one: Rc<String>, n: usize)
+    -> Vec<Rc<String>>
+{
+    let mut all = Vec::new();
+    for _ in 0..n {
+        all.push(one);
+    }
+    all
+}
+'''
+answer = '''
+fn share(one: Rc<String>, n: usize)
+    -> Vec<Rc<String>>
+{
+    let mut all = Vec::new();
+    for _ in 0..n {
+        all.push(Rc::clone(&one));
+    }
+    all
+}
+'''
+error = "E0382"
+turns = [
+  { show = "3 for a red one", run = '{ let red = Rc::new(String::from("red")); let all = share(Rc::clone(&red), 3); format!("{} for a {} one, {} with mine", all.len(), all[0], Rc::strong_count(&red)) }' },
+  { show = "{4..9} for a blue one", run = '{ let blue = Rc::new(String::from("blue")); let all = share(Rc::clone(&blue), {4..9}); format!("{} for a {} one, {} with mine", all.len(), all[1], Rc::strong_count(&blue)) }' },
+]
+hints = [
+  "`push(one)` gives your own ticket away. That works once.",
+  "`Rc::clone` only needs to look at a ticket to make another one. So it takes a borrow.",
+  "`all.push(Rc::clone(&one));`",
+]
+par = 56
+win = "Now everybody has a ticket, and all of them hold on. The umbrella lifts off a little. \"Whoever's last folds me up!\" it calls."
+
+[[fight]]
+id = "clerk"
+role = "guard"
+lesson = "cell"
+name = "The Clerk"
+sprite = "clerk"
+enter = "A pigeon with a stamp under each wing. \"NEXT!\" it says. There's nobody there but you. \"I said NEXT!\""
+goal = "`next` takes the first name out of the `queue` and gives it back. If the queue is empty, it's `nobody`. It compiles, but then it stops with a panic: `look` is still borrowed when `borrow_mut()` asks for the pen. Let `look` go before that, or ask for the pen right away."
+given = '''
+use std::cell::RefCell;
+struct Desk { queue: RefCell<Vec<String>> }
+'''
+start = '''
+impl Desk {
+    fn next(&self) -> String {
+        let look = self.queue.borrow();
+        if look.is_empty() {
+            return "nobody".into();
+        }
+        self.queue.borrow_mut().remove(0)
+    }
+}
+'''
+answer = '''
+impl Desk {
+    fn next(&self) -> String {
+        let look = self.queue.borrow();
+        if look.is_empty() {
+            return "nobody".into();
+        }
+        drop(look);
+        self.queue.borrow_mut().remove(0)
+    }
+}
+'''
+turns = [
+  { show = "Ida, Bo: next", run = '{ let d = Desk { queue: RefCell::new(vec!["Ida".into(), "Bo".into()]) }; d.next() }' },
+  { show = "Ida, Bo: next three times", run = '{ let d = Desk { queue: RefCell::new(vec!["Ida".into(), "Bo".into()]) }; [d.next(), d.next(), d.next()].join(", ") }' },
+  { show = "number {10..99}: next", run = '{ let d = Desk { queue: RefCell::new(vec!["number {10..99}".into()]) }; d.next() }' },
+]
+hints = [
+  "As long as `look` is there, the counter keeps the queue for you, and nobody gets the pen. Not even you.",
+  "One way: `drop(look);` before the last line.",
+  "Another way: `let mut queue = self.queue.borrow_mut();` at the top, and then do everything with `queue`.",
+]
+par = 57
+win = "\"Correct,\" it says, and stamps your hand, the counter, and Lint. \"NEXT!\""
+
+[[fight]]
+id = "jukebox"
+role = "guard"
+lesson = "shared"
+name = "The Jukebox"
+sprite = "jukebox"
+enter = "It has a hundred songs, and it knows the beginning of all of them. \"One coin,\" it hums. \"I don't mind whose.\""
+goal = "Two guests pay from the same purse. `pair` makes both of them: each gets a ticket for one new purse with `coins` in it. `pay` takes the `price` out of it and says `true`. If there isn't enough in there, it takes nothing and says `false`. At the moment, each of them has a purse of their own."
+given = '''
+use std::{cell::RefCell, rc::Rc};
+struct Guest { purse: Rc<RefCell<i32>> }
+'''
+start = '''
+fn pair(coins: i32) -> (Guest, Guest) {
+    let a = Rc::new(RefCell::new(coins));
+    let b = Rc::new(RefCell::new(coins));
+    let ida = Guest { purse: a };
+    (ida, Guest { purse: b })
+}
+
+impl Guest {
+    fn pay(&self, price: i32) -> bool {
+        true
+    }
+}
+'''
+answer = '''
+fn pair(coins: i32) -> (Guest, Guest) {
+    let a = Rc::new(RefCell::new(coins));
+    let b = Rc::clone(&a);
+    let ida = Guest { purse: a };
+    (ida, Guest { purse: b })
+}
+
+impl Guest {
+    fn pay(&self, price: i32) -> bool {
+        let mut coins =
+            self.purse.borrow_mut();
+        if *coins < price {
+            return false;
+        }
+        *coins -= price;
+        true
+    }
+}
+'''
+turns = [
+  { show = "10 coins: a 6, b 6", run = '{ let (a, b) = pair(10); (a.pay(6), b.pay(6)) }' },
+  { show = "10 coins: a 6, b 4, a 1", run = '{ let (a, b) = pair(10); (a.pay(6), b.pay(4), a.pay(1)) }' },
+  { show = "{20..29}: b 20, what's left?", run = '{ let (a, b) = pair({20..29}); b.pay(20); let left = *a.purse.borrow(); left }' },
+]
+hints = [
+  "`pair`: only one purse is made. The second guest gets one more ticket for it: `Rc::clone(&a)`",
+  "`pay`: ask for the pen once, `let mut coins = self.purse.borrow_mut();`, and then look and take with that. `*coins` is the number.",
+  "`if *coins < price { return false; }`, then `*coins -= price;`, and at the end `true`.",
+]
+par = 107
+win = "It plays a whole song, from the beginning to the end. It has never done that before. Everybody claps, and the pigeon wipes away a tear."
+
+# ---------------------------------------------------------------------------------------------
+# The elites.
+
+[[fight]]
+id = "caterpillar"
+role = "elite"
+after = "nest"
+name = "The Caterpillar of Parcels"
+sprite = "caterpillar"
+enter = "Parcel after parcel, all tied together, and every one has got two feet. \"I'm not finished yet,\" says the first one. \"Hook something on!\""
+goal = "`hook_on` should hang a new parcel at the very end of the chain. The last one is the one whose `next` is `None`. Right now the new one always goes right behind the first, and everything that was hanging there is gone. If there's a next one, ask that one to do it. Otherwise, hang the new one here."
+given = '''
+struct Parcel {
+    grams: i32,
+    next: Option<Box<Parcel>>,
+}
+'''
+start = '''
+fn hook_on(p: &mut Parcel, grams: i32) {
+    let new = Parcel { grams, next: None };
+    p.next = Some(Box::new(new));
+}
+'''
+answer = '''
+fn hook_on(p: &mut Parcel, grams: i32) {
+    if let Some(next) = &mut p.next {
+        hook_on(next, grams);
+    } else {
+        let next = None;
+        let new = Parcel { grams, next };
+        p.next = Some(Box::new(new));
+    }
+}
+'''
+turns = [
+  { show = "5, then 7", run = '{ let mut first = Parcel { grams: 5, next: None }; hook_on(&mut first, 7); let (mut out, mut here) = (vec![], Some(&first)); while let Some(p) = here { out.push(p.grams); here = p.next.as_deref(); } out }' },
+  { show = "5, then 7, 2, {10..99}", run = '{ let mut first = Parcel { grams: 5, next: None }; for g in [7, 2, {10..99}] { hook_on(&mut first, g); } let (mut out, mut here) = (vec![], Some(&first)); while let Some(p) = here { out.push(p.grams); here = p.next.as_deref(); } out }' },
+]
+hints = [
+  "Two cases: there's a next one, or there isn't. `if let Some(next) = &mut p.next` tells them apart.",
+  "If there is one, it's the same question again, one parcel further: `hook_on(next, grams);`",
+  "The two lines that are there already belong into the `else`.",
+]
+par = 68
+win = "It's so long now that its head has come round the corner and meets its feet. They like each other at once."
+
+[[fight]]
+id = "snow-globe"
+role = "elite"
+after = "cell"
+name = "The Snow Globe"
+sprite = "snow-globe"
+enter = "In the glass there's a tiny house, and snow falls on it. Somebody's looking out of the window, and it's you. \"Don't shake me,\" it says. \"Well. A bit.\""
+goal = "`fall` lets the snow come down: each flake in `flakes` gets 1 lower. Whichever is at 0 after that lies on the ground, and it has to come out of the list. Then give back how many are still in the air. Watch out: if you ask for the flakes while you still have them, there's a panic."
+given = '''
+use std::cell::RefCell;
+struct Globe { flakes: RefCell<Vec<i32>> }
+'''
+start = '''
+fn fall(globe: &Globe) -> usize {
+    for _ in globe.flakes.borrow().iter() {
+        globe.flakes.borrow_mut().push(1);
+    }
+    globe.flakes.borrow().len()
+}
+'''
+answer = '''
+fn fall(globe: &Globe) -> usize {
+    let mut all =
+        globe.flakes.borrow_mut();
+    for flake in all.iter_mut() {
+        *flake -= 1;
+    }
+    all.retain(|flake| *flake > 0);
+    all.len()
+}
+'''
+turns = [
+  { show = "3, 1, 2: once", run = '{ let g = Globe { flakes: RefCell::new(vec![3, 1, 2]) }; fall(&g) }' },
+  { show = "3, 1, 2: twice", run = '{ let g = Globe { flakes: RefCell::new(vec![3, 1, 2]) }; let first = fall(&g); (first, fall(&g), g.flakes.take()) }' },
+  { show = "{5..9}, 4, 4: four times", run = '{ let g = Globe { flakes: RefCell::new(vec![{5..9}, 4, 4]) }; let each: Vec<usize> = (0..4).map(|_| fall(&g)).collect(); (each, g.flakes.take()) }' },
+]
+hints = [
+  "Ask for the pen once, right at the start, and do everything with it: `let mut all = globe.flakes.borrow_mut();`",
+  "`for flake in all.iter_mut() { *flake -= 1; }` makes each of them lower.",
+  "`all.retain(|flake| *flake > 0);` only keeps the ones that are still in the air. And then `all.len()`.",
+]
+par = 57
+win = "It's quiet, and everything's white. Up in the little window, you wave. You wave back. It's a strange feeling."
+
+# ---------------------------------------------------------------------------------------------
+# The golem.
+
+[[fight]]
+id = "golem-chain"
+role = "golem"
+after = "nest"
+name = "The Golem With the Chain of Notes"
+sprite = "semicolossus"
+enter = "Somebody has left it a treasure hunt. On the first note it says where the second one is. It has read the first note eleven times, and it's very excited."
+goal = "In each `Note` it says how far to `go`, how many times to turn to the right when you get there (`turns`), and in `then` there's the box with the next note. `next` takes the first note out of `plan` and gives it back, and what was in its `then` becomes the new `plan`. `take()` takes something out of an `Option` and leaves `None` there."
+map = '''
+########
+#>..####
+###.####
+###...##
+#####*##
+########
+'''
+given = '''
+struct Note {
+    go: usize,
+    turns: usize,
+    then: Option<Box<Note>>,
+}
+struct Walk { plan: Option<Box<Note>> }
+'''
+start = '''
+impl Walk {
+    fn next(&mut self)
+        -> Option<Box<Note>>
+    {
+        self.plan
+    }
+}
+'''
+answer = '''
+impl Walk {
+    fn next(&mut self)
+        -> Option<Box<Note>>
+    {
+        let mut note = self.plan.take()?;
+        self.plan = note.then.take();
+        Some(note)
+    }
+}
+'''
+error = "E0507"
+arena = '''
+pub fn fight() {
+    let rooms: [(&str, &[(usize, usize)]); 2] = [
+        ("########\n#>..####\n###.####\n###...##\n#####*##\n########", &[(2, 1), (2, 3), (2, 1), (1, 0)]),
+        ("#######\n#>...##\n####.##\n#*...##\n#######", &[(3, 1), (2, 1), (3, 0)]),
+    ];
+    for (room, hunt) in rooms {
+        round(format!("A treasure hunt with {} notes.", hunt.len()));
+        golem::enter(room);
+        let mut plan = None;
+        for &(go, turns) in hunt.iter().rev() {
+            plan = Some(Box::new(Note { go, turns, then: plan }));
+        }
+        let mut walk = Walk { plan };
+        for n in 0.. {
+            let Some(note) = walk.next() else {
+                called("next()", "None");
+                break;
+            };
+            called("next()", format!("go {}, turn {}x", note.go, note.turns));
+            if n >= hunt.len() {
+                lose("There are no more notes, and `next` still gives it one. The golem reads it, nods, and walks into a shelf.");
+                return;
+            }
+            for _ in 0..note.go {
+                golem::step();
+            }
+            if note.turns > 0 {
+                golem::turn(note.turns);
+            }
+        }
+        golem::check();
+        say("It stands on the star. There's no treasure. It doesn't mind, it's here for the notes.");
+    }
+    win("It puts all the notes back into each other, from the last one to the first, for whoever comes next.");
+}
+'''
+hints = [
+  "You can't just carry `self.plan` out: `self` is only borrowed. `self.plan.take()` gives you what's in there and leaves `None` in its place.",
+  "`let mut note = self.plan.take()?;` gets the first note. If there's none, the `?` gives back `None` at once.",
+  "The rest of the hunt is in `note.then`. Take it out in the same way: `self.plan = note.then.take();`. At the end, `Some(note)`.",
+]
+par = 50
+win = "It puts all the notes back into each other, from the last one to the first, for whoever comes next."
+
+# ---------------------------------------------------------------------------------------------
+# The strays.
+
+[[fight]]
+id = "left-glove"
+role = "stray"
+after = "box"
+name = "The Left Glove"
+sprite = "left-glove"
+enter = "It waves. It can't do anything else. \"I'm looking for somebody,\" it says. \"Looks like me. The other way round.\""
+goal = "A `Glove` may have found the `other` one. But a glove with a whole glove in it, and maybe with one more in that one: Rust says that this has no size. Put the other one into a `Box`. You may change one line."
+start = '''
+struct Glove {
+    size: i32,
+    other: Option<Glove>,
+}
+
+fn fits(glove: &Glove) -> bool {
+    match &glove.other {
+        Some(o) => o.size == glove.size,
+        None => false,
+    }
+}
+'''
+answer = '''
+struct Glove {
+    size: i32,
+    other: Option<Box<Glove>>,
+}
+
+fn fits(glove: &Glove) -> bool {
+    match &glove.other {
+        Some(o) => o.size == glove.size,
+        None => false,
+    }
+}
+'''
+error = "E0072"
+edits = 1
+turns = [
+  { show = "7 has found a 7", run = 'fits(&Glove { size: 7, other: Some(Box::new(Glove { size: 7, other: None })) })' },
+  { show = "7 has found a {8..12}", run = 'fits(&Glove { size: 7, other: Some(Box::new(Glove { size: {8..12}, other: None })) })' },
+  { show = "7, still alone", run = 'fits(&Glove { size: 7, other: None })' },
+]
+hints = [
+  "It's the line with `other` in the struct.",
+  "`Box<Glove>` is a ticket for a glove, and tickets have a size.",
+  "`other: Option<Box<Glove>>,`",
+]
+par = 52
+win = "High five! That's the only thing it can do apart from waving, and it's very good at it."
+
+[[fight]]
+id = "melting-cone"
+role = "stray"
+after = "drop"
+name = "The Melting Cone"
+sprite = "melting-cone"
+enter = "Three scoops, and all of them are on their way down. \"Quick!\" it says. \"Decide something! Anything!\""
+goal = "The cone should melt before you get to the `bin`, so it has to go one line earlier than usual. But Rust doesn't let you call its `drop` as a method, because then it would be called twice. There's a function that does it properly. You may change one line."
+given = '''
+// When a Cone goes, it notes "splat".
+'''
+hidden = '''
+thread_local! { static LOG: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) }; }
+fn note(text: impl Into<String>) { LOG.with_borrow_mut(|log| log.push(text.into())); }
+fn log() -> String { LOG.take().join(", ") }
+struct Cone;
+impl Drop for Cone {
+    fn drop(&mut self) { note("splat"); }
+}
+'''
+start = '''
+fn eat() {
+    let cone = Cone;
+    note("lick");
+    cone.drop();
+    note("bin");
+}
+'''
+answer = '''
+fn eat() {
+    let cone = Cone;
+    note("lick");
+    drop(cone);
+    note("bin");
+}
+'''
+error = "E0040"
+edits = 1
+turns = [
+  { show = "eat()", run = "{ eat(); log() }" },
+]
+hints = [
+  "`drop` is also a function that's always there. You give it something, and it doesn't give it back.",
+  "So the cone goes between the round brackets, and not in front of the dot.",
+  "`drop(cone);`",
+]
+par = 26
+win = "Splat. \"That was the right decision,\" says the puddle. It sounds relieved."
+
+[[fight]]
+id = "roller-skate"
+role = "stray"
+after = "rc"
+name = "The Roller Skate"
+sprite = "roller-skate"
+enter = "One skate, and it's fast. \"Two people have asked for me,\" it says. \"I can't be in two places. I've tried.\""
+goal = "`both` should give out two tickets for the same skate. But the first line gives the only ticket away, and for the second line there's none left. Make a new one in the first line, with `Rc::clone`. You may change one line."
+given = '''
+use std::rc::Rc;
+'''
+start = '''
+fn both(skate: Rc<i32>) -> [Rc<i32>; 2] {
+    let left = skate;
+    let right = skate;
+    [left, right]
+}
+'''
+answer = '''
+fn both(skate: Rc<i32>) -> [Rc<i32>; 2] {
+    let left = Rc::clone(&skate);
+    let right = skate;
+    [left, right]
+}
+'''
+error = "E0382"
+edits = 1
+turns = [
+  { show = "size {30..45}", run = '{ let [a, b] = both(Rc::new({30..45})); format!("{a} and {b}, {} tickets", Rc::strong_count(&a)) }' },
+]
+hints = [
+  "The second line may keep the old ticket. It's the last one who needs it.",
+  "`Rc::clone` only wants to look at a ticket: `Rc::clone(&skate)`",
+  "`let left = Rc::clone(&skate);`",
+]
+par = 42
+win = "Two people hold on to one skate. It goes exactly as you'd think, and all three of them want to do it again."
+
+[[fight]]
+id = "yo-yo"
+role = "stray"
+after = "cell"
+name = "The Yo-Yo"
+sprite = "yo-yo"
+enter = "Down. Up. Down. Up. \"I'd like to talk to you,\" it says, on the way past, \"but it's al\", and then it's gone again, \"ways the same!\""
+goal = "`up` makes the `string` 1 longer and gives back how long it is then. It compiles, but it stops with a panic: `long` still has the pen when the third line asks for it again. Give it back in time. You may change or add one line."
+given = '''
+use std::cell::RefCell;
+'''
+start = '''
+fn up(string: &RefCell<i32>) -> i32 {
+    let long = string.borrow_mut();
+    let now = *long;
+    *string.borrow_mut() = now + 1;
+    now + 1
+}
+'''
+answer = '''
+fn up(string: &RefCell<i32>) -> i32 {
+    let long = string.borrow_mut();
+    let now = *long;
+    drop(long);
+    *string.borrow_mut() = now + 1;
+    now + 1
+}
+'''
+edits = 1
+turns = [
+  { show = "up from {3..9}", run = '{ let s = RefCell::new({3..9}); up(&s) }' },
+  { show = "from 0, three times", run = '{ let s = RefCell::new(0); up(&s); up(&s); up(&s); let end = *s.borrow(); end }' },
+]
+hints = [
+  "`now` is a number, and that's a copy. After the second line, nobody needs `long` any more.",
+  "But it stays until the `}`, if you don't do anything about it. There's a word for that.",
+  "`drop(long);`, right behind `let now = *long;`",
+]
+par = 49
+win = "Up. It stays up there, for one whole second, and looks around. \"Oh,\" it says. \"That's nice.\" Then it's gone."
+
+[[fight]]
+id = "nope-grandma"
+role = "stray"
+after = "shared"
+name = "Nope's Grandma"
+sprite = "nope-grandma"
+enter = "She's knitting. It has seven sleeves. \"Nothing gets changed in this family,\" she says. \"Not a stitch. And you'll help me with that.\""
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0596`. You get that when you want to change something that you may only look at. In an `Rc` alone, nobody may change anything. Right now there's a counter in between, the `RefCell`, so it works. Take it out."
+given = '''
+use std::{cell::RefCell, rc::Rc};
+'''
+start = '''
+fn nope() {
+    let wool = vec!["red", "blue"];
+    let bag = Rc::new(RefCell::new(wool));
+    bag.borrow_mut().push("green");
+}
+'''
+answer = '''
+fn nope() {
+    let wool = vec!["red", "blue"];
+    let bag = Rc::new(wool);
+    bag.push("green");
+}
+'''
+wants = "E0596"
+hints = [
+  "Without the `RefCell`, there's nobody whom you could ask with `borrow_mut()`. So that has to go too.",
+  "`Rc::new(wool)`, and then try to put something in anyway.",
+  "`let bag = Rc::new(wool);` and `bag.push(\"green\");`",
+]
+par = 33
+win = "\"Good child,\" she says, and puts the sweater on you. All seven sleeves. You can keep it, she says. You have to."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[fight]]
+id = "dragon-tickets"
+role = "boss"
+name = "The Unclaimed Dragon"
+sprite = "dragon"
+enter = "It fills two rooms, and it has put its chin on a pile of boxes. There's a ticket on its left ear, and it's yellow with age. \"Have you come for me?\" it asks. \"No? Then for whom?\""
+goal = "The dragon wants to know who else is waiting for nothing. `lonely` gives back everything in `all` that nobody else holds a ticket for. The list itself has one ticket for each thing, so for those, `Rc::strong_count` is exactly 1. Right now it gives back everything."
+given = '''
+use std::rc::Rc;
+'''
+start = '''
+fn lonely(all: &[Rc<String>])
+    -> Vec<&str>
+{
+    all.iter()
+        .map(|thing| thing.as_str())
+        .collect()
+}
+'''
+answer = '''
+fn lonely(all: &[Rc<String>])
+    -> Vec<&str>
+{
+    all.iter()
+        .filter(|t| {
+            Rc::strong_count(t) == 1
+        })
+        .map(|thing| thing.as_str())
+        .collect()
+}
+'''
+turns = [
+  { show = "somebody holds the boot", run = '{ let all: Vec<Rc<String>> = ["hat", "boot", "key"].map(|t| Rc::new(t.to_string())).to_vec(); let _mine = Rc::clone(&all[1]); lonely(&all).join(", ") }' },
+  { show = "two hold it, then nobody", run = '{ let all: Vec<Rc<String>> = ["hat", "boot"].map(|t| Rc::new(t.to_string())).to_vec(); let before = { let _a = Rc::clone(&all[1]); let _b = Rc::clone(&all[1]); lonely(&all).join(", ") }; format!("{before}; {}", lonely(&all).join(", ")) }' },
+  { show = "everybody holds something", run = '{ let all: Vec<Rc<String>> = ["hat", "boot"].map(|t| Rc::new(t.to_string())).to_vec(); let _all = all.clone(); lonely(&all).len() }' },
+]
+hints = [
+  "You know `filter` from the kitchen: it only lets through whatever you say `true` about.",
+  "`Rc::strong_count(ticket)` tells you how many tickets there are for a thing.",
+  "`.filter(|t| Rc::strong_count(t) == 1)`, before the `.map`",
+]
+par = 59
+win = "\"So many,\" it says, and it gets quite warm. It gets very warm. Smoke comes out of its nose. \"I'm not crying,\" it says. \"Get out of the way.\""
+
+[[fight]]
+id = "dragon"
+role = "boss"
+name = "The Unclaimed Dragon"
+sprite = "dragon"
+enter = "\"I can't help it,\" it says, and a small flame comes out. \"When it gets too warm in there, it has to go somewhere!\""
+goal = """
+There's a stove in its belly, and both of you can get at it: `stove` is shared. Each round the dragon makes it hotter. As long
+as `heat` is below 10, `Throw` a pillow. But at 10 or more it breathes fire: then set `heat` to 0, and `Duck`. Never turn it
+down for no reason. It doesn't like to be cold, and then it bites. You have 10 health, it has 56, and there are 14 rounds.
+"""
+given = '''
+use std::{cell::RefCell, rc::Rc};
+enum Act { Throw, Duck }
+struct Stove { heat: i32 }
+struct Me { stove: Rc<RefCell<Stove>> }
+'''
+start = '''
+impl Me {
+    fn turn(&self) -> Act {
+        Act::Throw
+    }
+}
+'''
+answer = '''
+impl Me {
+    fn turn(&self) -> Act {
+        let mut stove =
+            self.stove.borrow_mut();
+        if stove.heat < 10 {
+            return Act::Throw;
+        }
+        stove.heat = 0;
+        Act::Duck
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut dragon) = (10, 56);
+    begin(me, dragon);
+    let hotter = match {0..2} {
+        0 => [4, 5, 3, 3, 3, 5, 4, 2, 4, 2, 4, 4, 3, 5],
+        1 => [3, 2, 4, 2, 2, 5, 5, 2, 3, 5, 4, 4, 3, 3],
+        _ => [4, 5, 5, 2, 3, 4, 3, 3, 3, 4, 5, 4, 4, 2],
+    };
+    let stove = Rc::new(RefCell::new(Stove { heat: 0 }));
+    let fighter = Me { stove: Rc::clone(&stove) };
+    for (i, more) in hotter.into_iter().enumerate() {
+        stove.borrow_mut().heat += more;
+        let heat = stove.borrow().heat;
+        let fire = heat >= 10;
+        stage::looks(if fire { "dragon-fire" } else { "dragon" });
+        round(if fire { format!("Round {}. The stove is at {heat}. It takes a deep breath!", i + 1) } else { format!("Round {}. The stove is at {heat}.", i + 1) });
+        let act = fighter.turn();
+        let Ok(now) = stove.try_borrow().map(|s| s.heat) else {
+            lose("You're still holding on to the stove, so the dragon can't get at it any more. It looks at you, very sadly, and sits down on you.");
+            return;
+        };
+        called("turn()", format!("{}{}", if matches!(act, Act::Throw) { "Throw" } else { "Duck" }, if now == heat { String::new() } else { format!(", heat = {now}") }));
+        match (fire, act) {
+            (true, Act::Duck) => {
+                dodge("over you", if now == 0 { "Only a little cloud comes out, and it looks surprised." } else { "The flame goes over your head. But the stove isn't quite off, and it flares up again." });
+                if now != 0 {
+                    stove.borrow_mut().heat = heat;
+                }
+            }
+            (true, Act::Throw) => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "The pillow's gone, and so are your eyebrows.");
+            }
+            (false, _) if now != heat => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "Brr! It shivers, and then it bites. Not hard. But it's got a lot of teeth.");
+            }
+            (false, Act::Throw) => {
+                dragon -= 6;
+                throw_at_foe("pillow", 6, dragon.max(0), "Right on the nose. Feathers everywhere.");
+            }
+            (false, Act::Duck) => say("You duck, and nothing happens. It looks down at you and wonders what's wrong."),
+        }
+        if dragon <= 0 {
+            stage::looks("dragon");
+            win("It lies down, with feathers all over it. You untie the old ticket from its ear, and you put it in your pocket. It looks at you for a long time. \"So somebody did come,\" it says.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up on a pile of lost scarves. It's very cosy. It still had {dragon} health."));
+            return;
+        }
+    }
+    lose(format!("It's tired, and falls asleep in the middle of the fight. It still had {dragon} health."));
+}
+'''
+hints = [
+  "Ask for the stove once: `let mut stove = self.stove.borrow_mut();`. With that you can look at `stove.heat`, and change it too.",
+  "Below 10, only throw. Don't touch the heat. At 10 or more there are two things to do: `stove.heat = 0;`, and `Act::Duck`.",
+  "Careful with `match self.stove.borrow().heat { ... }`: that one keeps hold of the stove until the closing bracket. If you ask for it again in there, there's a panic.",
+]
+par = 48
+win = "It lies down, with feathers all over it. You untie the old ticket from its ear, and you put it in your pocket. It looks at you for a long time. \"So somebody did come,\" it says."
+
+# ---------------------------------------------------------------------------------------------
+# Quick calls.
+
+[[call]]
+lesson = "box"
+code = '''
+let b = Box::new(4);
+println!("{}", *b + 1);
+'''
+prints = "5"
+decoys = ["4", "1"]
+why = "The star gets the 4 out of the box, and then 1 is added."
+
+[[call]]
+lesson = "box"
+code = '''
+let a = Box::new(3);
+let b = a;
+println!("{a} {b}");
+'''
+error = "E0382"
+decoys = ["3 3", "3"]
+why = "A box has one owner. The ticket has moved over to `b`."
+
+[[call]]
+lesson = "box"
+code = '''
+let mut b = Box::new(String::from("sock"));
+b.push('s');
+println!("{b}");
+'''
+prints = "socks"
+decoys = ["sock", "s"]
+why = "With a dot, Rust goes into the box by itself."
+
+[[call]]
+lesson = "nest"
+code = '''
+fn down(n: i32) -> i32 {
+    if n == 0 { 0 } else { n + down(n - 1) }
+}
+
+println!("{}", down(3));
+'''
+prints = "6"
+decoys = ["3", "0"]
+why = "3 + 2 + 1 + 0. At 0 it stops asking."
+
+[[call]]
+lesson = "nest"
+code = '''
+fn echo(n: i32) {
+    if n > 0 {
+        print!("{n} ");
+        echo(n - 1);
+    }
+}
+
+echo(3);
+'''
+prints = "3 2 1 "
+decoys = ["1 2 3 ", "3 3 3 "]
+why = "It prints first, and then it asks itself with one less."
+
+[[call]]
+lesson = "drop"
+code = '''
+struct Bell;
+impl Drop for Bell {
+    fn drop(&mut self) { print!("ding "); }
+}
+
+let _bell = Bell;
+print!("hush ");
+'''
+prints = "hush ding "
+decoys = ["ding hush ", "hush "]
+why = "The bell only goes at the very end, and that's when it rings."
+
+[[call]]
+lesson = "drop"
+code = '''
+struct Bell;
+impl Drop for Bell {
+    fn drop(&mut self) { print!("ding "); }
+}
+
+let bell = Bell;
+drop(bell);
+print!("hush ");
+'''
+prints = "ding hush "
+decoys = ["hush ding ", "ding ding hush "]
+why = "`drop(bell)` lets it go right now. And that happens only once."
+
+[[call]]
+lesson = "rc"
+code = '''
+use std::rc::Rc;
+
+let a = Rc::new(7);
+let b = Rc::clone(&a);
+drop(a);
+println!("{b}");
+'''
+prints = "7"
+decoys = ["0", "nothing"]
+why = "One ticket is gone, but `b` still has the other one."
+
+[[call]]
+lesson = "rc"
+code = '''
+use std::rc::Rc;
+
+let a = Rc::new(7);
+let _b = Rc::clone(&a);
+let _c = Rc::clone(&a);
+println!("{}", Rc::strong_count(&a));
+'''
+prints = "3"
+decoys = ["2", "7"]
+why = "It counts the first ticket too: `a`, `_b` and `_c`."
+
+[[call]]
+lesson = "rc"
+code = '''
+use std::rc::Rc;
+
+let list = Rc::new(vec![1]);
+list.push(2);
+println!("{}", list.len());
+'''
+error = "E0596"
+decoys = ["2", "1"]
+why = "In an `Rc` alone, you may only look. For a change there has to be a `RefCell` in it."
+
+[[call]]
+lesson = "cell"
+code = '''
+use std::cell::RefCell;
+
+let n = RefCell::new(5);
+*n.borrow_mut() += 1;
+println!("{}", n.borrow());
+'''
+prints = "6"
+decoys = ["5", "1"]
+why = "The pen is only gone for that one line. After that everybody may look again."
+
+[[call]]
+lesson = "cell"
+code = '''
+use std::cell::Cell;
+
+let n = Cell::new(5);
+n.set(n.get() * 2);
+println!("{}", n.get());
+'''
+prints = "10"
+decoys = ["5", "2"]
+why = "A `Cell` lends nothing out: you take the number, and you put in a new one."
+
+[[call]]
+lesson = "shared"
+code = '''
+use std::{cell::RefCell, rc::Rc};
+
+let a = Rc::new(RefCell::new(1));
+let b = Rc::clone(&a);
+*a.borrow_mut() += 1;
+*b.borrow_mut() += 1;
+println!("{}", a.borrow());
+'''
+prints = "3"
+decoys = ["2", "1"]
+why = "`a` and `b` are two tickets for the same number."
+
+[[call]]
+lesson = "shared"
+code = '''
+use std::{cell::RefCell, rc::Rc};
+
+let a = Rc::new(RefCell::new(1));
+let b = Rc::new(RefCell::new(1));
+*b.borrow_mut() += 5;
+println!("{}", a.borrow());
+'''
+prints = "1"
+decoys = ["6", "5"]
+why = "These are two different numbers. Without `Rc::clone`, nothing is shared."
+
+[[call]]
+lesson = "box"
+code = '''
+struct Doll {
+    size: i32,
+    inside: Option<Doll>,
+}
+
+let d = Doll { size: 3, inside: None };
+println!("{}", d.size);
+'''
+error = "E0072"
+decoys = ["3", "None"]
+why = "A doll with a whole doll in it would be endlessly big, even if this one's empty."
+
+[[call]]
+lesson = "nest"
+code = '''
+enum Bag { Empty, In(Box<Bag>) }
+
+fn deep(bag: &Bag) -> i32 {
+    match bag {
+        Bag::Empty => 0,
+        Bag::In(b) => 1 + deep(b),
+    }
+}
+
+println!("{}", deep(&Bag::In(Box::new(Bag::Empty))));
+'''
+prints = "1"
+decoys = ["0", "2"]
+why = "There's one layer around the empty one, so 1 + 0."
+
+[[call]]
+lesson = "nest"
+code = '''
+fn half(n: i32) -> i32 {
+    if n < 2 { 0 } else { 1 + half(n / 2) }
+}
+
+println!("{}", half(8));
+'''
+prints = "3"
+decoys = ["4", "8"]
+why = "8, 4, 2: three times it adds 1. At 1 it stops."
+
+[[call]]
+lesson = "drop"
+code = '''
+struct Bell(i32);
+impl Drop for Bell {
+    fn drop(&mut self) { print!("{} ", self.0); }
+}
+
+let _a = Bell(1);
+let _b = Bell(2);
+'''
+prints = "2 1 "
+decoys = ["1 2 ", "2 "]
+why = "What was made last goes first."
+
+[[call]]
+lesson = "drop"
+code = '''
+struct Bell;
+impl Drop for Bell {
+    fn drop(&mut self) { print!("ding "); }
+}
+
+let bell = Bell;
+bell.drop();
+'''
+error = "E0040"
+decoys = ["ding ", "ding ding "]
+why = "`drop` isn't a method that you may call. It's `drop(bell)`."
+
+[[call]]
+lesson = "rc"
+code = '''
+use std::rc::Rc;
+
+let a = Rc::new(String::from("key"));
+let b = a;
+println!("{a} {b}");
+'''
+error = "E0382"
+decoys = ["key key", "key"]
+why = "Without `Rc::clone`, the only ticket has moved over to `b`."
+
+[[call]]
+lesson = "cell"
+code = '''
+use std::cell::RefCell;
+
+let n = RefCell::new(5);
+let look = n.borrow();
+println!("{}", n.try_borrow_mut().is_ok());
+println!("{look}");
+'''
+prints = "false\n5"
+decoys = ["true\n5", "true\n6"]
+why = "Somebody's still looking at it, so nobody gets the pen."
+
+[[call]]
+lesson = "cell"
+code = '''
+use std::cell::RefCell;
+
+let n = RefCell::new(5);
+let a = n.borrow();
+let b = n.borrow();
+println!("{}", *a + *b);
+'''
+prints = "10"
+decoys = ["5", "panic"]
+why = "Any number of people may look at the same time. Only writing needs you alone."
+
+[[call]]
+lesson = "shared"
+code = '''
+use std::{cell::RefCell, rc::Rc};
+
+let a = Rc::new(RefCell::new(vec![1]));
+let b = Rc::clone(&a);
+b.borrow_mut().push(2);
+println!("{:?}", a.borrow());
+'''
+prints = "[1, 2]"
+decoys = ["[1]", "[2]"]
+why = "There's only one list, and `b` has put something into it."
+
+[[call]]
+lesson = "shared"
+code = '''
+use std::{cell::RefCell, rc::Rc};
+
+let a = Rc::new(RefCell::new(4));
+let b = Rc::clone(&a);
+drop(a);
+*b.borrow_mut() += 1;
+println!("{}", b.borrow());
+'''
+prints = "5"
+decoys = ["4", "1"]
+why = "`a` was only one of two tickets. The number's still there."

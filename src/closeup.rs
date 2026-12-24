@@ -422,6 +422,15 @@ impl View<'_> {
                     _ => own,
                 }
             }
+            Wall::Boxes => {
+                // Boards, and a line of yellow dots that shows you where to queue.
+                let own = bright(ground, speck(5) as f32 * 0.02);
+                match () {
+                    _ if py % (size / 2).max(2) == 0 => dark(own, 0.22),
+                    _ if at.1.rem_euclid(4) == 1 && py == size / 2 + 1 && px % 3 != 0 => mix(own, (232, 190, 90), 0.35),
+                    _ => own,
+                }
+            }
             Wall::Wallpaper => {
                 // A carpet without an end: a diamond on every other tile, and a dot between them.
                 let (cx, cy) = (px - size / 2, py - size / 2);
@@ -532,6 +541,19 @@ impl View<'_> {
                     _ if foot => dark(cloth, 0.45),
                     _ if py == size - 2 => mix(cloth, (214, 164, 74), 0.35 + 0.3 * fold),
                     _ => cloth,
+                }
+            }
+            Wall::Boxes => {
+                // A board with boxes on it, and each of them has its own colour.
+                let color = [(176, 134, 84), (92, 116, 160), (144, 90, 96), (106, 134, 100)][(at.0 * 7 + at.1 * 3).rem_euclid(4) as usize];
+                let own = dark(color, 0.16);
+                match () {
+                    _ if foot => dark(front, 0.45),
+                    _ if down == high / 2 => bright(front, 0.1),
+                    _ if px == 0 || down == 0 => dark(front, 0.35),
+                    _ if px == size - 2 && down % (high / 2).max(1) == 2 => bright(own, 0.35),
+                    _ if down > high / 2 => dark(own, 0.15),
+                    _ => own,
                 }
             }
             Wall::Wallpaper => {

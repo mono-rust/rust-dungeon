@@ -2073,6 +2073,239 @@ stars = 2
 from = "strays"
 what = "It got into the laundry. It's very smooth now, and it smells of lavender. It pretends to hate that."
 
+# ----------------------------------------------------------------------------- floor 8, at the forge
+
+[[gear]]
+id = "hat-box"
+floor = 8
+slot = "head"
+name = "A hat box"
+sprite = "hat-box"
+stars = 1
+from = "forge"
+what = "The hat is in the box, and the box is on your head. You know it's a good hat. You'll never see it."
+
+[gear.puzzle]
+id = "forge-hat-box"
+role = "forge"
+name = "A hat box"
+sprite = "anvil"
+enter = "It rattles. There's a hat in the box, and in the hat there's a smaller hat, in a box. The forge has been unpacking since breakfast."
+goal = "A `Hat` has a `name`, and in `inside` there's either `None`, or a box with a smaller hat. `innermost` should give back the name of the smallest one, the one with nothing in it. Right now it gives back the name of the biggest."
+given = '''
+struct Hat {
+    name: String,
+    inside: Option<Box<Hat>>,
+}
+'''
+start = '''
+fn innermost(hat: &Hat) -> &str {
+    &hat.name
+}
+'''
+answer = '''
+fn innermost(hat: &Hat) -> &str {
+    match &hat.inside {
+        Some(small) => innermost(small),
+        None => &hat.name,
+    }
+}
+'''
+hints = [
+  "There are two cases, and they're in `hat.inside`. Look at it with a borrow: `match &hat.inside { ... }`",
+  "With `None`, there's nothing in it, so that's the one: `&hat.name`.",
+  "With `Some(small)`, the function asks itself: `innermost(small)`",
+]
+par = 36
+win = "The last hat fits on a thumb. The forge puts them all back into each other, shuts the lid, and puts the whole thing on your head."
+
+[[gear.puzzle.turns]]
+show = "a cap in a top hat"
+run = "{ let cap = Hat { name: \"cap\".into(), inside: None }; let top = Hat { name: \"top hat\".into(), inside: Some(Box::new(cap)) }; innermost(&top).to_string() }"
+
+[[gear.puzzle.turns]]
+show = "only a cap"
+run = "{ let cap = Hat { name: \"cap\".into(), inside: None }; innermost(&cap).to_string() }"
+
+[[gear.puzzle.turns]]
+show = "{4..9} hats, one in one"
+run = "{ let mut hat = Hat { name: \"thimble\".into(), inside: None }; for i in 2..={4..9} { hat = Hat { name: format!(\"size {i}\"), inside: Some(Box::new(hat)) }; } innermost(&hat).to_string() }"
+
+[[gear]]
+id = "squeaky-hammer"
+floor = 8
+slot = "weapon"
+name = "Squeaky hammer"
+sprite = "squeaky-hammer"
+stars = 2
+from = "forge"
+what = "Every third hit squeaks. The monsters know that, and by the second one they're already giggling."
+
+[gear.puzzle]
+id = "forge-squeaky-hammer"
+role = "forge"
+name = "Squeaky hammer"
+sprite = "anvil"
+enter = "Somebody left a hammer here, and it squeaks. Not always, though. The forge has hit itself with it 40 times to find out when."
+goal = "The hammer counts its `hits`. `hit` adds one, and gives back `SQUEAK` for every third hit and `thump` for all the others. But `hit` only gets `&self`, so nothing in there may change, apart from what's in the `Cell`. Right now it doesn't count at all."
+given = '''
+use std::cell::Cell;
+struct Hammer { hits: Cell<u32> }
+'''
+start = '''
+impl Hammer {
+    fn hit(&self) -> &'static str {
+        "thump"
+    }
+}
+'''
+answer = '''
+impl Hammer {
+    fn hit(&self) -> &'static str {
+        let n = self.hits.get() + 1;
+        self.hits.set(n);
+        match n % 3 {
+            0 => "SQUEAK",
+            _ => "thump",
+        }
+    }
+}
+'''
+hints = [
+  "You can't write `self.hits += 1`: it's a `Cell`, and you get at its number with `get()` and `set(...)`.",
+  "`let n = self.hits.get() + 1;`, and then put it back: `self.hits.set(n);`",
+  "Every third one: `n % 3 == 0`. What's left over after dividing by 3 is nothing.",
+]
+par = 51
+win = "Thump, thump, SQUEAK. The forge laughs so hard that two bricks fall out of it. You put them back."
+
+[[gear.puzzle.turns]]
+show = "a new hammer, 4 hits"
+run = "{ let h = Hammer { hits: Cell::new(0) }; [h.hit(), h.hit(), h.hit(), h.hit()].join(\" \") }"
+
+[[gear.puzzle.turns]]
+show = "already 5, one more"
+run = "{ let h = Hammer { hits: Cell::new(5) }; h.hit() }"
+
+[[gear.puzzle.turns]]
+show = "{10..30} hits: how many squeak?"
+run = "{ let h = Hammer { hits: Cell::new(0) }; (0..{10..30}).filter(|_| h.hit() == \"SQUEAK\").count() }"
+
+[[gear]]
+id = "record-shield"
+floor = 8
+slot = "shield"
+name = "A long-playing shield"
+sprite = "shield-record"
+stars = 3
+from = "forge"
+what = "One song on each side. When something hits it, it jumps back to the beginning."
+
+[gear.puzzle]
+id = "forge-record-shield"
+role = "forge"
+name = "A long-playing shield"
+sprite = "anvil"
+enter = "Two records. The forge wants all the songs on one of them. It holds them against each other and hums, which has never worked so far."
+goal = "`mix` moves all the songs from `b` to the end of `a`, and afterwards `b` is empty. That works, until somebody hands in the same record twice: `a` and `b` are two tickets for one thing. Then this line asks for the pen while it still has it, and the program panics. In that case, all the songs should simply stay where they are."
+given = '''
+use std::{cell::RefCell, rc::Rc};
+type Record = Rc<RefCell<Vec<String>>>;
+'''
+start = '''
+fn mix(a: &Record, b: &Record) {
+    let mut to = a.borrow_mut();
+    to.append(&mut b.borrow_mut());
+}
+'''
+answer = '''
+fn mix(a: &Record, b: &Record) {
+    let songs = b.take();
+    a.borrow_mut().extend(songs);
+}
+'''
+hints = [
+  "Never hold two pens at once. First get the songs out of `b`, and let go of it. Only then ask for `a`.",
+  "`b.take()` takes everything out, leaves an empty list there, and gives the pen back at once.",
+  "`let songs = b.take();`, and then `a.borrow_mut().extend(songs);`. `extend` puts them all at the end.",
+]
+par = 35
+win = "It plays, and you hold it in front of you. From behind it, you hear a song about a dragon. It's a slow one."
+
+[[gear.puzzle.turns]]
+show = "a polka and two waltzes"
+run = "{ let new = |s: &[&str]| -> Record { Rc::new(RefCell::new(s.iter().map(|s| s.to_string()).collect())) }; let (a, b) = (new(&[\"polka\"]), new(&[\"waltz 1\", \"waltz 2\"])); mix(&a, &b); let (a, b) = (a.borrow().join(\", \"), b.borrow().len()); format!(\"{a} and {b} left\") }"
+
+[[gear.puzzle.turns]]
+show = "the same record twice"
+run = "{ let a: Record = Rc::new(RefCell::new(vec![\"polka\".into(), \"waltz\".into()])); let b = Rc::clone(&a); mix(&a, &b); let songs = a.borrow().join(\", \"); songs }"
+
+[[gear.puzzle.turns]]
+show = "{3..9} songs, then twice"
+run = "{ let a: Record = Rc::default(); let b: Record = Rc::new(RefCell::new((1..={3..9}).map(|i| format!(\"no. {i}\")).collect())); mix(&a, &b); mix(&a, &Rc::clone(&a)); let n = a.borrow().len(); format!(\"{n}, {}\", b.borrow().len()) }"
+
+# ----------------------------------------------------------------------------- floor 8, from fights
+
+[[gear]]
+id = "note-chain"
+floor = 8
+slot = "scarf"
+name = "A chain of notes"
+colors = { 7 = "f8f0d8", 5 = "e0a83c", 6 = "a06c28" }
+stars = 2
+from = "fight:golem-chain"
+what = "Every note says where the next one is. The last one says: \"Look behind you.\" You keep falling for it."
+
+[[gear]]
+id = "parcel-paper"
+floor = 8
+slot = "coat"
+name = "Coat of brown paper"
+colors = { 3 = "c89a62", 4 = "96693c", 5 = "d8443c", 6 = "93262b" }
+stars = 2
+from = "fight:caterpillar"
+what = "With a red string around it and a bow at the back. People keep trying to hand you in."
+
+[[gear]]
+id = "snow-hair"
+floor = 8
+slot = "hair"
+name = "Hair with snow in it"
+colors = { 1 = "f0f6fc", 2 = "9cc4dc" }
+stars = 2
+from = "fight:snow-globe"
+what = "Somebody shook you once, and it's been snowing up there ever since."
+
+[[gear]]
+id = "dragon-hat"
+floor = 8
+slot = "head"
+name = "Something warm on your head"
+sprite = "hat-dragon"
+stars = 2
+from = "fight:dragon"
+what = "A tiny dragon. It says it's a hat. It's been waiting to be picked up for a long time, so you didn't argue."
+
+[[gear]]
+id = "lost-uniform"
+floor = 8
+slot = "coat"
+name = "Coat with 40 pockets"
+colors = { 3 = "3f8f6a", 4 = "245c46", 5 = "f8d65c", 6 = "b8862e" }
+stars = 3
+from = "stars"
+what = "For somebody who got all three stars from every guard of the eighth floor. There's a glove in every pocket, always the left one."
+
+[[gear]]
+id = "labelled-lint"
+floor = 8
+slot = "lint"
+name = "Lint, with a ticket"
+colors = { a = "e8d3a0", A = "b08d50" }
+stars = 2
+from = "strays"
+what = "It got handed in by mistake. It has a number now, 4712, and it's quite proud of that."
+
 # ----------------------------------------------------------------------------- the ring
 
 [[gear]]

@@ -936,7 +936,7 @@ of = "semicolossus"
 enter = "It has been practising. It doesn't swing once now, it swings again and again, and it counts along. Out loud."
 goal = """
 Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch. Put in
-exactly as much as comes in. It hits several times in a row now: the first blow is 1 hard, the second one 2, and so on, and
+exactly as much as comes in. It hits several times in a row now: the first blow hits with 1, the second one with 2, and so on, and
 `blows` says how many. With 3 `blows` that's 1 + 2 + 3, so 6. Add it up in a loop. You have 4 health, it has 47, and there
 are 9 rounds.
 """

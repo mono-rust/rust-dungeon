@@ -687,7 +687,7 @@ win = "Click, click, click. It's open. The door behind it was open too."
 [[again]]
 of = "hound"
 enter = "It sniffs at you from far away. \"Is that you?\" it asks a flowerpot."
-goal = "`far` is a method that's right already: it says how many steps the hound still needs to `to`. A second method is missing, and you write all of it: `smells` gets a `to` as well, and it says `true` if `to` is 3 steps away or closer, and otherwise `false`. Let it ask `far`, with `self.far(...)`."
+goal = "`far` is a method that's right already: it says how many steps it is from the hound to `to`. A second method is missing, and you write all of it: `smells` gets a `to` as well, and it says `true` if `to` is 3 steps away or closer, and otherwise `false`. Let it ask `far`, with `self.far(...)`."
 start = '''
 struct Pos {
     x: i32,

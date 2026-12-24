@@ -52,6 +52,12 @@ pub struct Traits {
     pub fluffy: i32,
     /// At the end of this turn it goes, with its shards. 0 means that it stays.
     pub leaves: usize,
+    /// Every third hit pops it out of its paper, and it hits you back this hard.
+    pub pops: i32,
+    /// What gets through to it, its other half feels as well.
+    pub pair: bool,
+    /// Its hit is as hard as the hardest one it got from you this turn, up to this much.
+    pub echoes: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -79,6 +85,8 @@ pub struct Foe {
     pub due: Option<(u8, i32)>,
     /// The next hit slides off.
     slick: bool,
+    /// How many hits until it pops out.
+    pub wrapped: u8,
     plans: &'static [Plan],
     step: usize,
     grown: i32,
@@ -96,7 +104,7 @@ struct Kind {
     hello: &'static str,
 }
 
-const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0, bows: false, boos: 0, trips: 0, slips: false, fluffy: 0, leaves: 0 };
+const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0, bows: false, boos: 0, trips: 0, slips: false, fluffy: 0, leaves: 0, pops: 0, pair: false, echoes: 0 };
 
 const KINDS: &[Kind] = &[
     Kind {
@@ -309,6 +317,36 @@ const KINDS: &[Kind] = &[
         shards: 3,
         hello: "It has to catch a train. After turn 5 it's gone, and so are its shards.",
     },
+    Kind {
+        id: "popper",
+        name: "Party Popper",
+        count: 1,
+        hp: 34,
+        plans: &[Plan::Hit(8), Plan::Rest, Plan::Hit(10), Plan::Guard(7)],
+        traits: Traits { pops: 8, ..PLAIN },
+        shards: 3,
+        hello: "Every third hit makes it go BANG: 8 damage for you. Few hits, hard ones.",
+    },
+    Kind {
+        id: "mitten",
+        name: "Mitten",
+        count: 2,
+        hp: 24,
+        plans: &[Plan::Hit(5), Plan::Guard(4), Plan::Hit(6), Plan::Rest],
+        traits: Traits { pair: true, ..PLAIN },
+        shards: 2,
+        hello: "Two mittens on one string. What one of them feels, the other feels too.",
+    },
+    Kind {
+        id: "echo-shell",
+        name: "Echo Shell",
+        count: 1,
+        hp: 36,
+        plans: &[Plan::Hit(2), Plan::Hit(2), Plan::Guard(6), Plan::Hit(2)],
+        traits: Traits { echoes: 14, ..PLAIN },
+        shards: 3,
+        hello: "It hits back as hard as your hardest hit this turn, up to 14.",
+    },
 ];
 
 /// Which small monsters live on a floor.
@@ -320,7 +358,8 @@ pub fn mobs(floor: usize) -> &'static [&'static str] {
         4 => &["egg", "puffer", "flipbook", "stamp", "imp", "ram"],
         5 => &["onion", "dough", "kettle", "egg", "puffer", "imp"],
         6 => &["star", "heckler", "trapdoor", "onion", "kettle", "stamp"],
-        _ => &["soap", "towel", "early-bird", "star", "trapdoor", "heckler"],
+        7 => &["soap", "towel", "early-bird", "star", "trapdoor", "heckler"],
+        _ => &["popper", "mitten", "echo-shell", "soap", "towel", "early-bird"],
     }
 }
 
@@ -393,11 +432,17 @@ pub fn rune_text(id: &str) -> RuneText {
         "bound" => ("T: Hit", "Audition", "Only for those who are about to hit you: 13 damage. Once a turn.", "17 damage."),
         "dyn" => ("dyn", "Cast", "Whatever moves you've made this turn, each of them counts: 4 damage for each, this one too. Once a turn.", "5 for each move."),
         "tag" => ("'a", "Tag", "It gets a tag, and for as long as it's there, it loses 5 health at the end of every turn, whatever its guard. One tag for each foe.", "7 health."),
-        "stay" => ("{ }'a", "Check-out", "At the end of your next turn, it takes 18 damage. One at a time for each foe.", "24 damage."),
+        "stay" => ("{ }'a", "Deadline", "At the end of your next turn, it takes 18 damage. One at a time for each foe.", "24 damage."),
         "only" => ("'b", "Untied", "Its guard has nothing to do with this one: 9 damage, straight to its health. Once a turn.", "13 damage."),
         "silent" => ("&self", "Unsaid", "Costs nothing, and your next move this turn costs 1 less. Once a turn.", "The next two moves."),
         "holds" => ("<'a>", "Pocket", "Guard 7. What your guard stops this turn goes into your pocket, and your next move does that much more, up to 12. Once a turn.", "Guard 10."),
         "forever" => ("'static", "Forever", "From now on, every turn of yours begins with 3 guard more, until the scrap is over. Once a turn.", "4 guard."),
+        "box" => ("Box", "Boxed", "Puts 9 damage into a box. At the end of every turn, 6 more go in, up to 27. Open it when you like: that costs nothing, and all of it hits.", "Begins with 14, and goes up to 32."),
+        "nest" => ("inside", "Nested", "A hit with a smaller hit in it, and a smaller one in that: four hits, 8, 4, 2 and 1. Costs 2.", "10, 5, 2 and 1."),
+        "drop" => ("Drop", "Farewell", "When this turn ends, 7 damage for every monster. Once a turn.", "10 damage."),
+        "rc" => ("Rc", "Share", "You get as much guard again as you have already, up to 10 more. Once a turn.", "Up to 15."),
+        "cell" => ("Cell", "Tinker", "Costs nothing. You reach into its plan and turn the number down by 4. Once a turn.", "By 6."),
+        "shared" => ("Rc<..>", "Jar", "7 damage for it, and 3 health for you, out of the same jar. Once a turn.", "9 damage, and 5 health."),
         "next" => ("next()", "Count", "Costs nothing. It counts 3, 2, 1, once a turn, and on the 1 it goes off: 18 damage. Then it starts again.", "24 damage."),
         _ => ("?", "Unknown", "", ""),
     };
@@ -474,6 +519,16 @@ pub enum Happening {
     Slips { foe: usize },
     /// It has a train to catch.
     Leaves { foe: usize },
+    /// `box`: this much is in there now.
+    Boxed(i32),
+    /// `drop`: when the turn ends, this falls on all of them.
+    LastWord(i32),
+    /// `shared`: some health for you.
+    Heals(i32),
+    /// It has had enough hits, and goes off.
+    Pops { foe: usize, damage: i32, blocked: i32 },
+    /// The other half of the pair feels it too.
+    Feels { foe: usize, damage: i32 },
     NewTurn,
     Won,
     Lost,
@@ -532,6 +587,10 @@ pub struct Scrap {
     pub pocket: Option<i32>,
     /// `forever` was played: every turn begins with this much guard.
     pub always: i32,
+    /// `box`: the damage in the box, if there is one.
+    pub parcel: Option<i32>,
+    /// `drop` was played: this falls on everybody at the end of the turn.
+    pub last_word: i32,
     /// Energy you've lost for the next turn.
     tripped: i32,
     rng: Rng,
@@ -564,6 +623,7 @@ impl Scrap {
                     tagged: 0,
                     due: None,
                     slick: false,
+                    wrapped: 3,
                     plans: kind.plans,
                     step,
                     // Deeper down, everything hits a bit harder.
@@ -604,6 +664,8 @@ impl Scrap {
             unsaid: 0,
             pocket: None,
             always: 0,
+            parcel: None,
+            last_word: 0,
             tripped: 0,
             rng: Rng::new(rng.roll()),
             shards: kind.shards,
@@ -646,8 +708,9 @@ impl Scrap {
             Move::Combo => !self.honed("fn") as i32,
             Move::Rune(id) if id == "for" => self.energy.max(1),
             Move::Rune(id) if ["move", "clone", "inside"].contains(&id.as_str()) => 2 - self.honed(id) as i32,
-            Move::Rune(id) if ["slice", "result"].contains(&id.as_str()) => 2,
-            Move::Rune(id) if ["option", "letelse", "default", "next", "silent"].contains(&id.as_str()) => 0,
+            Move::Rune(id) if ["slice", "result", "nest"].contains(&id.as_str()) => 2,
+            Move::Rune(id) if id == "box" => self.parcel.is_none() as i32,
+            Move::Rune(id) if ["option", "letelse", "default", "next", "silent", "cell"].contains(&id.as_str()) => 0,
             Move::Rune(_) => 1,
         }
     }
@@ -657,11 +720,15 @@ impl Scrap {
         if self.cost(m) > self.energy {
             return Some("You don't have the energy for that. Space ends your turn.");
         }
-        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next", "only", "silent", "holds", "forever"].contains(&id.as_str()));
+        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next", "only", "silent", "holds", "forever", "box", "drop", "rc", "cell", "shared"].contains(&id.as_str()));
         if once && self.used_this_turn.contains(m) {
             return Some("That one works once a turn.");
         }
         match m {
+            Move::Rune(id) if id == "rc" && self.guard == 0 => Some("You have no guard to share yet."),
+            Move::Rune(id) if id == "cell" && matches!(self.foes[foe].plan, Plan::Rest | Plan::WindUp) && !self.in_the_dark(foe) => {
+                Some("There's no number in that plan.")
+            }
             Move::Rune(id) if id == "as" && self.guard == 0 => Some("You have no guard to pour out."),
             Move::Rune(id) if id == "fn" && self.packable().is_none() => Some("Make two moves first. Then you can pack them."),
             Move::Rune(id) if id == "let" && self.foes[foe].pinned > 0 => Some("Its plan is already in ink."),
@@ -695,7 +762,7 @@ impl Scrap {
     /// The last move of this turn, if it's one that can be made again.
     fn copyable(&self) -> Option<Move> {
         let last = self.used_this_turn.last()?;
-        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy", "trait", "default", "next", "tag", "stay", "silent", "holds", "forever"].contains(&id.as_str()));
+        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy", "trait", "default", "next", "tag", "stay", "silent", "holds", "forever", "box", "drop", "rc", "cell"].contains(&id.as_str()));
         fits.then(|| last.clone())
     }
 
@@ -903,12 +970,52 @@ impl Scrap {
                 "silent" => "Your next move this turn costs 1 less.".into(),
                 "holds" => format!("Guard {}. What it stops, your next move does more.", if self.honed("holds") { 10 } else { 7 }),
                 "forever" => format!("From now on, each turn begins with {} guard.", self.always + if self.honed("forever") { 4 } else { 3 }),
+                "box" => match self.parcel {
+                    None => format!("Puts {} damage in a box. It grows until you open it.", self.packed()),
+                    Some(n) => format!("Opens the box, for nothing: {n} damage."),
+                },
+                "nest" => format!("Four hits, each inside the last: {}.", self.nested().map(|n| n.to_string()).join(", ")),
+                "drop" => format!("When this turn ends: {} damage for each of them.", if self.honed("drop") { 10 } else { 7 }),
+                "rc" if self.guard == 0 => "As much guard again as you have. You have none yet.".into(),
+                "rc" => format!("You have {} guard. {} more, shared.", self.guard, self.share()),
+                "cell" => match foe.plan {
+                    Plan::Hit(n) | Plan::Guard(n) if !in_the_dark => format!("Turns its number down: {n} becomes {}.", (n - self.turn_down()).max(0)),
+                    _ => format!("Turns its number down by {}.", self.turn_down()),
+                },
+                "shared" => {
+                    let (damage, health) = self.from_the_jar();
+                    format!("{damage} damage, and {health} health for you.")
+                }
                 "ends" if self.done == 0 => "Adds up your damage of this turn. None so far.".into(),
                 "ends" => format!("You did {} this turn. {} more.", self.done, self.total()),
                 "oops" => format!("{} damage: 6, and {} for each hit you took.", self.lesson_learned(), if self.honed("oops") { 4 } else { 3 }),
                 _ => String::new(),
             },
         }
+    }
+
+    /// What `box` puts into a new box.
+    fn packed(&self) -> i32 {
+        if self.honed("box") { 14 } else { 9 }
+    }
+
+    /// The four hits of `nest`, one in the other.
+    fn nested(&self) -> [i32; 4] {
+        if self.honed("nest") { [10, 5, 2, 1] } else { [8, 4, 2, 1] }
+    }
+
+    /// What `rc` adds to your guard.
+    fn share(&self) -> i32 {
+        self.guard.min(if self.honed("rc") { 15 } else { 10 })
+    }
+
+    fn turn_down(&self) -> i32 {
+        if self.honed("cell") { 6 } else { 4 }
+    }
+
+    /// `shared`: damage for it, and health for you.
+    fn from_the_jar(&self) -> (i32, i32) {
+        if self.honed("shared") { (9, 5) } else { (7, 3) }
     }
 
     /// What `generic` does: a part of what it had at the start, whoever it is.
@@ -1190,6 +1297,40 @@ impl Scrap {
                     self.always += if self.honed("forever") { 4 } else { 3 } * times;
                     out.push(Happening::Always(self.always));
                 }
+                "box" => match self.parcel.take() {
+                    Some(n) => self.hit(foe, n * times, out),
+                    None => {
+                        let n = self.packed() * times;
+                        self.parcel = Some(n);
+                        out.push(Happening::Boxed(n));
+                    }
+                },
+                "nest" => {
+                    for n in self.nested() {
+                        self.hit(foe, n * times, out);
+                    }
+                }
+                "drop" => {
+                    self.last_word += if self.honed("drop") { 10 } else { 7 } * times;
+                    out.push(Happening::LastWord(self.last_word));
+                }
+                "rc" => self.raise_guard(self.share() * times, out),
+                "cell" => {
+                    let less = self.turn_down() * times;
+                    if let Plan::Hit(n) | Plan::Guard(n) = &mut self.foes[foe].plan {
+                        *n = (*n - less).max(0);
+                    }
+                    out.push(Happening::Rewritten { foe });
+                }
+                "shared" => {
+                    let (damage, health) = self.from_the_jar();
+                    self.hit(foe, damage * times, out);
+                    let health = (health * times).min(self.max_hp - self.hp);
+                    if health > 0 {
+                        self.hp += health;
+                        out.push(Happening::Heals(health));
+                    }
+                }
                 "dyn" => self.hit(foe, self.used_this_turn.len() as i32 * if self.honed("dyn") { 5 } else { 4 } * times, out),
                 "next" => {
                     self.count -= 1;
@@ -1246,7 +1387,35 @@ impl Scrap {
         if f.traits.layers > 0 {
             through = through.min(f.traits.layers);
         }
+        if f.traits.echoes > 0
+            && let Plan::Hit(n) = &mut f.plan
+        {
+            *n = (*n).max(damage.min(f.traits.echoes));
+        }
         self.wound(foe, through, damage - through, out);
+        let f = &mut self.foes[foe];
+        if f.traits.pops > 0 && f.hp > 0 {
+            f.wrapped -= 1;
+            if f.wrapped == 0 {
+                f.wrapped = 3;
+                let (damage, blocked) = self.take(self.foes[foe].traits.pops);
+                // It's only a popper. The last bit of health it leaves to you.
+                self.hp = self.hp.max(1);
+                out.push(Happening::Pops { foe, damage, blocked });
+            }
+        }
+        if self.foes[foe].traits.pair && through > 0 {
+            for other in 0..self.foes.len() {
+                let f = &mut self.foes[other];
+                if other != foe && f.traits.pair && f.hp > 0 {
+                    f.hp -= through;
+                    out.push(Happening::Feels { foe: other, damage: through });
+                    if f.hp <= 0 {
+                        out.push(Happening::FoeDied { foe: other });
+                    }
+                }
+            }
+        }
     }
 
     /// This much of its health is gone, whatever it hides behind.
@@ -1372,6 +1541,15 @@ impl Scrap {
                 }
             }
         }
+        let last_word = std::mem::take(&mut self.last_word);
+        if last_word > 0 {
+            for i in 0..self.foes.len() {
+                self.hit(i, last_word, &mut out);
+            }
+        }
+        if let Some(n) = &mut self.parcel {
+            *n = (*n + 6).min(if self.runes.iter().any(|(id, honed)| id == "box" && *honed) { 32 } else { 27 }).max(*n);
+        }
         if let (1.., hard) = self.drip {
             self.drip.0 -= 1;
             if let Some(foe) = self.foes.iter().position(|f| f.hp > 0) {
@@ -1482,6 +1660,7 @@ mod tests {
         let all = [
             "let", "mut", "as", "fn", "if", "for", "move", "borrow", "lend", "clone", "scope", "slice", "struct", "impl", "enum", "match", "inside", "iflet",
             "option", "planb", "letelse", "result", "question", "oops", "vec", "hashmap", "closure", "belt", "lazy", "ends", "trait", "default", "generic", "bound", "dyn", "next",
+            "tag", "stay", "only", "silent", "holds", "forever", "box", "nest", "drop", "rc", "cell", "shared",
         ];
         for (honed, kind) in [false, true].into_iter().flat_map(|h| KINDS.iter().map(move |k| (h, k))) {
             let runes: Vec<(String, bool)> = all.iter().map(|r| (r.to_string(), honed)).collect();
@@ -1742,6 +1921,64 @@ mod tests {
     }
 
     #[test]
+    fn moves_of_the_eighth_floor() {
+        let eighth: Vec<(String, bool)> = ["box", "nest", "drop", "rc", "cell", "shared"].iter().map(|r| (r.to_string(), false)).collect();
+        let mut s = Scrap::new("rat", 8, &mut Rng::new(4)).with_hero(90, 90, &[4], &eighth);
+        (s.foes[0].hp, s.foes[0].max, s.foes[0].plan) = (120, 120, Plan::Hit(7));
+        s.play(&rune("cell"), 0, false);
+        assert_eq!((s.energy, s.foes[0].plan), (ENERGY, Plan::Hit(3)), "it costs nothing");
+        s.play(&rune("box"), 0, false);
+        assert_eq!((s.energy, s.parcel), (ENERGY - 1, Some(9)));
+        s.play(&rune("drop"), 0, false);
+        assert!(s.problem_with(&rune("rc"), 0).is_some(), "nothing to share yet");
+        s.play(&Move::Guard, 0, false);
+        s.energy = 1;
+        s.play(&rune("rc"), 0, false);
+        assert_eq!(s.guard, 10);
+        s.end_turn();
+        assert_eq!((s.hp, s.foes[0].hp, s.parcel), (90, 120 - 7, Some(15)), "the last word, and the box got heavier");
+
+        s.foes[0].plan = Plan::Rest;
+        s.foes[0].guard = 0;
+        s.hp = 60;
+        assert_eq!(s.play(&rune("box"), 0, false), [Happening::HitFoe { foe: 0, damage: 15, blocked: 0 }]);
+        assert_eq!((s.energy, s.parcel), (ENERGY, None), "opening it is free");
+        s.play(&rune("nest"), 0, false);
+        assert_eq!((s.energy, s.foes[0].hp), (1, 98 - 15));
+        s.play(&rune("shared"), 0, false);
+        assert_eq!((s.hp, s.foes[0].hp), (63, 83 - 7));
+    }
+
+    #[test]
+    fn a_popper_a_pair_and_an_echo() {
+        let mut s = Scrap::new("popper", 8, &mut Rng::new(4)).with_hero(90, 90, &[2], &[]);
+        s.energy = 9;
+        s.play(&Move::Blade, 0, false);
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.hp, 90);
+        s.play(&Move::Blade, 0, false);
+        assert_eq!((s.hp, s.foes[0].wrapped), (82, 3), "every third hit");
+        s.hp = 3;
+        (0..3).for_each(|_| drop(s.play(&Move::Blade, 0, false)));
+        assert_eq!(s.hp, 1, "a popper never takes the last bit");
+
+        let mut s = Scrap::new("mitten", 8, &mut Rng::new(4)).with_hero(90, 90, &[7], &[]);
+        let before = [s.foes[0].hp, s.foes[1].hp];
+        s.foes[1].guard = 5;
+        s.play(&Move::Blade, 0, false);
+        assert_eq!([s.foes[0].hp, s.foes[1].hp], before.map(|hp| hp - 7), "guard doesn't help against a feeling");
+
+        let mut s = Scrap::new("echo-shell", 8, &mut Rng::new(4)).with_hero(90, 90, &[4, 9, 30], &[]);
+        (s.foes[0].hp, s.foes[0].plan) = (99, Plan::Hit(2));
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].plan, Plan::Hit(4));
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].plan, Plan::Hit(9));
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].plan, Plan::Hit(14), "not louder than this");
+    }
+
+    #[test]
     fn the_hotel_has_soap_and_towels_and_an_early_bird() {
         let mut s = Scrap::new("soap", 7, &mut Rng::new(4)).with_hero(90, 90, &[10], &[]);
         let before = s.foes[0].hp;
@@ -1864,7 +2101,7 @@ mod tests {
         // Something that will split still has its twin's health to come.
         let foes: i32 =
             s.foes.iter().filter(|f| f.hp > 0).map(|f| f.hp + 6 + f.traits.splits as i32 * (f.max / 2 + 6)).sum();
-        s.hp * 2 - foes * 2 - s.owed * 2 + s.plan_b.min(9) + s.guard + (3 - s.count) * 6 + (s.energy - ENERGY) * 5 + s.combo.is_some() as i32 * 6 + s.foes.iter().map(|f| (f.pinned > 0 && f.plan == Plan::Rest) as i32 * 4).sum::<i32>()
+        s.hp * 2 - foes * 2 - s.owed * 2 + s.parcel.unwrap_or(0) + s.plan_b.min(9) + s.guard + (3 - s.count) * 6 + (s.energy - ENERGY) * 5 + s.combo.is_some() as i32 * 6 + s.foes.iter().map(|f| (f.pinned > 0 && f.plan == Plan::Rest) as i32 * 4).sum::<i32>()
     }
 
     /// Tries every order of moves this turn, and gives back the best one with its worth.
@@ -1952,6 +2189,11 @@ mod tests {
         for id in mobs(7) {
             cases.extend([(7, *id, SIXTH), (7, *id, SEVENTH), (7, *id, LUGGAGE)]);
         }
+        const EIGHTH: &[&str] = &["box", "nest", "drop", "rc", "cell", "shared"];
+        const JUMBLE: &[&str] = &["for", "match", "vec", "only", "box", "shared"];
+        for id in mobs(8) {
+            cases.extend([(8, *id, SEVENTH), (8, *id, EIGHTH), (8, *id, JUMBLE)]);
+        }
         // Thinking takes a while, so several of them think at the same time.
         let results = std::sync::Mutex::new(Vec::new());
         crate::side_by_side(cases, |case| {
@@ -1971,7 +2213,7 @@ mod tests {
 
     #[test]
     fn scraps_are_winnable_but_not_free() {
-        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle", "star", "heckler", "trapdoor", "soap", "towel", "early-bird"] {
+        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle", "star", "heckler", "trapdoor", "soap", "towel", "early-bird", "popper", "mitten", "echo-shell"] {
             for runes in [&["let"][..], &["let", "mut", "as", "fn", "if", "for"]] {
                 let results: Vec<Option<i32>> = (0..300).map(|seed| random_player(id, runes, seed)).collect();
                 let wins = results.iter().flatten().count();
