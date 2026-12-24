@@ -105,9 +105,34 @@ this game is made of that one trick.
 
 Things that go on and on, like stirring, take a wave instead: `(t * speed).sin()` goes up and down for ever.
 
+You, Lint, an arm, a blade, a shadow: `src/scene.rs` knows how to draw those. So a new film only says where they
+are.
+
 Which evening you get works like a pack of cards. The six are shuffled, you take the top one, and only when
 the pack is empty is it shuffled again. With a dice, you'd get the same one twice in a row all the time, and it
 would feel broken, although it's perfectly random.
+
+## The stone listens
+
+Under a lesson you stand in front of the glowing stone (`src/stoneside.rs`). When you guess, it reacts. For that, the
+lesson tells it what's going on, and nothing else:
+
+```rust
+pub enum Act {
+    Reading,
+    Wondering,
+    Right(f32),    // the number: how many seconds ago
+    Wrong(f32),
+    // ...and four more
+}
+```
+
+An `enum` is a list of everything that can be the case, so nothing gets forgotten. If somebody adds a new act, the
+compiler points at every place that has to draw it.
+
+How does it know whether there's room? The lesson draws the page twice. The first time on a sheet that nobody ever
+sees, with every word already on it. Then it looks which row was the last one with something in it. If nine or
+more rows are left, the stone gets them. In a small window it stays away, because the words matter more.
 
 ## Text with colours
 

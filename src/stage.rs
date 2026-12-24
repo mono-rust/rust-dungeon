@@ -162,6 +162,8 @@ pub struct Stage {
     floats: Vec<Float>,
     bubbles: Vec<Bubble>,
     dust: Dust,
+    /// In a theatre: where the big light points, as a part of the width.
+    spot: f32,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
@@ -185,6 +187,7 @@ impl Stage {
             floats: Vec::new(),
             bubbles: Vec::new(),
             dust: Dust::default(),
+            spot: 0.5,
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
@@ -402,6 +405,20 @@ impl Stage {
         self.land_hero_blow();
         self.hero_says(0.1, Mood::Hello);
         (self.hero.act, self.hero.t) = (Act::Cheer, 0.0);
+        if self.look.scenery.is_stage() {
+            self.applaud();
+        }
+    }
+
+    /// They clap, and somebody throws flowers.
+    fn applaud(&mut self) {
+        self.noise(0.25, Noise::Applause, 0.0);
+        let (x, h, scale) = (self.hero_home(), self.size.1, self.size.2);
+        for i in 0..34 {
+            let color = [(226, 74, 82), (246, 236, 226), (244, 150, 170), (116, 176, 92)][i % 4];
+            let (side, up, more) = ((self.part() - 0.4) * 34.0 * scale, self.part() * h * 1.6, self.part());
+            self.sparks.push(Spark { x: x + side, y: -up, vx: -side * 0.12, vy: 18.0 * scale, age: 0.0, life: 2.6 + more, color, heavy: true });
+        }
     }
 
     pub fn go_down(&mut self) {
@@ -457,6 +474,7 @@ impl Stage {
             return;
         }
         let scale = self.size.2;
+        self.follow(dt);
         if self.dust.tick(dt, scale) > 0 {
             self.noise(0.0, Noise::Shard.loud(0.7), -0.3);
             self.hero.flash = self.hero.flash.max(0.25);
@@ -490,6 +508,18 @@ impl Stage {
         for i in 0..self.foes.len() {
             self.tick_foe(i, dt);
         }
+    }
+
+    /// The big light goes to whoever does something, and rests on the monster in between.
+    fn follow(&mut self, dt: f32) {
+        let mine = matches!(self.hero.act, Act::Attack(..) | Act::Cheer | Act::Hurt);
+        let its = self.foes.iter().position(|f| f.leap.is_some() || f.windup > 0.0).or(self.foes.iter().position(|f| f.crumble == 0.0));
+        let to = match its {
+            Some(i) if !mine => self.foe_home(i),
+            Some(i) if matches!(self.hero.act, Act::Attack(..)) => (self.hero_home() + self.foe_home(i)) / 2.0,
+            _ => self.hero_home(),
+        };
+        self.spot += (to / self.size.0.max(1.0) - self.spot) * (dt * 5.0).min(1.0);
     }
 
     fn tick_hero(&mut self, dt: f32) {
@@ -750,10 +780,32 @@ impl Stage {
                 canvas.put(x, y, if flare > 0.0 { mix(color, mix(color, tone, 0.55), flare * 0.6) } else { color });
             }
         }
+        if self.look.scenery.is_stage() {
+            self.draw_spot(canvas, floor);
+        }
         // What's higher up than the names of the fighters isn't worth drawing.
         if h > 14.0 * scale {
             for (i, (x, y)) in torches.into_iter().enumerate() {
                 self.draw_torch(canvas, x, y, i as f32 * 2.3);
+            }
+        }
+    }
+
+    /// A cone of light from somewhere up there, and a bright spot on the boards.
+    fn draw_spot(&self, canvas: &mut Canvas, floor: f32) {
+        let (w, _, scale) = self.size;
+        let (from, to) = (w * 0.62, self.spot * w);
+        for y in 0..canvas.h {
+            let down = ((y as f32 / scale).floor() * scale / floor).min(1.0);
+            let (middle, half) = (from + (to - from) * down, (3.0 + 9.0 * down) * scale);
+            for x in (middle - half) as i32..=(middle + half) as i32 {
+                let side = ((x as f32 / scale).floor() * scale + scale / 2.0 - middle).abs() / half;
+                // On the boards it's a circle that we see from the side, so it's narrower at the front.
+                let ground = y as f32 >= floor;
+                let edge = if ground { 0.96 } else { 1.0 };
+                if side < edge {
+                    canvas.blend(x, y, (255, 236, 196), if ground { 0.34 } else { 0.05 + 0.09 * down + if side > 0.86 { 0.03 } else { 0.0 } });
+                }
             }
         }
     }

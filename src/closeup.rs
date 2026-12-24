@@ -282,6 +282,8 @@ impl View<'_> {
                 What::Camp => glow(3.8, 0.75 * flame, (255, 158, 74)),
                 What::Forge => glow(2.6, 0.45 * flame, (255, 128, 60)),
                 What::Stairs => glow(2.6, 0.4, (130, 214, 112)),
+                // In a theatre everybody gets a spot of their own.
+                What::Boss | What::Fight(_) if self.scenery.is_stage() => glow(2.7, 0.62, (255, 238, 200)),
                 What::Boss => glow(3.0, 0.3 + 0.1 * (clock * 1.7).sin(), (232, 70, 66)),
                 _ => None,
             });
@@ -457,6 +459,12 @@ impl View<'_> {
             // The edge catches the light where there's something open next to it.
             let open = |dx: i32, dy: i32| matches!(self.dungeon.tile((at.0 + dx, at.1 + dy)), Tile::Floor | Tile::Pillar);
             let edge = open(0, -1) && py == 0 || open(-1, 0) && px == 0 || open(1, 0) && px == size - 1 || (self.has_front(at) && py == top_ends - 1);
+            if self.scenery.is_stage() && open(0, -1) && py == 0 && (at.0 * size + px).rem_euclid(3) == 1 {
+                // Little lamps along the edge of the stage. Every third one is brighter, and that moves along.
+                let turn = (flicker(self.game.clock) * 3.0) as i32;
+                let on = ((at.0 * size + px).div_euclid(3) - turn).rem_euclid(3) == 0;
+                return if on { (255, 236, 170) } else { (206, 140, 74) };
+            }
             return if edge { bright(stone, 0.04) } else { own };
         }
         let (down, high) = (py - top_ends, size - top_ends);

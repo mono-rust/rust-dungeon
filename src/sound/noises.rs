@@ -75,6 +75,8 @@ pub enum Noise {
 
     // How things end.
     Win,
+    /// A theatre full of people. A small theatre.
+    Applause,
     Down,
     Treasure,
     FloorDone,
@@ -89,7 +91,7 @@ impl Noise {
         use Noise::*;
         let mut all = vec![
             Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Snore, Munch, Clink, Sizzle, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
-            Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Down, Treasure, FloorDone,
+            Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Applause, Down, Treasure, FloorDone,
         ];
         all.extend((0..3).map(Lint));
         all.extend((0..3).map(Step));
@@ -113,7 +115,7 @@ impl Noise {
             Voice(_, Mood::Rest) => 0.26,
             Voice(..) => 0.4,
             Right(_) | Shard | Spark | Stone | Boost => 0.36,
-            Down | Wrong => 0.33,
+            Down | Wrong | Applause => 0.33,
             WindUp | Stairs | Fall | Split | Hone => 0.42,
             Clang | Hit | Anvil | Door | Crumble => 0.5,
             Win | Treasure | FloorDone => 0.5,
@@ -396,6 +398,20 @@ impl Noise {
                 let mut sheet = tune(&[(0.0, 0.18, 523.3), (0.1, 0.18, 659.3), (0.2, 0.18, 784.0), (0.3, 0.9, 1046.5)], horn);
                 sheet.mix(tune(&[(0.3, 0.9, 659.3), (0.3, 0.9, 784.0)], horn), 0.6);
                 sheet.mix(tune(&[(0.42, 0.5, 2093.0), (0.5, 0.5, 2637.0), (0.58, 0.8, 3136.0)], glass), 0.3);
+                sheet
+            }
+            Noise::Applause => {
+                let mut sheet = Sheet::new(&[]);
+                let mut n = 7_u32;
+                for i in 0..130 {
+                    n = n.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                    let (a, b) = ((n >> 16) % 1000, (n >> 8) % 997);
+                    // Everybody starts at once, and the last one stops a little later than all others.
+                    let at = (a as f32 / 1000.0).powf(1.5) * 2.2;
+                    let loud = (0.5 + b as f32 / 1000.0) * (1.0 - at / 2.5) * (at * 6.0 + 0.4).min(1.0);
+                    let pitch = 900.0 + (b * 7 % 1300) as f32 + (i % 5) as f32 * 90.0;
+                    sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Hiss, at, 0.05, pitch, pitch * 0.8, loud) });
+                }
                 sheet
             }
             Noise::Down => tune(&[(0.0, 0.32, 392.0), (0.26, 0.32, 349.2), (0.52, 0.32, 311.1), (0.78, 1.1, 261.6)], reed),

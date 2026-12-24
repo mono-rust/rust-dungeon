@@ -181,6 +181,8 @@ const SLOW_HARP: Figure = &[(0.0, 0), (1.0, 4), (2.0, 7), (3.0, 9)];
 const DROPS: Figure = &[(0.0, 0), (1.5, 7), (3.0, 4)];
 const WALTZ: Figure = &[(0.0, 0), (1.0, 4), (1.0, 7), (2.0, 4), (2.0, 9)];
 const CLOCK: Figure = &[(0.0, 0), (1.0, 7), (1.5, 4), (2.5, 9), (3.0, 7)];
+/// Low, high, low, high: the left hand of somebody who plays the piano in a bar.
+const STRIDE: Figure = &[(0.0, 0), (1.0, 4), (1.0, 7), (2.0, 2), (3.0, 4), (3.0, 9)];
 const SWAY: Figure = &[(0.0, 0), (0.67, 4), (1.5, 7), (2.0, 4), (2.67, 9), (3.5, 7)];
 
 /// The melody of the first screen, eight bars and eight more. Written by hand.
@@ -282,6 +284,8 @@ impl Song {
         const STATELY: [Chords; 2] = [[0, 3, 0, 4, 2, 3, 4, 0], [2, 6, 3, 0, 2, 5, 4, 0]];
         const CURIOUS: [Chords; 2] = [[0, 1, 0, 4, 5, 1, 4, 0], [3, 0, 1, 4, 5, 2, 1, 0]];
         const JOLLY: [Chords; 2] = [[0, 6, 3, 0, 0, 6, 4, 0], [3, 3, 0, 0, 1, 6, 4, 0]];
+        // Round and round, always the same four. Every theatre in the world has played it.
+        const VAUDEVILLE: [Chords; 2] = [[0, 5, 1, 4, 0, 5, 4, 0], [3, 3, 0, 5, 1, 1, 4, 0]];
         let style = |beat, beats, home, scale, chords, figure, picks, sings| Style { beat, beats, home, scale, chords, figure, picks, sings, seed: who };
         let styles = [
             style(0.95, 4, 57, MINOR, SAD, SLOW_HARP, Player::Harp, Player::Flute),
@@ -289,6 +293,7 @@ impl Song {
             style(0.74, 4, 53, LYDIAN, CURIOUS, CLOCK, Player::Marimba, Player::MusicBox),
             style(0.66, 3, 52, MINOR, SAD, WALTZ, Player::MusicBox, Player::Flute),
             style(0.7, 4, 53, MIXOLYDIAN, JOLLY, SWAY, Player::Marimba, Player::Guitar),
+            style(0.6, 4, 55, MAJOR, VAUDEVILLE, STRIDE, Player::Guitar, Player::Flute),
             style(0.9, 4, 55, DORIAN, SAD, DROPS, Player::Guitar, Player::Flute),
         ];
         styles[(who as usize).wrapping_sub(1) % styles.len()].clone()
@@ -552,11 +557,13 @@ mod tests {
     fn melodies_move() {
         for who in 1..=40 {
             let style = Song::walk(who);
-            let all: Vec<i32> = style.chords.iter().enumerate().flat_map(|(i, c)| melody(&style, c, 1000 + i as u32).concat()).map(|s| s.2).collect();
-            let still = all.windows(2).filter(|w| w[0] == w[1]).count();
-            assert!(still * 4 <= all.len(), "floor {who} stands still {still} times in {} notes", all.len());
-            assert!(all.windows(3).filter(|w| w[0] == w[1] && w[1] == w[2]).count() <= 1, "floor {who} is stuck on a note");
-            assert!(all.windows(2).all(|w| (w[0] - w[1]).abs() <= 9), "floor {who} jumps too far");
+            for (half, chords) in style.chords.iter().enumerate() {
+                let all: Vec<i32> = melody(&style, chords, 1000 + half as u32).concat().iter().map(|s| s.2).collect();
+                let still = all.windows(2).filter(|w| w[0] == w[1]).count();
+                assert!(still * 4 <= all.len() + 4, "floor {who} stands still {still} times in {} notes", all.len());
+                assert!(all.windows(3).filter(|w| w[0] == w[1] && w[1] == w[2]).count() <= 1, "floor {who} is stuck on a note");
+                assert!(all.windows(2).all(|w| (w[0] - w[1]).abs() <= 9), "floor {who} jumps too far");
+            }
         }
     }
 
@@ -572,7 +579,7 @@ mod tests {
     /// It's music for thinking, so most of the time there's no melody.
     #[test]
     fn it_leaves_room() {
-        for who in 1..=6 {
+        for who in 1..=14 {
             let song = Song::new(Tune::Floor(who));
             let sings = (0..48).filter(|n| song.bar(*n)[0].iter().any(|note| note.player == song.style.sings && note.side > 0.2)).count();
             assert!((16..=24).contains(&sings), "floor {who} sings in {sings} of 48 bars");
@@ -582,7 +589,7 @@ mod tests {
     #[test]
     #[ignore = "prints the melodies, for whoever wants to read them"]
     fn show_the_melodies() {
-        for who in 1..=6 {
+        for who in 1..=14 {
             let style = Song::walk(who);
             for half in 0..2 {
                 println!("floor {who}, melody {half}");

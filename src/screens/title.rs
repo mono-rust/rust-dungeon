@@ -146,7 +146,7 @@ impl Screen for Title {
         paint::center(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), Line::styled(text, fg(color)));
         if self.sure {
             let inner = paint::popup(buf, area, 56, 6, "Really?", paint::RED);
-            let text = "This deletes your whole adventure: your floors, moves, gear, stars, code and time played. Press `y` to do it, or any other key to keep them.";
+            let text = "This deletes your whole adventure: your floors, moves, gear, stars, code and time played. Press `y` to do it, or any other key to keep it.";
             paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
         }
     }

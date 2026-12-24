@@ -89,6 +89,28 @@ The aim: quiet background music, relaxing music where you rest, and more animati
 - **Decided:** the melodies for the first screen and the fire are written by hand, because you hear them most.
 - Measured, and compared with the notes it should be. Not heard on a real speaker.
 
+### Floor six is a theatre (24 December 2026)
+
+- In a fight a big light follows whoever does something. When you win, they clap and throw flowers.
+- On the map there are little lamps along the edge of the stage, and every big monster has a spot of its own.
+- Its music is the kind that every old theatre has played: four chords, round and round.
+- **Decided:** all of it hangs on one question, `scenery.is_stage()`. Another floor with curtains gets it for nothing.
+
+### Lessons at the stone (24 December 2026)
+
+- Lessons were the plainest screens. Now you stand in front of the glowing stone while it explains.
+- It flares up when you guess right, and you jump. When you're wrong, you scratch your head and it flickers. It costs
+  nothing, so nobody is scolded.
+- On the last page the light goes over into your blade, and the monster that guards the next door looks up.
+- **Decided:** the words come first. Where fewer than nine rows are free, the stone isn't drawn. A test reads every
+  page of every lesson in three windows, and no word may be missing.
+
+### Golem rooms with room, and clearer words (24 December 2026)
+
+- While you write, a golem room gets as much of the window as your code can do without. You have to count its tiles.
+- Notes on the floor are written in real letters, so nobody has to guess what a few dots mean.
+- Buttons say what they do: New game, Continue, Quit. Starting again says that everything goes.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).
@@ -278,7 +300,13 @@ them are mended:
   `Iterator` of your own. The other time its relatives look out of the coat, and you have to pick the right head.
 - The music and the evenings at the fire came in from the other branch. An older save still loads: it starts at the first
   evening.
-- 187 tests.
+- **The Soup refused a right answer** when two bubbles burst in the same round and you took the other one first. Every
+  right order wins now, and a test tries four of them. A lucky order of blows let two in the ring be beaten without
+  looking, so those are other ones now, and a `shout()` surprises everybody only once.
+- A file to start with has the game's own code at its end if you need it, so your editor doesn't show false errors.
+- From the other branch: somebody stands at the glowing stone during a lesson, the theatre has a spotlight, applause and
+  a tune, and the golem rooms are bigger.
+- 192 tests.
 
 ## Ideas for later
 

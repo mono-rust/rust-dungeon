@@ -2141,7 +2141,7 @@ name = "The Mime"
 sprite = "mime"
 skills = true
 enter = "It doesn't say anything. It puts both hands on a wall that isn't there, and then it does exactly what you do."
-goal = "Its blow is always as hard as your last punch, and in round 1 it hasn't seen one yet. You don't get to see any of it: `incoming` is always 0. `shout()` takes a whole round, without a shield and without a punch. But in the round after that, it holds its ears: no blow, and your punch counts double. Others fall for that once, the Mime does every time. `parry()` is no use, because then it parries too. You have 10 health, it has 100, 15 rounds."
+goal = "Its blow is always as hard as your last punch, and in round 1 there was none yet. `incoming` is always 0, so you don't see it coming. `shout()` takes a whole round, with no shield and no punch. But in the next round it holds its ears: no blow, and your punch counts double. Others fall for that once, the Mime every time. `parry()` is no use: it parries too. You have 10 health, it has 100, 15 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.

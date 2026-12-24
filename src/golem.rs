@@ -17,26 +17,20 @@ type Pos = (i32, i32);
 const EYES: Rgb = (248, 214, 90);
 const LAMP: Rgb = (255, 214, 130);
 
-/// What lies around, 5 dots wide and high. `.` is the ground. The colours are in `ink`.
-const THINGS: [(char, [&str; 5]); 7] = [
+/// What lies around, 5 dots wide and high. `.` is the ground. The colours are in `ink`. Notes aren't in here,
+/// they're `written`.
+const THINGS: [(char, [&str; 5]); 4] = [
     ('*', ["..y..", ".yyy.", "yyyyy", ".yyy.", ".y.y."]),
     ('a', [".bb..", "b..b.", ".bb..", "..b..", "..bb."]),
     ('b', [".rr..", "r..r.", ".rr..", "..r..", "..rr."]),
-    ('l', ["wwkww", "wkkww", "kkkkk", "wkkww", "wwkww"]),
-    ('r', ["wwkww", "wwkkw", "kkkkk", "wwkkw", "wwkww"]),
-    ('x', ["wwwww", "wkwkw", "kwkwk", "wkwkw", "wwwww"]),
     ('o', [".ddd.", "ddddd", "ddddd", "ddddd", ".ddd."]),
 ];
 
 /// The same for a small window, 3 dots wide.
-const SMALL: [(char, [&str; 3]); 7] = [
+const SMALL: [(char, [&str; 3]); 4] = [
     ('*', [".y.", "yyy", ".y."]),
     ('a', ["bb.", "bbb", "..b"]),
     ('b', ["rr.", "rrr", "..r"]),
-    // The words are written on them, see `draw`.
-    ('l', ["www", "www", "www"]),
-    ('r', ["www", "www", "www"]),
-    ('x', ["kwk", "wkw", "kwk"]),
     ('o', ["ddd", "ddd", "ddd"]),
 ];
 
@@ -65,6 +59,18 @@ fn ink(letter: char) -> Option<Rgb> {
         'w' => PAPER,
         'k' => (60, 44, 54),
         'd' => (10, 7, 14),
+        _ => return None,
+    })
+}
+
+/// What a note says, in as many letters as fit on a tile of `size` dots.
+fn written(tile: char, size: i32) -> Option<&'static str> {
+    Some(match tile {
+        'l' => if size < 5 { "le" } else { "left" },
+        'r' => if size < 5 { "ri" } else { "right" },
+        'x' => if size < 5 { "~~" } else { "~~~" },
+        // A number is easier to see made of dots, but it takes six of them.
+        '0'..='9' if size < 6 => NUMBER_SIGNS[tile as usize - '0' as usize].trim_end(),
         _ => return None,
     })
 }
@@ -106,7 +112,23 @@ impl Walk {
     }
 
     fn read(text: &str) -> Vec<Vec<char>> {
-        text.trim_matches('\n').lines().map(|l| l.chars().collect()).collect()
+        let mut room: Vec<Vec<char>> = text.trim_matches('\n').lines().map(|l| l.chars().collect()).collect();
+        // Some maps end where the last tile ends. A room looks better with a wall on that side too.
+        let open = |tile: Option<&char>| tile.is_some_and(|c| !matches!(c, '#' | ' '));
+        let wide = room.iter().map(Vec::len).max().unwrap_or(0);
+        if room.iter().any(|row| row.len() == wide && open(row.last())) {
+            for row in &mut room {
+                row.resize(wide, ' ');
+                row.push('#');
+            }
+        }
+        room
+    }
+
+    /// How many letters of a line it can use, if it may have `most`, in a panel this `high`.
+    pub fn width(&self, most: u16, high: u16) -> u16 {
+        let wide = self.room.iter().map(Vec::len).max().unwrap_or(1).max(1) as u16;
+        wide * (most / wide).min(high * 2 / self.room.len().max(1) as u16).min(12)
     }
 
     /// Most fights have no room.
@@ -212,19 +234,15 @@ impl Walk {
             }
         }
         canvas.show(buf, area);
-        if size < 5 {
-            for (y, row) in self.room.iter().enumerate() {
-                // Left and right, the way the notes say it when there's no room for dots at all.
-                for (x, tile) in row.iter().enumerate().filter(|(_, c)| matches!(c, 'l' | 'r')) {
-                    let (cx, cy) = middle(x as f32, y as f32);
-                    let word = if *tile == 'l' { "le" } else { "ri" };
-                    let style = paint::bold(paint::NIGHT).bg(crate::pixels::color(PAPER));
-                    buf.set_string(area.x + (cx as u16).saturating_sub(1), area.y + cy as u16 / 2, word, style);
-                }
-                for (x, number) in row.iter().enumerate().filter(|(_, c)| c.is_ascii_digit()) {
-                    let (cx, cy) = middle(x as f32, y as f32);
-                    let cell = &mut buf[(area.x + cx as u16, area.y + cy as u16 / 2)];
-                    cell.set_char(*number).set_style(paint::bold(paint::NIGHT)).set_bg(crate::pixels::color(PAPER));
+        // Notes are written on top, in real letters. Nobody can read so few dots.
+        for (y, row) in self.room.iter().enumerate() {
+            for (x, tile) in row.iter().enumerate() {
+                let Some(text) = written(*tile, size) else { continue };
+                let (cx, cy) = middle(x as f32, y as f32);
+                let from = area.x + (cx - text.len() as f32 / 2.0).round() as u16;
+                for (i, letter) in text.chars().enumerate() {
+                    let cell = &mut buf[(from + i as u16, area.y + cy as u16 / 2)];
+                    cell.set_char(letter).set_style(paint::bold(paint::NIGHT)).set_bg(crate::pixels::color(PAPER));
                 }
             }
         }
@@ -278,9 +296,8 @@ impl Walk {
             '0'..='9' => {
                 let rows = NUMBERS[here as usize - '0' as usize];
                 let scale = (size / 6).max(1);
-                // The number itself needs five dots. Below that, `draw` writes a letter on the paper.
                 let (sx, sy) = (px - (size - 3 * scale) / 2, py - (size - 5 * scale) / 2);
-                let dot = (size >= 5 && sx >= 0 && sy >= 0).then(|| rows.get((sy / scale) as usize)?.chars().nth((sx / scale) as usize)).flatten();
+                let dot = (size >= 6 && sx >= 0 && sy >= 0).then(|| rows.get((sy / scale) as usize)?.chars().nth((sx / scale) as usize)).flatten();
                 return Some(dot.and_then(ink).unwrap_or(PAPER));
             }
             _ => {}
@@ -294,6 +311,9 @@ impl Walk {
             }
             rows.get((sy / scale) as usize).and_then(|r| r.chars().nth((sx / scale) as usize)).and_then(ink)
         };
+        if written(here, size).is_some() {
+            return Some(PAPER);
+        }
         let thing = if size >= 5 {
             THINGS.iter().find(|(c, _)| *c == here).and_then(|(_, rows)| shape(rows, 5))
         } else {
@@ -451,6 +471,24 @@ mod tests {
             let maps = std::iter::once(&fight.map).chain(fight.again.iter().filter_map(|a| a.map.as_ref()));
             for tile in maps.flat_map(|m| m.chars()).filter(|c| !c.is_whitespace()) {
                 assert!(known(tile), "{}: nobody has drawn a {tile}", fight.name);
+            }
+        }
+    }
+
+    /// One of the maps on floor one ends with its star, and it stood in a hole in the wall.
+    #[test]
+    fn a_room_has_a_wall_all_around() {
+        let game = crate::game::Game::new(None, crate::rng::Rng::new(1)).unwrap();
+        for fight in game.floors.iter().flat_map(|f| &f.fights) {
+            for map in std::iter::once(&fight.map).chain(fight.again.iter().filter_map(|a| a.map.as_ref())) {
+                let walk = Walk::new(map);
+                for (y, row) in walk.room.iter().enumerate() {
+                    for x in (0..row.len()).filter(|x| !matches!(row[*x], '#' | ' ')) {
+                        let (x, y) = (x as i32, y as i32);
+                        let around = [(0, 1), (0, -1), (1, 0), (-1, 0)].map(|(dx, dy)| walk.tile(x + dx, y + dy));
+                        assert!(!around.contains(&' '), "{}: a hole in the wall at {x}, {y}", fight.name);
+                    }
+                }
             }
         }
     }
