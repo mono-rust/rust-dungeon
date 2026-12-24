@@ -61,6 +61,8 @@ pub struct Save {
     /// Lint has said what a stray is.
     pub stray_seen: bool,
     pub faints: usize,
+    /// How many evenings you've spent at a fire. See `campfire.rs`.
+    pub evenings: usize,
     /// Seconds you've played, over all evenings.
     pub played: f64,
     /// How many ranks you've been told about. See `rank.rs`.
@@ -104,6 +106,7 @@ impl Default for Save {
             scraps_seen: 0,
             stray_seen: false,
             faints: 0,
+            evenings: 0,
             played: 0.0,
             rank_seen: 0,
             cleared: Vec::new(),

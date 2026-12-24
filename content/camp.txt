@@ -1,0 +1,99 @@
+# What you need at a fire. The letters are the colours at the top of sprites.txt.
+
+camp-pot full
+....GGGGG....
+..GG.....GG..
+.G.........G.
+GGGGGGGGGGGGG
+GsgGGGGGGGGsG
+.GgGGGGGGGGG.
+.GGGGGGGGGGG.
+..GGGGGGGGG..
+...sssssss...
+
+camp-bowl full
+n.....n
+nnnnnnn
+.1nnn1.
+..111..
+
+camp-mug full
+nnnn.
+nyyn1
+nnnn1
+1nnn.
+
+camp-mushroom full
+.rrr.
+rwrrr
+rrrwr
+.fff.
+.fff.
+
+# Shadows on a wall, made with two hands. Only the shape counts.
+
+shadow-bird-up full
+kk.........kk
+kkk.......kkk
+.kkk.....kkk.
+..kkkk.kkkk..
+...kkkkkkk...
+.....kkk.....
+......k......
+
+shadow-bird-down full
+......k......
+.....kkk.....
+...kkkkkkk...
+.kkkkkkkkkkk.
+kkkk.....kkkk
+kk.........kk
+k...........k
+
+shadow-rabbit-up full
+...kk.kk.....
+...kk.kk.....
+...kk.kk.....
+...kkkkk.....
+..kkk.kkk....
+..kkkkkkkk...
+..kkkkkk.....
+...kkkkk.....
+...kkkkkk....
+...kkkkkk....
+
+shadow-rabbit-down full
+.............
+kk....kk.....
+.kkk..kk.....
+...kkkkk.....
+..kkk.kkk....
+..kkkkkkkk...
+..kkkkkk.....
+...kkkkk.....
+...kkkkkk....
+...kkkkkk....
+
+# The hands that make them.
+
+hands-bird-up full
+f...f
+ff.ff
+.fff.
+
+hands-bird-down full
+.fff.
+ff.ff
+f...f
+
+hands-rabbit-up full
+f.f.
+f.f.
+fff.
+.fff
+
+hands-rabbit-down full
+..f.
+fff.
+.ff.
+.fff

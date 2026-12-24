@@ -1,9 +1,9 @@
-//! The fire. Rest, or make a move stronger.
+//! The fire. Rest, or make a move stronger. What resting looks like is in `campfire.rs`.
 
 use super::{Go, Screen, go_on};
+use crate::campfire::{self, Evening};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
-use crate::parade::{Rest, draw_camp};
 use crate::scrap;
 use crate::sound::{Air, Noise, Tune};
 use ratatui::{
@@ -20,12 +20,14 @@ pub struct Camp {
     line: String,
     /// Seconds until you hear the fire again.
     crackle: f32,
-    rest: Rest,
+    evening: Option<Evening>,
+    /// How many seconds ago you've made a move stronger.
+    honed: Option<f32>,
 }
 
 impl Camp {
     pub fn new() -> Self {
-        Self { crackle: 0.0, rest: Rest::Awake, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
+        Self { crackle: 0.0, evening: None, honed: None, at: 0, line: "Lint flies around the fire, a little too close for a moth.".into() }
     }
 
     /// Moves that can still be made stronger.
@@ -37,11 +39,24 @@ impl Camp {
         game.save.dungeon.as_ref().is_some_and(|d| d.rested) as usize
     }
 
+    fn sit_down(&mut self, game: &mut Game, tired: bool) {
+        self.evening = Some(Evening::new(game, game.save.evenings, tired));
+        self.honed = None;
+        game.save.evenings += 1;
+    }
+
+    fn get_up(&mut self) {
+        if let Some(evening) = self.evening.take() {
+            self.line = evening.last_words();
+        }
+    }
+
     fn pick(&mut self, game: &mut Game) {
         if self.at == 0 {
             let price = Self::rest_price(game);
             if game.save.hp == game.save.max_hp {
-                self.line = "You're not tired at all.".into();
+                // Not tired. Then it's only for the fun of it, and costs nothing.
+                self.sit_down(game, false);
             } else if game.save.shards < price {
                 self.line = "The fire has burned low. A shard would wake it up, but you have none.".into();
             } else {
@@ -50,9 +65,7 @@ impl Camp {
                 if let Some(d) = &mut game.save.dungeon {
                     d.rested = true;
                 }
-                self.line = "You sleep like a rock. Nothing hurts any more.".into();
-                self.rest = Rest::Asleep(0.0);
-                game.sound.play(Noise::Sleep);
+                self.sit_down(game, true);
             }
         } else if let Some(id) = Self::plain_runes(game).get(self.at - 1).cloned() {
             if game.save.shards < HONE_PRICE {
@@ -65,7 +78,7 @@ impl Camp {
             }
             self.at = 0;
             self.line = format!("{} glows brighter now.", scrap::rune_text(&id).title);
-            self.rest = Rest::Honing(0.0);
+            self.honed = Some(0.0);
             game.sound.play(Noise::Hone);
         }
         game.store();
@@ -74,7 +87,7 @@ impl Camp {
 
 impl Screen for Camp {
     fn air(&self, _game: &Game) -> Option<Air> {
-        Some(Tune::Fire.calm())
+        Some(self.evening.as_ref().map_or(Tune::Fire.calm(), Evening::air))
     }
 
     fn has_a_mark(&self) -> bool {
@@ -87,6 +100,7 @@ impl Screen for Camp {
             KeyCode::Up | KeyCode::Char('k') => self.at = (self.at + count - 1) % count,
             KeyCode::Down | KeyCode::Char('j') => self.at = (self.at + 1) % count,
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Left => return Go::Close,
+            _ if go_on(&key) && self.evening.is_some() => self.get_up(),
             _ if go_on(&key) => self.pick(game),
             _ => {}
         }
@@ -94,8 +108,11 @@ impl Screen for Camp {
     }
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
-        if let Rest::Asleep(t) | Rest::Honing(t) = &mut self.rest {
+        if let Some(t) = &mut self.honed {
             *t += dt;
+        }
+        if self.evening.as_mut().is_some_and(|e| !e.tick(dt, &mut game.sound)) {
+            self.get_up();
         }
         self.crackle -= dt;
         if self.crackle <= 0.0 {
@@ -106,11 +123,15 @@ impl Screen for Camp {
     }
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
-        let width = area.width.min(78);
+        // With a lot of room every dot is twice as big.
+        let scale = if area.width >= 134 && area.height >= 36 { 2 } else { 1 };
+        let width = area.width.min([78, 132][scale as usize - 1]);
         let left = area.x + (area.width - width) / 2;
-        let top = area.y + (area.height.saturating_sub(24)) / 2;
-        draw_camp(game, buf, Rect::new(left, top, width, 10), self.rest);
-        let words = Rect::new(left + 34, top + 2, width - 36, 6);
+        let high = 10 * scale;
+        let top = area.y + area.height.saturating_sub(high + 14) / 2;
+        campfire::draw(game, buf, Rect::new(left, top, width, high), self.evening.as_ref(), self.honed);
+        let from = campfire::WORDS * scale;
+        let words = Rect::new(left + from, top + 1, width - from - 1, high - 1);
         let mut lines = vec![
             Line::from(vec![
                 Span::styled("♥ ", bold(paint::RED)),
@@ -119,10 +140,12 @@ impl Screen for Camp {
             ]),
             Line::default(),
         ];
-        lines.extend(paint::wrap(&self.line, words.width, fg(paint::TEXT)));
+        let line = self.evening.as_ref().map_or(self.line.clone(), Evening::words);
+        lines.extend(paint::wrap(&line, words.width, fg(paint::TEXT)));
         paint::write(buf, words, lines);
-        let inner = paint::panel(buf, Rect::new(left, top + 10, width, 13), "The fire", paint::EMBER);
+        let inner = paint::panel(buf, Rect::new(left, top + high, width, 13), "The fire", paint::EMBER);
         let rest = match Self::rest_price(game) {
+            _ if game.save.hp == game.save.max_hp => "You're not tired. Sit down anyway, that's always free".to_string(),
             0 => "All your health back. Free, the first time on each floor".to_string(),
             n => format!("All your health back, for {n} shard"),
         };
@@ -142,6 +165,6 @@ impl Screen for Camp {
             buf.set_line(inner.x + 16, y, &Line::from(paint::marked(more, fg(paint::SOFT))), inner.width - 17);
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
-        paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", "do it"), ("Esc", "walk on")]);
+        paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", if self.evening.is_some() { "get up" } else { "do it" }), ("Esc", "walk on")]);
     }
 }
