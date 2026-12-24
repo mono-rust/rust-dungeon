@@ -16,6 +16,8 @@ pub enum Player {
     Guitar,
     /// Blown, with a little breath in it.
     Flute,
+    /// Four strings and a bow. It sounds like somebody big who has thought about it for a long time.
+    Cello,
     /// A small box with a handle, that somebody has left behind.
     MusicBox,
     /// Bars of metal with a fan under them, so that every note trembles. Hotels have one, next to the lifts.
@@ -81,6 +83,8 @@ impl Sheet2 {
             Player::Harp => self.string(note, freq, ears, 0.42, 2.6),
             Player::Guitar => self.string(note, freq, ears, 0.24, 3.2),
             Player::Flute => self.flute(note, freq, ears),
+            // An octave below everybody else, where it's warm.
+            Player::Cello => self.cello(note, freq / 2.0, ears),
             Player::MusicBox => self.bars(note, freq, ears, &[(1.0, 1.0, 1.1), (2.0, 0.16, 0.8), (3.01, 0.22, 0.5), (5.42, 0.06, 0.16)], 0.0),
             Player::Vibes => self.bars(note, freq, ears, &[(1.0, 1.0, 1.5), (4.0, 0.13, 0.5), (10.1, 0.03, 0.09)], 0.3),
             Player::Marimba => self.bars(note, freq, ears, &[(1.0, 1.0, 0.55), (3.93, 0.26, 0.13), (9.2, 0.08, 0.04)], 0.0),
@@ -159,6 +163,35 @@ impl Sheet2 {
             let tone = w.sin() + 0.21 * (2.0 * w).sin() * rise + 0.07 * (3.0 * w).sin();
             let value = (tone + breath) * smooth(rise) * smooth(end) * (0.9 + 0.1 * (t * 5.1 * TAU + 1.0).sin());
             self.add(first + n, value * 0.5, ears);
+        }
+    }
+
+    /// The bow sticks to the string and slips off it, again and again. That's a wave with all of its overtones, and the
+    /// wooden body lets some of them through and keeps others.
+    fn cello(&mut self, note: Note, freq: f32, ears: (f32, f32)) {
+        let first = (note.at * RATE) as usize;
+        let total = ((note.long + 0.2) * RATE) as usize;
+        // How loud each overtone is: less and less, but the wood likes it around 250 and 800.
+        let tones: Vec<f32> = (1..=12)
+            .map(|i| {
+                let high = freq * i as f32;
+                let wood = |at: f32, wide: f32| (-((high / at).ln() / wide).powi(2)).exp();
+                let gone = (1.0 - high / 5200.0).max(0.0);
+                gone * (0.45 + 1.1 * wood(250.0, 0.5) + 0.7 * wood(800.0, 0.45)) / (i as f32).powf(1.15)
+            })
+            .collect();
+        let gain = 0.42 / tones.iter().map(|t| t * t).sum::<f32>().sqrt().max(0.01);
+        let (mut turn, mut bow) = (0.0_f32, Filter::default());
+        for n in 0..total {
+            let t = n as f32 / RATE;
+            let sings = ((t - 0.35) / 0.5).clamp(0.0, 1.0) * 0.006 * (t * 5.4 * TAU).sin();
+            turn = (turn + freq * (1.0 + sings) / RATE).fract();
+            let w = turn * TAU;
+            let rise = smooth((t / 0.16).min(1.0));
+            let end = smooth(((note.long + 0.2 - t) / 0.2).clamp(0.0, 1.0));
+            let tone: f32 = tones.iter().enumerate().map(|(i, loud)| loud * (w * (i + 1) as f32).sin()).sum();
+            let hair = bow.band(self.noise(), 1900.0, 1.2) * 0.05;
+            self.add(first + n, (tone * gain + hair) * rise * end * (0.92 + 0.08 * (t * 5.4 * TAU).sin()), ears);
         }
     }
 
@@ -280,9 +313,9 @@ fn smooth(t: f32) -> f32 {
 mod tests {
     use super::*;
 
-    const ALL: [Player; 12] = {
+    const ALL: [Player; 13] = {
         use Player::*;
-        [Harp, Guitar, Flute, MusicBox, Vibes, Marimba, Pad, Bass, Drum, Snare, Shaker, Wood]
+        [Harp, Guitar, Flute, Cello, MusicBox, Vibes, Marimba, Pad, Bass, Drum, Snare, Shaker, Wood]
     };
 
     fn play(player: Player, key: f32) -> Vec<f32> {
@@ -309,7 +342,7 @@ mod tests {
     #[test]
     fn everybody_is_in_tune() {
         use Player::*;
-        for player in [Harp, Guitar, Flute, MusicBox, Vibes, Marimba, Pad, Bass] {
+        for player in [Harp, Guitar, Flute, Cello, MusicBox, Vibes, Marimba, Pad, Bass] {
             for key in [48.0, 57.0, 64.0, 69.0, 76.0, 81.0] {
                 let real = measure(&play(player, key), pitch(key));
                 let off = 12.0 * (real / pitch(key)).log2();

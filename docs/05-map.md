@@ -87,7 +87,7 @@ In the cellar there are mice, a rabbit has escaped onto the stage, and in the ho
 looks for its feet. They're in `src/critters.rs`. They do nothing for you, and that's on purpose: they make a room feel
 like a place.
 
-There are twelve kinds, but only five ways of getting about, and those are an `enum`:
+There are fourteen kinds, but only five ways of getting about, and those are an `enum`:
 
 ```rust
 enum Gait {

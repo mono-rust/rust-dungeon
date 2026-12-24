@@ -514,3 +514,95 @@ mini-cat-step full
 ..wkk
 o.www
 .owww
+
+map-glove full
+.i.ii.
+.i.ii.
+.iiiii
+iiiii.
+i.i.i.
+
+map-glove-step full
+..i.ii
+.ii.ii
+.iiiii
+iiiii.
+.i.i.i
+
+mini-glove full
+i.ii
+iiii
+i.i.
+
+mini-glove-step full
+.iii
+iiii
+.i.i
+
+map-crate full
+.......
+.......
+nnnnnnn
+nfffffn
+nfwfwfn
+nnnnnnn
+
+map-crate-step full
+nnnnnnn
+nfffffn
+nwkfwkn
+nfffffn
+nnnnnnn
+.k...k.
+
+mini-crate full
+....
+nnnn
+nffn
+nnnn
+
+mini-crate-step full
+nnnn
+nwwn
+nnnn
+k..k
+
+# What falls off the shelves when a fight on floor eight gets loud, see shelves.rs.
+
+fall-boot full
+.nnn...
+.nNn...
+.nnn...
+.nnnnn.
+nnnnnnn
+NNNNNNN
+
+fall-ball full
+..rrr..
+.rwwrr.
+rrwrrrr
+wwwwwww
+bbbbbbb
+.bbbbb.
+..bbb..
+
+fall-hat full
+...ppp...
+..ppppp..
+..ppppp..
+..yyyyy..
+ppppppppp
+
+fall-duck full
+...yy...
+..yykyoo
+...yyy..
+y.yyyy..
+yyyyyyy.
+.yyyyy..
+
+fall-book full
+eeeeeeee
+ewwwwwwE
+eeeeeeeE
+EEEEEEEE

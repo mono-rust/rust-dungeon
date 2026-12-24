@@ -35,17 +35,17 @@ pub const ALL: [Ending; 8] =
 fn own_ending(name: &str) -> Option<Ending> {
     Some(match name {
         "anvil" | "piggy-bank" | "egg" | "mole" | "structopus" | "semicolossus" | "drawers" => Ending::Crumbles,
-        "popcorn" | "puffer" | "hiccup" | "gulp" | "blob" | "corker" | "overspill" | "dough" | "soap" | "crumb" | "dumplings" | "peas" => Ending::Pops,
-        "ink" | "slime" | "soup" | "leech" | "mould" | "fuzz" | "toad" | "upside-cake" | "onion" | "worm" => Ending::Melts,
+        "popcorn" | "puffer" | "hiccup" | "gulp" | "blob" | "corker" | "overspill" | "dough" | "soap" | "crumb" | "dumplings" | "peas" | "popper" | "last-light" => Ending::Pops,
+        "ink" | "slime" | "soup" | "leech" | "mould" | "fuzz" | "toad" | "upside-cake" | "onion" | "worm" | "melting-cone" => Ending::Melts,
         "knight" | "sergeant" | "straw-knight" | "telephone" | "fridge" | "suitcase" | "padlock" | "alarm-clock" | "minibar" | "lift" | "toaster" | "kettle" | "maybe"
-        | "gatekeeper" | "walkie" | "bucket" | "timer" | "room-service" | "horse" | "coat" | "spotlight" | "trapdoor" | "sieve" | "stamp" | "ham" | "drumroll" | "beetle" => {
+        | "gatekeeper" | "walkie" | "bucket" | "timer" | "room-service" | "horse" | "coat" | "spotlight" | "trapdoor" | "sieve" | "stamp" | "ham" | "drumroll" | "beetle" | "jukebox" | "moving-box" | "echo-shell" => {
             Ending::Topples
         }
-        "boo" | "shade" | "bat" | "hush" | "bathrobe" | "moody" | "accent" | "pillow" | "early-bird" | "swan" | "goose" | "mitt" | "odd-sock" => Ending::Flies,
-        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" => Ending::Spins,
+        "boo" | "shade" | "bat" | "hush" | "bathrobe" | "moody" | "accent" | "pillow" | "early-bird" | "swan" | "goose" | "mitt" | "odd-sock" | "umbrella-crowd" | "left-glove" | "mitten" => Ending::Flies,
+        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" => Ending::Spins,
         "parcel" | "junk-mail" | "flipbook" | "guest-book" | "cookbook" | "towel" | "doormat" | "do-not-disturb" | "scribe" | "carbon" | "quickchange" => Ending::Folds,
         _ if name.starts_with("nope") => Ending::Flag,
-        "concierge" | "mineotaur" | "hound" | "imp" | "rat" | "bellhop" | "critic" | "regular" | "extra" | "hoarder" | "heckler" | "ram" => Ending::Flag,
+        "concierge" | "mineotaur" | "hound" | "imp" | "rat" | "bellhop" | "critic" | "regular" | "extra" | "hoarder" | "heckler" | "ram" | "dragon" | "clerk" | "caterpillar" | "roller-skate" => Ending::Flag,
         _ => return None,
     })
 }

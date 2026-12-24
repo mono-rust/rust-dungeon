@@ -413,6 +413,74 @@ c...ccc...c
 cc.cc.cc.cc
 .ccc...ccc.
 
+# A box with tape on it, and a ticket.
+charm-box full
+nnnnyynnnn
+n77nyyn77n
+n777yy777n
+n777yy777n
+n777yy7wwn
+n777yy7wwn
+nnnnnnnnnn
+
+# A box in a box in a box.
+charm-nest full
+nnnnnnnnn
+n.......n
+n.yyyyy.n
+n.y...y.n
+n.y.r.y.n
+n.y...y.n
+n.yyyyy.n
+n.......n
+nnnnnnnnn
+
+# The last one turns off the light.
+charm-drop full
+..yyy..
+.ywyyy.
+yywyyyy
+yyyyyyy
+.yyyyy.
+..yyy..
+..ggg..
+..GGG..
+...G...
+
+# One umbrella, and room for a few.
+charm-rc full
+.....r.....
+...rrrrr...
+.rrwrrrwrr.
+rrwrrrrrwrr
+r..r.g.r..r
+.....g.....
+.....g.....
+...g.g.....
+...ggg.....
+
+# The pigeon's pen, and only one of you gets it.
+charm-cell full
+.......ww
+......wwa
+.....wwa.
+....wwa..
+...bwa...
+..bBb....
+.kB......
+.k.......
+
+# A jar, and everybody puts something in.
+charm-shared full
+.GGGGGGG.
+..c...c..
+.c.....c.
+.c.y...c.
+.cyy.y.c.
+.cyyyyyc.
+.cYyYyyc.
+..ccccc..
+
 # Three, two...
 charm-next full
 .......oy

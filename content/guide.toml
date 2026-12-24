@@ -243,6 +243,23 @@ show = """
 """
 
 [[entry]]
+title = "Your player folder"
+say = """
+Everything you have is in one folder: your floors, moves, gear, stars, rank, code and playtime. It's called «Rust Dungeon»,
+and it's in your home folder. On Windows that's
+"""
+show = """
+«C:\\Users\\your name\\Rust Dungeon»
+"""
+after = """
+«To make a backup», quit the game and copy that folder to a safe place.
+
+«To put it back», also at another computer, quit the game and put your copy in the same place, with the same name. Then you go on where you were.
+
+The game also makes backups by itself. "Your player folder" on the first screen shows them, and there you can go back to an earlier one.
+"""
+
+[[entry]]
 title = "Saving, time and sound"
 say = """
 The game saves by itself: after every fight and every stone, a moment after you stop typing, and when you quit.
@@ -250,7 +267,7 @@ The game saves by itself: after every fight and every stone, a moment after you 
 
 The time you've played is on the first screen, behind `Esc` on the map, and in the notebook. If you don't press a key for ten minutes, the clock stops.
 
-There's one adventure at a time. `rust-dungeon --where` says where its file is.
+There's one adventure at a time.
 
 `F4` turns the sound off and on, also while you write code, and `F5` only the music. How loud both are, and why you may
 hear nothing at all, is behind `Esc` on the map.

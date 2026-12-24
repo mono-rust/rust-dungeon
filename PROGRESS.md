@@ -410,12 +410,39 @@ them are mended:
   balloon, a star spins until it bursts, letters fold themselves and sail off, and Nope waves a white flag and leaves.
 - Each has its own sounds, and a monster that nobody has thought about yet gets one from its name.
 
+## Round 15: floor eight, The Big Storeroom, and a folder for everything you have (25 December 2026)
+
+- Six lessons on smart pointers: `Box` (a ticket for something in the store room), types in types and functions that call
+  themselves, `Drop` (the last one turns off the light), `Rc` (one umbrella, three owners), `RefCell` (the rule is checked at
+  the counter, and only when you stand there), and both of them together (one jar, many hands).
+- Fourteen new monsters. The boss is a dragon that nobody has picked up in forty years. The stove in its belly has two owners,
+  the dragon and you: an `Rc<RefCell<Stove>>` that both of you turn while the fight goes on.
+- Six new moves, three small monsters (a party popper that goes off at every third hit, two mittens on one string, and a shell
+  that hits back as hard as you hit it), three things to forge and six to win.
+- **A player folder.** One folder in your home folder that you copy as a backup and put back
+  later. Before, the save was in a hidden place, and if the file broke, you started from zero. Now the game takes the newest
+  backup by itself, a broken part costs only that part, and what a newer version wrote is kept. Chapter 18 tells it all.
+- **Decided:** the folder is called `Rust Dungeon` and it's the same on all systems. Programs normally hide such things. But
+  nobody makes a backup of something they can't find.
+- **Decided:** "Start again from nothing" doesn't delete anything any more. It puts what you had into the backups.
+- Saves from the days with two, four, six and seven floors are in `tests/saves`, written by the game as it was back then. A test opens
+  all four and compares every field.
+- Found by the checkers: rows 72 to 74 (three problems that a wrong or lazy answer could win) and 209 to 218 (words).
+
+## Polish: the storeroom (25 December 2026)
+
+- **The dragon breathes fire.** Duck, and it goes over your head. Turn the stove down first, and only a little cloud comes out.
+- **Things fall off the shelves** when a fight gets loud: boots, hats, a ball that bounces, a rubber duck. They stay there.
+- **Its own light and music:** bare bulbs on wires, and a slow waltz for a harp and a cello, which is a new instrument.
+- On the map, left gloves walk about on their fingers, and some boxes get up and leave when you come too close.
+- Floors nine and ten already have a tune each, waiting for them.
+
 ## The plan
 
 | Floor | About | Where it stands |
 | --- | --- | --- |
-| 8 | Smart pointers: `Box`, `Rc`, `RefCell` | next |
-| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | after that |
+| 8 | Smart pointers: `Box`, `Drop`, `Rc`, `RefCell` | done, round 15 |
+| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | next |
 | 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
 
 Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and

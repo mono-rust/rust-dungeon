@@ -90,6 +90,19 @@ pub fn draw(canvas: &mut Canvas, wall: Wall, at: (f32, f32), scale: f32, clock: 
             row(2, -2, -2, (58, 50, 74));
             row(2, 2, 2, (58, 50, 74));
         }
+        // Only a bulb on a wire. It's been burning since the shop opened, and it swings when somebody walks past.
+        Wall::Boxes => {
+            let swing = ((clock * 0.9).sin() * 1.4).round() as i32;
+            for dy in -9..-2 {
+                row(dy, swing * (dy + 9) / 7, swing * (dy + 9) / 7, (52, 44, 62));
+            }
+            row(-2, swing, swing, BRASS);
+            let (glass, wire) = if out { ((126, 108, 74), (196, 120, 60)) } else { ((255, 240, 176), (255, 255, 240)) };
+            row(-1, swing - 1, swing + 1, glass);
+            row(0, swing - 1, swing + 1, glass);
+            row(0, swing, swing, wire);
+            row(1, swing, swing, glass);
+        }
         // A shade of cloth, a bit crooked, with a fringe.
         Wall::Wallpaper => {
             let (cloth, bright) = if out { ((150, 104, 82), (176, 128, 92)) } else { ((240, 178, 104), (255, 224, 158)) };
@@ -138,6 +151,7 @@ pub fn small(canvas: &mut Canvas, wall: Wall, at: (f32, f32), wide: bool, clock:
         Wall::Hooks => [((128, 120, 146), None), (if up { WARM } else { (255, 206, 104) }, Some((206, 128, 58))), ((128, 120, 146), Some((98, 91, 120)))],
         Wall::Tiles => [((150, 160, 160), None), ((226, 232, 226), Some((196, 208, 204))), ((255, 250, 214), None)],
         Wall::Curtains => [((92, 84, 110), None), ((58, 50, 74), Some((58, 50, 74))), ((255, 244, 208), Some((92, 84, 110)))],
+        Wall::Boxes => [((92, 84, 110), None), ((255, 240, 176), Some((236, 196, 110))), ((255, 224, 140), None)],
         Wall::Wallpaper => [((255, 224, 158), None), ((255, 224, 158), Some((240, 178, 104))), (BRASS, None)],
         _ => return false,
     };

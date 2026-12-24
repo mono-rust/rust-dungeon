@@ -401,7 +401,8 @@ impl Screen for Map {
             let inner = paint::popup(buf, area, 52, 18, "Paused", paint::GOLD);
             let played = time(game.save.played);
             let text = format!(
-                "Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the first screen\n\n`m`  sound: {}\n\n`-` `+`  softer, louder\n\n`F5`  music: {}\n\n`←` `→`  softer, louder",
+                "{}\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the first screen\n\n`m`  sound: {}\n\n`-` `+`  softer, louder\n\n`F5`  music: {}\n\n`←` `→`  softer, louder",
+                if game.trouble.is_none() { "Your adventure is saved." } else { "«Your adventure can't be saved right now.»" },
                 game.sound.status(),
                 game.sound.music_status()
             );
@@ -460,6 +461,7 @@ fn litter(wall: Wall) -> (&'static str, &'static str) {
         Wall::Tiles => ("° ", " ,"),
         Wall::Curtains => ("× ", " '"),
         Wall::Wallpaper => ("◇ ", " ·"),
+        Wall::Boxes => ("▫ ", " ▪"),
     }
 }
 

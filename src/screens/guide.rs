@@ -112,6 +112,9 @@ impl Screen for Guide {
             let text = format!("{} {}", if on { "▶" } else { " " }, entry.title);
             buf.set_stringn(list.x, list.y + (i - self.scroll) as u16, text, list.width as usize, style);
         }
+        if self.scroll + high < self.entries.len() {
+            buf.set_string(list.right() - 1, list.bottom() - 1, "▼", fg(paint::SOFT));
+        }
         paint::write(buf, right, page(&self.entries[self.at], right.width));
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
         paint::keys(buf, footer, &[("↑ ↓", "choose"), ("Enter", "read on"), ("Esc", "close")]);
@@ -136,7 +139,7 @@ mod tests {
             assert!(!titles.contains(&entry.title), "{} is there twice", entry.title);
             titles.push(entry.title);
         }
-        assert!(titles.len() <= 21, "the list doesn't fit any more");
+        assert!(titles.len() <= 24, "the list is getting long");
     }
 
     /// Whoever adds a key to the map or to a fight also says what it does.

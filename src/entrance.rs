@@ -47,7 +47,7 @@ impl Come {
         match sprite {
             "semicolossus" => Self::Stomps,
             "mineotaur" => Self::Charges,
-            "structopus" | "soup" => Self::Rises,
+            "structopus" | "soup" | "dragon" => Self::Rises,
             "maybe" => Self::Drops,
             "coat" => Self::Waits,
             "concierge" => Self::Rings,

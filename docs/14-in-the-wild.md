@@ -74,10 +74,10 @@ if let Some(i) = dungeon.thing_at(to) {
 
 **The way out first.** Without a place for the save file, saving is over before it starts.
 
-`src/game.rs`
+`src/player.rs`
 
 ```rust
-let Some(path) = &self.path else { return };
+let Some(path) = self.path.clone() else { return };
 ```
 
 **A plan B.** If a monster has no picture, the game doesn't fall over. It shows a blob.

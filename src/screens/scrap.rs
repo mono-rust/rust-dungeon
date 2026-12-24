@@ -77,7 +77,10 @@ pub(super) fn how(id: &str) -> How {
         "mut" => How::Throw((244, 239, 226)),
         "move" => How::Grab((248, 218, 90)),
         "scope" => How::Over,
-        "slice" | "iflet" | "result" | "bound" => How::Stab,
+        "slice" | "iflet" | "result" | "bound" | "nest" => How::Stab,
+        "box" => How::Throw((206, 160, 104)),
+        "shared" => How::Throw((238, 120, 150)),
+        "drop" => How::Throw((248, 200, 96)),
         "option" => How::Throw((116, 207, 82)),
         "next" => How::Throw((248, 218, 90)),
         "dyn" => How::Spin,
@@ -241,12 +244,14 @@ impl Scrap {
         // What the stage doesn't make a sound for itself.
         match &happening {
             Happening::Flipped { .. } => game.sound.play(Noise::Paper),
-            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) | Happening::Unsaid(_) | Happening::Pocket(_) | Happening::Always(_) => game.sound.play(Noise::Boost),
+            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) | Happening::Unsaid(_) | Happening::Pocket(_) | Happening::Always(_) | Happening::LastWord(_) | Happening::Heals(_) => game.sound.play(Noise::Boost),
             Happening::Tagged { .. } | Happening::Due { .. } => game.sound.play(Noise::Paper),
             Happening::Dripping(_) => game.sound.play(Noise::Pop.loud(0.8).pitch(0.7)),
             Happening::Rises { .. } => game.sound.play(Noise::Split.loud(0.7).pitch(0.8)),
             Happening::Counts(n) => game.sound.play(Noise::Pop.loud(0.8).pitch(1.3 - 0.2 * *n as f32)),
             Happening::Trips { .. } => game.sound.play(Noise::Bump),
+            Happening::Boxed(_) => game.sound.play(Noise::Paper),
+            Happening::Pops { .. } => game.sound.play(Noise::Pop),
             Happening::Won => game.sound.play(Noise::Win),
             _ => {}
         }
@@ -440,7 +445,7 @@ impl Scrap {
             }
             Happening::Due { foe, damage } => {
                 self.line = format!("{} has until the end of your next turn. Then it's {damage} damage.", name(self, foe));
-                self.stage.over_foe(foe, "check-out", paint::PURPLE);
+                self.stage.over_foe(foe, "deadline", paint::PURPLE);
                 0.45
             }
             Happening::Unsaid(n) => {
@@ -473,6 +478,39 @@ impl Scrap {
                 self.line = format!("\"My train!\" {} is off, and takes its shards along.", name(self, foe));
                 self.stage.over_foe(foe, "bye!", paint::GOLD);
                 self.stage.foe_leaves(foe)
+            }
+            Happening::Boxed(n) => {
+                self.line = format!("{n} damage, all packed up. The longer you leave it shut, the heavier it gets.");
+                self.stage.over_hero("boxed", paint::GOLD);
+                0.35
+            }
+            Happening::LastWord(n) => {
+                self.line = format!("When this turn ends, it's {n} damage for every monster.");
+                self.stage.over_hero("farewell", paint::PURPLE);
+                0.35
+            }
+            Happening::Heals(n) => {
+                self.shown_hp = (self.shown_hp + n).min(self.rules.max_hp);
+                self.stage.over_hero(format!("+{n} health"), paint::GREEN);
+                0.35
+            }
+            Happening::Pops { foe, damage, blocked } => {
+                self.shown_hp = (self.shown_hp - damage).max(1);
+                self.line = match (damage, blocked) {
+                    (0, _) => "BANG! Paper snow everywhere. Your guard took it.".into(),
+                    (d, 0) => format!("BANG! That was the third hit. {d} damage for you, and a lot of paper snow."),
+                    (d, b) => format!("BANG! {d} damage for you, and your guard took {b}."),
+                };
+                let (text, color) = if damage > 0 { (format!("-{damage}"), paint::RED) } else { ("blocked".into(), paint::CYAN) };
+                let left = self.shown_hp as f32 / self.rules.max_hp as f32;
+                self.stage.foe_attacks(foe, Blow { text, color, left, weight: 0.6, stopped: damage == 0 })
+            }
+            Happening::Feels { foe, damage } => {
+                self.shown[foe] = (self.shown[foe] - damage).max(0);
+                self.stage.foes[foe].shown = left(self, foe);
+                self.line = "They hang on one string: the other one felt that too.".into();
+                self.stage.over_foe(foe, format!("-{damage}"), paint::EMBER);
+                0.3
             }
             Happening::NewTurn => 0.0,
             Happening::Won => {
@@ -731,6 +769,10 @@ impl Scrap {
             let more = (foe.traits.leaves + 1).saturating_sub(self.rules.turn);
             notes.push(Span::styled(format!(" stays {more} turn{} ", if more == 1 { "" } else { "s" }), bold(paint::EMBER)));
         }
+        if foe.traits.pops > 0 {
+            let text = if foe.wrapped == 1 { " next hit: BANG ".into() } else { format!(" BANG in {} hits ", foe.wrapped) };
+            notes.push(Span::styled(text, bold(paint::EMBER)));
+        }
         if !notes.is_empty() {
             paint::center(buf, Rect::new(area.x, area.y + 3, area.width, 1), Line::from(notes));
         }
@@ -780,7 +822,7 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0 || self.rules.unsaid > 0 || self.rules.pocket.is_some() || self.rules.always > 0;
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0 || self.rules.unsaid > 0 || self.rules.pocket.is_some() || self.rules.always > 0 || self.rules.parcel.is_some() || self.rules.last_word > 0;
         let mut spans = if more {
             // There's little room, so the sparks have to do without words.
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
@@ -805,6 +847,12 @@ impl Scrap {
         }
         if self.rules.always > 0 {
             spans.push(Span::styled(format!("  forever {}", self.rules.always), bold(paint::CYAN)));
+        }
+        if let Some(n) = self.rules.parcel {
+            spans.push(Span::styled(format!("  box {n}"), bold(paint::GOLD)));
+        }
+        if self.rules.last_word > 0 {
+            spans.push(Span::styled(format!("  farewell {}", self.rules.last_word), bold(paint::PURPLE)));
         }
         if self.rules.stand_in > 0 {
             spans.push(Span::styled(format!("  stand-in {}", self.rules.stand_in), bold(paint::CYAN)));

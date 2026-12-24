@@ -150,7 +150,7 @@ fn melody(style: &Style, chords: &Chords, what: u32) -> Vec<Vec<Step>> {
                     let mut by = if i > 0 { moves[(i + if bar % 2 == 1 { 2 } else { 0 }) % moves.len()] } else { 0 };
                     // Never too high to sing, never too low to hear.
                     if !(0..=11).contains(&(at + by)) {
-                        by = -by;
+                        by = if at + by > 11 { -by.abs() } else { by.abs() };
                     }
                     at += by;
                     // What you hear most belongs to the chord. A note between two others may pass by.
@@ -185,6 +185,12 @@ const CLOCK: Figure = &[(0.0, 0), (1.0, 7), (1.5, 4), (2.5, 9), (3.0, 7)];
 const STRIDE: Figure = &[(0.0, 0), (1.0, 4), (1.0, 7), (2.0, 2), (3.0, 4), (3.0, 9)];
 /// Low on the beat, and the rest of the chord just after it, as if somebody had all night.
 const BOSSA: Figure = &[(0.0, 0), (1.5, 6), (1.5, 9), (2.0, 4), (3.5, 6), (3.5, 9)];
+/// Up a long ladder, one rung after the other, and a look around at the top.
+const LADDER: Figure = &[(0.0, 0), (0.5, 4), (1.0, 7), (1.5, 9), (2.0, 11), (2.5, 9)];
+/// Four hands that never touch the same key.
+const THREADS: Figure = &[(0.0, 0), (0.5, 7), (0.75, 4), (1.5, 9), (2.0, 4), (2.25, 7), (3.0, 11), (3.5, 7)];
+/// Somebody waits, and now and then something arrives.
+const LATER: Figure = &[(0.0, 0), (1.0, 7), (2.75, 11)];
 const SWAY: Figure = &[(0.0, 0), (0.67, 4), (1.5, 7), (2.0, 4), (2.67, 9), (3.5, 7)];
 
 /// The melody of the first screen, eight bars and eight more. Written by hand.
@@ -290,6 +296,10 @@ impl Song {
         const VAUDEVILLE: [Chords; 2] = [[0, 5, 1, 4, 0, 5, 4, 0], [3, 3, 0, 5, 1, 1, 4, 0]];
         // One chord always leads to the next, and in the end you're back at the desk.
         const LOBBY: [Chords; 2] = [[1, 4, 0, 5, 1, 4, 2, 5], [3, 6, 2, 5, 1, 4, 0, 0]];
+        // It looks for something on every shelf, and finds it on the last one.
+        const STORE: [Chords; 2] = [[0, 2, 5, 3, 0, 2, 6, 0], [3, 6, 2, 5, 3, 1, 4, 0]];
+        const BUSY: [Chords; 2] = [[0, 0, 3, 3, 5, 5, 4, 4], [2, 6, 3, 0, 2, 6, 4, 0]];
+        const PATIENT: [Chords; 2] = [[0, 0, 1, 1, 4, 4, 0, 0], [5, 5, 1, 1, 2, 2, 4, 0]];
         let style = |beat, beats, home, scale, chords, figure, picks, sings| Style { beat, beats, home, scale, chords, figure, picks, sings, seed: who };
         let styles = [
             style(0.95, 4, 57, MINOR, SAD, SLOW_HARP, Player::Harp, Player::Flute),
@@ -299,6 +309,9 @@ impl Song {
             style(0.7, 4, 53, MIXOLYDIAN, JOLLY, SWAY, Player::Marimba, Player::Guitar),
             style(0.6, 4, 55, MAJOR, VAUDEVILLE, STRIDE, Player::Guitar, Player::Flute),
             style(0.72, 4, 51, MAJOR, LOBBY, BOSSA, Player::Guitar, Player::Vibes),
+            style(0.62, 3, 50, DORIAN, STORE, LADDER, Player::Harp, Player::Cello),
+            style(0.56, 4, 52, DORIAN, BUSY, THREADS, Player::Marimba, Player::Vibes),
+            style(1.0, 4, 53, LYDIAN, PATIENT, LATER, Player::Vibes, Player::Flute),
             style(0.9, 4, 55, DORIAN, SAD, DROPS, Player::Guitar, Player::Flute),
         ];
         styles[(who as usize).wrapping_sub(1) % styles.len()].clone()
@@ -498,7 +511,7 @@ mod tests {
 
     fn all() -> Vec<Tune> {
         let mut all = vec![Tune::Title, Tune::Fire];
-        all.extend((1..=9).flat_map(|n| [Tune::Floor(n), Tune::Fight(n), Tune::Boss(n)]));
+        all.extend((1..=11).flat_map(|n| [Tune::Floor(n), Tune::Fight(n), Tune::Boss(n)]));
         all
     }
 

@@ -30,6 +30,10 @@ pub enum Kind {
     /// They walk about at night and look for their feet.
     Slippers,
     Cat,
+    /// The left one. It walks on its fingers and looks for the right one.
+    Glove,
+    /// A box, until you come too close. Then it has feet.
+    Crate,
 }
 
 /// How somebody gets from here to there.
@@ -58,18 +62,20 @@ impl Kind {
             Wall::Tiles => &[Kind::Tomato, Kind::Snail],
             Wall::Curtains => &[Kind::Rabbit, Kind::Dove],
             Wall::Wallpaper => &[Kind::Slippers, Kind::Cat],
+            Wall::Boxes => &[Kind::Glove, Kind::Crate, Kind::Pigeon],
         }
     }
 
     fn gait(self) -> Gait {
         match self {
-            Kind::Mouse | Kind::Rabbit => Gait::Runs,
+            Kind::Mouse | Kind::Rabbit | Kind::Crate => Gait::Runs,
             Kind::Pigeon | Kind::Dove => Gait::Flies,
             Kind::Sheet | Kind::Button | Kind::Tomato => Gait::Rolls,
             Kind::Worm => Gait::Strolls(0.5),
             Kind::Snail => Gait::Strolls(0.16),
             Kind::Toy => Gait::Strolls(1.7),
             Kind::Slippers => Gait::Strolls(0.8),
+            Kind::Glove => Gait::Strolls(1.1),
             Kind::Cat => Gait::Stays,
         }
     }
@@ -88,6 +94,8 @@ impl Kind {
             Kind::Rabbit => "rabbit",
             Kind::Slippers => "slippers",
             Kind::Cat => "cat",
+            Kind::Glove => "glove",
+            Kind::Crate => "crate",
         }
     }
 
@@ -109,7 +117,8 @@ impl Kind {
             Kind::Button => Some(Noise::Clink.loud(0.5).pitch(1.5)),
             Kind::Tomato => Some(Noise::Land.loud(0.3).pitch(1.8)),
             Kind::Cat => Some(Noise::Purr.loud(0.8)),
-            Kind::Worm | Kind::Snail | Kind::Toy | Kind::Slippers => None,
+            Kind::Crate => Some(Noise::Rattle.loud(0.6).pitch(1.2)),
+            Kind::Worm | Kind::Snail | Kind::Toy | Kind::Slippers | Kind::Glove => None,
         }
     }
 }
@@ -299,7 +308,8 @@ impl Critter {
             return startled;
         }
         self.wait -= dt;
-        if self.wait <= 0.0 {
+        // A box that nobody looks at is just a box.
+        if self.wait <= 0.0 && self.kind != Kind::Crate {
             self.wait = rng.range(10, 45) as f32 / 10.0;
             // A pigeon only flies when it has to. Otherwise it walks two steps and picks at something.
             if flies {

@@ -24,6 +24,8 @@ pub enum Wall {
     Curtains,
     /// Striped wallpaper, and doors with numbers. Behind some of them, somebody is still awake.
     Wallpaper,
+    /// Racks up to the ceiling, and a box on every inch of them. Now and then somebody looks out of one.
+    Boxes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -75,6 +77,11 @@ impl Scenery {
         self.wall == Wall::Wallpaper
     }
 
+    /// Everything in here stands on a shelf, and not very safely.
+    pub fn is_storeroom(&self) -> bool {
+        self.wall == Wall::Boxes
+    }
+
     /// Where a lamp can hang that should be about `x` dots from the left. Nobody screws one onto a door or a flag.
     pub fn lamp_near(&self, x: f32) -> f32 {
         match self.wall {
@@ -96,6 +103,8 @@ impl Scenery {
                 Wall::Curtains => x % 7.0 < 0.5,
                 // A long carpet, with a border.
                 Wall::Wallpaper => (y - high) as i32 == 1 || (x + (y - high) * 1.6).rem_euclid(9.0) < 1.0,
+                // Long boards, and yellow lines that show you where to queue.
+                Wall::Boxes => ((y - high) * 0.5).rem_euclid(3.0) < 0.5,
                 _ => false,
             };
             return mix((36, 27, 37), if odd { mix(ground, (20, 12, 18), 0.35) } else { ground }, glow);
@@ -112,6 +121,7 @@ impl Scenery {
             Wall::Tiles => tiles(x, y, high, wall, clock),
             Wall::Curtains => curtains(x, y, high, wall, clock),
             Wall::Wallpaper => wallpaper(x, y, high, wall, clock),
+            Wall::Boxes => boxes(x, y, high, wall, clock),
         };
         mix(mix(NIGHT, color, 0.16), color, glow)
     }
@@ -235,6 +245,51 @@ fn curtains(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     let (dx, dy) = (x - 26.0 - 20.0 * (clock * 0.31).sin(), y - high * (0.5 + 0.12 * (clock * 0.53).cos()));
     let far = (dx * dx + dy * dy * 1.3).sqrt() / 7.0;
     mix(cloth, (255, 214, 160), 0.2 * (1.0 - far).clamp(0.0, 0.35) / 0.35)
+}
+
+/// Racks full of boxes. Every one has another size, another colour, and a ticket on it.
+fn boxes(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
+    const COLORS: [Rgb; 6] = [(196, 152, 96), (178, 132, 84), (96, 122, 168), (150, 92, 98), (112, 142, 104), (208, 172, 118)];
+    let dark = mix(mix(wall, (8, 4, 12), 0.7), (20, 12, 30), 0.3);
+    let up = high - y;
+    // A rack is 34 dots wide, with a post on each side.
+    let (rack, across) = ((x / 34.0).floor() as i32, x.rem_euclid(34.0));
+    let level = high / 4.0;
+    let (row, in_row) = ((up / level).floor() as i32, up.rem_euclid(level));
+    if across < 1.6 {
+        return mix(wall, (8, 4, 12), 0.25);
+    }
+    if in_row < 1.0 {
+        return mix(wall, (255, 230, 200), 0.06);
+    }
+    // Two or three boxes on each board.
+    let mut left = 2.5;
+    for n in 0.. {
+        let seed = rack * 13 + row * 5 + n * 3;
+        let wide = 7.0 + dice(seed, 1) as f32 % 6.0;
+        let tall = level * (0.5 + (dice(seed, 2) % 4) as f32 * 0.11);
+        if left + wide > 33.0 {
+            break;
+        }
+        if (left..left + wide).contains(&across) && in_row < 1.0 + tall {
+            let (dx, dy) = (across - left, in_row - 1.0);
+            let own = mix(COLORS[dice(seed, 3) as usize % COLORS.len()], (18, 10, 30), 0.52);
+            // Behind the slot of a few of them it's dark, and sometimes there's a pair of eyes.
+            let peeks = dice(seed, 4).is_multiple_of(5) && (clock * 0.35 + seed as f32 * 0.7).sin() > 0.2 && (clock * 1.9 + seed as f32).sin() > -0.93;
+            let slot = (dy - tall * 0.62).abs() < 0.8 && (dx - wide / 2.0).abs() < 2.6;
+            return match () {
+                _ if slot && peeks && ((dx - wide / 2.0).abs() - 1.4).abs() < 0.6 => (150, 142, 96),
+                _ if slot => mix(own, (8, 4, 12), 0.6),
+                _ if dx < 0.8 || dy > tall - 0.9 => mix(own, (255, 232, 200), 0.14),
+                _ if dx > wide - 0.9 => mix(own, (8, 4, 12), 0.35),
+                // The ticket.
+                _ if (1.2..3.4).contains(&dy) && (wide - 4.0..wide - 1.4).contains(&dx) => mix(own, (240, 230, 205), 0.3),
+                _ => own,
+            };
+        }
+        left += wide + 0.8 + (dice(seed, 5) % 3) as f32;
+    }
+    dark
 }
 
 /// A corridor in a hotel, door after door. Who looks out of them is in `guests.rs`.

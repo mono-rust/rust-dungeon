@@ -274,6 +274,7 @@ pub fn last_words(game: &Game) -> String {
         "soup" => "The Soup gives you a little soup for the way. It says it doesn't mind.".into(),
         "coat" => "Three in a Coat waves, with more hands than one person should have.".into(),
         "concierge" => "The Concierge puts your key back on its hook. \"You'll always have been here,\" he says.".into(),
+        "dragon" => "The dragon waves with its ticket. \"You picked me up,\" it says. \"I'll wait here until you're back.\"".into(),
         _ => format!("{} has come to say goodbye, and so has everybody else.", boss.map_or("The boss", |b| b.name.as_str())),
     }
 }

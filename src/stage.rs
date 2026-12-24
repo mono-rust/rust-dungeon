@@ -14,12 +14,13 @@ use crate::dust::Dust;
 use crate::endings::{self, Ending};
 use crate::guests::Guests;
 use crate::lamps;
-use crate::moves::{self, LANDS as LEAP_LANDS, OVER as LEAP_OVER, Pose, Style, smooth};
+use crate::moves::{self, LANDS as LEAP_LANDS, Pose, Style, smooth};
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scene::ZED;
 use crate::scenery::{DOOR_HIGH, Scenery};
 use crate::shade::Gaze;
+use crate::shelves::Shelves;
 use crate::sound::{Mood, Noise, Play, Speaker, Throat, things};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
@@ -121,6 +122,8 @@ pub struct FoeActor {
     guard: f32,
     /// How it comes at you this time, and how often it has.
     style: Style,
+    /// You've ducked, so it goes over your head.
+    above: bool,
     attacks: usize,
     /// The name its voice comes from. That stays, even if its picture changes.
     voice: String,
@@ -176,6 +179,7 @@ pub struct Stage {
     spot: f32,
     /// In a hotel: whoever can't sleep because of you.
     guests: Guests,
+    shelves: Shelves,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
@@ -204,6 +208,7 @@ impl Stage {
             charm: None,
             spot: 0.5,
             guests: Guests::default(),
+            shelves: Shelves::default(),
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
@@ -252,13 +257,19 @@ impl Stage {
         }
     }
 
-    /// That was loud, and in a hotel somebody minds.
+    /// That was loud. In a hotel somebody minds, and in a storeroom something falls down.
     fn wakes(&mut self, weight: f32) {
-        if self.look.scenery.is_hotel() && weight >= 0.4 {
-            let (wide, scale) = (self.size.0, self.size.2);
-            let mut hidden = vec![self.hero_home() / scale];
-            hidden.extend((0..self.foes.len()).filter(|i| !self.is_dead(*i)).map(|i| self.foe_home(i) / scale));
+        let (hotel, store) = (self.look.scenery.is_hotel(), self.look.scenery.is_storeroom());
+        if weight < 0.4 || !(hotel || store) {
+            return;
+        }
+        let (wide, scale) = (self.size.0, self.size.2);
+        let mut hidden = vec![self.hero_home() / scale];
+        hidden.extend((0..self.foes.len()).filter(|i| !self.is_dead(*i)).map(|i| self.foe_home(i) / scale));
+        if hotel {
             self.guests.wake(wide / scale, &hidden);
+        } else {
+            self.shelves.shake(wide / scale, self.ground() / scale * 0.8, &hidden);
         }
     }
 
@@ -367,20 +378,38 @@ impl Stage {
 
     pub fn foe_attacks(&mut self, foe: usize, blow: Blow) -> f32 {
         self.land_hero_blow();
-        if blow.stopped {
+        let stopped = blow.stopped;
+        if stopped {
             (self.hero.act, self.hero.t) = (Act::Brace, 0.0);
         }
         self.foes[foe].windup = 0.0;
         self.foes[foe].leap = Some((0.0, Some(blow)));
         let it = &mut self.foes[foe];
-        it.style = moves::style(&it.voice, it.wide, it.attacks);
+        it.style = match it.sprite.as_str() {
+            // With its mouth open there's only one thing it can do.
+            "dragon-fire" => Style::Breathe,
+            "dragon" if stopped => Style::Puff,
+            _ => moves::style(&it.voice, it.wide, it.attacks),
+        };
+        it.above = stopped;
         it.attacks += 1;
-        if it.style == Style::Spit {
-            self.noise(0.2, Noise::Throw.loud(0.9).pitch(0.7), 0.4);
-        }
+        let (style, over) = (it.style, moves::over(it.style));
         self.foe_says(0.12, foe, Mood::Attack);
-        self.noise(LEAP_OVER - 0.05, Noise::Land.loud(0.6), 0.4);
-        LEAP_OVER - 0.08
+        match style {
+            Style::Spit => self.noise(0.2, Noise::Throw.loud(0.9).pitch(0.7), 0.4),
+            Style::Breathe => {
+                self.noise(0.2, Noise::Fire.loud(1.6).pitch(0.7), 0.3);
+                self.noise(0.42, Noise::Fire.loud(1.4).pitch(0.55), 0.0);
+                return over - 0.08;
+            }
+            Style::Puff => {
+                self.noise(0.25, Noise::Fizzle.loud(0.6).pitch(1.2), 0.3);
+                return over - 0.08;
+            }
+            _ => {}
+        }
+        self.noise(over - 0.05, Noise::Land.loud(0.6), 0.4);
+        over - 0.08
     }
 
     pub fn guard(&mut self, amount: f32) {
@@ -586,6 +615,9 @@ impl Stage {
             foe.shown += (foe.health - foe.shown) * ease;
         }
         self.shake = (self.shake - dt * 3.5).max(0.0);
+        for hard in self.shelves.tick(dt) {
+            self.noise(0.0, Noise::Land.loud(0.25 + hard * 0.45).pitch(1.7 - hard * 0.5), 0.2);
+        }
         let (doors, voices) = self.guests.tick(dt);
         if doors > 0 {
             self.noise(0.0, Noise::Creak.loud(0.5), 0.0);
@@ -726,8 +758,9 @@ impl Stage {
         let Some((t, blow)) = &mut foe.leap else { return };
         let before = *t;
         *t += dt;
-        let (now, blow) = (*t, if before < LEAP_LANDS && *t >= LEAP_LANDS { blow.take() } else { None });
-        if now >= LEAP_OVER {
+        let lands = moves::lands(foe.style);
+        let (now, blow) = (*t, if before < lands && *t >= lands { blow.take() } else { None });
+        if now >= moves::over(foe.style) {
             foe.leap = None;
         }
         let (style, scale) = (foe.style, self.size.2);
@@ -737,6 +770,15 @@ impl Stage {
                 self.dust.puff(there, 8, DUST, scale);
                 self.shake = self.shake.max(0.45);
                 self.wakes(1.0);
+            }
+            Style::Breathe if (0.24..0.9).contains(&now) => {
+                // The whole room is orange for a moment.
+                self.dust.flare(0.5, there.0, (255, 150, 60));
+                self.shake = self.shake.max(0.12);
+                if blow.is_some() {
+                    self.dust.puff((there.0 - 7.0 * scale, there.1 - 14.0 * scale), 7, (70, 60, 70), scale);
+                    self.wakes(1.0);
+                }
             }
             Style::Charge | Style::Roll if before < 0.22 && now >= 0.22 => self.dust.puff((self.foe_home(i), self.ground()), 4, DUST, scale),
             _ => {}
@@ -877,6 +919,7 @@ impl Stage {
         self.size = (canvas.w as f32, canvas.h as f32, scale);
         self.draw_hall(&mut canvas);
         self.guests.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
+        self.shelves.draw(&mut canvas, sprites, self.ground() + 1.0, scale);
         self.dust.draw_behind(&mut canvas, scale);
         let sway = if self.shake > 0.0 { (self.clock * 75.0).sin() * self.shake * 3.0 * scale } else { 0.0 };
         self.draw_doubles(&mut canvas, sprites);
@@ -896,6 +939,7 @@ impl Stage {
         self.draw_bubbles(&mut canvas);
         self.draw_shot(&mut canvas);
         self.draw_spit(&mut canvas, sprites);
+        self.draw_breath(&mut canvas, sprites);
         let word = self.draw_charm(&mut canvas, sprites);
         canvas.show(buf, area);
         if let Some((x, y)) = word
@@ -1133,6 +1177,55 @@ impl Stage {
                 if tail == 0 {
                     canvas.dot(x - scale, y - scale, scale, mix(color, (255, 255, 255), 0.7), 1.0);
                 }
+            }
+        }
+    }
+
+    /// Fire, or the little cloud that comes out when there's no fire left. Every flame knows when it was born and how fast
+    /// it is, and all the rest follows from that.
+    fn draw_breath(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>) {
+        let scale = self.size.2;
+        for (i, foe) in self.foes.iter().enumerate() {
+            let Some((t, _)) = foe.leap.as_ref().filter(|_| matches!(foe.style, Style::Breathe | Style::Puff)) else { continue };
+            let Some(sprite) = sprites.get(&foe.sprite) else { continue };
+            let (wide, high) = (sprite.width as f32, sprite.height as f32);
+            let from = (self.foe_home(i) - wide * 0.42 * scale, self.ground() - high * 0.42 * scale);
+            // Numbers that have nothing to do with each other, but are the same in every picture.
+            let own = |i: i32, salt: u32| {
+                let n = (i as u32 + 1).wrapping_mul(374_761_393).wrapping_add(salt.wrapping_mul(2_246_822_519));
+                let n = (n ^ (n >> 13)).wrapping_mul(1_274_126_177);
+                ((n ^ (n >> 16)) % 1000) as f32 / 1000.0
+            };
+            if foe.style == Style::Puff {
+                for n in 0..12 {
+                    let p = (t - 0.26 - own(n, 1) * 0.12) / 0.62;
+                    if (0.0..1.0).contains(&p) {
+                        let x = from.0 - (p.sqrt() * (6.0 + own(n, 2) * 7.0)) * scale;
+                        let y = from.1 - (p * p * 9.0 + (own(n, 3) - 0.5) * 6.0 * p) * scale;
+                        canvas.dot(x, y, (1.6 + p * 2.2) * scale, mix((226, 222, 232), (120, 112, 130), own(n, 4)), (1.0 - p) * 0.75);
+                    }
+                }
+                continue;
+            }
+            // Over your head if you duck, and right at you if you don't.
+            let over = foe.above;
+            let to = (self.hero_home() - if over { 16.0 } else { 1.0 } * scale, self.ground() - if over { 19.0 } else { 10.0 } * scale);
+            for n in 0..150 {
+                let life = 0.30 + own(n, 1) * 0.12;
+                let p = (t - 0.24 - own(n, 2) * 0.48) / life;
+                if !(0.0..1.0).contains(&p) {
+                    continue;
+                }
+                let spread = (own(n, 3) - 0.5) * (2.0 + p * 13.0) - p * p * 2.5;
+                let (x, y) = (from.0 + (to.0 - from.0) * p, from.1 + (to.1 - from.1) * p + spread * scale);
+                let color = match p + own(n, 4) * 0.25 {
+                    c if c < 0.35 => (255, 250, 206),
+                    c if c < 0.62 => (255, 214, 96),
+                    c if c < 0.88 => (246, 140, 54),
+                    c if c < 1.06 => (214, 72, 44),
+                    _ => (96, 62, 70),
+                };
+                canvas.dot(x, y, (1.5 + p * 2.6) * scale, color, 1.0 - p * p * 0.5);
             }
         }
     }
@@ -1463,7 +1556,7 @@ impl Stage {
 
 impl FoeActor {
     fn new(sprite: &str) -> Self {
-        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, above: false, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
     }
 }
 

@@ -418,6 +418,21 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         "semicolossus" if fight.number == 2 => ["KK", "incoming as i32", "if round % 3 == 0 { 0 } else { incoming as i32 }", "if round > KK { 0 } else { 10 }", "if round > 6 { 0 } else { 7 }", "if incoming > 7.0 { 10 } else { 0 }", "if round >= 7 { 0 } else { incoming as i32 - 2 }"]
             .map(String::from)
             .into(),
+        "dragon" if fight.number == 0 => [
+            // Turning it down at any other heat than 10 is wrong too.
+            "let mut stove = self.stove.borrow_mut(); if stove.heat < 9 { return Act::Throw; } stove.heat = 0; Act::Duck",
+            "let mut stove = self.stove.borrow_mut(); if stove.heat < 11 { return Act::Throw; } stove.heat = 0; Act::Duck",
+            "Act::Throw",
+            "Act::Duck",
+            "self.stove.borrow_mut().heat = 0; Act::Throw",
+            "self.stove.borrow_mut().heat = 0; Act::Duck",
+            "if self.stove.borrow().heat < KK { Act::Throw } else { Act::Duck }",
+            "let mut stove = self.stove.borrow_mut(); if stove.heat >= 10 { stove.heat = 0; } Act::Throw",
+            "let mut stove = self.stove.borrow_mut(); stove.heat -= KK; Act::Throw",
+            "let mut stove = self.stove.borrow_mut(); if stove.heat < 10 { return Act::Throw; } stove.heat = KK; Act::Duck",
+        ]
+        .map(String::from)
+        .into(),
         "concierge" if fight.number == 1 => [
             "self.night",
             "\"duck\"",
@@ -762,7 +777,7 @@ fn a_lazy_answer_beats_nobody() {
         let many = match fight.role {
             Role::Golem => 1,
             Role::Ring => 4,
-            _ => 8,
+            _ => 4,
         };
         jobs.extend(answers.chunks(many).map(|some| (fight.clone(), some.to_vec())));
     }

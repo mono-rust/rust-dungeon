@@ -62,11 +62,17 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `dyn` | Cast | whatever you've done this turn, each move counts |
 | `next()` | Count | counts 3, 2, 1, and on the last one it goes off |
 | `'a` | Tag | as long as the tag is on it, it loses a bit of health every turn |
-| `{ }'a` | Check-out | nothing happens now, but by the end of your next turn it has to be gone |
+| `{ }'a` | Deadline | nothing happens now, but by the end of your next turn it has to be gone |
 | `'b` | Untied | has nothing to do with its guard, so it goes right past it |
 | `&self` | Unsaid | some things you don't have to say: your next move costs less |
 | `<'a>` | Pocket | what your guard stops goes into your pocket, and from there into your next move |
 | `'static` | Forever | every turn from now on begins with some guard |
+| `Box` | Boxed | damage goes into a box and grows there until you open it |
+| nested | Nested | a hit with a smaller one in it, and a smaller one in that |
+| `Drop` | Farewell | when your turn ends, everybody gets something to remember you by |
+| `Rc` | Share | you get as much guard again as you have, and nobody has less |
+| `Cell` | Tinker | reaches into its plan from the outside and turns the number down |
+| `Rc<RefCell>` | Jar | the same jar hurts them and heals you |
 
 Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
 to try it, and the one you've had the longest steps out. Moves that you've made stronger stay.
