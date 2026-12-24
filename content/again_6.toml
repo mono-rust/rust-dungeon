@@ -1,0 +1,1520 @@
+# The other problems of the monsters on floor 6. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- trait
+
+[[again]]
+of = "ham"
+enter = "It has brought a colleague. It's a cheese. \"She's new,\" whispers the Ham. \"She has never been on a stage.\""
+goal = "The cheese doesn't have the trait `Actor` yet, so nobody can ask for her `line`. Write the whole `impl` for her. Her line says how many `holes` she has, for example `I have 7 holes`."
+given = '''
+trait Actor {
+    fn line(&self) -> String;
+}
+struct Cheese { holes: i32 }
+'''
+start = '''
+// The cheese has no part yet.
+'''
+answer = '''
+impl Actor for Cheese {
+    fn line(&self) -> String {
+        let n = self.holes;
+        format!("I have {n} holes")
+    }
+}
+'''
+error = "E0599"
+turns = [
+  { show = "{2..9} holes, line()", run = "Cheese { holes: {2..9} }.line()" },
+  { show = "{20..90} holes, line()", run = "Cheese { holes: {20..90} }.line()" },
+]
+hints = [
+  "It begins with `impl`, then the trait, then `for`, then the one who gets it.",
+  "Between its braces goes the function from the trait, with a body in place of the `;`: `fn line(&self) -> String { ... }`",
+  "`impl Actor for Cheese { fn line(&self) -> String { format!(\"I have {} holes\", self.holes) } }`",
+]
+par = 27
+win = "The Ham cries. The cheese cries too, but with her that's normal. They're going to be very famous."
+
+[[again]]
+of = "ham"
+enter = "It's lying on a kitchen scale. \"I'm told I've got weight on stage,\" it says. \"I'd like to see that in writing.\""
+goal = "Two of them already say that they have the trait `Weigh`. But nobody has written the trait itself. Write it: what it's called, and which function everybody has to have who wants it. How that function looks, you see in the other two."
+given = '''
+struct Ham { kilos: i32 }
+struct Feather;
+
+impl Weigh for Ham {
+    fn weight(&self) -> i32 { self.kilos }
+}
+impl Weigh for Feather {
+    fn weight(&self) -> i32 { 0 }
+}
+'''
+start = '''
+// The trait goes here.
+'''
+answer = '''
+trait Weigh {
+    fn weight(&self) -> i32;
+}
+'''
+error = "E0405"
+turns = [
+  { show = "{2..40} kilos, weight()", run = "Ham { kilos: {2..40} }.weight()" },
+  { show = "a feather, weight()", run = "Feather.weight()" },
+]
+hints = [
+  "It begins with the word `trait`, and then its name. After that come braces.",
+  "In a trait, a function has no body. It's only the first line, and a `;` at the end.",
+  "`trait Weigh { fn weight(&self) -> i32; }`",
+]
+par = 13
+win = "\"A HEAVYWEIGHT,\" it reads out loud, although it only says how many kilos. The feather bows and is gone."
+
+# ----------------------------------------------------------------------------- default
+
+[[again]]
+of = "swan"
+enter = "It has brought the whole ballet: a goose, and a hippo in the same tutu. \"We all bow in the end,\" it says. \"Usually.\""
+goal = "Rust complains that the swan and the goose have no `bow`. Don't write it twice: write it once, in the trait, and both of them get it. It gives back the `name` and then ` bows`, for example `The Goose bows`. The hippo has its own."
+given = '''
+struct Swan; struct Goose; struct Hippo;
+impl Dancer for Swan {
+    fn name(&self) -> &str { "The Swan" }
+}
+impl Dancer for Goose {
+    fn name(&self) -> &str { "The Goose" }
+}
+impl Dancer for Hippo {
+    fn name(&self) -> &str { "The Hippo" }
+    fn bow(&self) -> String {
+        "CRASH".into()
+    }
+}
+'''
+start = '''
+trait Dancer {
+    fn name(&self) -> &str;
+    fn bow(&self) -> String;
+}
+'''
+answer = '''
+trait Dancer {
+    fn name(&self) -> &str;
+    fn bow(&self) -> String {
+        format!("{} bows", self.name())
+    }
+}
+'''
+error = "E0046"
+turns = ["Swan.bow()", "Goose.bow()", "Hippo.bow()"]
+hints = [
+  "A function in a trait may have a body. Then you leave out the `;` and write the braces.",
+  "In there you may use what everybody has who has this trait: `self.name()`",
+  "`fn bow(&self) -> String { format!(\"{} bows\", self.name()) }`",
+]
+par = 34
+win = "The stage has a hole in it now, exactly as big as a hippo. \"Again!\" shouts somebody from below."
+
+[[again]]
+of = "swan"
+enter = "It has been practising, you can see that. The walrus beside it hasn't. The walrus has been lying down."
+goal = "The trait `Dancer` works out the whole `dance`. Only two things are different: the swan can do 5 spins now, and the walrus is `tired` if it had fewer than 2 `naps`. Give each of them only the one function that's different."
+given = '''
+trait Dancer {
+    fn spins(&self) -> i32 { 3 }
+    fn tired(&self) -> bool { false }
+    fn dance(&self) -> i32 {
+        if self.tired() { 0 }
+        else { self.spins() * 9 }
+    }
+}
+struct Swan;
+struct Walrus { naps: i32 }
+'''
+start = '''
+impl Dancer for Swan {}
+
+impl Dancer for Walrus {}
+'''
+answer = '''
+impl Dancer for Swan {
+    fn spins(&self) -> i32 {
+        5
+    }
+}
+
+impl Dancer for Walrus {
+    fn tired(&self) -> bool {
+        self.naps < 2
+    }
+}
+'''
+turns = [
+  "Swan.dance()",
+  { show = "walrus, 1 nap, dance()", run = "Walrus { naps: 1 }.dance()" },
+  { show = "walrus, 2 naps, dance()", run = "Walrus { naps: 2 }.dance()" },
+  { show = "walrus, {3..9} naps, dance()", run = "Walrus { naps: {3..9} }.dance()" },
+]
+hints = [
+  "Which function in the trait says how many spins there are? The swan needs its own one of that.",
+  "The walrus needs its own `tired`. It gives back a `bool`, and `self.naps < 2` is one.",
+  "`fn spins(&self) -> i32 { 5 }` for the swan, and `fn tired(&self) -> bool { self.naps < 2 }` for the walrus.",
+]
+par = 38
+win = "Five spins, and then it has to sit down. The walrus applauds. With its flippers, lying down."
+
+# ----------------------------------------------------------------------------- generic
+
+[[again]]
+of = "horse"
+enter = "\"There's a draught in here,\" says the back half. They want a longer horse, with room for the whole orchestra."
+goal = "`both` should make one long list: first everybody from `a`, then everybody from `b`. Right now it forgets `b`, and it only takes numbers. Make it work for a list of any type. `a.extend(b)` puts everything from `b` at the end of `a`."
+given = ""
+start = '''
+fn both(a: Vec<i32>, b: Vec<i32>)
+    -> Vec<i32>
+{
+    a
+}
+'''
+answer = '''
+fn both<T>(mut a: Vec<T>, b: Vec<T>)
+    -> Vec<T>
+{
+    a.extend(b);
+    a
+}
+'''
+error = "E0308"
+turns = [
+  { show = "\"hoof\", and then \"tail\"", run = "both(vec![\"hoof\"], vec![\"tail\"])" },
+  { show = "{1..5} 2, and then {6..9}", run = "both(vec![{1..5}, 2], vec![{6..9}])" },
+  { show = "nobody, and then 'x' 'y'", run = "both(vec![], vec!['x', 'y'])" },
+]
+hints = [
+  "One letter is enough here, because all of them have to go into the same list in the end: `fn both<T>(...)`",
+  "`a` gets longer, so it has to be `mut`: `mut a: Vec<T>`",
+  "`fn both<T>(mut a: Vec<T>, b: Vec<T>) -> Vec<T>`, and inside `a.extend(b);` and then `a`.",
+]
+par = 36
+win = "Now it has fourteen legs, a cello, and nobody knows who's in front. It has never been happier."
+
+[[again]]
+of = "horse"
+enter = "The costume has only ever been made for numbers. Somebody has sewn a 7 into the front, and it itches."
+goal = "`Horse` only has room for two numbers. Make it fit any two types, and they may be different ones. The function `horse` puts the two together, so it needs the same change."
+given = ""
+start = '''
+struct Horse {
+    front: i32,
+    back: i32,
+}
+
+fn horse(front: i32, back: i32)
+    -> Horse
+{
+    Horse { front, back }
+}
+'''
+answer = '''
+struct Horse<F, B> {
+    front: F,
+    back: B,
+}
+
+fn horse<F, B>(front: F, back: B)
+    -> Horse<F, B>
+{
+    Horse { front, back }
+}
+'''
+error = "E0308"
+turns = [
+  { show = "horse(\"Ann\", {1..9})", run = "{ let h = horse(\"Ann\", {1..9}); (h.front, h.back) }" },
+  { show = "horse('x', \"Bo\")", run = "{ let h = horse('x', \"Bo\"); (h.front, h.back) }" },
+  { show = "horse({1..9}, {10..20})", run = "{ let h = horse({1..9}, {10..20}); (h.front, h.back) }" },
+]
+hints = [
+  "Two types that may be different need two letters. In the struct they go behind its name: `struct Horse<F, B>`.",
+  "The function needs them three times: behind its name, for what goes in, and in `Horse<F, B>` for what comes out.",
+  "`fn horse<F, B>(front: F, back: B) -> Horse<F, B>`",
+]
+par = 48
+win = "It fits. It fits everybody, and so now everybody's in it. Somebody has brought sandwiches."
+
+# ----------------------------------------------------------------------------- bound
+
+[[again]]
+of = "critic"
+enter = "\"I've seen this before,\" says the owl. \"The question is only how often. I've been keeping lists.\""
+goal = "`often` says how often `one` is in the list. It should work for every type that you can compare with `==`. For that, `T` needs a trait, and it's called `PartialEq`."
+start = '''
+fn often<T>(list: &[T], one: &T) -> usize {
+    0
+}
+'''
+answer = '''
+fn often<T: PartialEq>(list: &[T], one: &T)
+    -> usize
+{
+    let mut n = 0;
+    for x in list {
+        if x == one {
+            n += 1;
+        }
+    }
+    n
+}
+'''
+turns = [
+  "often(&[3, {4..5}, 3, 5], &3)",
+  "often(&[\"a\", \"boo\"], &\"a\")",
+  "often(&['a', 'a'], &'a')",
+  "often(&[1.5, 2.5], &{3..9}.5)",
+]
+hints = [
+  "First the first line: `T` may only be something that can be compared with `==`, so `<T: PartialEq>`.",
+  "Then go through the list and count. Begin with `let mut n = 0;`, and add 1 each time you find the same.",
+  "`for x in list { if x == one { n += 1; } }`, and `n` as the last line.",
+]
+par = 47
+win = "\"Four times,\" it writes down. \"And it was dreadful each time.\" It'll be back tomorrow. It has a season ticket."
+
+[[again]]
+of = "critic"
+enter = "It has a stamp with a star on it, and it's looking for a reason not to use it."
+goal = "`stars` gives one star for every 10 laughs, but never more than 5. Right now it only knows puppet shows, and it always gives 5. It should take every type that has the trait `Show`."
+given = '''
+trait Show {
+    fn laughs(&self) -> i32;
+}
+struct Puppets { laughs: i32 }
+struct Opera { falls: i32 }
+'''
+hidden = '''
+impl Show for Puppets {
+    fn laughs(&self) -> i32 { self.laughs }
+}
+impl Show for Opera {
+    fn laughs(&self) -> i32 { self.falls * 20 }
+}
+'''
+start = '''
+fn stars(show: &Puppets) -> i32 {
+    5
+}
+'''
+answer = '''
+fn stars<T: Show>(show: &T) -> i32 {
+    (show.laughs() / 10).min(5)
+}
+'''
+error = "E0308"
+turns = [
+  { show = "puppets, {11..39} laughs", run = "stars(&Puppets { laughs: {11..39} })" },
+  { show = "puppets, {70..99} laughs", run = "stars(&Puppets { laughs: {70..99} })" },
+  { show = "opera, one falls down", run = "stars(&Opera { falls: 1 })" },
+  { show = "opera, nobody falls down", run = "stars(&Opera { falls: 0 })" },
+]
+hints = [
+  "`&Puppets` is only one type. Write a letter for it, with the trait as its condition: `<T: Show>`",
+  "Everybody who's a `Show` has `laughs()`. That divided by 10, and `min(5)` for the most.",
+  "`fn stars<T: Show>(show: &T) -> i32 { (show.laughs() / 10).min(5) }`",
+]
+par = 31
+win = "It stamps itself on the forehead, by accident. One star. \"Fair,\" it says."
+
+# ----------------------------------------------------------------------------- dyn
+
+[[again]]
+of = "faces"
+enter = "\"We've brought the family,\" says the one that laughs. \"All of them,\" says the other one, and sighs."
+goal = "`all` goes along the row and collects what each of them `say()`s. Right now it only takes a row of `Happy`. It should take a row with anybody in it who has the trait `Mask`, all mixed up. For that, each of them is in a box."
+start = '''
+fn all(row: &[Happy])
+    -> Vec<String>
+{
+    vec![]
+}
+'''
+answer = '''
+fn all(row: &[Box<dyn Mask>])
+    -> Vec<String>
+{
+    row.iter().map(|m| m.say()).collect()
+}
+'''
+error = "E0308"
+turns = [
+  { show = "happy, sad ({2..9} tears)", run = "all(&[Box::new(Happy), Box::new(Sad { tears: {2..9} })])" },
+  { show = "sad (1), sad (2), happy", run = "all(&[Box::new(Sad { tears: 1 }), Box::new(Sad { tears: 2 }), Box::new(Happy)])" },
+  { show = "nobody", run = "all(&[])" },
+]
+hints = [
+  "What's in the row? Boxes, and in each one somebody who's a `Mask`: `&[Box<dyn Mask>]`",
+  "Then a belt: `row.iter()`, a `map` that asks each of them, and `collect()`.",
+  "`row.iter().map(|m| m.say()).collect()`",
+]
+par = 42
+win = "The whole family laughs and cries at the same time. The neighbours think that it's a play about them."
+
+[[again]]
+of = "faces"
+enter = "Somebody has slipped a note under the door, with the moods for tonight. They read it at the same time, in two directions."
+goal = "Make the row of masks for tonight. For each word in `moods` there's one mask: for `joy` a `Happy`, and for every other word a `Sad`, with as many tears as the word has letters. `len()` counts them. Right now everybody's happy, and that's not a play."
+start = '''
+fn cast(moods: &[&str])
+    -> Vec<Happy>
+{
+    let mut row = vec![];
+    for mood in moods {
+        row.push(Happy);
+    }
+    row
+}
+'''
+answer = '''
+fn cast(moods: &[&str])
+    -> Vec<Box<dyn Mask>>
+{
+    let mut row: Vec<Box<dyn Mask>> =
+        vec![];
+    for mood in moods {
+        if *mood == "joy" {
+            row.push(Box::new(Happy));
+        } else {
+            let tears = mood.len() as i32;
+            let sad = Sad { tears };
+            row.push(Box::new(sad));
+        }
+    }
+    row
+}
+'''
+turns = [
+  { show = "cast(&[\"joy\", \"rain\"])", run = "cast(&[\"joy\", \"rain\"]).iter().map(|m| m.say()).collect::<Vec<_>>()" },
+  { show = "cast(&[\"onions\", \"joy\"])", run = "cast(&[\"onions\", \"joy\"]).iter().map(|m| m.say()).collect::<Vec<_>>()" },
+  { show = "cast(&[])", run = "cast(&[]).iter().map(|m| m.say()).collect::<Vec<_>>()" },
+]
+hints = [
+  "`Happy` and `Sad` are different types. They only fit into one list if each of them is in a box: `Vec<Box<dyn Mask>>`.",
+  "Tell Rust right away what goes into the list: `let mut row: Vec<Box<dyn Mask>> = vec![];`. Then an `if` with an `else`, and a `push` in each of them.",
+  "`row.push(Box::new(Happy))`, or else `row.push(Box::new(Sad { tears: mood.len() as i32 }))`. `mood` is a `&&str`, so compare `*mood == \"joy\"`.",
+]
+par = 99
+win = "One of them weeps six tears over an onion. The other one asks for the recipe."
+
+# ----------------------------------------------------------------------------- next
+
+[[again]]
+of = "drumroll"
+enter = "It wants to be in the newspaper. But how do you write down a drum roll? It has never been a word before."
+goal = "With the trait `Display`, a type says how it looks behind a `{}`. A `Roll` should be `boom` once for each of its `beats`, all in one word, and then a `!`. `\"boom\".repeat(3)` gives you `boomboomboom`. Without any beats, it's only `silence`."
+given = '''
+use std::fmt;
+struct Roll { beats: usize }
+'''
+start = '''
+impl fmt::Display for Roll {
+    fn fmt(&self, f: &mut fmt::Formatter)
+        -> fmt::Result
+    {
+        write!(f, "a drum roll")
+    }
+}
+'''
+answer = '''
+impl fmt::Display for Roll {
+    fn fmt(&self, f: &mut fmt::Formatter)
+        -> fmt::Result
+    {
+        if self.beats == 0 {
+            return write!(f, "silence");
+        }
+        let b = "boom".repeat(self.beats);
+        write!(f, "{b}!")
+    }
+}
+'''
+turns = [
+  { show = "{} with {2..4} beats", run = "format!(\"{}\", Roll { beats: {2..4} })" },
+  { show = "{} with 1 beat", run = "format!(\"{}\", Roll { beats: 1 })" },
+  { show = "{} with no beats", run = "format!(\"{}\", Roll { beats: 0 })" },
+]
+hints = [
+  "`write!(f, ...)` works like `println!`, only that it writes into `f`. And what it gives back is what `fmt` has to give back.",
+  "First the case with no beats: `if self.beats == 0 { return write!(f, \"silence\"); }`",
+  "And then `write!(f, \"{}!\", \"boom\".repeat(self.beats))`",
+]
+par = 62
+win = "It's in the paper, on page nine, below the weather. It cuts it out and hangs it up. It's very quiet for a while."
+
+[[again]]
+of = "drumroll"
+enter = "Now it has got hold of two sticks. It keeps hitting the same side, and the other side is getting jealous."
+goal = "Write a drum roll that never ends: `'L'` for left, then `'R'` for right, then `'L'` again, and so on. `left` says whether the next beat is on the left. After each beat it's the other side's turn. Right now it only ever hits the left."
+given = '''
+struct Sticks { left: bool }
+'''
+start = '''
+impl Iterator for Sticks {
+    type Item = char;
+
+    fn next(&mut self) -> Option<char> {
+        Some('L')
+    }
+}
+'''
+answer = '''
+impl Iterator for Sticks {
+    type Item = char;
+
+    fn next(&mut self) -> Option<char> {
+        self.left = !self.left;
+        if self.left {
+            Some('R')
+        } else {
+            Some('L')
+        }
+    }
+}
+'''
+turns = [
+  { show = "left first, {4..7} beats", run = "Sticks { left: true }.take({4..7}).collect::<String>()" },
+  { show = "right first, {4..7} beats", run = "Sticks { left: false }.take({4..7}).collect::<String>()" },
+  { show = "left first, only one", run = "Sticks { left: true }.take(1).collect::<String>()" },
+]
+hints = [
+  "It never ends, so there's always a `Some`. The question is only: which letter?",
+  "Turn it around for the next time: `self.left = !self.left;`. But then `left` already says who's next, and not who's hitting now.",
+  "`self.left = !self.left;` and then `if self.left { Some('R') } else { Some('L') }`",
+]
+par = 51
+win = "Left, right, left, right. Both sides are happy. The neighbours have moved out."
+
+# ----------------------------------------------------------------------------- the treasure keepers
+
+[[again]]
+of = "choir"
+enter = "Two of them have stepped forward. They want to sing a duet. The other three hold the candles."
+goal = "A `Duet` is as loud as both of its singers together. Right now only two frogs can sing one, and you only hear the first of them. Make it work for any two types that have the trait `Singer`, and they may be different ones: a frog and a hen, or a frog and another duet."
+given = '''
+trait Singer { fn loud(&self) -> i32; }
+struct Frog { size: i32 }
+struct Hen;
+struct Duet<A, B> { a: A, b: B }
+'''
+hidden = '''
+impl Singer for Frog {
+    fn loud(&self) -> i32 { self.size }
+}
+impl Singer for Hen {
+    fn loud(&self) -> i32 { 7 }
+}
+'''
+start = '''
+impl Singer for Duet<Frog, Frog> {
+    fn loud(&self) -> i32 {
+        self.a.loud()
+    }
+}
+'''
+answer = '''
+impl<A: Singer, B: Singer> Singer
+    for Duet<A, B>
+{
+    fn loud(&self) -> i32 {
+        self.a.loud() + self.b.loud()
+    }
+}
+'''
+error = "E0599"
+turns = [
+  { show = "frog {2..9} and frog 3", run = "Duet { a: Frog { size: {2..9} }, b: Frog { size: 3 } }.loud()" },
+  { show = "hen and frog {2..9}", run = "Duet { a: Hen, b: Frog { size: {2..9} } }.loud()" },
+  { show = "hen and (hen and frog 1)", run = "Duet { a: Hen, b: Duet { a: Hen, b: Frog { size: 1 } } }.loud()" },
+]
+hints = [
+  "Two types that may be different, so two letters, and each one with its own condition.",
+  "They come right behind the `impl`, and then you use them further back: `impl<A: Singer, B: Singer> Singer for Duet<A, B>`",
+  "And inside: `self.a.loud() + self.b.loud()`",
+]
+par = 45
+win = "It's about a pond. Everybody weeps, the candles too. At the end the hen lays an egg, and that's the encore."
+
+[[again]]
+of = "choir"
+enter = "\"Who's the loudest?\" That was the wrong question. Now they're all trying to show you, at once."
+goal = "`loudest` gives back whoever is the loudest in the row. It should work for a row of any type that has the trait `Singer`. If there's nobody in the row, it's `None`. `max_by_key` finds the biggest one. You only have to tell it what to go by."
+given = '''
+trait Singer { fn loud(&self) -> i32; }
+struct Frog { size: i32 }
+struct Hen { eggs: i32 }
+'''
+hidden = '''
+impl Singer for Frog {
+    fn loud(&self) -> i32 { self.size }
+}
+impl Singer for Hen {
+    fn loud(&self) -> i32 { 20 - self.eggs }
+}
+'''
+start = '''
+fn loudest(row: Vec<Frog>)
+    -> Option<Frog>
+{
+    None
+}
+'''
+answer = '''
+fn loudest<T: Singer>(row: Vec<T>)
+    -> Option<T>
+{
+    row.into_iter()
+        .max_by_key(|s| s.loud())
+}
+'''
+error = "E0308"
+turns = [
+  { show = "frogs 3, {5..9}, 4", run = "loudest(vec![Frog { size: 3 }, Frog { size: {5..9} }, Frog { size: 4 }]).map(|f| f.size)" },
+  { show = "hens, {2..5} and 9 eggs", run = "loudest(vec![Hen { eggs: {2..5} }, Hen { eggs: 9 }]).map(|h| h.eggs)" },
+  { show = "no frogs at all", run = "loudest(Vec::<Frog>::new()).map(|f| f.size)" },
+]
+hints = [
+  "`Frog` is only one type. You need a letter with a condition: `<T: Singer>`",
+  "You hand somebody out of the row for good, so go through it with `into_iter()` and not with `iter()`. `max_by_key` already gives you an `Option`.",
+  "`row.into_iter().max_by_key(|s| s.loud())`",
+]
+par = 39
+win = "It's the small one at the end of the second bench. The others carry it around the hall. It's still singing."
+
+[[again]]
+of = "quickchange"
+enter = "A feather floats down. \"I was a duck a moment ago,\" it calls from behind the screen. \"Don't look, I'm nearly a swan.\""
+goal = "With the trait `From`, one type can become another. Make a `Swan` out of a `Duck`: it keeps its name and its age, but the age is called `years` with a swan. It's what you do all day on a server, when a row from the database becomes the answer that you send out."
+given = '''
+struct Duck { name: String, age: i32 }
+struct Swan { name: String, years: i32 }
+'''
+hidden = ""
+start = '''
+// Nobody knows yet how to become a swan.
+'''
+answer = '''
+impl From<Duck> for Swan {
+    fn from(d: Duck) -> Swan {
+        Swan { name: d.name, years: d.age }
+    }
+}
+'''
+error = "E0277"
+turns = [
+  { show = "duck Bo, {1..9} years", run = "{ let s: Swan = Duck { name: \"Bo\".into(), age: {1..9} }.into(); (s.name, s.years) }" },
+  { show = "duck Ida, {10..20} years", run = "{ let s = Swan::from(Duck { name: \"Ida\".into(), age: {10..20} }); (s.name, s.years) }" },
+]
+hints = [
+  "What does it come from, and what does it turn into? `impl From<Duck> for Swan`",
+  "In there goes one function, and it's called `from`. A duck goes in, and a swan comes out: `fn from(d: Duck) -> Swan`",
+  "`Swan { name: d.name, years: d.age }` is the whole body.",
+]
+par = 34
+win = "A swan steps out from behind the screen. It quacks. \"One moment,\" it says, and goes back in."
+
+[[again]]
+of = "quickchange"
+enter = "\"What size are you?\" it asks from behind the screen, and throws out a tape measure. It's 300 long, and it bites."
+goal = "Make a `Size` out of a number. Up to 10 it's an `S`, up to 20 it's an `M`, and everything above that is an `L`. If `Size` has the trait `From<i32>`, everybody can write `Size::from(12)`, or simply `12.into()`."
+given = '''
+enum Size { S, M, L }
+'''
+hidden = ""
+start = '''
+impl From<i32> for Size {
+    fn from(n: i32) -> Size {
+        Size::S
+    }
+}
+'''
+answer = '''
+impl From<i32> for Size {
+    fn from(n: i32) -> Size {
+        match n {
+            ..=10 => Size::S,
+            ..=20 => Size::M,
+            _ => Size::L,
+        }
+    }
+}
+'''
+turns = [
+  { show = "Size::from({2..9})", run = "match Size::from({2..9}) { Size::S => 'S', Size::M => 'M', Size::L => 'L' }" },
+  { show = "Size::from(10)", run = "match Size::from(10) { Size::S => 'S', Size::M => 'M', Size::L => 'L' }" },
+  { show = "Size::from(11)", run = "match Size::from(11) { Size::S => 'S', Size::M => 'M', Size::L => 'L' }" },
+  { show = "20.into()", run = "match 20.into() { Size::S => 'S', Size::M => 'M', Size::L => 'L' }" },
+  { show = "{21..99}.into()", run = "match {21..99}.into() { Size::S => 'S', Size::M => 'M', Size::L => 'L' }" },
+]
+hints = [
+  "The first line is right already. Only the body has to choose, with an `if` or with a `match`.",
+  "With `if`: first ask for up to 10, then `else if` for up to 20, and the rest is an `L`.",
+  "`if n <= 10 { Size::S } else if n <= 20 { Size::M } else { Size::L }`",
+]
+par = 46
+win = "\"An L!\" it calls. \"I haven't got an L.\" It becomes one. It takes up the whole room."
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-dance"
+enter = "It wants to come down the big staircase, like the stars do. It has put a feather behind its ear."
+goal = "Four beats bring the golem down one step: `Go`, turn `Right`, `Go`, turn `Left`. Then it starts from the beginning. `beat` counts them, and it starts at 0. `beat % 4` is what's left over when you divide by 4: 0, 1, 2, 3, and then 0 again. The dance never ends by itself, the star does that."
+map = '''
+#######
+#>.####
+##..###
+###..##
+####.*#
+#######
+'''
+given = '''
+enum Act { Go, Left, Right }
+struct Dance { beat: i32 }
+'''
+start = '''
+impl Iterator for Dance {
+    type Item = Act;
+    fn next(&mut self) -> Option<Act> {
+        self.beat += 1;
+        Some(Act::Go)
+    }
+}
+'''
+answer = '''
+impl Iterator for Dance {
+    type Item = Act;
+    fn next(&mut self) -> Option<Act> {
+        self.beat += 1;
+        match self.beat % 4 {
+            2 => Some(Act::Right),
+            0 => Some(Act::Left),
+            _ => Some(Act::Go),
+        }
+    }
+}
+'''
+arena = '''
+fn room(steps: usize) -> String {
+    let mut rows = vec![vec!['#'; steps + 3]; steps + 2];
+    for i in 1..=steps {
+        rows[i][i] = '.';
+        rows[i][i + 1] = '.';
+    }
+    rows[1][1] = '>';
+    rows[steps][steps + 1] = '*';
+    rows.into_iter().map(|r| r.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n")
+}
+
+pub fn fight() {
+    for steps in [2, {4..6}] {
+        round(format!("A staircase with {steps} steps."));
+        golem::enter(&room(steps));
+        let mut beats = 0;
+        for act in (Dance { beat: 0 }).take(40) {
+            beats += 1;
+            match act {
+                Act::Go => golem::step(),
+                Act::Left => golem::turn(3),
+                Act::Right => golem::turn(1),
+            }
+            if golem::here() == '*' {
+                break;
+            }
+        }
+        if golem::here() != '*' {
+            lose(match beats {
+                0 => "`next` gave back `None`, so there's no dance. It stays where it is and smiles.",
+                40 => "Forty beats, and it still isn't there. It has to hold on to the wall.",
+                _ => "The music stops. The golem stands on the stairs and doesn't know what to do.",
+            });
+            return;
+        }
+    }
+    win("It's down. It throws the feather into the hall. The hall is empty, but it has practised that bit.");
+}
+'''
+hints = [
+  "`beat` is already 1 when it's the first beat. So 1 is `Go`, 2 is `Right`, 3 is `Go`, and 4 is `Left`. But 4 % 4 is 0.",
+  "A `match` on `self.beat % 4`, with an arm for 2, one for 0, and `_` for the two that only go.",
+  "`match self.beat % 4 { 2 => Some(Act::Right), 0 => Some(Act::Left), _ => Some(Act::Go) }`",
+]
+par = 66
+win = "It's down. It throws the feather into the hall. The hall is empty, but it has practised that bit."
+
+[[again]]
+of = "golem-dance"
+enter = "This time it has got a real dance, written down by somebody who knew what they were doing. It holds it the wrong way round."
+goal = "The golem takes `left` steps. Then it turns right, and the first number in `sides` says how many steps come next. `self.sides.remove(0)` takes that number out and gives it to you. If there are no steps left and no numbers either, the dance is over: `None`. It has to end exactly on the star."
+map = '''
+########
+#>.....#
+######.#
+##*###.#
+##.....#
+########
+'''
+given = '''
+enum Act { Go, Right }
+struct Dance { left: i32, sides: Vec<i32> }
+'''
+start = '''
+impl Iterator for Dance {
+    type Item = Act;
+    fn next(&mut self) -> Option<Act> {
+        if self.left > 0 {
+            self.left -= 1;
+            return Some(Act::Go);
+        }
+        None
+    }
+}
+'''
+answer = '''
+impl Iterator for Dance {
+    type Item = Act;
+    fn next(&mut self) -> Option<Act> {
+        if self.left > 0 {
+            self.left -= 1;
+            return Some(Act::Go);
+        }
+        if self.sides.is_empty() {
+            return None;
+        }
+        self.left = self.sides.remove(0);
+        Some(Act::Right)
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let dances: [(&str, i32, &[i32]); 2] = [
+        ("########\n#>.....#\n######.#\n##*###.#\n##.....#\n########", 5, &[3, 4, 1]),
+        ("######\n#>..##\n###.##\n###.##\n###*##\n######", 2, &[3]),
+    ];
+    for (room, left, sides) in dances {
+        let sides = sides.to_vec();
+        round(format!("The dance goes: {left}, then {sides:?}."));
+        golem::enter(room);
+        let mut beats = 0;
+        for act in (Dance { left, sides }).take(40) {
+            beats += 1;
+            match act {
+                Act::Go => golem::step(),
+                Act::Right => golem::turn(1),
+            }
+        }
+        if beats == 40 {
+            lose("Forty beats, and `next` still hasn't said `None`. It has to hold on to the wall.");
+            return;
+        }
+        golem::check();
+        say("The last step, and it stands on the star. It holds its breath, just like in the poster.");
+    }
+    win("It rolls up the paper and gives it to you. On the back there's a recipe for soup.");
+}
+'''
+hints = [
+  "The first part is right: as long as there are steps `left`, it goes. What comes after that is missing.",
+  "If `self.sides.is_empty()`, it's over, so `return None;`. Or else the next number goes into `self.left`.",
+  "`if self.sides.is_empty() { return None; }`, then `self.left = self.sides.remove(0);` and `Some(Act::Right)`",
+]
+par = 79
+win = "It rolls up the paper and gives it to you. On the back there's a recipe for soup."
+
+# ----------------------------------------------------------------------------- strays
+
+[[again]]
+of = "psst"
+enter = "\"Psst!\" The nose comes out of the box. \"She has got two jobs! That's not in the script!\""
+goal = "The hen has learned two traits, and both of them have a function called `shout`. So Rust doesn't know which of them you mean with `h.shout()`. `loud` should give back what she shouts as an `Actor`. You may change one line."
+given = '''
+trait Actor { fn shout(&self) -> String; }
+trait Cook { fn shout(&self) -> String; }
+struct Hen { eggs: i32 }
+'''
+hidden = '''
+impl Actor for Hen {
+    fn shout(&self) -> String { "To be or not to be!".into() }
+}
+impl Cook for Hen {
+    fn shout(&self) -> String { format!("{} eggs, please!", self.eggs) }
+}
+'''
+start = '''
+fn loud(h: &Hen) -> String {
+    h.shout()
+}
+'''
+answer = '''
+fn loud(h: &Hen) -> String {
+    Actor::shout(h)
+}
+'''
+error = "E0034"
+edits = 1
+turns = [{ show = "loud(&hen)", run = "loud(&Hen { eggs: {2..9} })" }]
+hints = [
+  "A function in a trait can also be called by its full name. Then the trait stands in front.",
+  "With the full name there's no dot. The hen goes between the brackets.",
+  "`Actor::shout(h)`",
+]
+par = 18
+win = "\"To be,\" it whispers, \"or not to be.\" Then it checks. \"Yes. That's what it says here.\""
+
+[[again]]
+of = "psst"
+enter = "\"Psst!\" it goes. \"You're asking the wrong one! She doesn't know that! They all have it!\""
+goal = "Every type with the trait `Play` has a `title`. But look closely: there's no `self` between its brackets. So it belongs to the type itself and not to one single hen, and you can't ask for it with a dot. You may change one line."
+given = '''
+trait Play {
+    fn title() -> String;
+}
+struct Hen;
+impl Play for Hen {
+    fn title() -> String {
+        "The Egg".into()
+    }
+}
+'''
+start = '''
+fn poster(day: i32) -> String {
+    format!("{}, May {day}", Hen.title())
+}
+'''
+answer = '''
+fn poster(day: i32) -> String {
+    format!("{}, May {day}", Hen::title())
+}
+'''
+error = "E0599"
+edits = 1
+turns = ["poster(3)", "poster({4..30})"]
+hints = [
+  "You've called functions like that before: `Vec::new()` and `String::from(...)` have no `self` either.",
+  "First the type, then `::`, then the function.",
+  "`Hen::title()`",
+]
+par = 21
+win = "\"The Egg,\" it whispers. \"In three acts.\" It has read it. It cries at the end, every time."
+
+[[again]]
+of = "popcorn"
+enter = "Pop! Now there are two of them. They look at each other, and then at you. They want to know how you did that."
+goal = "`twice` gets one thing and should give back two of them. But if you give it away once, it's gone, and you can't give it away again. Give back a copy in one of the two places. For that, `T` needs the trait `Clone`. You may change two lines."
+start = '''
+fn twice<T>(one: T) -> (T, T) {
+    (one, one)
+}
+'''
+answer = '''
+fn twice<T: Clone>(one: T) -> (T, T) {
+    (one.clone(), one)
+}
+'''
+error = "E0382"
+edits = 2
+turns = [
+  "twice({3..9})",
+  { show = "twice(a String)", run = "twice(String::from(\"pop\"))" },
+  "twice('x')",
+]
+hints = [
+  "Not every type can be copied. So say in the first line that `T` has to know how: `<T: Clone>`",
+  "The copy has to be made before you give the thing itself away. So it goes first.",
+  "`(one.clone(), one)`",
+]
+par = 29
+win = "Pop. Four. Pop. Eight. You'd better go now."
+
+[[again]]
+of = "popcorn"
+enter = "It has jumped into the ticket machine. Now something comes out of there for everything that you put in."
+goal = "`label` puts anything between two signs: 7 becomes `<7>`. But not every type knows how it looks behind a `{}`. So you have to say that `T` has the trait for that. It's called `Display`, and it's in `std::fmt`. You may change one line."
+start = '''
+fn label<T>(one: T)
+    -> String
+{
+    format!("<{one}>")
+}
+'''
+answer = '''
+fn label<T: std::fmt::Display>(one: T)
+    -> String
+{
+    format!("<{one}>")
+}
+'''
+error = "E0277"
+edits = 1
+turns = ["label({2..9})", "label(\"salty\")", "label('x')", "label(1.5)"]
+hints = [
+  "Rust tells you what's missing. In the line with `help` it even says how to write it.",
+  "The condition for `T` goes right behind it, after a `:`.",
+  "`fn label<T: std::fmt::Display>(one: T) -> String {`",
+]
+par = 24
+win = "It prints a ticket for itself. Row 1, seat 1. It sits down on it and is very quiet, for once."
+
+[[again]]
+of = "spotlight"
+enter = "It looks for somebody on the stage. There's nobody. It looks at you. \"Then bring me one,\" it seems to say."
+goal = "`star` should give back somebody who has the trait `Actor`. But `dyn Actor` alone could be of any size, and Rust can't hand out something if it doesn't know how big it is. Put the hen into a box: a box is always the same size. You may change two lines."
+start = '''
+fn star(eggs: i32) -> dyn Actor {
+    Hen { eggs }
+}
+'''
+answer = '''
+fn star(eggs: i32) -> Box<dyn Actor> {
+    Box::new(Hen { eggs })
+}
+'''
+error = "E0746"
+edits = 2
+turns = [
+  { show = "star({2..9}).name()", run = "star({2..9}).name()" },
+  { show = "star({10..30}).name()", run = "star({10..30}).name()" },
+]
+hints = [
+  "A borrow would be the right size too. But the hen is made in here, so she'd be gone at the end of the function.",
+  "In the first line it says what comes out: `Box<dyn Actor>`.",
+  "`Box::new(Hen { eggs })` puts her in.",
+]
+par = 24
+win = "The hen comes out of the box, blinks, and bows. The light follows her all the way to the exit. And then home."
+
+[[again]]
+of = "spotlight"
+enter = "Now it shines at a whole row of boxes. Something rustles in there. It'd love to know what."
+goal = "`lit` wants to borrow an `Actor`. But `cast[0]` is a box, and a box isn't an actor, even if there's one in it. `as_ref()` gives you a borrow of what's inside a box. You may change one line."
+given = '''
+trait Actor { fn name(&self) -> String; }
+
+fn lit(who: &dyn Actor) -> String {
+    format!("Look: {}!", who.name())
+}
+'''
+hidden = '''
+struct Ham;
+struct Hen { eggs: i32 }
+impl Actor for Ham {
+    fn name(&self) -> String { "a ham".into() }
+}
+impl Actor for Hen {
+    fn name(&self) -> String { format!("a hen with {} eggs", self.eggs) }
+}
+'''
+start = '''
+fn first(cast: &[Box<dyn Actor>])
+    -> String
+{
+    lit(&cast[0])
+}
+'''
+answer = '''
+fn first(cast: &[Box<dyn Actor>])
+    -> String
+{
+    lit(cast[0].as_ref())
+}
+'''
+error = "E0277"
+edits = 1
+turns = [
+  { show = "first(ham, hen)", run = "first(&[Box::new(Ham), Box::new(Hen { eggs: 2 })])" },
+  { show = "first(hen), {2..9} eggs", run = "first(&[Box::new(Hen { eggs: {2..9} })])" },
+]
+hints = [
+  "`&cast[0]` is a borrow of the box. You need a borrow of whoever's in it.",
+  "`as_ref()` already gives you a borrow, so you don't need the `&` any more.",
+  "`lit(cast[0].as_ref())`",
+]
+par = 29
+win = "A ham looks out of the first box, straight into the light. It has waited for this all its life."
+
+[[again]]
+of = "extra"
+enter = "\"I want to be an extra with EXTRA,\" it says. It has clearly been thinking about that sentence."
+goal = "With `derive`, a plain `Extra` has 0 lives, and that isn't many. A new one should have 3 `lives` and no name. For that, `derive` is no use any more. Write the trait `Default` for it yourself: it has one function, `fn default() -> Extra`, and that gives back what a plain one looks like."
+start = '''
+#[derive(Default)]
+struct Extra {
+    name: String,
+    lives: i32,
+}
+'''
+answer = '''
+struct Extra {
+    name: String,
+    lives: i32,
+}
+
+impl Default for Extra {
+    fn default() -> Extra {
+        let name = String::new();
+        Extra { name, lives: 3 }
+    }
+}
+'''
+turns = [
+  { show = "Extra::default().lives", run = "Extra::default().lives" },
+  { show = "Extra::default().name", run = "Extra::default().name" },
+]
+hints = [
+  "The trait can only be there once. So the line with the `derive` has to go.",
+  "Below the struct comes `impl Default for Extra { ... }`, and in there the one function from the task.",
+  "`fn default() -> Extra { Extra { name: String::new(), lives: 3 } }`",
+]
+par = 43
+win = "It falls over, gets up again, and falls over again. \"One left,\" it says happily."
+
+[[again]]
+of = "extra"
+enter = "It has a form in its hand, and most of it is empty. \"They told me to fill in what I know,\" it says."
+goal = "`hat` and `lines` may both be missing. If one of them is, it should be plain: an empty text, or a 0. Right now `unwrap` stops the program there. With the trait `Default`, every type knows how it looks when it's plain, and `unwrap_or_default()` uses that. You may change two lines."
+start = '''
+fn read(hat: Option<String>,
+    lines: Option<i32>) -> (String, i32)
+{
+    (hat.unwrap(),
+        lines.unwrap())
+}
+'''
+answer = '''
+fn read(hat: Option<String>,
+    lines: Option<i32>) -> (String, i32)
+{
+    (hat.unwrap_or_default(),
+        lines.unwrap_or_default())
+}
+'''
+edits = 2
+turns = [
+  { show = "a top hat, no lines", run = "read(Some(\"top hat\".into()), None)" },
+  { show = "no hat, {2..9} lines", run = "read(None, Some({2..9}))" },
+  { show = "nothing at all", run = "read(None, None)" },
+]
+hints = [
+  "`unwrap_or(...)` wants to know from you what to take if there's nothing. This one asks the type.",
+  "It works for a `String` and for an `i32`, because both of them have the trait `Default`.",
+  "`hat.unwrap_or_default()` and `lines.unwrap_or_default()`",
+]
+par = 38
+win = "It hands in the form. Name: empty. Hat: empty. Lines: 0. Under \"remarks\" it has drawn a tree."
+
+[[again]]
+of = "nope-uncle"
+enter = "\"In my day,\" he says, \"we had only half a script, and we were PROUD of it.\""
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0046`. You get that when a type only learns a part of what the trait asks for. This clown has learned all of it. Change that."
+start = '''
+trait Actor {
+    fn enter(&self) -> i32;
+    fn leave(&self) -> i32;
+}
+struct Clown;
+impl Actor for Clown {
+    fn enter(&self) -> i32 { 1 }
+    fn leave(&self) -> i32 { 2 }
+}
+'''
+answer = '''
+trait Actor {
+    fn enter(&self) -> i32;
+    fn leave(&self) -> i32;
+}
+struct Clown;
+impl Actor for Clown {
+    fn enter(&self) -> i32 { 1 }
+}
+'''
+wants = "E0046"
+hints = [
+  "The trait asks for two functions. What happens if somebody only has one of them?",
+  "Something has to go. Or the trait asks for one more, that works too.",
+  "Take out the line with `fn leave` in the `impl` block.",
+]
+par = 42
+win = "The clown comes on and never leaves. He's still there on Tuesday. \"ART!\" shouts the uncle."
+
+[[again]]
+of = "nope-uncle"
+enter = "\"I never kept to the script either,\" he says. \"I had IDEAS.\" He looks at you, full of hope."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0407`. You get that when a type wants to add a function to a trait, and the trait doesn't have it. This clown keeps to what the trait asks for. Give him an idea of his own."
+start = '''
+trait Actor {
+    fn enter(&self) -> i32;
+}
+struct Clown;
+impl Actor for Clown {
+    fn enter(&self) -> i32 { 1 }
+}
+'''
+answer = '''
+trait Actor {
+    fn enter(&self) -> i32;
+}
+struct Clown;
+impl Actor for Clown {
+    fn enter(&self) -> i32 { 1 }
+    fn juggle(&self) -> i32 { 3 }
+}
+'''
+wants = "E0407"
+hints = [
+  "In an `impl` for a trait, there may only be functions that are in the trait too.",
+  "So write one more into it, with any name you like.",
+  "`fn juggle(&self) -> i32 { 3 }`, right below `enter`.",
+]
+par = 44
+win = "\"THAT'S not in the script!\" shouts Rust. \"BRAVO!\" shouts the uncle. For him, that's the same thing."
+
+# ----------------------------------------------------------------------------- the boss
+
+[[again]]
+of = "coat-inside"
+enter = "The coat bulges in one place, and then in another. \"No, ME,\" says a voice. \"I'm the strong one.\""
+goal = "Who's the strongest one in the coat? Give back the `name()` of whoever has the biggest `hit()`. If the coat is empty, it's `nobody`. They're all of different types, but each of them is a `Foe`, and each of them is in a box."
+given = '''
+trait Foe {
+    fn hit(&self) -> i32;
+    fn name(&self) -> String;
+}
+'''
+hidden = '''
+struct Blob;
+struct Rat { cheese: i32 }
+struct Bat;
+impl Foe for Blob {
+    fn hit(&self) -> i32 { 3 }
+    fn name(&self) -> String { "Gary".into() }
+}
+impl Foe for Rat {
+    fn hit(&self) -> i32 { self.cheese }
+    fn name(&self) -> String { format!("the rat, with {} cheeses", self.cheese) }
+}
+impl Foe for Bat {
+    fn hit(&self) -> i32 { 7 }
+    fn name(&self) -> String { "the bat".into() }
+}
+'''
+start = '''
+fn boss(inside: &[Box<dyn Foe>])
+    -> String
+{
+    inside[0].name()
+}
+'''
+answer = '''
+fn boss(inside: &[Box<dyn Foe>])
+    -> String
+{
+    let all = inside.iter();
+    match all.max_by_key(|f| f.hit()) {
+        Some(f) => f.name(),
+        None => "nobody".into(),
+    }
+}
+'''
+turns = [
+  { show = "Gary, rat {4..6}, bat", run = "boss(&[Box::new(Blob), Box::new(Rat { cheese: {4..6} }), Box::new(Bat)])" },
+  { show = "Gary, rat {8..20}, bat", run = "boss(&[Box::new(Blob), Box::new(Rat { cheese: {8..20} }), Box::new(Bat)])" },
+  { show = "bat, rat 1", run = "boss(&[Box::new(Bat), Box::new(Rat { cheese: 1 })])" },
+  { show = "an empty coat", run = "boss(&[])" },
+]
+hints = [
+  "`max_by_key` finds the biggest one, and you tell it what to go by: `max_by_key(|f| f.hit())`",
+  "What comes out is an `Option`, because the coat may be empty. A `match` can deal with both.",
+  "`Some(f) => f.name(), None => \"nobody\".into()`",
+]
+par = 62
+win = "\"TOLD you,\" says one of the voices. There's some shoving, and then a button comes off."
+
+[[again]]
+of = "coat-inside"
+enter = "\"We are one grown-up person,\" says the coat again. It says it as if somebody had written it down for it."
+goal = "If a coat is full of foes, then the `Coat` is a `Foe` too. Give it the trait. It hits as hard as all of them together. And it's `awake` as soon as any one of them is. `any` answers that: it goes along a row and asks everybody the same question."
+given = '''
+trait Foe {
+    fn hit(&self) -> i32;
+    fn awake(&self) -> bool;
+}
+struct Coat { inside: Vec<Box<dyn Foe>> }
+'''
+hidden = '''
+struct Blob;
+struct Rat { cheese: i32 }
+impl Foe for Blob {
+    fn hit(&self) -> i32 { 3 }
+    fn awake(&self) -> bool { false }
+}
+impl Foe for Rat {
+    fn hit(&self) -> i32 { self.cheese }
+    fn awake(&self) -> bool { self.cheese > 2 }
+}
+'''
+start = '''
+impl Foe for Coat {
+    fn hit(&self) -> i32 {
+        0
+    }
+    fn awake(&self) -> bool {
+        true
+    }
+}
+'''
+answer = '''
+impl Foe for Coat {
+    fn hit(&self) -> i32 {
+        let all = self.inside.iter();
+        all.map(|f| f.hit()).sum()
+    }
+    fn awake(&self) -> bool {
+        let mut all = self.inside.iter();
+        all.any(|f| f.awake())
+    }
+}
+'''
+turns = [
+  { show = "Gary, rat {3..9}: hit()", run = "Coat { inside: vec![Box::new(Blob), Box::new(Rat { cheese: {3..9} })] }.hit()" },
+  { show = "Gary, rat {3..9}: awake()", run = "Coat { inside: vec![Box::new(Blob), Box::new(Rat { cheese: {3..9} })] }.awake()" },
+  { show = "Gary, rat 1: awake()", run = "Coat { inside: vec![Box::new(Blob), Box::new(Rat { cheese: 1 })] }.awake()" },
+  { show = "coat in a coat: hit()", run = "Coat { inside: vec![Box::new(Blob), Box::new(Coat { inside: vec![Box::new(Rat { cheese: {3..9} }), Box::new(Blob)] })] }.hit()" },
+]
+hints = [
+  "Both functions go along `self.inside`, and each of them asks every single one the question that it was asked itself.",
+  "`hit` adds up: a `map`, and then `sum()`. `awake` only wants to know whether there's one: `any(|f| ...)`",
+  "`self.inside.iter().map(|f| f.hit()).sum()` and `self.inside.iter().any(|f| f.awake())`",
+]
+par = 79
+win = "The coat puts on a second coat. Now it's six in there. \"Even more grown up,\" it says."
+
+[[again]]
+of = "coat"
+enter = "Now they're singing. All three of them, in the dark, in the same coat. Every verse is one line longer than the last."
+goal = """
+The coat sings, and you answer with an `Iterator`: each round, `next` says what you do. In a verse with 3 lines come
+3 attacks: the first from above, the second from below, the third from above again. From above: `Duck`. From below:
+`Jump`. After the last line it breathes in, and that's when you `Throw`. Then comes a verse with one line more.
+`verse` is how many lines this one has, and `done` is how many are over. Three pies are enough.
+"""
+given = '''
+enum Act { Duck, Jump, Throw }
+struct Me { verse: i32, done: i32 }
+'''
+start = '''
+impl Iterator for Me {
+    type Item = Act;
+
+    fn next(&mut self) -> Option<Act> {
+        Some(Act::Duck)
+    }
+}
+'''
+answer = '''
+impl Iterator for Me {
+    type Item = Act;
+
+    fn next(&mut self) -> Option<Act> {
+        if self.done == self.verse {
+            self.verse += 1;
+            self.done = 0;
+            return Some(Act::Throw);
+        }
+        self.done += 1;
+        if self.done % 2 == 1 {
+            Some(Act::Duck)
+        } else {
+            Some(Act::Jump)
+        }
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut coat) = (10, 24);
+    begin(me, coat);
+    let first = {1..3};
+    let mut fighter = Me { verse: first, done: 0 };
+    for verse in first..first + 3 {
+        for line in 1..=verse + 1 {
+            let high = line % 2 == 1;
+            let breath = line > verse;
+            stage::looks(if breath { "coat" } else if high { "coat-bat" } else { "coat-rat" });
+            round(match (breath, high) {
+                (true, _) => format!("The verse with {verse} lines is over. It breathes in."),
+                (_, true) => format!("Verse with {verse}, line {line}. It comes from above."),
+                _ => format!("Verse with {verse}, line {line}. It comes from below."),
+            });
+            let act = fighter.next();
+            called("next()", match act {
+                Some(Act::Duck) => "Some(Duck)",
+                Some(Act::Jump) => "Some(Jump)",
+                Some(Act::Throw) => "Some(Throw)",
+                None => "None",
+            });
+            match act {
+                Some(Act::Throw) if breath => {
+                    coat -= 8;
+                    throw_at_foe("pie", 8, coat.max(0), "Right into the high C. All three of them swallow.");
+                }
+                _ if breath => say("It breathes in and out, and nothing happens. That would have been the moment."),
+                Some(Act::Duck) if high => dodge("over you", "It flies over your head, and it's nearly in tune."),
+                Some(Act::Jump) if !high => dodge("under you", "It rolls through under your feet, two notes too low."),
+                _ => {
+                    me -= 5;
+                    hurt_hero(5, me.max(0), match (act, high) {
+                        (None, _) => "Your `next` has nothing more to say, and you just stand there.",
+                        (Some(Act::Throw), _) => "The pie flies into the third row, and then it gets you.",
+                        (_, true) => "It comes from above, and you didn't duck.",
+                        _ => "It comes from below, and you didn't jump.",
+                    });
+                }
+            }
+            if coat <= 0 {
+                stage::looks("coat");
+                win("The last note is a hiccup. The coat falls open, and all three of them bow. It was a very short song.");
+                return;
+            }
+            if me <= 0 {
+                lose(format!("You lie on the stage, and they sing on. It still had {coat} health."));
+                return;
+            }
+        }
+    }
+    lose(format!("The song is over. It still had {coat} health."));
+}
+'''
+hints = [
+  "Two cases. Either the verse is over, so `self.done == self.verse`: then you `Throw`, and a longer verse begins. Or there's one more line.",
+  "For a new line, `self.done += 1;`. If `done` is odd now, so `self.done % 2 == 1`, it comes from above. Or else from below.",
+  "When the verse is over: `self.verse += 1; self.done = 0; return Some(Act::Throw);`",
+]
+par = 86
+win = "The last note is a hiccup. The coat falls open, and all three of them bow. It was a very short song."
+
+[[again]]
+of = "coat"
+enter = "They've sent for the relatives. Out of the coat look heads in every size, and a few of them are asleep."
+goal = """
+Each round, some of them look out of the coat, and that's the `row`. You can hold one of them off: give back its place,
+counted from 0. Then its blow hits the coat instead of you. All the others that are `awake()` hit you. So pick the one
+with the biggest `hit()`, but only among those who are awake: whoever you wake up gets angry. If they're all asleep,
+give back `None`. `max_by_key` finds the biggest one.
+"""
+given = '''
+trait Foe {
+    fn hit(&self) -> i32;
+    fn awake(&self) -> bool;
+}
+'''
+start = '''
+fn pick(row: &[Box<dyn Foe>])
+    -> Option<usize>
+{
+    Some(0)
+}
+'''
+answer = '''
+fn pick(row: &[Box<dyn Foe>])
+    -> Option<usize>
+{
+    (0..row.len())
+        .filter(|i| row[*i].awake())
+        .max_by_key(|i| row[*i].hit())
+}
+'''
+arena = '''
+struct Blob(i32, bool);
+struct Rat(i32, bool);
+struct Bat(i32, bool);
+impl Foe for Blob {
+    fn hit(&self) -> i32 { self.0 }
+    fn awake(&self) -> bool { self.1 }
+}
+impl Foe for Rat {
+    fn hit(&self) -> i32 { self.0 }
+    fn awake(&self) -> bool { self.1 }
+}
+impl Foe for Bat {
+    fn hit(&self) -> i32 { self.0 }
+    fn awake(&self) -> bool { self.1 }
+}
+
+pub fn fight() {
+    // Your health, its health, and who looks out: how hard, and awake?
+    let (mut me, mut coat, rows): (i32, i32, [&[(i32, bool)]; 8]) = match {0..2} {
+        0 => (24, 41, [&[(5, false), (3, true), (4, true)], &[(5, true), (2, false), (9, true)], &[(4, false), (3, false)], &[(2, true), (5, true), (8, true)], &[(8, true), (6, true)], &[(6, false), (2, false)], &[(2, false), (4, true)], &[(7, true), (9, true), (6, false)]]),
+        1 => (25, 47, [&[(7, false), (5, true), (9, true)], &[(9, false), (6, false), (2, false)], &[(6, false), (5, false), (8, false)], &[(3, true), (9, true), (6, true)], &[(3, false), (3, false), (6, true)], &[(5, true), (8, true), (3, false)], &[(3, true), (9, true)], &[(8, false), (7, true)]]),
+        _ => (33, 36, [&[(8, true), (9, true), (3, true)], &[(7, true), (6, true), (2, false)], &[(7, false), (4, true), (6, true)], &[(4, true), (6, true)], &[(5, false), (3, false), (4, false)], &[(5, true), (6, true)], &[(8, false), (6, false), (6, false)], &[(5, false), (2, true), (3, true)]]),
+    };
+    begin(me, coat);
+    for (i, heads) in rows.into_iter().enumerate() {
+        let row: Vec<Box<dyn Foe>> = heads
+            .iter()
+            .enumerate()
+            .map(|(n, &(hit, awake))| -> Box<dyn Foe> {
+                match (n + i) % 3 {
+                    0 => Box::new(Blob(hit, awake)),
+                    1 => Box::new(Rat(hit, awake)),
+                    _ => Box::new(Bat(hit, awake)),
+                }
+            })
+            .collect();
+        let words: Vec<String> = heads.iter().map(|(hit, awake)| if *awake { hit.to_string() } else { format!("{hit}z") }).collect();
+        stage::looks(["coat-blob", "coat-rat", "coat-bat"][i % 3]);
+        let awake = heads.iter().filter(|h| h.1).count();
+        round(match awake {
+            0 => format!("Round {}. They're all asleep. You can hear them snore.", i + 1),
+            1 => format!("Round {}. Only one of them is awake.", i + 1),
+            n => format!("Round {}. {n} of them are awake.", i + 1),
+        });
+        let picked = pick(&row);
+        called(format!("pick({})", words.join(" ")), format!("{picked:?}"));
+        match picked.map(|p| heads.get(p)) {
+            None if awake == 0 => say("You tiptoe past them."),
+            None => say("You hold nobody off."),
+            Some(None) => miss("", "You reach for a head that isn't there."),
+            Some(Some((hit, true))) => {
+                coat -= hit;
+                throw_at_foe("fist", *hit, coat.max(0), "You duck behind the coat, and it hits itself.");
+            }
+            Some(Some((_, false))) => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "That one was asleep. It isn't now, and it's in a bad mood.");
+            }
+        }
+        if coat <= 0 {
+            stage::looks("coat");
+            win("The coat has knocked itself out. The relatives tiptoe home, one after the other. Gary waves.");
+            return;
+        }
+        let rest: i32 = heads.iter().enumerate().filter(|(n, h)| h.1 && picked != Some(*n)).map(|(_, h)| h.0).sum();
+        if rest > 0 {
+            me -= rest;
+            hurt_hero(rest, me.max(0), "The others don't hold back.");
+        }
+        if me <= 0 {
+            lose(format!("You lie on the stage, and somebody covers you with a coat. It still had {coat} health."));
+            return;
+        }
+    }
+    lose(format!("The curtain falls. It still had {coat} health."));
+}
+'''
+hints = [
+  "You need places and not heads, so start with the places: `(0..row.len())`. Then two more steps on that belt.",
+  "First only those who are awake: `.filter(|i| row[*i].awake())`. Then the biggest: `.max_by_key(...)`",
+  "`(0..row.len()).filter(|i| row[*i].awake()).max_by_key(|i| row[*i].hit())`. If nobody's left, that's `None` by itself.",
+]
+par = 62
+win = "The coat has knocked itself out. The relatives tiptoe home, one after the other. Gary waves."

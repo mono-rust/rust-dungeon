@@ -274,12 +274,13 @@ them are mended:
   - A file to start with had calls in it that aren't Rust, only words that describe them.
   - The list at the fire didn't show that it goes on, and long names ran into the text.
 - **Decided:** a task says what to do, and only the story around it may be a riddle.
+- Two more problems for each of them followed the same evening. The boss sings one time, and you answer with an
+  `Iterator` of your own. The other time its relatives look out of the coat, and you have to pick the right head.
 - The music and the evenings at the fire came in from the other branch. An older save still loads: it starts at the first
   evening.
 - 187 tests.
 
 ## Ideas for later
 
-- Two more problems for each monster on floor six.
 - Floors: lifetimes, smart pointers, threads.
 - More little films for the lessons on the first four floors.
