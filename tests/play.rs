@@ -138,7 +138,7 @@ impl Robot {
                 let way = *self.rng.pick(&[KeyCode::Left, KeyCode::Right, KeyCode::Up, KeyCode::Down]);
                 self.press(way);
             }
-        } else if has("cast") {
+        } else if has("fight") {
             let fight = self.fight_on_screen();
             self.write_code(&fight.answer);
             self.ctrl('r');
@@ -484,7 +484,7 @@ fn nope_wants_its_own_error() {
         robot.write_code(code);
         robot.ctrl('r');
         let started = Instant::now();
-        while !robot.words().contains(says) || !robot.footer().contains("cast") {
+        while !robot.words().contains(says) || !robot.footer().contains("fight") {
             assert!(started.elapsed() < Duration::from_secs(20), "{says}\n{}", robot.rows().join("\n"));
             robot.tick(0.1);
             std::thread::sleep(Duration::from_millis(2));

@@ -1330,7 +1330,7 @@ Each round you have 10 strength. `turn` says how much goes into your shield (0 t
 your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
 
 Every third round (3, 6, 9) it swings wild and drops its guard: your punch counts three times.
-You have 20 health, it has 100, and after round 9 the roof comes down.
+You have 20 health, it has 100, and there are 9 rounds. After that, the roof comes down.
 """
 start = '''
 fn turn(round: i32, incoming: i32) -> i32 {

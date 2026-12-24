@@ -125,7 +125,7 @@ prints = "I am 7!"
 kind = "try"
 say = """
 The wardrobe is next. It's very nervous, and it has forgotten to learn its part. Teach it: its line is `Creak.`, with a
-full stop. If you don't know how to begin, look at how the duck did it.
+full stop. The duck began with `impl Actor for Duck {`, and yours begins the same way.
 """
 code = '''
 trait Actor {
@@ -168,7 +168,7 @@ see that three rooms from here.
 say = """
 There's one rule for who may teach what to whom: either the part is yours, or the actor is. If neither is, Rust says
 no, with `E0117`. Otherwise you could teach a number to add up in your own way, somebody else could do it differently,
-and then the two of you use the same library.
+and a program that uses both of you wouldn't know which one to take.
 """
 
 [[fight]]
@@ -397,7 +397,7 @@ win = "It lands, on its belly, and slides all the way to the curtain with its wi
 [[lesson]]
 id = "generic"
 title = "A costume that fits anybody"
-remember = "`<T>` is a place for a type that you leave open. You write the function or the struct once, and it fits all of them."
+remember = "`<T>` is a place for a type that you leave open. You write the function or the struct once, and it works for every type."
 words = [
   ["generic", "with a type left open"],
   ["T", "stands for a type, the way `n` stands for a number"],
@@ -579,7 +579,7 @@ win = "It trots off, backwards, and very proud. \"I can SEE!\" says somebody in 
 [[lesson]]
 id = "bound"
 title = "Which duck is bigger?"
-remember = "`<T: Part>` leaves the type open, but only for those who have learned the part. That's why you may use what the part can do."
+remember = "`<T: Part>` leaves the type open, but only for types that have the trait `Part`. That's why you may use its functions."
 words = [
   ["bound", "a condition for `T`: it has to know this part"],
   ["T: PartialOrd", "anything that you can compare with `<` and `>`"],
@@ -692,8 +692,7 @@ done = "One function for numbers, words, and everything else that anybody will e
 [[lesson.more]]
 say = """
 You've read this before, in the kitchen: `note: impl Fn(i32) -> i32`. That's the short way to write the same
-thing. "Give me anybody who plays this part, and I don't need a name for them." So `fn twice(who: impl Actor)` is as good
-as what stands above. If you need the name more than once, as in `bigger`, you need the long way.
+thing. "Give me anybody who plays this part, and I don't need a name for them." So `fn twice(who: impl Actor)` means the same as `fn twice<T: Actor>(who: T)`. If you need the name more than once, as in `bigger`, you need the long way.
 
 If somebody has to know two parts, put a `+` in between: `T: Actor + PartialOrd`.
 """
@@ -808,8 +807,8 @@ fn main() {
 }
 '''
 line = 8
-right = "Yes. The first one was a duck, so now it's a list of ducks. Everybody in a list has to be the same kind, because each place in it is the same size. And a duck and a broom aren't."
-wrong = "It's line 8. The first one was a duck, so now it's a list of ducks. Everybody in a list has to be the same kind, because each place in it is the same size. And a duck and a broom aren't."
+right = "Yes. The first one was a duck, so now it's a list of ducks. Everybody in a list has to be of the same type, so that Rust knows how big each place is and what's in it. And a broom isn't a duck."
+wrong = "It's line 8. The first one was a duck, so now it's a list of ducks. Everybody in a list has to be of the same type, so that Rust knows how big each place is and what's in it. And a broom isn't a duck."
 error = "E0308"
 
 [[lesson.beat]]
@@ -836,7 +835,7 @@ fn main() {
 '''
 prints = "Quack!\nAchoo!"
   [[lesson.beat.step]]
-  say = "So everybody gets into a box, and all the boxes are the same. `Box::new(Duck)` puts the duck somewhere else, where there's enough room, and only a note that says where stays here."
+  say = "So everybody gets into a box, and all the boxes are the same. `Box::new(Duck)` puts the duck somewhere else, where there's enough room, and only its address stays here."
   lines = [12, 13]
   art = "@boxes"
   [[lesson.beat.step]]
@@ -871,7 +870,7 @@ prints = "Quack!\nAchoo!"
 kind = "try"
 say = """
 Here they come, one behind the other, and they get stuck in the door. `march` was made for a list of ducks. It should take any
-actors at all. Two lines have to change: the one with `march`, and the one with `cast`. `main` tells you what's coming.
+actors at all. Two lines have to change: the one with `march`, and the one with `cast`. Look at what `main` puts into the list.
 """
 code = '''
 trait Actor { fn line(&self) -> &str; }
@@ -985,7 +984,7 @@ win = "They look at each other for the first time. It takes a while, with only o
 [[lesson]]
 id = "next"
 title = "Who's next?"
-remember = "Rust's own signs are parts too. Learn `Display` and `{}` can print you. Learn `Iterator`, which needs only `next`, and you're a belt."
+remember = "Rust's own signs work through traits too. With `Display`, `{}` can print your type. With `Iterator`, which needs only `next`, `for` can go through it."
 words = [
   ["Display", "the part for `{}`: how you look in a text"],
   ["Iterator", "the part for `for`: who's next?"],
@@ -1290,7 +1289,7 @@ after = "next"
 name = "The Quick-Change Artist"
 sprite = "quickchange"
 enter = "A chameleon behind a folding screen. A hat flies out, then a shoe. \"I'm somebody else in a moment,\" it calls."
-goal = "If `text` isn't a number, the `?` in `seats` has a `ParseIntError` in its hands. But the function promises an `Oops`. The `?` can turn one into the other, if `Oops` has the trait `From`. Write the function that's missing there, so that it becomes `Oops::NoNumber`."
+goal = "If `text` isn't a number, the `?` in `seats` has a `ParseIntError` in its hands. But the function promises an `Oops`. The `?` can turn one into the other, if `Oops` has the trait `From`. The `impl` for that is there, but it's empty. Write its function, so that every `ParseIntError` becomes an `Oops::NoNumber`."
 given = '''
 use std::num::ParseIntError;
 enum Oops { NoNumber, TooMany }
@@ -1784,7 +1783,7 @@ pub fn fight() {
             return;
         }
         if me <= 0 {
-            lose(format!("You lie on the stage, and somebody throws you a leek. It still had {coat} health."));
+            lose(format!("You lie on the stage, and somebody throws you a leek. The coat still had {coat} health."));
             return;
         }
     }

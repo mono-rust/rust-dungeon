@@ -220,6 +220,6 @@ mod tests {
             camp.tick(&mut game, 0.1);
         }
         assert!(camp.evening.is_none());
-        assert!(camp.line.ends_with("Nothing hurts any more."), "{}", camp.line);
+        assert!(camp.line.ends_with("You have all your health back."), "{}", camp.line);
     }
 }

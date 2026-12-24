@@ -839,7 +839,7 @@ impl Screen for Duel {
                     Tab::Pad => "run it",
                     Tab::File => "hand it in",
                     Tab::Answer if self.is_forge => "forge",
-                    Tab::Answer => "cast",
+                    Tab::Answer => "fight",
                 };
                 let mut keys = vec![("Ctrl+R", run), ("Ctrl+T", "hint")];
                 if !two && !matches!(self.message, Message::Task) {
