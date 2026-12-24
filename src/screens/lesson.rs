@@ -365,8 +365,9 @@ impl Screen for Lesson {
             let guard = game.floor().guard_of(&self.lesson.id).filter(|_| !self.again).map(|g| g.sprite.as_str());
             stoneside::draw(game, buf, stone, self.act(), guard);
         }
-        let body = Rect { height: body.height - strip, ..body };
-        self.draw_page(game, buf, body, footer);
+        let high = body.height;
+        let body = Rect { height: high - strip, ..body };
+        self.draw_page(game, buf, body, footer, high);
         if let (Some(Beat::Watch { steps, .. }), State::Watching { step }) = (self.lesson.beats.get(self.beat), &self.state) {
             draw_marks(buf, body, steps.len(), *step, game.clock);
         }
@@ -409,37 +410,66 @@ impl Lesson {
         self.strip = None;
         let measure = |lesson: &mut Self| {
             let mut sheet = Buffer::empty(Rect { x: 0, y: 0, width: footer.right(), height: footer.bottom() });
-            lesson.draw_page(game, &mut sheet, body, footer);
+            lesson.draw_page(game, &mut sheet, body, footer, body.height);
             let used = |y: &u16| (body.left()..body.right()).any(|x| sheet[(x, *y)].symbol() != " ");
             let last = (body.top()..body.bottom()).rev().find(used).map_or(body.top(), |y| y + 1);
             let first = if matches!(lesson.state, State::Reading) { (body.top()..body.bottom()).find(used).unwrap_or(body.top()) } else { body.top() };
             last - first
         };
-        let steps = match self.lesson.beats.get(self.beat) {
-            Some(Beat::Watch { steps, .. }) => steps.len(),
-            _ => 0,
-        };
-        let used = if let State::Watching { step } = self.state {
-            // The same height for all lines, so that nothing jumps.
-            let most = (0..steps).map(|step| { self.state = State::Watching { step }; measure(self) }).max().unwrap_or(0) + 1;
-            self.state = State::Watching { step };
-            most
-        } else {
-            measure(self)
-        };
+        // Everything this page may still turn into: the other lines, or the answer to each guess. The stone
+        // should be as big then as it is now, so that nothing jumps.
+        let now = measure(self);
+        let mut later = now;
+        // The compiler's own answer takes two rows, and it isn't always there yet.
+        let truth = if self.truth.is_none() && self.running.is_some() { 2 } else { 0 };
+        match (&self.state, self.lesson.beats.get(self.beat)) {
+            (State::Watching { step }, Some(Beat::Watch { steps, .. })) => {
+                let (step, count) = (*step, steps.len());
+                for step in 0..count {
+                    self.state = State::Watching { step };
+                    later = later.max(measure(self) + 1);
+                }
+                self.state = State::Watching { step };
+            }
+            (State::Guessing { picked, options, .. }, _) => {
+                let (before, count) = (*picked, options.len());
+                for guess in 0..count {
+                    if let State::Guessing { picked, .. } = &mut self.state {
+                        *picked = Some(guess);
+                    }
+                    later = later.max(measure(self) + truth);
+                }
+                if let State::Guessing { picked, .. } = &mut self.state {
+                    *picked = before;
+                }
+            }
+            (State::Pointing { picked: false, .. }, _) => {
+                if let State::Pointing { picked, .. } = &mut self.state {
+                    *picked = true;
+                }
+                later = later.max(measure(self) + truth);
+                if let State::Pointing { picked, .. } = &mut self.state {
+                    *picked = false;
+                }
+            }
+            (State::Trying { note: Note::None, .. }, _) => later += 2,
+            _ => {}
+        }
         self.voice = voice;
-        let free = body.height.saturating_sub(used + 1);
-        let strip = match free {
-            _ if free < stoneside::LEAST => 0,
-            _ if free >= stoneside::LEAST * 2 && body.width >= 130 => free.min(stoneside::MOST * 2),
-            _ => free.min(stoneside::MOST),
+        let fits = |used: u16| match body.height.saturating_sub(used + 1) {
+            free if free < stoneside::LEAST => 0,
+            free if free >= stoneside::LEAST * 2 && body.width >= 130 => free.min(stoneside::MOST * 2),
+            free => free.min(stoneside::MOST),
         };
+        // If there's no room for it later on, then it's there for now.
+        let strip = if fits(later) > 0 || matches!(self.state, State::Watching { .. }) { fits(later) } else { fits(now) };
         self.strip = Some((page, strip));
         strip
     }
 
-    /// The words, the code and the pictures of one page.
-    fn draw_page(&mut self, game: &Game, buf: &mut Buffer, body: Rect, footer: Rect) {
+    /// The words, the code and the pictures of one page. `high` is how much room there would be without the stone:
+    /// where things go doesn't depend on whether it's there.
+    fn draw_page(&mut self, game: &Game, buf: &mut Buffer, body: Rect, footer: Rect, high: u16) {
         let clock = game.clock;
         let truth = self.truth_lines();
         let Some(beat) = self.lesson.beats.get(self.beat) else {
@@ -462,7 +492,7 @@ impl Lesson {
                 paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
             }
             (Beat::Watch { code, steps, prints, .. }, State::Watching { step }) => {
-                draw_watch(buf, body, code, steps, *step, prints.as_deref(), &self.voice);
+                draw_watch(buf, body, high, code, steps, *step, prints.as_deref(), &self.voice);
                 paint::keys(buf, footer, &[("Enter", "next line"), ("←", "back"), ("Esc", "leave")]);
             }
             (Beat::Guess { say, code, right, wrong, .. }, State::Guessing { options, at, picked }) => {
@@ -475,7 +505,7 @@ impl Lesson {
                 // On a small screen the answer needs the room, so the question makes way for it.
                 let box_height = whole(code).lines().count() + 2;
                 let full = question.len() + 1 + box_height + 1 + options.len() + 1 + below.len();
-                let tight = picked.is_some() && full > body.height as usize;
+                let tight = picked.is_some() && full > high as usize;
                 let mut y = body.y;
                 if !tight {
                     y += paint::write(buf, body, question) + 1;
@@ -696,6 +726,7 @@ fn is_tall(body: Rect, code: &str, steps: &[Step], plan: &WatchPlan) -> bool {
 fn draw_watch(
     buf: &mut Buffer,
     body: Rect,
+    high: u16,
     code: &str,
     steps: &[Step],
     step: usize,
@@ -705,7 +736,7 @@ fn draw_watch(
     let plan = plan_watch(body, code, steps);
     let now = &steps[step];
     let wide = code_width(code);
-    if is_tall(body, code, steps, &plan) {
+    if is_tall(Rect { height: high, ..body }, code, steps, &plan) {
         // No room under the code, so the picture and the words go next to it.
         draw_code(buf, Rect::new(body.x, body.y, wide, body.height), code, &now.lines, None);
         let side = Rect::new(body.x + wide + 2, body.y + 1, body.width - wide - 2, body.height - 2);
@@ -786,7 +817,7 @@ mod tests {
                         };
                         let mut sheet = Buffer::empty(area);
                         screen.strip = Some((Page(usize::MAX, body, 0), 1));
-                        screen.draw_page(&game, &mut sheet, body, footer);
+                        screen.draw_page(&game, &mut sheet, body, footer, body.height);
                         let mut real = Buffer::empty(area);
                         screen.draw(&game, &mut real, area);
                         let strip = screen.strip.as_ref().unwrap().1;
@@ -796,7 +827,7 @@ mod tests {
                         // Pixels are words too, for this count, so there may be more of them than on the sheet.
                         let mut left = shown.iter();
                         for word in all.iter().filter(|w| !w.contains(['▀', '▄', '█'])) {
-                            assert!(left.any(|w| w == word), "{} at {width}x{height}: {word} is gone", one.id);
+                            assert!(left.any(|w| w == word), "{} at {width}x{height}: {word} is gone from page {beat}, guess {guess}, {strip} rows\n{}\n{}", one.id, all.join(" "), shown.join(" "));
                         }
                     }
                 }
