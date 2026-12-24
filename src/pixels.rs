@@ -66,7 +66,9 @@ impl Sprite {
     /// The same picture in a mirror.
     pub fn flipped(&self) -> Self {
         let turn = |row: &[Option<Rgb>]| row.iter().rev().copied().collect::<Vec<_>>();
-        Self::new(self.width, self.height, self.pixels.chunks(self.width).flat_map(turn).collect())
+        let mut new = Self::new(self.width, self.height, self.pixels.chunks(self.width).flat_map(turn).collect());
+        new.eyes = self.eyes.iter().map(|e| e.mirrored(self.width as i32)).collect();
+        new
     }
 
     /// The same picture on its back: what was up is now on the left.
@@ -309,8 +311,33 @@ pub fn color(c: Rgb) -> Color {
 
 /// Reads `content/sprites.txt`, and the small pictures for the map, which use the same colours.
 pub fn load() -> HashMap<String, Sprite> {
-    let text = concat!(include_str!("../content/sprites.txt"), "\n\n", include_str!("../content/map.txt"), "\n\n", include_str!("../content/camp.txt"));
-    read(text).unwrap_or_else(|e| panic!("sprites.txt, map.txt or camp.txt in content: {e}"))
+    let text = concat!(include_str!("../content/sprites.txt"), "\n\n", include_str!("../content/map.txt"), "\n\n", include_str!("../content/camp.txt"), "\n\n", include_str!("../content/finds.txt"));
+    let mut sprites = read(text).unwrap_or_else(|e| panic!("sprites.txt, map.txt, camp.txt or finds.txt in content: {e}"));
+    for (name, eyes) in marked_eyes(&sprites) {
+        if let Some(sprite) = sprites.get_mut(&name) {
+            sprite.eyes = eyes;
+        }
+    }
+    sprites
+}
+
+/// The eyes that somebody had to point at, from `content/eyes.txt`.
+fn marked_eyes(sprites: &HashMap<String, Sprite>) -> HashMap<String, Vec<Eye>> {
+    let colors = palette();
+    let mut all: HashMap<String, Vec<Eye>> = HashMap::new();
+    for line in include_str!("../content/eyes.txt").lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+        let mut words = line.split(' ');
+        let (Some(name), Some(letter)) = (words.next(), words.next()) else { continue };
+        let lid = letter.chars().next().and_then(|c| colors.get(&c)).copied();
+        let (Some(sprite), Some(lid)) = (sprites.get(name), lid) else { panic!("eyes.txt: there's no {name} or no colour {letter}") };
+        let shape = Pixels { width: sprite.width as i32, height: sprite.height as i32, all: &sprite.pixels };
+        for place in words {
+            let numbers: Vec<i32> = place.split(',').filter_map(|n| n.parse().ok()).collect();
+            let [x, y, w, h] = numbers[..] else { panic!("eyes.txt: {name} has a strange {place}") };
+            all.entry(name.to_string()).or_default().push(shape.eye_in((x, y, w, h), lid));
+        }
+    }
+    all
 }
 
 /// The colours at the top of that file, by letter.

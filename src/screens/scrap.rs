@@ -4,7 +4,7 @@
 //! After every two runes the next one sparks: then you get a small piece of Rust, and if you
 //! know what it does, the rune works twice as hard. Ideas from earlier floors come back here.
 
-use super::{Go, Screen, go_on};
+use super::{Go, Screen, go_on, night::Night};
 use crate::content::Call;
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
@@ -542,7 +542,7 @@ impl Screen for Scrap {
             Phase::Lost => {
                 if go_on(&key) || key.code == KeyCode::Esc {
                     game.faint();
-                    return Go::Close;
+                    return Go::Swap(Box::new(Night::default()));
                 }
             }
             Phase::Showing => self.wait = self.wait.min(0.05),
@@ -591,6 +591,7 @@ impl Screen for Scrap {
                         self.rules.end_turn();
                         if self.rules.hp <= 0 {
                             game.faint();
+                            return Go::Swap(Box::new(Night::default()));
                         } else {
                             game.save.hp = self.rules.hp;
                             game.tell("You run, and they get one last move.");

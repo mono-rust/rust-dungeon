@@ -43,6 +43,8 @@ side.
 - **Being hit:** all pixels are mixed with white, and the white fades away again.
 - **Falling apart:** each pixel gets a number that looks random but is always the same for that pixel.
   Pixels with a low number go first.
+- **Blinking:** the game looks for a dark spot with white around it, and that's an eye (`src/shade.rs`). For a moment
+  it gets the colour of the skin above it. Eyes that can't be found like that are listed in `content/eyes.txt`.
 
 None of it needs a second picture.
 
@@ -163,6 +165,28 @@ The name is made of big dots. Each letter is five short lines of text in the cod
 ```
 
 A new boss needs no work: which of the entrances it gets is worked out from its name.
+
+## Hot iron, chests, and a long night
+
+Three more films work the same way. What you make in the forge comes from the anvil, what you win comes out of a chest
+(both in `src/finds.rs`), and when you faint, Lint drags you back to where the floor starts (`src/dragged.rs`).
+
+![A straw hat on the anvil, in the air, in the barrel, and finished](images/anvil.png)
+
+The forge is a good example of doing much with one drawing. There's only one picture of each hat. While it's hot,
+two numbers change it:
+
+```rust
+let blows = BLOWS.iter().filter(|b| t >= **b).count() as f32;
+let (flat, hot) = (0.3 + blows * 0.233, 1.0 - blows * 0.3);
+```
+
+`filter` keeps the blows that have already happened, and `count` counts them. So there's no variable that has to be
+kept up to date: the time alone says how often you've hit it. `flat` squeezes the picture, and `hot` mixes the
+colour of glowing iron into it. After three blows, the hat has its full height.
+
+A coat has no picture of its own, because it only changes the colours of what you wear. So there's one coat, one cape
+and one wig in `content/finds.txt`, and they get painted in the new colours.
 
 ## Text with colours
 

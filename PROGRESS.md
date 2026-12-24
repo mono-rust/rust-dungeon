@@ -336,6 +336,16 @@ them are mended:
   - The last line of a lesson, with what the program prints, was missing in a small window. A test looks for it.
 - **Decided:** silver tray and feather duster only work if the borrow comes from the right one of two. Whoever puts the
   same tag everywhere gets stopped by the monster's code, and the task says why.
+- 206 tests, with what came in from the other branch.
+
+## Polish: made, found, and dragged home (24 December 2026)
+
+- **You see where new things come from.** In the forge you hit the glowing piece three times, it goes into the barrel, and it
+  comes out in its own colours. Paper hats too. What you win is in a chest that can't wait to be opened.
+- **When you faint, you see the night.** Lint drags you by the collar, over a stone and past somebody who sleeps, and then
+  falls asleep itself. Any key skips all of these.
+- **Everybody can blink now.** The game finds eyes by itself, but 42 of 111 monsters glow under a hood, or have no white
+  in their eyes, and just stared. `content/eyes.txt` says where to look for these.
 
 ## Ideas for later
 
