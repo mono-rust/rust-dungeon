@@ -19,6 +19,7 @@ mod night;
 mod notebook;
 mod pad;
 mod pick;
+mod player;
 mod promotion;
 mod reader;
 mod scrap;
@@ -312,6 +313,19 @@ impl Voice {
             })
             .collect()
     }
+}
+
+/// Opens a folder in Explorer, Finder, or whatever Linux has.
+pub(crate) fn open_folder(folder: &std::path::Path) -> bool {
+    use std::process::{Command, Stdio};
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    Command::new(program).arg(folder).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok()
 }
 
 /// Opens a page in the player's own browser. Only ever used for the official documentation.

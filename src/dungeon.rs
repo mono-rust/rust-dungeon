@@ -272,6 +272,15 @@ impl Dungeon {
         Some(d)
     }
 
+    /// Whether a floor from a file can be walked on. Somebody may have written in it, or half of it is missing.
+    pub fn is_sound(&self) -> bool {
+        let size = (WIDTH * HEIGHT) as usize;
+        self.tiles.len() == size
+            && self.seen.len() == size
+            && [self.hero, self.start].iter().all(|&at| inside(at) && self.tile(at) != Tile::Rock)
+            && self.things.iter().all(|t| inside(t.at))
+    }
+
     /// Puts every stray that is neither here nor beaten next to the stone of its lesson.
     /// One that this version of the game doesn't know any more goes away.
     pub fn bring_strays(&mut self, floor: &Floor, beaten: impl Fn(&str) -> bool, rng: &mut Rng) {

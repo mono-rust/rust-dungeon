@@ -5,12 +5,13 @@ use crate::content::{self, Fight, Floor, Lesson, Slot, Wardrobe};
 use crate::dungeon::{Dungeon, Thing, What};
 use crate::judge::{self, Problem, Workshop};
 use crate::pixels::{self, Rgb, Sprite};
+use crate::player::{self, Opened, Seen};
 use crate::rng::Rng;
 use crate::scrap;
 use crate::sound::Speaker;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// What a won code fight is worth.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -74,6 +75,13 @@ pub struct Save {
     /// Floors whose boss is beaten.
     pub cleared: Vec<usize>,
     pub dungeon: Option<Dungeon>,
+    /// The shape of this file, see `player.rs`.
+    pub format: u32,
+    /// When it was written, in seconds since 1970.
+    pub saved_at: u64,
+    /// What a newer version of the game wrote and this one doesn't know. It goes back into the file as it is.
+    #[serde(flatten)]
+    pub more: BTreeMap<String, serde_json::Value>,
 }
 
 /// How many moves fit into your bag, next to the blade and the guard.
@@ -117,6 +125,9 @@ impl Default for Save {
             rank_seen: 0,
             cleared: Vec::new(),
             dungeon: None,
+            format: 0,
+            saved_at: 0,
+            more: BTreeMap::new(),
         }
     }
 }
@@ -137,8 +148,12 @@ pub struct Game {
     pub clock: f32,
     /// Seconds since you last pressed a key.
     pub still: f32,
-    /// Your save file couldn't be read. This says where it is now.
-    pub lost_save: Option<String>,
+    /// Something was wrong with your save file. This says what, until you've read it.
+    pub notice: Option<String>,
+    /// Why saving doesn't work right now.
+    pub trouble: Option<String>,
+    /// How the save file looked when we last had it.
+    pub(crate) seen: Option<Seen>,
     /// Lines at the bottom of the map, newest last.
     pub news: Vec<String>,
     /// The last questions in scraps, so the same one doesn't come back at once.
@@ -146,44 +161,12 @@ pub struct Game {
     pub sound: Speaker,
 }
 
-/// Your adventure, or a new one. A file that's there but can't be read is put aside, never written
-/// over: perhaps a newer version of the game wrote it, or somebody can still mend it.
-fn read_save(path: &Path) -> (Save, Option<String>) {
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Default::default(),
-        Err(_) => String::new(),
-    };
-    if let Ok(save) = serde_json::from_str(&text) {
-        return (save, None);
-    }
-    let aside = (1..)
-        .map(|n| path.with_extension(format!("broken-{n}.json")))
-        .find(|p| !p.exists())
-        .expect("there's always a next number");
-    let name = aside.file_name().unwrap_or_default().to_string_lossy().to_string();
-    match std::fs::rename(path, &aside) {
-        Ok(()) => (Save::default(), Some(format!("I couldn't read your saved game. I've kept it: it's called {name} now."))),
-        Err(_) => (Save::default(), Some("I couldn't read your saved game.".into())),
-    }
-}
-
 impl Game {
     pub fn new(path: Option<PathBuf>, rng: Rng) -> Result<Self, String> {
-        let (mut save, lost_save) = path.as_deref().map_or_else(Default::default, read_save);
-        // There's iron for 32 damage, and older adventures may have had more.
-        if save.blade.iter().sum::<i32>() > IRON {
-            save.blade = FIRST_BLADE.to_vec();
-        }
+        let Opened { save, notice } = path.as_deref().map_or_else(|| Ok(Opened::default()), player::open)?;
+        let seen = path.as_deref().and_then(player::look);
         let floors = content::load()?;
-        let mut rng = rng;
-        // A floor from an older version of the game may be missing its strays.
-        if let Some(dungeon) = &mut save.dungeon
-            && let Some(floor) = floors.get(dungeon.floor.wrapping_sub(1))
-        {
-            dungeon.bring_strays(floor, |id| save.beaten.contains_key(id), &mut rng);
-        }
-        Ok(Self {
+        let mut game = Self {
             sound: Speaker::new(path.as_ref().map(|p| p.with_file_name("sound.json"))),
             floors,
             wardrobe: content::wardrobe()?,
@@ -196,23 +179,46 @@ impl Game {
             path,
             clock: 0.0,
             still: 0.0,
-            lost_save,
+            notice,
+            trouble: None,
+            seen,
             news: Vec::new(),
             recent_calls: VecDeque::new(),
-        })
+        };
+        game.make_it_fit();
+        game.back_up_at_the_start();
+        Ok(game)
     }
 
-    /// Writes the save file: first to a new file, then into place, so that a crash halfway can't
-    /// leave you with half an adventure.
-    pub fn store(&self) {
-        let Some(path) = &self.path else { return };
-        let Ok(text) = serde_json::to_string(&self.save) else { return };
-        if let Some(folder) = path.parent() {
-            let _ = std::fs::create_dir_all(folder);
+    /// Makes the adventure fit this version of the game, whatever version it's from.
+    pub(crate) fn make_it_fit(&mut self) {
+        let save = &mut self.save;
+        // There's iron for 32 damage, and older adventures may have had more.
+        if save.blade.is_empty() || save.blade.iter().sum::<i32>() > IRON {
+            save.blade = FIRST_BLADE.to_vec();
         }
-        let fresh = path.with_extension("new");
-        if std::fs::write(&fresh, text).is_ok() {
-            let _ = std::fs::rename(&fresh, path);
+        save.max_hp = save.max_hp.max(30);
+        if !(1..=save.max_hp).contains(&save.hp) {
+            save.hp = save.max_hp;
+        }
+        let last = self.floors.len();
+        let has_begun = save.dungeon.is_some() || !save.read.is_empty() || !save.beaten.is_empty();
+        let is_sound = save.dungeon.as_ref().is_some_and(|d| d.is_sound() && (1..=last).contains(&d.floor));
+        if has_begun && !is_sound {
+            // The map can't be used. So you're at the start of that floor again, and whoever you've beaten there is gone.
+            let number = save.dungeon.as_ref().map_or_else(|| save.cleared.iter().max().map_or(1, |n| n + 1), |d| d.floor).clamp(1, last);
+            let mut dungeon = Dungeon::new(&self.floors[number - 1], scrap::mobs(number), &mut self.rng);
+            for id in save.beaten.keys() {
+                dungeon.remove(&What::Fight(id.clone()));
+                dungeon.remove(&What::Stray(id.clone()));
+            }
+            save.dungeon = Some(dungeon);
+        }
+        // A floor from an older version of the game may be missing its strays.
+        if let Some(dungeon) = &mut save.dungeon
+            && let Some(floor) = self.floors.get(dungeon.floor.wrapping_sub(1))
+        {
+            dungeon.bring_strays(floor, |id| save.beaten.contains_key(id), &mut self.rng);
         }
     }
 
@@ -358,22 +364,6 @@ impl Game {
     }
 }
 
-/// Where the save file goes: the usual place for each system, or `RUST_DUNGEON_HOME`.
-pub fn save_path() -> Option<PathBuf> {
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let folder = var("RUST_DUNGEON_HOME").or_else(|| {
-        let base = if cfg!(windows) {
-            var("APPDATA")
-        } else if cfg!(target_os = "macos") {
-            var("HOME").map(|h| h.join("Library/Application Support"))
-        } else {
-            var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share")))
-        };
-        base.map(|b| b.join("rust-dungeon"))
-    })?;
-    Some(folder.join("save.json"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -420,11 +410,11 @@ mod tests {
         for (n, text) in ["{\"hero\": \"her\", \"shards\": ", "not even close"].iter().enumerate() {
             std::fs::write(&path, text).unwrap();
             let mut game = Game::new(Some(path.clone()), Rng::new(1)).unwrap();
-            assert!(game.lost_save.as_ref().unwrap().contains(&format!("save.broken-{}.json", n + 1)), "{:?}", game.lost_save);
+            assert!(game.notice.as_ref().unwrap().contains(&format!("save.broken-{}.json", n + 1)), "{:?}", game.notice);
             game.enter_floor(1);
             game.store();
             assert_eq!(std::fs::read_to_string(folder.join(format!("save.broken-{}.json", n + 1))).unwrap(), *text);
-            assert!(Game::new(Some(path.clone()), Rng::new(1)).unwrap().lost_save.is_none(), "the new one is fine");
+            assert!(Game::new(Some(path.clone()), Rng::new(1)).unwrap().notice.is_none(), "the new one is fine");
         }
         std::fs::remove_dir_all(folder).unwrap();
     }

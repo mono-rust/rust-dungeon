@@ -5,8 +5,8 @@ use ratatui::crossterm::{
     execute,
 };
 use rust_dungeon::{
-    game::{self, Game},
-    paint,
+    game::Game,
+    paint, player,
     rng::Rng,
     screens::{Pile, Title},
 };
@@ -15,20 +15,30 @@ use std::time::{Duration, Instant};
 /// The game draws at most this many pictures per second.
 const FRAMES: u64 = 30;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().any(|a| a == "--help" || a == "-h") {
         println!("Rust Dungeon: beat monsters by writing real Rust.\n");
         println!("  rust-dungeon            play");
-        println!("  rust-dungeon --where    show where your adventure is saved\n");
+        println!("  rust-dungeon --where    show where your player folder is. Copy that, and you have a backup\n");
         println!("F4 turns the sound on and off, also in the middle of a fight. F5 does that for the music.");
-        println!("RUST_DUNGEON_HOME picks another folder for the save file, RUSTC another compiler.");
+        println!("RUST_DUNGEON_HOME picks another player folder, RUSTC another compiler.");
         return Ok(());
     }
     if std::env::args().any(|a| a == "--where") {
-        println!("{}", game::save_path().map_or("nowhere: no home folder found".into(), |p| p.display().to_string()));
+        println!("{}", player::folder().map_or("nowhere: no home folder found".into(), |p| p.display().to_string()));
         return Ok(());
     }
-    let mut game = Game::new(game::save_path(), Rng::from_clock())?;
+    let mut game = Game::new(player::prepare(), Rng::from_clock())?;
     game.sound.open();
     let mut terminal = ratatui::init();
     let _ = execute!(std::io::stdout(), EnableBracketedPaste);
@@ -36,6 +46,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = execute!(std::io::stdout(), DisableBracketedPaste);
     ratatui::restore();
     game.store();
+    if let Some(trouble) = &game.trouble {
+        eprintln!("I couldn't save your adventure: {trouble}");
+        eprintln!("Your player folder is {}", player::folder().unwrap_or_default().display());
+    }
     Ok(result?)
 }
 

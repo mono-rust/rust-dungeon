@@ -51,6 +51,17 @@ Every fight has three tabs. `Ctrl+N` goes from one to the next.
    moment and never watches it. If there's no file yet, `Ctrl+S` makes one with the starting code in it.
    Other crates don't work down here, only the standard library.
 
+## Your player folder
+
+Everything you have (floors, moves, gear, stars, rank, code and playtime) is in one folder in your home folder. It's called
+`Rust Dungeon`, so on Windows it's `C:\Users\<your name>\Rust Dungeon`.
+
+- **Make a backup:** quit the game and copy that folder to a safe place.
+- **Put it back,** also on another computer: quit the game, and put your copy in the same place with the same name.
+
+The game makes backups by itself too. "Your player folder" on the first screen shows them, and you can go back to an
+earlier one. [How it's kept safe](docs/18-player-folder.md) is in the guide.
+
 ## Sound
 
 Steps, swords, and a voice for every monster. All of it is made by the game itself, out of numbers. On

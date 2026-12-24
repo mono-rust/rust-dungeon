@@ -29,6 +29,7 @@ pub mod moves;
 pub mod paint;
 pub mod parade;
 pub mod pixels;
+pub mod player;
 pub mod rank;
 pub mod rng;
 pub mod scene;

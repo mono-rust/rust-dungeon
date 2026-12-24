@@ -1,11 +1,12 @@
 //! The first screen.
 
-use super::{Go, Screen, go_on, guide::Guide, map::Map, pick::Pick};
+use super::{Go, Screen, go_on, guide::Guide, map::Map, pick::Pick, player::Player};
 use crate::again::Meeting;
 use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
 use crate::parade;
 use crate::pixels::{self, Effect};
+use crate::player::By;
 use crate::rank;
 use crate::sound::{Air, Noise, Tune};
 use ratatui::{
@@ -34,7 +35,9 @@ pub struct Title {
 impl Title {
     fn options(game: &Game) -> Vec<&'static str> {
         if game.save.dungeon.is_some() {
-            vec!["Continue", "How it works", "Start again from nothing", "Quit"]
+            vec!["Continue", "How it works", "Your player folder", "Start again from nothing", "Quit"]
+        } else if game.path.is_some() {
+            vec!["New game", "How it works", "Your player folder", "Quit"]
         } else {
             vec!["New game", "How it works", "Quit"]
         }
@@ -47,6 +50,7 @@ impl Title {
             "Continue" => Go::Open(Box::new(Map::new())),
             "New game" => Go::Open(Box::new(Pick::new(game))),
             "How it works" => Go::Open(Box::new(Guide::new())),
+            "Your player folder" => Go::Open(Box::new(Player::new(game))),
             "Start again from nothing" => {
                 self.sure = true;
                 Go::Stay
@@ -66,9 +70,17 @@ impl Screen for Title {
     }
 
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
+        if game.notice.take().is_some() {
+            return Go::Stay;
+        }
         if self.sure {
             self.sure = false;
             if key.code == KeyCode::Char('y') {
+                // Even this can be undone. And if there can't be a backup, there's no starting over.
+                if let Err(e) = game.back_up(By::You) {
+                    game.notice = Some(format!("I can't make a backup of your adventure, so I've left everything as it is: {e}"));
+                    return Go::Stay;
+                }
                 // Whoever you met has had time to think, so they won't ask the same again.
                 let mut meetings = std::mem::take(&mut game.save.meetings);
                 for meeting in meetings.values_mut() {
@@ -138,16 +150,21 @@ impl Screen for Title {
             let below = top + 8 + count;
             paint::center(buf, Rect::new(area.x, below, area.width, 1), Line::styled(text, fg(paint::SOFT)));
         }
-        let (text, color) = match (&game.compiler, &game.lost_save) {
-            (Err(e), _) => (e.clone(), paint::RED),
-            (_, Some(lost)) => (lost.clone(), paint::GOLD),
-            (Ok(version), _) => (format!("Rust is ready: {version}"), paint::FAINT),
+        let (text, color) = match &game.compiler {
+            Err(e) => (e.clone(), paint::RED),
+            Ok(version) => (format!("Rust is ready: {version}"), paint::FAINT),
         };
         paint::center(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), Line::styled(text, fg(color)));
         if self.sure {
             let inner = paint::popup(buf, area, 56, 6, "Really?", paint::RED);
-            let text = "This deletes your whole adventure: your floors, moves, gear, stars, code and time played. Press `y` to do it, or any other key to keep it.";
+            let text = "You begin with nothing: no floors, moves, gear or stars. What you have now stays in your player folder as a backup. Press `y` to do it, or any other key to go on as you are.";
             paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
+        }
+        if let Some(notice) = &game.notice {
+            let lines = paint::wrap(notice, 60, fg(paint::TEXT));
+            let inner = paint::popup(buf, area, 64, lines.len() as u16 + 4, "About your adventure", paint::GOLD);
+            let used = paint::write(buf, inner, lines);
+            buf.set_string(inner.x, inner.y + used + 1, "Any key goes on.", fg(paint::SOFT));
         }
     }
 }
