@@ -4,6 +4,7 @@
 //! half of its cell. Give it one colour for the front and another for the back, and one cell
 //! shows two square pixels, one above the other. That is all the magic there is.
 
+use crate::shade::{Eye, Gaze, Pixels};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color};
 use std::collections::HashMap;
 
@@ -15,6 +16,11 @@ pub struct Sprite {
     pub height: usize,
     /// Row by row. `None` is see-through.
     pixels: Vec<Option<Rgb>>,
+    /// How much light falls on each pixel, see `shade.rs`.
+    light: Vec<i8>,
+    pub eyes: Vec<Eye>,
+    /// The colour there's most of.
+    pub main: Rgb,
 }
 
 /// What to do to a sprite while drawing it. All zero means: draw it as it is.
@@ -35,6 +41,37 @@ pub struct Effect {
 }
 
 impl Sprite {
+    fn new(width: usize, height: usize, pixels: Vec<Option<Rgb>>) -> Self {
+        let shape = Pixels { width: width as i32, height: height as i32, all: &pixels };
+        let (light, eyes) = (shape.light(), shape.eyes());
+        let mut count: HashMap<Rgb, usize> = HashMap::new();
+        // Outlines and very dark places aren't what you'd call its colour.
+        for color in pixels.iter().flatten().filter(|c| c.0 as u32 + c.1 as u32 + c.2 as u32 > 200) {
+            *count.entry(*color).or_default() += 1;
+        }
+        let main = count.into_iter().max_by_key(|(color, n)| (*n, *color)).map_or((200, 190, 200), |(color, _)| color);
+        Self { width, height, pixels, light, eyes, main }
+    }
+
+    /// The same picture, with its eyes somewhere else.
+    pub fn looking(&self, gaze: Gaze) -> Self {
+        let mut new = self.clone();
+        for ((x, y), color) in self.eyes.iter().flat_map(|e| e.look(gaze)) {
+            let at = y as usize * self.width + x as usize;
+            (new.pixels[at], new.light[at]) = (Some(color), 0);
+        }
+        new
+    }
+
+    /// The colour of a pixel in the light: `color` is what it has without any.
+    fn lit(&self, x: i32, y: i32, color: Rgb) -> Rgb {
+        match self.light[y as usize * self.width + x as usize] {
+            0 => color,
+            l if l > 0 => mix(color, (255, 246, 214), l as f32 / 100.0),
+            l => mix(color, (24, 12, 40), -l as f32 / 100.0),
+        }
+    }
+
     pub fn at(&self, x: i32, y: i32) -> Option<Rgb> {
         if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
             return None;
@@ -68,7 +105,7 @@ impl Sprite {
                 }
                 let paint = |y: i32| {
                     let (x, y) = (x / scale, (y - effect.drop).div_euclid(scale));
-                    let pixel = self.at(x, y)?;
+                    let pixel = self.at(x, y).map(|c| self.lit(x, y, c))?;
                     if crumbled(x, y, self.height as i32, effect.crumble) {
                         return None;
                     }
@@ -178,7 +215,27 @@ impl Canvas {
                 if let Some(color) = sprite.at(column, row)
                     && !crumbled(column, row, sprite.height as i32, place.crumble)
                 {
-                    self.put(x, y, mix(repaint(color), place.tint.0, place.tint.1));
+                    self.put(x, y, mix(sprite.lit(column, row, repaint(color)), place.tint.0, place.tint.1));
+                }
+            }
+        }
+    }
+
+    /// Darkens everything right next to a sprite, so that it stands out from the wall behind it. For
+    /// something made of many parts, do this for all of them first, and then draw them.
+    pub fn outline(&mut self, sprite: &Sprite, place: Place, amount: f32) {
+        let (w, h) = (sprite.width as f32 * place.scale * place.wide, sprite.height as f32 * place.scale * place.tall);
+        let room = w / 2.0 + (place.lean * h).abs() + place.scale + 1.0;
+        let (sx, sy) = (place.scale * place.wide, place.scale * place.tall);
+        for y in (place.ground - h - sy).floor() as i32..=(place.ground + sy).ceil() as i32 {
+            let above = place.ground - y as f32 - 0.5;
+            let row = (sprite.height as f32 - above / sy).floor() as i32;
+            for x in (place.x - room).floor() as i32..=(place.x + room).ceil() as i32 {
+                let across = x as f32 + 0.5 - place.x - place.lean * above;
+                let column = (sprite.width as f32 / 2.0 + across / sx).floor() as i32;
+                let near = [(0, -1), (0, 1), (-1, 0), (1, 0)].iter().any(|(dx, dy)| sprite.at(column + dx, row + dy).is_some());
+                if near && sprite.at(column, row).is_none() {
+                    self.blend(x, y, (10, 6, 16), amount);
                 }
             }
         }
@@ -194,8 +251,9 @@ impl Canvas {
                 let (dx, dy) = (x as f32 + 0.5 - at.0, y as f32 + 0.5 - at.1);
                 let column = grip.0 + (dx * cos + dy * sin) / scale;
                 let row = grip.1 + (dy * cos - dx * sin) / scale;
-                if let Some(color) = sprite.at(column.floor() as i32, row.floor() as i32) {
-                    self.put(x, y, repaint(color));
+                let (column, row) = (column.floor() as i32, row.floor() as i32);
+                if let Some(color) = sprite.at(column, row) {
+                    self.put(x, y, sprite.lit(column, row, repaint(color)));
                 }
             }
         }
@@ -288,7 +346,7 @@ fn read(text: &str) -> Result<HashMap<String, Sprite>, String> {
                 });
             }
         }
-        sprites.insert(name.to_string(), Sprite { width, height: rows.len(), pixels });
+        sprites.insert(name.to_string(), Sprite::new(width, rows.len(), pixels));
     }
     Ok(sprites)
 }
@@ -309,7 +367,10 @@ mod tests {
         let mut buf = Buffer::empty(Rect::new(0, 0, 2, 1));
         sprites["tiny"].draw(&mut buf, Rect::new(0, 0, 2, 1), Effect::default());
         assert_eq!(buf[(0, 0)].symbol(), "▀");
-        assert_eq!((buf[(0, 0)].fg, buf[(0, 0)].bg), (Color::Rgb(255, 0, 0), Color::Rgb(0, 0, 255)));
+        // Red above blue, and a bit lighter at the top than it was drawn.
+        let Color::Rgb(r, g, _) = buf[(0, 0)].fg else { panic!("no colour") };
+        assert!(r == 255 && g > 0, "{:?}", buf[(0, 0)].fg);
+        assert!(matches!(buf[(0, 0)].bg, Color::Rgb(0..40, 0..20, 180..)), "{:?}", buf[(0, 0)].bg);
         assert_eq!(buf[(1, 0)].symbol(), " ");
     }
 

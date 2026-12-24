@@ -26,12 +26,14 @@ mod wardrobe;
 pub use title::Title;
 
 use crate::game::Game;
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
     layout::Rect,
     text::Line,
 };
+use std::cell::Cell;
 
 /// What a screen wants to happen next.
 pub enum Go {
@@ -54,6 +56,11 @@ pub trait Screen {
     /// `dt` is the time since the last tick, in seconds.
     fn tick(&mut self, _game: &mut Game, _dt: f32) -> Go {
         Go::Stay
+    }
+
+    /// Is there a mark that goes up and down? Then the arrow keys tick.
+    fn has_a_mark(&self) -> bool {
+        false
     }
 
     /// The screen on top of this one has closed.
@@ -110,8 +117,19 @@ impl Pile {
 
     pub fn key(&mut self, key: KeyEvent, game: &mut Game) {
         game.still = 0.0;
+        // The one key that works everywhere, also where letters are for writing code.
+        if key.code == KeyCode::F(4) {
+            return game.sound.toggle();
+        }
         if let Some(top) = self.screens.last_mut() {
+            let ticks = top.has_a_mark() && matches!(key.code, KeyCode::Up | KeyCode::Down | KeyCode::Char('j' | 'k'));
             let go = top.key(key, game);
+            if ticks {
+                game.sound.play(Noise::Tick);
+            }
+            if matches!(go, Go::Close) {
+                game.sound.play(Noise::Back);
+            }
             self.follow(go, game);
         }
     }
@@ -124,6 +142,7 @@ impl Pile {
 
     pub fn tick(&mut self, game: &mut Game, dt: f32) {
         game.clock += dt;
+        game.sound.tick(dt);
         if let Some(top) = self.screens.last_mut() {
             let go = top.tick(game, dt);
             self.follow(go, game);
@@ -145,6 +164,11 @@ impl Pile {
         if let Some(top) = self.screens.last_mut() {
             top.draw(game, buf, area);
         }
+        if let Some(note) = game.sound.note() {
+            let note = Line::styled(format!(" ♪ {note} "), crate::paint::bold(crate::paint::NIGHT).bg(crate::paint::GOLD));
+            let wide = (note.width() as u16).min(area.width);
+            buf.set_line(area.x + (area.width - wide) / 2, area.y, &note, wide);
+        }
     }
 }
 
@@ -162,6 +186,11 @@ pub fn fight(fight: crate::content::Fight, game: &mut Game) -> Box<dyn Screen> {
     Box::new(duel::Duel::new(fight, game))
 }
 
+/// A scrap, without a map around it. For the tests, and for looking at one.
+pub fn scrap(kind: &str, game: &mut Game) -> Box<dyn Screen> {
+    Box::new(scrap::Scrap::new(kind, game))
+}
+
 /// The notebook on its own. For the tests.
 pub fn notebook() -> Box<dyn Screen> {
     Box::new(notebook::Notebook::new())
@@ -176,16 +205,27 @@ pub(crate) fn go_on(key: &KeyEvent) -> bool {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Voice {
     shown: f32,
+    /// How many letters there are to say. Only known after they've been drawn.
+    all: Cell<usize>,
+    said: usize,
     /// Seconds since it began.
     age: f32,
 }
 
 impl Voice {
     const SPEED: f32 = 140.0;
+    /// One little sound for this many letters.
+    const BREATH: usize = 13;
 
-    pub fn tick(&mut self, dt: f32) {
+    pub fn tick(&mut self, dt: f32, game: &mut Game) {
         self.shown += dt * Self::SPEED;
         self.age += dt;
+        let now = self.shown as usize / Self::BREATH;
+        if now > self.said && (self.shown as usize) < self.all.get() {
+            // Not the same tone again and again, or it would be a machine and not a moth.
+            game.sound.play(Noise::Lint((now * 7 % 5 % 3) as u8));
+        }
+        self.said = now;
     }
 
     pub fn age(&self) -> f32 {
@@ -200,6 +240,7 @@ impl Voice {
     /// Cuts the lines off after the letters that have been "said" so far.
     pub fn cut(&self, lines: Vec<Line<'static>>) -> Vec<Line<'static>> {
         let mut left = self.shown as usize;
+        self.all.set(lines.iter().map(Line::width).sum());
         lines
             .into_iter()
             .map(|line| {

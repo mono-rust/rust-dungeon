@@ -17,6 +17,34 @@
 - **Made to be learned from**, so the guide in `docs/`
   explains it from the beginning.
 
+## Looks and sound
+
+Done next to the work on new floors: better graphics, and sound effects.
+
+### Sound (24 December 2026)
+
+- About fifty sounds, and a voice for each monster made from its name. A new monster has one by itself.
+- Right answers in a row climb a ladder of notes. A compiler error is a match that goes out, not a buzzer,
+  because it costs nothing.
+- `F4` mutes everywhere, also while you write code. The volume is kept in its own file, so a new adventure
+  doesn't get loud again.
+- **Decided:** no sound files. Everything is made from sums in `src/sound/`, so there's nothing to download
+  and nobody else's work in it.
+- **Decided:** on Linux the sound goes to a program that's there already, because the library would need a
+  package before the game could even be built.
+- Recorded and measured on Linux with a sound card that isn't real. Not heard on a real speaker, and not
+  tried on Windows or macOS, where it only has been compiled.
+
+### Fights (24 December 2026)
+
+- Monsters aren't flat any more: light from above, a dark line around them, and eyes that blink and look at you.
+  All of it is worked out from the picture, so nobody has to draw it for a new one.
+- Five ways to attack instead of one: leap, charge, roll, stomp and spit. Four habits while they wait.
+- Two torches with real flames, a flash that lights the room when something hits, smoke when somebody falls, and
+  shards that fly to you after a scrap.
+- You turn red when you're hit and monsters turn white, so it's clear who it was.
+- **Decided:** a monster still needs only one picture.
+
 ## Round 1: the first playable version (24 December 2026)
 
 - Two floors: variables and functions (6 lessons, 8 monsters, a boss in 2 parts), and ownership (the same).

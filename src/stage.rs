@@ -8,9 +8,13 @@
 //! Nothing here decides who wins. The rules (`scrap.rs`) and your code (`judge`) do that first,
 //! and then the stage plays it back.
 
+use crate::dust::Dust;
+use crate::moves::{self, LANDS as LEAP_LANDS, OVER as LEAP_OVER, Pose, Style, smooth};
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scenery::Scenery;
+use crate::shade::Gaze;
+use crate::sound::{Mood, Noise, Play, Speaker, Throat};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
 use std::f32::consts::PI;
@@ -80,8 +84,8 @@ enum Act {
 /// Seconds: when an attack lands, and when it's over.
 const LANDS: f32 = 0.30;
 const OVER: f32 = 0.62;
-const LEAP_LANDS: f32 = 0.40;
-const LEAP_OVER: f32 = 0.78;
+/// What feet kick up.
+const DUST: Rgb = (176, 158, 156);
 
 struct Hero {
     act: Act,
@@ -107,6 +111,11 @@ pub struct FoeActor {
     windup: f32,
     calm: f32,
     guard: f32,
+    /// How it comes at you this time, and how often it has.
+    style: Style,
+    attacks: usize,
+    /// The name its voice comes from. That stays, even if its picture changes.
+    voice: String,
     pub health: f32,
     pub shown: f32,
     /// Width of its picture, in pixels before it's made bigger.
@@ -152,12 +161,15 @@ pub struct Stage {
     sparks: Vec<Spark>,
     floats: Vec<Float>,
     bubbles: Vec<Bubble>,
+    dust: Dust,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
     clock: f32,
     swings: usize,
     dice: u32,
+    /// Sounds that are on their way: in how many seconds, and which.
+    noises: Vec<(f32, Play)>,
     /// The size of the picture when it was last drawn, to know where things are.
     size: (f32, f32, f32),
 }
@@ -172,13 +184,52 @@ impl Stage {
             sparks: Vec::new(),
             floats: Vec::new(),
             bubbles: Vec::new(),
+            dust: Dust::default(),
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
             swings: 0,
             dice: 7,
+            noises: Vec::new(),
             size: (80.0, 24.0, 1.0),
         }
+    }
+
+    // Sounds. The stage only writes down what should be heard. The screen passes it on.
+
+    /// Gives every sound that's due to the speaker.
+    pub fn sing(&mut self, speaker: &mut Speaker) {
+        self.noises.retain(|(wait, play)| {
+            if *wait <= 0.0 {
+                speaker.play(*play);
+            }
+            *wait > 0.0
+        });
+    }
+
+    /// You're on the left and they're on the right, and that's where the sounds come from too.
+    fn noise(&mut self, wait: f32, play: impl Into<Play>, side: f32) {
+        self.noises.push((wait, Play { side, ..play.into() }));
+    }
+
+    /// Everybody has their own voice. A thing on the anvil has none.
+    fn foe_says(&mut self, wait: f32, foe: usize, mood: Mood) {
+        let foe = &self.foes[foe];
+        if foe.voice != "anvil" {
+            let throat = Throat::of(&foe.voice, foe.wide > 18.0);
+            self.noise(wait, Noise::Voice(throat, mood), 0.45);
+        }
+    }
+
+    pub fn foe_says_hello(&mut self) {
+        if !self.foes.is_empty() {
+            self.foe_says(0.25, 0, Mood::Hello);
+        }
+    }
+
+    fn hero_says(&mut self, wait: f32, mood: Mood) {
+        let throat = Throat { who: if self.look.head.ends_with("him") { 10 } else { 24 }, deep: false };
+        self.noise(wait, Noise::Voice(throat, mood).loud(0.6), -0.45);
     }
 
     // What can happen.
@@ -199,7 +250,20 @@ impl Stage {
         if act.from > 0.5 && !matches!(how, How::Throw(_) | How::Grab(_)) {
             act.t = 0.12;
         }
-        OVER - 0.12 - act.t
+        let start = act.t;
+        let noise = match how {
+            How::Over | How::Under => Noise::Swing,
+            How::Stab => Noise::Stab,
+            How::Spin => Noise::Spin,
+            How::Throw(_) => Noise::Throw,
+            How::Grab(_) => Noise::Grab,
+        };
+        if !matches!(how, How::Throw(_) | How::Grab(_)) && start == 0.0 {
+            self.noise(0.0, Noise::Step(0), -0.4);
+            self.noise(0.09, Noise::Step(1), -0.1);
+        }
+        self.noise(if matches!(how, How::Throw(_) | How::Grab(_)) { 0.08 } else { 0.15 - start }, noise, 0.0);
+        OVER - 0.12 - start
     }
 
     pub fn foe_attacks(&mut self, foe: usize, blow: Blow) -> f32 {
@@ -209,10 +273,21 @@ impl Stage {
         }
         self.foes[foe].windup = 0.0;
         self.foes[foe].leap = Some((0.0, Some(blow)));
+        let it = &mut self.foes[foe];
+        it.style = moves::style(&it.voice, it.wide, it.attacks);
+        it.attacks += 1;
+        if it.style == Style::Spit {
+            self.noise(0.2, Noise::Throw.loud(0.9).pitch(0.7), 0.4);
+        }
+        self.foe_says(0.12, foe, Mood::Attack);
+        self.noise(LEAP_OVER - 0.05, Noise::Land.loud(0.6), 0.4);
         LEAP_OVER - 0.08
     }
 
     pub fn guard(&mut self, amount: f32) {
+        if amount > self.hero.guard {
+            self.noise(0.0, Noise::Guard, -0.4);
+        }
         if amount > self.hero.guard && matches!(self.hero.act, Act::Idle) {
             (self.hero.act, self.hero.t) = (Act::Brace, 0.0);
         }
@@ -220,17 +295,23 @@ impl Stage {
     }
 
     pub fn foe_guards(&mut self, foe: usize, amount: f32) -> f32 {
-        self.foes[foe].guard = amount.clamp(0.0, 1.0);
+        let amount = amount.clamp(0.0, 1.0);
+        if amount > self.foes[foe].guard {
+            self.noise(0.0, Noise::Guard.loud(0.9).pitch(0.75), 0.4);
+        }
+        self.foes[foe].guard = amount;
         0.35
     }
 
     pub fn foe_winds_up(&mut self, foe: usize) -> f32 {
         self.foes[foe].windup = 0.01;
+        self.noise(0.0, Noise::WindUp, 0.4);
         0.5
     }
 
     pub fn foe_rests(&mut self, foe: usize) -> f32 {
         self.foes[foe].calm = 1.0;
+        self.foe_says(0.0, foe, Mood::Rest);
         0.4
     }
 
@@ -239,8 +320,13 @@ impl Stage {
         self.land_hero_blow();
         self.foes[foe].crumble = 0.01;
         self.foes[foe].health = 0.0;
+        self.foe_says(0.08, foe, Mood::Bye);
+        self.noise(0.0, Noise::Crumble, 0.4);
         let (x, scale) = (self.foe_home(foe), self.size.2);
         if let Some(sprite) = sprites.get(&self.foes[foe].sprite) {
+            let middle = (x, self.ground() - sprite.height as f32 * 0.45 * scale);
+            self.dust.poof(middle, sprite.width as f32 * scale, sprite.main, scale);
+            self.dust.flare(0.8, x, sprite.main);
             for _ in 0..70 {
                 let (px, py) = (self.roll(sprite.width as u32) as i32, self.roll(sprite.height as u32) as i32);
                 if let Some(color) = sprite.at(px, py) {
@@ -260,6 +346,7 @@ impl Stage {
         (half.health, half.shown, half.flash) = (self.foes[foe].health, self.foes[foe].health, 1.0);
         self.foes[foe].flash = 1.0;
         self.foes.push(half);
+        self.noise(0.0, Noise::Split, 0.4);
         0.5
     }
 
@@ -275,6 +362,12 @@ impl Stage {
     pub fn set_bubbles(&mut self, all: &[(i32, i32, i32)]) {
         let gone: Vec<(f32, f32)> =
             self.bubbles.iter().filter(|b| !all.iter().any(|(id, ..)| *id == b.id)).map(|b| self.bubble_place(b)).collect();
+        if !gone.is_empty() {
+            self.noise(0.0, Noise::Pop, 0.0);
+        }
+        if all.iter().any(|(id, ..)| !self.bubbles.iter().any(|b| b.id == *id)) {
+            self.noise(0.1, Noise::Pop.loud(0.5).pitch(0.6), 0.3);
+        }
         for (x, y) in gone {
             self.burst(x, y, 14, &[(143, 176, 74), (244, 239, 226), (248, 218, 90)]);
         }
@@ -296,13 +389,25 @@ impl Stage {
         (near + (far - near).max(0.0) * bubble.way, self.ground() - (bubble.high + wave) * scale)
     }
 
+    /// Shards jump out of whoever fell last, and come to you.
+    pub fn shards(&mut self, count: usize) {
+        let last = self.foes.iter().position(|f| f.crumble > 0.0 && f.crumble < 1.0).unwrap_or(0);
+        if last < self.foes.len() {
+            let from = (self.foe_home(last), self.ground() - 6.0 * self.size.2);
+            self.dust.gems(count, from, self.size.2);
+        }
+    }
+
     pub fn cheer(&mut self) {
         self.land_hero_blow();
+        self.hero_says(0.1, Mood::Hello);
         (self.hero.act, self.hero.t) = (Act::Cheer, 0.0);
     }
 
     pub fn go_down(&mut self) {
         self.land_hero_blow();
+        self.noise(0.0, Noise::Land, -0.4);
+        self.noise(0.25, Noise::Down, 0.0);
         (self.hero.act, self.hero.t) = (Act::Down, 0.0);
     }
 
@@ -334,6 +439,9 @@ impl Stage {
 
     pub fn tick(&mut self, dt: f32) {
         self.clock += dt;
+        for (wait, _) in &mut self.noises {
+            *wait -= dt;
+        }
         let ease = (dt * 9.0).min(1.0);
         self.hero.shown += (self.hero.health - self.hero.shown) * ease;
         for foe in &mut self.foes {
@@ -347,6 +455,17 @@ impl Stage {
         if self.freeze > 0.0 {
             self.freeze -= dt;
             return;
+        }
+        let scale = self.size.2;
+        if self.dust.tick(dt, scale) > 0 {
+            self.noise(0.0, Noise::Shard.loud(0.7), -0.3);
+            self.hero.flash = self.hero.flash.max(0.25);
+        }
+        // Now and then something glowing rises from a torch.
+        for torch in self.torches() {
+            if self.part() < dt * 3.0 {
+                self.dust.ember((torch.0, torch.1 - 2.0 * scale));
+            }
         }
         for s in &mut self.sparks {
             s.age += dt;
@@ -389,6 +508,10 @@ impl Stage {
                     t if t < LANDS + 0.06 => 1.0,
                     t => 1.0 - smooth((t - LANDS - 0.06) / (OVER - LANDS - 0.06)),
                 };
+                if runs && before < 0.05 && t >= 0.05 {
+                    let heel = (self.hero_home() - 3.0 * self.size.2, self.ground());
+                    self.dust.puff(heel, 5, DUST, self.size.2);
+                }
                 if before < LANDS && t >= LANDS {
                     self.land_hero_blow();
                 }
@@ -420,6 +543,16 @@ impl Stage {
         if now >= LEAP_OVER {
             foe.leap = None;
         }
+        let (style, scale) = (foe.style, self.size.2);
+        let there = (self.hero_home() + 7.0 * scale, self.ground());
+        match style {
+            Style::Stomp if blow.is_some() => {
+                self.dust.puff(there, 8, DUST, scale);
+                self.shake = self.shake.max(0.45);
+            }
+            Style::Charge | Style::Roll if before < 0.22 && now >= 0.22 => self.dust.puff((self.foe_home(i), self.ground()), 4, DUST, scale),
+            _ => {}
+        }
         if let Some(blow) = blow {
             self.hero_is_hit(blow);
         }
@@ -430,13 +563,19 @@ impl Stage {
         self.freeze = 0.03 + blow.weight * 0.05;
         self.hero.health = blow.left;
         let (x, y) = (self.hero_home() + 5.0 * self.size.2, self.ground() - 8.0 * self.size.2);
+        let color = if blow.stopped { (123, 228, 228) } else { (240, 96, 76) };
+        self.dust.star((x, y), (6.0 + blow.weight * 5.0) * self.size.2, color);
+        self.dust.flare(0.35 + blow.weight * 0.4, x, color);
         if blow.stopped {
             self.hero.push = -1.5;
+            self.noise(0.0, Noise::Clang, -0.3);
             self.burst(x, y, 12, &[(123, 228, 228), (244, 239, 226)]);
         } else {
             self.hero.flash = 1.0;
             self.hero.push = -3.0 - blow.weight * 3.0;
             (self.hero.act, self.hero.t) = (Act::Hurt, 0.0);
+            self.noise(0.0, Noise::Hurt.loud(0.6 + blow.weight * 0.4), -0.3);
+            self.hero_says(0.05, Mood::Ouch);
             self.burst(x, y, 10, &[(224, 82, 77), (242, 145, 61)]);
         }
         self.over_hero(blow.text, blow.color);
@@ -458,6 +597,19 @@ impl Stage {
                 How::Throw(c) => &[c, (244, 239, 226)],
                 _ => &[(248, 218, 90), (244, 239, 226), (242, 145, 61)],
             };
+            let noise = match blow.weight {
+                _ if self.foes[i].voice == "anvil" => Noise::Anvil.loud(0.3 + blow.weight * 0.7).pitch(1.15 - blow.weight * 0.3),
+                _ if blow.stopped => Noise::Clang.loud(0.8),
+                w if w >= 0.62 => Noise::HeavyHit.loud(0.5 + w * 0.5),
+                w => Noise::Hit.loud(0.55 + w * 0.6),
+            };
+            self.noise(0.0, noise, 0.3);
+            if !blow.stopped && blow.left > 0.0 {
+                self.foe_says(0.07, i, Mood::Ouch);
+            }
+            let size = if blow.stopped { 4.0 } else { 6.0 + blow.weight * 6.0 };
+            self.dust.star((x, y), size * self.size.2, colors[0]);
+            self.dust.flare(if blow.stopped { 0.15 } else { 0.3 + blow.weight * 0.5 }, x, colors[0]);
             self.burst(x, y, 8 + (blow.weight * 14.0) as usize, colors);
         }
         self.foes[i].health = blow.left;
@@ -534,6 +686,7 @@ impl Stage {
             .unwrap_or(1.0);
         self.size = (canvas.w as f32, canvas.h as f32, scale);
         self.draw_hall(&mut canvas);
+        self.dust.draw_behind(&mut canvas, scale);
         let sway = if self.shake > 0.0 { (self.clock * 75.0).sin() * self.shake * 3.0 * scale } else { 0.0 };
         for i in 0..self.foes.len() {
             self.draw_foe(&mut canvas, sprites, i, sway);
@@ -547,8 +700,10 @@ impl Stage {
             let fade = 1.0 - s.age / s.life;
             canvas.dot(s.x, s.y, if s.heavy { scale } else { (scale * 0.7).max(1.0) }, s.color, fade.sqrt());
         }
+        self.dust.draw(&mut canvas, (self.hero_home(), self.ground() - 7.0 * scale), scale);
         self.draw_bubbles(&mut canvas);
         self.draw_shot(&mut canvas);
+        self.draw_spit(&mut canvas, sprites);
         canvas.show(buf, area);
         for b in &self.bubbles {
             let (x, y) = self.bubble_place(b);
@@ -577,26 +732,81 @@ impl Stage {
     fn draw_hall(&self, canvas: &mut Canvas) {
         let (w, h, scale) = self.size;
         let floor = h - scale * 2.0;
-        let torches = [w * 0.38, w * 0.98];
+        let torches = self.torches();
         let flame = 1.0 + (self.clock * 5.0).sin().round() * 0.04;
         for y in 0..canvas.h {
             for x in 0..canvas.w {
                 let (fx, fy) = (x as f32, y as f32);
                 let glow: f32 = torches
                     .iter()
-                    .map(|t| {
-                        let (dx, dy) = ((fx - t) / (w * 0.4), (fy - h * 0.3) / (h * 0.9));
+                    .map(|(tx, ty)| {
+                        let (dx, dy) = ((fx - tx) / (w * 0.4), (fy - ty) / (h * 0.9));
                         (1.0 - (dx * dx + dy * dy).sqrt()).max(0.0) * flame
                     })
                     .fold(0.0, f32::max);
-                canvas.put(x, y, self.look.scenery.dot(fx / scale, fy / scale, floor / scale, glow, self.clock));
+                let color = self.look.scenery.dot(fx / scale, fy / scale, floor / scale, glow, self.clock);
+                // A hit lights up the room for a moment.
+                let (flare, tone) = self.dust.light(fx, w * 0.45);
+                canvas.put(x, y, if flare > 0.0 { mix(color, mix(color, tone, 0.55), flare * 0.6) } else { color });
+            }
+        }
+        // What's higher up than the names of the fighters isn't worth drawing.
+        if h > 14.0 * scale {
+            for (i, (x, y)) in torches.into_iter().enumerate() {
+                self.draw_torch(canvas, x, y, i as f32 * 2.3);
             }
         }
     }
 
-    fn draw_shadow(&self, canvas: &mut Canvas, x: f32, wide: f32) {
-        for dx in -(wide / 2.0) as i32..=(wide / 2.0) as i32 {
-            canvas.blend(x as i32 + dx, (self.size.1 - self.size.2) as i32, (8, 6, 12), 0.5);
+    /// Where the light comes from.
+    fn torches(&self) -> [(f32, f32); 2] {
+        let (w, h, scale) = self.size;
+        let snap = |v: f32| (v / scale).round() * scale;
+        // When you're alone you stand in the middle, and they hang to your left and right.
+        let parts = if self.foes.is_empty() { [0.14, 0.86] } else { [0.4, 0.94] };
+        parts.map(|part| (snap(w * part), snap(h * 0.34)))
+    }
+
+    /// A stick in an iron ring, and a flame that never looks the same twice.
+    fn draw_torch(&self, canvas: &mut Canvas, x: f32, y: f32, own: f32) {
+        let scale = self.size.2;
+        let mut dot = |dx: f32, dy: f32, color: Rgb, amount: f32| canvas.dot(x + dx * scale, y + dy * scale, scale, color, amount);
+        for dy in 1..5 {
+            dot(0.0, dy as f32, if dy % 2 == 0 { (92, 58, 40) } else { (110, 70, 46) }, 1.0);
+        }
+        for dx in [-1.0, 0.0, 1.0] {
+            dot(dx, 1.0, (98, 91, 120), 1.0);
+        }
+        // Four rows, each a bit narrower, and each one sways a bit more than the one below it.
+        let t = self.clock * 9.0 + own;
+        let (sway, tall) = ((t * 0.8).sin(), (t * 1.7).sin() > -0.2);
+        let tip = (sway * 0.9).round();
+        let rows: [(f32, f32, Rgb, Rgb); 4] = [
+            (0.0, 1.0, (248, 200, 90), (226, 92, 48)),
+            (0.0, 1.0, (255, 236, 150), (242, 145, 61)),
+            (tip * 0.5, 0.5, (248, 200, 90), (242, 145, 61)),
+            (tip, 0.0, (242, 145, 61), (242, 145, 61)),
+        ];
+        for (up, (shift, half, middle, edge)) in rows.into_iter().enumerate().take(if tall { 4 } else { 3 }) {
+            for dx in [-half, half, 0.0] {
+                dot((dx + shift).round(), -(up as f32), if dx == 0.0 { middle } else { edge }, 1.0);
+            }
+        }
+    }
+
+    /// Something dark under somebody's feet. The higher up they are, the smaller and paler it is.
+    fn draw_shadow(&self, canvas: &mut Canvas, x: f32, wide: f32, lift: f32) {
+        let scale = self.size.2;
+        let away = (1.0 - lift / (14.0 * scale)).clamp(0.3, 1.0);
+        let (half, high, middle) = (wide / 2.0 * away, scale * 1.1, self.size.1 - scale * 0.9);
+        for y in (middle - high) as i32..=(middle + high) as i32 {
+            for px in (x - half) as i32..=(x + half) as i32 {
+                let (dx, dy) = ((px as f32 + 0.5 - x) / half, (y as f32 + 0.5 - middle) / high);
+                let far = dx * dx + dy * dy;
+                if far < 1.0 {
+                    canvas.blend(px, y, (6, 4, 10), (0.75 - far * 0.4) * away);
+                }
+            }
         }
     }
 
@@ -607,26 +817,16 @@ impl Stage {
             return;
         }
         let home = self.foe_home(i);
-        let breath = (self.clock * 2.6 + i as f32 * 1.7).sin();
-        let mut place = Place::new(home + foe.push * scale + sway, self.ground() + 1.0, scale);
-        place.tall = 1.0 + breath * 0.035;
-        place.wide = 1.0 - breath * 0.02;
-        if let Some((t, _)) = foe.leap {
-            // Crouch, leap over, hit, hop back.
-            let near = self.hero_home() + (5.0 + sprite.width as f32 * 0.4) * scale;
-            if t < 0.2 {
-                let p = smooth(t / 0.2);
-                (place.tall, place.wide, place.lean) = (1.0 - 0.18 * p, 1.0 + 0.12 * p, 0.12 * p);
-            } else if t < LEAP_LANDS {
-                let p = (t - 0.2) / (LEAP_LANDS - 0.2);
-                place.x = home + (near - home) * p * p;
-                place.ground -= (p * PI).sin() * 5.0 * scale;
-                (place.tall, place.wide, place.lean) = (1.12, 0.94, -0.25);
-            } else {
-                let p = smooth((t - LEAP_LANDS - 0.08) / (LEAP_OVER - LEAP_LANDS - 0.08));
-                place.x = near + (home - near) * p;
-                place.ground -= (p * PI).sin() * 2.0 * scale;
-            }
+        let own_clock = self.clock + i as f32 * 1.37 + foe.voice.len() as f32 * 0.31;
+        // The anvil in the forge has no habits.
+        let habit = if foe.voice == "anvil" { Pose::STILL } else { moves::waiting(moves::habit(&foe.voice), own_clock) };
+        let pose = foe.leap.as_ref().map_or(habit, |(t, _)| moves::attacking(foe.style, *t));
+        let near = self.hero_home() + (5.0 + sprite.width as f32 * 0.4) * scale;
+        // Nobody jumps higher than the picture.
+        let lift = (pose.lift * scale).min((self.ground() - sprite.height as f32 * scale).max(0.0));
+        let mut place = Place::new(home + (near - home) * pose.way + foe.push * scale + sway, self.ground() + 1.0 - lift, scale);
+        (place.tall, place.wide, place.lean) = (pose.tall, pose.wide, pose.lean);
+        if foe.leap.is_some() {
         } else if foe.windup > 0.0 {
             place.tall = 1.0 - 0.1 * (foe.windup * 4.0).min(1.0);
             place.wide = 1.0 + 0.08 * (foe.windup * 4.0).min(1.0);
@@ -636,14 +836,51 @@ impl Stage {
             place.tall = 0.88;
         }
         if foe.flash > 0.0 {
+            // Squashed for a moment, and white all over.
             place.tint = ((255, 255, 255), foe.flash * 0.85);
             place.lean = 0.15 * foe.flash;
+            place.tall *= 1.0 - 0.12 * foe.flash;
+            place.wide *= 1.0 + 0.1 * foe.flash;
         }
         place.crumble = foe.crumble;
-        self.draw_shadow(canvas, place.x, sprite.width as f32 * scale * 0.7);
-        canvas.sprite(sprite, place, &|c| c);
+        let gaze = match () {
+            _ if foe.flash > 0.15 || foe.calm > 0.0 || foe.crumble > 0.0 => Gaze::Shut,
+            _ if foe.leap.is_some() || foe.windup > 0.0 => Gaze::Left,
+            _ => gaze(own_clock),
+        };
+        let looking = sprite.looking(gaze);
+        self.draw_shadow(canvas, place.x, sprite.width as f32 * scale * 0.8, self.ground() + 1.0 - place.ground);
+        if pose.turn != 0.0 {
+            let middle = (sprite.width as f32 / 2.0, sprite.height as f32 / 2.0);
+            canvas.turned(&looking, middle, (place.x, place.ground - middle.1 * scale), pose.turn, scale, &|c| c);
+            return;
+        }
+        if foe.crumble == 0.0 {
+            canvas.outline(&looking, place, 0.55);
+        }
+        canvas.sprite(&looking, place, &|c| c);
         if foe.guard > 0.0 && foe.crumble == 0.0 {
             self.arc(canvas, (place.x, self.ground() - 8.0 * scale), PI, (sprite.width as f32 * 0.5 + 3.0) * scale, (85, 150, 238), 0.3 + foe.guard * 0.5);
+        }
+    }
+
+    /// What a monster spits at you: a glob in its own colour.
+    fn draw_spit(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>) {
+        let scale = self.size.2;
+        for (i, foe) in self.foes.iter().enumerate() {
+            let Some((t, _)) = foe.leap.as_ref().filter(|(t, _)| foe.style == Style::Spit && (0.2..LEAP_LANDS).contains(t)) else { continue };
+            let color = sprites.get(&foe.sprite).map_or((200, 190, 200), |s| s.main);
+            let part = (t - 0.2) / (LEAP_LANDS - 0.2);
+            let (from, to) = (self.foe_home(i) - foe.wide * 0.4 * scale, self.hero_home() + 4.0 * scale);
+            for tail in 0..5 {
+                let p = (part - tail as f32 * 0.07).max(0.0);
+                let (x, y) = (from + (to - from) * p, self.ground() - (7.0 + (p * PI).sin() * 4.0) * scale);
+                let size = (4.0 - tail as f32 * 0.7) * scale;
+                canvas.dot(x, y, size, mix(color, (20, 10, 30), tail as f32 * 0.08), 1.0 - tail as f32 * 0.17);
+                if tail == 0 {
+                    canvas.dot(x - scale, y - scale, scale, mix(color, (255, 255, 255), 0.7), 1.0);
+                }
+            }
         }
     }
 
@@ -722,15 +959,18 @@ impl Stage {
                 (hand, angle) = ((4.0, 2.0), 0.25);
             }
         }
+        // However hard you're hit, you stay in the picture.
+        x = x.max(6.5 * scale);
         let (dx, dy) = match body {
             "body-down" => (1.0, 0.0),
             _ => (0.0, 0.0),
         };
         let ground = ground - lift;
         let (Some(body), Some(head)) = (sprites.get(body), sprites.get(&look.head)) else { return };
-        let hurt = ((255, 235, 225), hero.flash * 0.85);
+        // Monsters turn white when they're hit. You turn red, so that nobody mixes that up.
+        let hurt = ((255, 120, 104), hero.flash * 0.7);
         let bob = if matches!(act, Act::Idle) && breath > 0.3 { scale } else { 0.0 };
-        self.draw_shadow(canvas, x, 11.0 * scale);
+        self.draw_shadow(canvas, x, 11.0 * scale, lift);
 
         // Back to front: scarf end, shield on the back, body, head, weapon, arm, shield in front.
         let neck = ground - body.height as f32 * scale + bob;
@@ -748,13 +988,22 @@ impl Stage {
             place.tint = ((12, 9, 18), 0.35);
             canvas.sprite(shield, place, &repaint);
         }
-        let mut place = Place::new(x + dx * scale, ground, scale);
-        place.tint = hurt;
-        canvas.sprite(body, place, &repaint);
+        let mut stands = Place::new(x + dx * scale, ground, scale);
+        stands.tint = hurt;
         let mut place = Place::new(x + dx * scale, neck + dy * scale, scale);
         place.tint = hurt;
-        canvas.sprite(head, place, &repaint);
-        if let Some(hat) = look.hat.as_ref().and_then(|h| sprites.get(h)) {
+        let hat = look.hat.as_ref().and_then(|h| sprites.get(h));
+        // First what's dark around you, for all parts of you. Then the parts, so that there's no line
+        // between them.
+        for (part, place) in [(Some(body), stands), (Some(head), place), (hat, place)] {
+            if let Some(part) = part {
+                canvas.outline(part, place, 0.5);
+            }
+        }
+        canvas.sprite(body, stands, &repaint);
+        let shut = matches!(act, Act::Hurt | Act::Down) || self.clock % 4.1 < 0.13;
+        canvas.sprite(&head.looking(if shut { Gaze::Shut } else { Gaze::Ahead }), place, &repaint);
+        if let Some(hat) = hat {
             canvas.sprite(hat, place, &repaint);
         }
         let shoulder = (x + (dx + 1.5) * scale, neck + 2.5 * scale);
@@ -805,8 +1054,13 @@ impl Stage {
                 let angle = dy.atan2(dx);
                 let along = turns.iter().map(|t| (angle + t - from) / span).filter(|p| (0.0..=1.0).contains(p)).fold(-1.0, f32::max);
                 if along >= 0.0 {
-                    let edge = ((away - near) / (far - near)).powf(0.7);
-                    canvas.blend(x, y, (255, 246, 214), strength * along * edge);
+                    // A sickle: thin at its end, broad where the blade is, and brightest at the edge.
+                    let out = (away - near) / (far - near);
+                    let inner = 0.9 - 0.75 * along;
+                    if out > inner {
+                        let bright = (out - inner) / (1.0 - inner);
+                        canvas.blend(x, y, mix((244, 178, 92), (255, 252, 236), bright), strength * (0.35 + 0.65 * bright) * (0.3 + 0.7 * along) * 1.25);
+                    }
                 }
             }
         }
@@ -865,7 +1119,7 @@ impl Stage {
 
 impl FoeActor {
     fn new(sprite: &str) -> Self {
-        Self { sprite: sprite.into(), leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
     }
 }
 
@@ -878,10 +1132,12 @@ fn bubble_color(wait: i32) -> Rgb {
     }
 }
 
-/// From 0 to 1, slow at both ends.
-fn smooth(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+/// Where somebody looks who has nothing to do. Mostly at you, and now and then they blink.
+fn gaze(clock: f32) -> Gaze {
+    if clock % 3.7 < 0.13 {
+        return Gaze::Shut;
+    }
+    [Gaze::Ahead, Gaze::Left, Gaze::Left, Gaze::Ahead, Gaze::Up, Gaze::Left, Gaze::Ahead][(clock * 0.8) as usize % 7]
 }
 
 #[cfg(test)]

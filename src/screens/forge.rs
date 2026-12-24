@@ -40,6 +40,10 @@ impl Forge {
 }
 
 impl Screen for Forge {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let all = rows(game);
         match key.code {
@@ -59,8 +63,9 @@ impl Screen for Forge {
         Go::Stay
     }
 
-    fn tick(&mut self, _game: &mut Game, dt: f32) -> Go {
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         self.stage.tick(dt);
+        self.stage.sing(&mut game.sound);
         Go::Stay
     }
 

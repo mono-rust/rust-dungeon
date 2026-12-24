@@ -35,6 +35,7 @@ tenth of a second on a normal PC. It works without internet.
 | On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `i` gear, `p` scratch pad, `?` help |
 | Writing code | `Ctrl+R` cast, `Ctrl+N` the next tab, `Ctrl+T` hint, `Ctrl+O` the compiler's full message, `Ctrl+Z` undo, `Esc` leave (your code is kept) |
 | In a scrap | `1` to `9` moves, `Space` ends your turn |
+| Everywhere | `F4` turns the sound off and on. On the map, `m` does too, and `Esc` has the volume |
 
 ## Three places for your code
 
@@ -47,6 +48,13 @@ Every fight has three tabs. `Ctrl+N` goes from one to the next.
    project. Type the path or drop the file on the window, then press `Ctrl+R`. The game reads it at that
    moment and never watches it. If there's no file yet, `Ctrl+S` makes one with the starting code in it.
    Other crates don't work down here, only the standard library.
+
+## Sound
+
+Steps, swords, and a voice for every monster. All of it is made by the game itself, out of numbers. On
+Windows and macOS there's nothing to install. On Linux the game uses `pacat` or `aplay`, which nearly every
+desktop has (if not, they're in the packages `pulseaudio-utils` and `alsa-utils`). No speaker? Then it's
+quiet, and everything else works the same.
 
 ## What's in it
 

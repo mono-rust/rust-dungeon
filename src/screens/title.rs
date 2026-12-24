@@ -6,6 +6,7 @@ use crate::game::{Game, Save};
 use crate::paint::{self, bold, fg};
 use crate::pixels::{self, Effect, Sprite};
 use crate::rank;
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -55,6 +56,10 @@ impl Title {
 }
 
 impl Screen for Title {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         if self.sure {
             self.sure = false;
@@ -74,8 +79,12 @@ impl Screen for Title {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => self.choice = (self.choice + count - 1) % count,
             KeyCode::Down | KeyCode::Char('j') => self.choice = (self.choice + 1) % count,
+            KeyCode::Char('m') => game.sound.toggle(),
             KeyCode::Esc | KeyCode::Char('q') => return Go::Quit,
-            _ if go_on(&key) => return self.pick(game),
+            _ if go_on(&key) => {
+                game.sound.play(Noise::Pick);
+                return self.pick(game);
+            }
             _ => {}
         }
         Go::Stay

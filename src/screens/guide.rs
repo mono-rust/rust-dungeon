@@ -4,6 +4,7 @@ use super::{Go, Screen, go_on};
 use crate::content::{self, Entry};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
+use crate::sound::Noise;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -73,7 +74,11 @@ pub(super) fn page(entry: &Entry, width: u16) -> Vec<Line<'static>> {
 }
 
 impl Screen for Guide {
-    fn key(&mut self, key: KeyEvent, _game: &mut Game) -> Go {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
+    fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let count = self.entries.len();
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | '?') => return Go::Close,
@@ -81,7 +86,10 @@ impl Screen for Guide {
             KeyCode::Down | KeyCode::Right | KeyCode::Char('j') => self.at = (self.at + 1) % count,
             // Read on, and after the last page you're done.
             _ if go_on(&key) && self.at + 1 == count => return Go::Close,
-            _ if go_on(&key) => self.at += 1,
+            _ if go_on(&key) => {
+                self.at += 1;
+                game.sound.play(Noise::Page);
+            }
             _ => {}
         }
         Go::Stay

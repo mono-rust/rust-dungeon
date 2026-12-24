@@ -4,6 +4,7 @@ use super::{Go, Screen, go_on, wardrobe::draw_figure};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels;
+use crate::sound::Noise;
 use crate::stage::Stage;
 use ratatui::{
     buffer::Buffer,
@@ -27,6 +28,7 @@ pub fn due(game: &mut Game) -> Go {
     game.store();
     let mut stage = Stage::new(game.look(), &[]);
     stage.cheer();
+    game.sound.play(Noise::Treasure.loud(1.0).pitch(1.122));
     Go::Open(Box::new(Promotion { stage, age: 0.0 }))
 }
 
@@ -44,7 +46,7 @@ impl Screen for Promotion {
         if go_on(&key) || key.code == KeyCode::Esc { Go::Close } else { Go::Stay }
     }
 
-    fn tick(&mut self, _game: &mut Game, dt: f32) -> Go {
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         // One cheer isn't enough for this.
         let round = |age: f32| (age / 2.4) as u32;
         if round(self.age + dt) > round(self.age) {
@@ -52,6 +54,7 @@ impl Screen for Promotion {
         }
         self.age += dt;
         self.stage.tick(dt);
+        self.stage.sing(&mut game.sound);
         Go::Stay
     }
 

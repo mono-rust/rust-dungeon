@@ -1,6 +1,7 @@
 # 11. Fights you watch
 
-Files: `src/stage.rs`, `src/trace.rs`, the lower half of `src/pixels.rs`.
+Files: `src/stage.rs`, `src/moves.rs`, `src/shade.rs`, `src/dust.rs`, `src/trace.rs`, the lower half of
+`src/pixels.rs`.
 
 A fight used to be a list of sentences: "Your punch lands. -30". That's boring to read, so now you see it.
 You stand on the left, the monster on the right, and both of you move.
@@ -31,6 +32,31 @@ two heads, and a sword that lies on its side. Everything else is arithmetic, don
 - After that you run home.
 
 Because the sword is a picture of its own, you can hold something else and every swing still works.
+
+## One picture, many moves
+
+A monster has one picture, and no more. All it does is that picture, stretched, leaned over, turned and
+carried through the air. `src/moves.rs` says how, as a **pose** for every moment:
+
+```rust
+Pose { way: going * going, lift: (going * PI).sin() * 5.0, tall: 1.12, wide: 0.94, lean: -0.25, ..still }
+```
+
+`way` goes from 0 (home) to 1 (in front of you). `going * going` starts slowly and ends fast, and that's what
+makes a jump look like a jump. There are five ways to attack: leap, charge, roll, stomp and spit. Which two a
+monster has, and whether it hops or sways while it waits, follows from its name.
+
+## Light and eyes
+
+The pictures in `content/sprites.txt` have flat colours. When the game starts, `src/shade.rs` looks at the
+shape of each one. A pixel with nothing above it is the top of something, so it gets lighter. One with
+nothing below it gets darker. A line of dark around the whole thing keeps it apart from the wall.
+
+It also looks for eyes: a small dark spot with white around it, not too far down (down there it's teeth). Then
+the pupil can move one pixel to the side, and a blink is painting the white over in the colour of the skin
+above it. So a new monster blinks and looks at you, and whoever drew it did nothing for it.
+
+Smoke, stars and flying shards are in `src/dust.rs`. Each is a place, a speed and an age.
 
 ## Pixels on a canvas
 
@@ -88,4 +114,5 @@ know React: it's the same idea, and the number is the `key`.
 
 - In `stage.rs`, make `freeze` zero in `land_hero_blow`, and watch how soft the hits get.
 - Give the hero a slower swing: change `LANDS` and `OVER`.
+- In `moves.rs`, let a stomp go three times as high, or let the soup roll.
 - Draw another sword in `content/sprites.txt`. The grip is on the left.

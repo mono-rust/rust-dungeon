@@ -5,6 +5,7 @@ use crate::content::{Gear, Slot};
 use crate::game::Game;
 use crate::gear;
 use crate::paint::{self, bold, fg};
+use crate::sound::Noise;
 use crate::stage::{Look, Stage};
 use ratatui::{
     buffer::Buffer,
@@ -64,6 +65,10 @@ pub(super) fn about(piece: &Gear, width: u16) -> Vec<Line<'static>> {
 }
 
 impl Screen for Wardrobe {
+    fn has_a_mark(&self) -> bool {
+        true
+    }
+
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let all = pieces(game);
         let count = all.len().max(1);
@@ -74,6 +79,7 @@ impl Screen for Wardrobe {
             _ if go_on(&key) => {
                 if let Some(piece) = all.get(self.at).filter(|p| game.owns(&p.id)) {
                     game.wear(&piece.id);
+                    game.sound.play(Noise::Paper);
                     if game.wears(&piece.id) {
                         self.stage.cheer();
                     }
@@ -85,8 +91,9 @@ impl Screen for Wardrobe {
         Go::Stay
     }
 
-    fn tick(&mut self, _game: &mut Game, dt: f32) -> Go {
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         self.stage.tick(dt);
+        self.stage.sing(&mut game.sound);
         Go::Stay
     }
 
