@@ -91,7 +91,7 @@ impl Prepared {
             return Some(format!("{} doesn't allow `{word}` here.", self.fight.name));
         }
         if let Some(most) = self.fight.edits {
-            let changed = changed_lines(&self.fight.start, code);
+            let changed = changed_lines(&self.fight.start, &crate::submit::answer_only(code));
             if changed > most {
                 let lines = if most == 1 { "one line".to_string() } else { format!("{most} lines") };
                 return Some(format!("{} only allows you to change {lines}, and you've changed {changed}.", self.fight.name));

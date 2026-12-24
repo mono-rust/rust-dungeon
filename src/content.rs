@@ -135,6 +135,9 @@ pub enum Beat {
         code: String,
         /// The run must print this.
         prints: String,
+        /// Words that shouldn't be in there any more.
+        #[serde(default)]
+        ban: Vec<String>,
         /// One way to do it, shown if you ask.
         answer: String,
         done: String,

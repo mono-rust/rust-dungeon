@@ -31,7 +31,8 @@ pub struct Pad {
 
 /// The program that runs: what's on the pad, and your answer if the pad uses it.
 /// Gives back how many lines come before the answer.
-fn program(pad: &str, answer: &str) -> (String, usize) {
+/// What the monster brings along comes last, so that the lines of your answer keep their numbers.
+fn program(pad: &str, answer: &str, given: &str) -> (String, usize) {
     let mut code = if spell::has_main(pad) {
         format!("{pad}\n")
     } else {
@@ -39,10 +40,11 @@ fn program(pad: &str, answer: &str) -> (String, usize) {
         format!("fn main() {{ {pad}\n}}\n")
     };
     let lines = code.lines().count();
-    let mine = submit::functions(answer);
+    let mut mine = submit::functions(answer);
+    mine.extend(submit::functions(given));
     let defined = submit::functions(pad);
     if mine.iter().any(|f| crate::tokens::uses(pad, f)) && !mine.iter().any(|f| defined.contains(f)) {
-        code += answer;
+        code += &format!("{answer}\n{given}");
     }
     (code, lines)
 }
@@ -53,14 +55,14 @@ impl Pad {
         Self { editor: Editor::new(text), running: None, out: Vec::new(), own: 0 }
     }
 
-    pub fn run(&mut self, answer: &str, game: &mut Game) {
+    pub fn run(&mut self, answer: &str, given: &str, game: &mut Game) {
         game.save.pad = self.editor.text();
         if let Err(e) = &game.compiler {
             self.out = vec![Line::styled(e.clone(), fg(paint::RED))];
             return;
         }
         self.editor.problems.clear();
-        let (code, own) = program(self.editor.text().trim_end(), answer);
+        let (code, own) = program(self.editor.text().trim_end(), answer, given);
         self.own = own;
         self.running = Some(game.shop.start(Job::Program(code)));
     }
@@ -89,7 +91,11 @@ impl Pad {
                 }
                 let first = &problems[0];
                 self.out.push(problem_line(first));
-                self.out.extend(paint::wrap(&format!("Lint: {}", lint::explain(first)), 74, fg(paint::TEXT)));
+                let says = match lint::missing_move(first) {
+                    Some(skill) if game.skills().iter().any(|(s, _)| *s == skill) => format!("You know `{skill}()`, but there's nobody on this pad to use it on. Try it in your answer. Losing there costs nothing."),
+                    _ => lint::explain(first),
+                };
+                self.out.extend(paint::wrap(&format!("Lint: {says}"), 74, fg(paint::TEXT)));
                 if first.file.is_empty() && first.line > 0 {
                     self.editor.go_to(first.line, first.column);
                 }
@@ -156,7 +162,7 @@ impl PadScreen {
 impl Screen for PadScreen {
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         if ctrl(&key, 'r') || key.code == KeyCode::F(5) {
-            self.pad.run("", game);
+            self.pad.run("", "", game);
         } else if ctrl(&key, 'l') {
             self.pad.editor.set_text(FIRST);
         } else if key.code == KeyCode::Esc {
@@ -193,15 +199,29 @@ mod tests {
     #[test]
     fn the_pad_borrows_your_answer_only_when_it_needs_it() {
         let answer = "fn strike(n: i32) -> i32 { n }";
-        assert!(!program("let a = 1;", answer).0.contains("strike"));
-        assert!(program("println!(\"{}\", strike(3));", answer).0.contains("fn strike"));
-        assert_eq!(program("fn strike(n: i32) {}\nfn main() { strike(3); }", answer).0.matches("fn strike").count(), 1);
+        assert!(!program("let a = 1;", answer, "").0.contains("strike"));
+        assert!(program("println!(\"{}\", strike(3));", answer, "").0.contains("fn strike"));
+        assert_eq!(program("fn strike(n: i32) {}\nfn main() { strike(3); }", answer, "").0.matches("fn strike").count(), 1);
     }
 
     #[test]
     fn line_one_stays_line_one() {
-        let (code, own) = program("let a = 1;\nb;", "");
+        let (code, own) = program("let a = 1;\nb;", "", "");
         assert_eq!(code, "fn main() { let a = 1;\nb;\n}\n");
         assert_eq!(own, 3);
+    }
+
+    /// A mistake in line 2 of your answer has to be shown on line 2, also when the monster brings code along.
+    #[test]
+    fn mistakes_in_your_answer_keep_their_line() {
+        let mut game = Game::new(None, crate::rng::Rng::new(1)).unwrap();
+        let mut pad = Pad::new(&game);
+        pad.editor = Editor::new("println!(\"{}\", strike(3));");
+        pad.run("fn strike(n: i32) -> i32 {\n    let x: i32 = \"three\";\n    n + x\n}", "fn given() -> i32 {\n    1\n}", &mut game);
+        while pad.is_running() {
+            pad.tick(&mut game);
+        }
+        let first = &pad.editor.problems[0];
+        assert_eq!((first.file.as_str(), first.line), ("your answer", 2));
     }
 }

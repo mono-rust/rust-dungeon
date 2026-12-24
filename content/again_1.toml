@@ -937,7 +937,7 @@ Each round you have 10 strength. `turn` says how much goes into your shield (0 t
 your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
 
 This time it doesn't count to three. But whenever it swings for 8 or more, it leans so far forward
-that its guard is down: your punch counts three times. You have 20 health, it has 80, and there are
+that its guard is down: your punch counts three times. You have 18 health, it has 80, and there are
 9 rounds.
 """
 start = '''
@@ -957,11 +957,11 @@ fn turn(round: i32, incoming: i32) -> i32 {
 arena = '''
 pub fn fight() {
     let blows = match {0..2} {
-        0 => [{4..6}, 8, {3..6}, {4..6}, 9, {4..6}, {3..5}, {4..7}, {4..6}],
-        1 => [{4..6}, {3..6}, {4..7}, 9, {4..6}, {3..5}, {4..6}, 8, {4..6}],
-        _ => [{4..6}, {3..5}, 8, {4..7}, {4..6}, {3..6}, 9, {4..6}, {4..6}],
+        0 => [{6..7}, 8, {6..7}, {6..7}, 9, {6..7}, {6..7}, {6..7}, {6..7}],
+        1 => [{6..7}, {6..7}, {6..7}, 9, {6..7}, {6..7}, {6..7}, 8, {6..7}],
+        _ => [{6..7}, {6..7}, 8, {6..7}, {6..7}, {6..7}, 9, {6..7}, {6..7}],
     };
-    ring::bout(ring::Rules { me: 20, foe: 80, gap: |_, blow| blow >= 8, ..ring::PLAIN }, &blows, turn);
+    ring::bout(ring::Rules { me: 18, foe: 80, gap: |_, blow| blow >= 8, ..ring::PLAIN }, &blows, turn);
 }
 '''
 hints = [

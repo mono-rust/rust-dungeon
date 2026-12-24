@@ -123,7 +123,7 @@ fn meet(angle: i32) -> i32 {
     blade % 360
 }
 '''
-turns = ["meet(0)", "meet({280..350})", "meet({100..165})", "meet({185..260})", "meet(90)"]
+turns = ["meet(0)", "meet({280..350})", "meet({100..165})", "meet({185..260})", "meet(90)", "meet(270)"]
 hints = [
   "`meet(200)` should be 30: 200 and 180 is 380, lifted by 10 is 390, and that's 30 past a full turn.",
   "What's left after full turns is `% 360`. Do it at the very end, after the lift.",
@@ -347,7 +347,7 @@ role = "forge"
 name = "Tower shield"
 sprite = "anvil"
 enter = "Planks, thick ones at the bottom, thin ones on top. One is still lying next to it."
-goal = "`wall` holds the planks from the thickest to the thinnest. Put the new `plank` where it belongs, so that the order stays right. The wall isn't yours, but you may change it."
+goal = "`wall` holds the planks from the thickest to the thinnest. Put the new `plank` where it belongs, so that the order stays right. `wall.insert(2, plank)` puts it in place number 2 and moves the rest up. The wall isn't yours, but you may change it."
 start = '''
 fn build(wall: &mut Vec<i32>, plank: i32) {
     wall.push(plank);
@@ -366,7 +366,7 @@ fn build(wall: &mut Vec<i32>, plank: i32) {
 '''
 hints = [
   "How many planks are thicker than the new one? That's how many stay below it, so it's also the place where it goes.",
-  "`wall.insert(2, plank)` puts it in place number 2 and moves the rest up.",
+  "`for thick in wall.iter()` looks at one plank after the other, and `*thick` is how thick it is.",
   "Count first: `for thick in wall.iter() { if *thick > plank { at += 1; } }`, then `wall.insert(at, plank);`",
 ]
 par = 54
@@ -1691,7 +1691,7 @@ name = "The Fibber"
 sprite = "fibber"
 skills = true
 enter = "\"I'm going to hit you,\" it says. It always says that. Now and then it's true."
-goal = "Every time it swings as if it had all of its strength, so `incoming` is always 10, and even `peek()` falls for it. `look()` gives you what's behind it: `Blow::Real(n)` comes with n, and `Blow::Feint` is only for show. During a feint its guard is down and your punch counts double. You have 20 health, it has 70, 10 rounds."
+goal = "Every time it swings as if it had all of its strength, so `incoming` is always 10, and even `peek()` falls for it. `look()` gives you what's behind it: `Blow::Real(n)` comes with n, and `Blow::Feint` is only for show. During a feint its guard is down and your punch counts double. You have 15 health, it has 90, 10 rounds."
 start = '''
 fn turn(round: i32, incoming: i32) -> i32 {
     incoming
@@ -1707,8 +1707,12 @@ fn turn(round: i32, incoming: i32) -> i32 {
 '''
 arena = '''
 pub fn fight() {
-    let blows = [{3..6}, 0, {4..7}, {2..5}, 0, 0, {5..7}, 0, {3..6}, {4..7}];
-    ring::bout(ring::Rules { me: 20, foe: 70, fibs: true, ..ring::PLAIN }, &blows, turn);
+    let blows = match {0..2} {
+        0 => [{6..8}, {6..8}, 0, {6..8}, {6..8}, 0, 0, {6..8}, {6..8}, 0],
+        1 => [{6..8}, 0, {6..8}, {6..8}, 0, {6..8}, {6..8}, 0, {6..8}, 0],
+        _ => [0, {6..8}, {6..8}, {6..8}, 0, {6..8}, {6..8}, {6..8}, 0, 0],
+    };
+    ring::bout(ring::Rules { me: 15, foe: 90, fibs: true, ..ring::PLAIN }, &blows, turn);
 }
 '''
 hints = [

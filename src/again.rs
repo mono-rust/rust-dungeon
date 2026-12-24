@@ -17,6 +17,8 @@ pub struct Meeting {
     pub open: usize,
     /// You've let your code loose on it, and it's still standing.
     pub tried: bool,
+    /// How many hints you've opened for it. They stay open, also if you walk away.
+    pub hints: usize,
     /// The problem you solved last.
     pub solved: Option<usize>,
 }
@@ -41,6 +43,15 @@ impl Game {
 
     pub fn keep_code(&mut self, fight: &Fight, code: String) {
         self.save.spells.insert(key(&fight.id, fight.number), code);
+    }
+
+    /// How many hints are open already for the problem in this fight.
+    pub fn hints_for(&self, fight: &Fight) -> usize {
+        self.save.meetings.get(&fight.id).filter(|m| m.open == fight.number).map_or(0, |m| m.hints)
+    }
+
+    pub fn keep_hints(&mut self, fight: &Fight, hints: usize) {
+        self.save.meetings.entry(fight.id.clone()).or_default().hints = hints;
     }
 
     /// Your code didn't bring it down. You can go on trying, it's still the same problem.
@@ -75,6 +86,7 @@ impl Game {
         let meeting = self.save.meetings.entry(id.to_string()).or_default();
         meeting.open = (meeting.open + 1) % count;
         meeting.tried = false;
+        meeting.hints = 0;
     }
 }
 
@@ -113,6 +125,17 @@ mod tests {
         let again = game.meet("nameless-blob").unwrap();
         assert_eq!((again.number, &again.goal), (0, &fight.goal));
         assert_eq!(game.code_for(&again).unwrap(), "half an answer");
+    }
+
+    #[test]
+    fn hints_stay_open_until_the_next_problem() {
+        let mut game = game();
+        let fight = game.meet("nameless-blob").unwrap();
+        game.keep_hints(&fight, 2);
+        assert_eq!(game.hints_for(&game.meet("nameless-blob").unwrap()), 2, "walking away doesn't close them");
+        game.win_fight(&fight, Stars::default());
+        assert_eq!(game.hints_for(&game.meet("nameless-blob").unwrap()), 0);
+        assert_eq!(game.hints_for(&fight), 0);
     }
 
     /// Quit in the middle, start the game again next week, and nothing has changed.

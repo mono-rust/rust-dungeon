@@ -1122,7 +1122,7 @@ after = "vec"
 name = "The Golem Who Wants It in Writing"
 sprite = "semicolossus"
 enter = "It has learned something from the last time. It doesn't take one word at a time any more. It wants the whole plan, in writing."
-goal = "`plan` gives back a list with everything that the golem should do, from the first step to the star. You can write 31 times `push`. Or you look at the way first: it's always straight on, then right. How far, though? 9, 4, 9, 2 and 7."
+goal = "`plan` gives back a list with everything that the golem should do, from the first step to the star. You could write `push` 35 times. Or you look at the way first: it's always straight on, then right. How far, though? 9, 4, 9, 2 and 7."
 map = '''
 ############
 #>.........#
@@ -1310,7 +1310,7 @@ after = "ends"
 name = "The Empty Bowl"
 sprite = "empty-bowl"
 enter = "It's not sad. It's just very empty."
-goal = "Which guest ate the most? It works fine, until the evening when nobody comes. On such an evening it's 0. You may change one line."
+goal = "How much did the hungriest guest eat? It works fine, until the evening when nobody comes. On such an evening it's 0. You may change one line."
 start = '''
 fn most(eaten: &[i32]) -> i32 {
     *eaten.iter().max().unwrap()
@@ -1417,7 +1417,7 @@ enter = "Now it's really boiling. Big bubbles come drifting over to you, and the
 goal = """
 `air` is what floats around. `Poke(i)` sends bubble number i back into the pot, and that hurts it, `size` hard. The
 others come closer, and one with a `wait` of 1 bursts this round, right over you. `Lid` hurts nobody, but nothing
-gets through. So poke the one that bursts next. And if two burst at once, you can only poke one.
+gets through. So poke the one that bursts next. And if two burst at once, you can only poke one. You have 12 rounds.
 """
 given = '''
 struct Bubble { size: i32, wait: i32 }

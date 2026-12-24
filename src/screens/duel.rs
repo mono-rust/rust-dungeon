@@ -176,6 +176,7 @@ impl Duel {
         let prepared = Prepared::new(&stages[stage], &mut game.rng);
         let code = game.code_for(&stages[stage]).cloned().unwrap_or_else(|| stages[stage].start.clone());
         let turns = vec![Turn::Waiting; prepared.turns.len()];
+        let open_hints = game.hints_for(&stages[stage]);
         let room = stages[stage].map.clone();
         let scene = Stage::new(game.look(), &[&stages[stage].sprite]);
         Self {
@@ -194,7 +195,7 @@ impl Duel {
             judged: String::new(),
             phase: Phase::Write,
             message: Message::Task,
-            hints: 0,
+            hints: open_hints,
             turns,
             log: Vec::new(),
             full: None,
@@ -238,8 +239,8 @@ impl Duel {
     fn cast(&mut self, game: &mut Game) {
         self.keep_code(game);
         if self.tab == Tab::Pad {
-            let answer = format!("{}\n{}", self.fight().given, self.editor.text());
-            return self.pad.run(&answer, game);
+            let (answer, given) = (self.editor.text(), self.fight().given.clone());
+            return self.pad.run(&answer, &given, game);
         }
         if let Err(e) = &game.compiler {
             let e = e.clone();
@@ -660,6 +661,7 @@ impl Screen for Duel {
         } else if ctrl(&key, 't') || key.code == KeyCode::F(1) {
             if matches!(self.message, Message::Hint) || self.hints == 0 {
                 self.hints = (self.hints + 1).min(self.fight().hints.len());
+                game.keep_hints(self.fight(), self.hints);
             }
             self.message = Message::Hint;
         } else if ctrl(&key, 'g') || key.code == KeyCode::F(2) {

@@ -332,7 +332,7 @@ lesson = "borrow"
 name = "The Appraiser"
 sprite = "appraiser"
 enter = "It puts a price on everything it sees. It has just written \"3\" on you."
-goal = "Every thing in the bag weighs as much as its name has letters. Add up the whole bag. You only get to look, because somebody else still needs that bag."
+goal = "Every thing in the bag weighs as much as its name has letters. Add up the whole bag. You only get to look, because somebody else still needs that bag. `for item in bag { ... }` goes through it, one thing after the other."
 start = '''
 // `item.len()` counts the letters in it.
 fn weigh(bag: &Vec<String>) -> usize {
@@ -353,7 +353,7 @@ turns = [
   { show = "[\"axe\"]", run = "weigh(&vec![String::from(\"axe\")])" },
   { show = "[\"rope\", \"torch\"]", run = "weigh(&vec![String::from(\"rope\"), String::from(\"torch\")])" },
   { show = "[] (empty)", run = "weigh(&Vec::new())" },
-  { show = "{3..6} spoons", run = "let bag = vec![String::from(\"spoon\"); {3..6}]; let w = weigh(&bag); w + bag.len()" },
+  { show = "{3..6} spoons", run = "weigh(&vec![String::from(\"spoon\"); {3..6}])" },
 ]
 hints = [
   "Start with `let mut total = 0;` and go around the bag with a `for`.",
@@ -628,6 +628,7 @@ fn main() {
 }
 '''
 prints = "Ximena: 6"
+ban = ["clone"]
 answer = '''
 fn letters(name: &String) -> usize {
     name.len()
@@ -736,13 +737,13 @@ error = "E0597"
 [[lesson.beat]]
 kind = "watch"
 code = '''
-fn shout(word: &str) -> String {
+fn shout(word: &String) -> String {
     let loud = word.to_uppercase();
     loud
 }
 
 fn main() {
-    let cry = shout("run");
+    let cry = shout(&String::from("run"));
     println!("{cry}!");
 }
 '''
@@ -822,18 +823,22 @@ sprite = "dangler"
 enter = "It hangs from the ceiling on a string. The string goes up into a room that isn't there any more."
 goal = "Shout its name back at it: the name, and then an exclamation mark. The spell makes the right thing, and then hands out a string into the dark."
 start = '''
-fn shout(name: &str) -> &str {
+fn shout(name: &String) -> &String {
     let loud = format!("{name}!");
     &loud
 }
 '''
 answer = '''
-fn shout(name: &str) -> String {
+fn shout(name: &String) -> String {
     format!("{name}!")
 }
 '''
 error = "E0515"
-turns = ["shout(\"Bob\")", "shout(\"Dangler\")", "shout(\"\")"]
+turns = [
+  { show = "shout(\"Bob\")", run = "shout(&String::from(\"Bob\"))" },
+  { show = "shout(\"Dangler\")", run = "shout(&String::from(\"Dangler\"))" },
+  { show = "shout(\"\")", run = "shout(&String::new())" },
+]
 hints = [
   "`loud` belongs to this function, and is gone when it ends. Hand out the thing itself, not a borrow of it.",
   "Two places have to change: what the first line promises, and what the last line hands out.",
@@ -1259,7 +1264,7 @@ after = "lend"
 name = "Nope's Sister"
 sprite = "nope-sister"
 enter = "\"he says you got past him,\" she says. \"I'm not him.\""
-goal = "Break this code so that Rust refuses it with `E0499`: two `&mut` to the same thing, and both are still needed. Don't add anything. Putting the lines in another order is enough."
+goal = "Break this code so that Rust refuses it with `E0499`: two `&mut` to the same thing, and both are still needed. You don't have to add anything. Putting the lines in another order is enough."
 start = '''
 fn nope() {
     let mut page = String::from("a");

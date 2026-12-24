@@ -345,7 +345,7 @@ art = '''
 
 [[lesson.beat]]
 kind = "guess"
-say = "Rust has the same trouble. Your sword hits for 10, a potion makes you 1.25 times as strong."
+say = "Rust has the same trouble. Your sword hits for 10, a potion makes you 1.25 times as strong. The `{}` is a gap in the text, and what comes after the comma goes in there."
 code = '''
 fn main() {
     let power = 10;
@@ -969,7 +969,7 @@ after = "if"
 name = "The Chanter"
 sprite = "chanter"
 enter = "It hums a counting song and never misses. If you miss one, it starts again from the top. It has been at this since 1987."
-goal = "Sing along. Multiples of 3 are \"clap\", multiples of 5 are \"stomp\", multiples of both are \"boom\", and everything else is \"hush\"."
+goal = "Sing along. Multiples of 3 are \"clap\", multiples of 5 are \"stomp\", multiples of both are \"boom\", and everything else is \"hush\". The sign for that is `%`: `n % 3` is what's left over when you divide by 3."
 start = '''
 // `&'static str` just means: text that is
 // written right here in the code.
@@ -993,7 +993,7 @@ fn sing(n: i32) -> &'static str {
 error = "E0308"
 turns = ["sing(1)", "sing(3)", "sing(5)", "sing(9)", "sing(15)", "sing(22)", "sing(30)"]
 hints = [
-  "`n % 3` is what's left over when you divide by 3. If nothing is left, it's a multiple.",
+  "If nothing is left over, it's a multiple: `n % 3 == 0`.",
   "Ask about both first. Once an `else if` has said yes, the rest is skipped.",
   "Start with `if n % 15 == 0 { \"boom\" } else if n % 5 == 0 { \"stomp\" } ...`",
 ]
@@ -1330,7 +1330,7 @@ Each round you have 10 strength. `turn` says how much goes into your shield (0 t
 your punch. `incoming` is how hard it hits this round. What the shield doesn't stop, hurts you.
 
 Every third round (3, 6, 9) it swings wild and drops its guard: your punch counts three times.
-You have 20 health, it has 80, and after round 9 the roof comes down.
+You have 20 health, it has 100, and after round 9 the roof comes down.
 """
 start = '''
 fn turn(round: i32, incoming: i32) -> i32 {
@@ -1348,8 +1348,8 @@ fn turn(round: i32, incoming: i32) -> i32 {
 '''
 arena = '''
 pub fn fight() {
-    let blows = [{4..7}, {3..6}, 9, {3..7}, {4..6}, 9, {3..7}, {4..7}, 9];
-    ring::bout(ring::Rules { me: 20, foe: 80, wild: true, ..ring::PLAIN }, &blows, turn);
+    let blows = [{5..7}, {5..8}, 9, {5..8}, {5..7}, 9, {5..8}, {5..8}, 9];
+    ring::bout(ring::Rules { me: 20, foe: 100, wild: true, ..ring::PLAIN }, &blows, turn);
 }
 '''
 skills = true
