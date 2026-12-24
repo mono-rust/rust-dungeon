@@ -216,8 +216,11 @@ impl Closeup {
         // Above its head. Something big has its head higher up.
         let up = view.height(&view.dungeon.things[i].what) + 3.0;
         let row = ((y - up) / 2.0).floor() as i32;
-        // If there's no room above, then below.
-        let row = if row < 0 { (y / 2.0).ceil() as i32 + 1 } else { row };
+        // Not across your own face, if you stand right behind it. Then it goes below, and also if there's no room.
+        let you = view.place(self.hero);
+        let across = (you.0 as i32 - left) >= -3 && (you.0 as i32 - left) <= wide + 3;
+        let on_you = across && row as f32 * 2.0 <= you.1 && row as f32 * 2.0 + 2.0 >= you.1 - view.height(&What::Boss).min(12.0);
+        let row = if row < 0 || on_you { (y / 2.0).ceil() as i32 + 1 } else { row };
         if row < area.height as i32 {
             buf.set_line(area.x + left as u16, area.y + row as u16, &line, (wide as u16).min(area.width));
         }
