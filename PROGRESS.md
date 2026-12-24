@@ -183,7 +183,7 @@ All of this was asked for.
 - The tests check every problem of every monster, and they aren't slower for it: the moves of four runs go into one
   program.
 - 120 tests.
-- Floor two's 32 followed the same day.
+- Floors two and three followed the same day, with 32 new ones each. The golem has new rooms: holes to jump over, and carpets.
 
 ## Round 11: what a careful check turned up (24 December 2026)
 

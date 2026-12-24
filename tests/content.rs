@@ -396,6 +396,25 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         .map(String::from)
         .into(),
         "mineotaur" => ["bag.remove(0)", "bag.pop().unwrap_or_default()", "String::from(\"fist\")", "bag.clear(); String::from(\"torch\")"].map(String::from).into(),
+        "structopus" if fight.number == 1 => [
+            "Act::Block",
+            "Act::Duck",
+            "match arm { Arm::Slap(_) => Act::Block, Arm::Nap => Act::Hit }",
+            "match arm { Arm::Slap(_) => Act::Duck, Arm::Nap => Act::Hit }",
+            "match arm { Arm::Slap(n) if n > self.shield => Act::Duck, Arm::Slap(_) => Act::Block, Arm::Nap => Act::Hit }",
+            "match arm { Arm::Slap(n) if n > self.shield => Act::Duck, Arm::Slap(n) => { self.shield -= n; Act::Block } Arm::Nap => Act::Hit }",
+            "match arm { Arm::Slap(n) if n > self.shield => Act::Duck, Arm::Slap(n) => { self.shield -= n; Act::Block } Arm::Nap => { self.shield += 12; Act::Mend } }",
+        ]
+        .map(String::from)
+        .into(),
+        "structopus" if fight.number == 2 => [
+            "match arm { Arm::Slap(n) => Act::Block(n), Arm::Nap => Act::Hit, _ => Act::Duck }",
+            "match arm { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, _ => Act::Hit }",
+            "match arm { Arm::Slap(n) => Act::Block(n), Arm::Ink => Act::Duck, Arm::Nap => Act::Hit, _ => Act::Block(5) }",
+            "let now = if matches!(arm, Arm::Again) { self.last } else { arm }; self.last = arm; match now { Arm::Slap(n) => Act::Block(n), Arm::Nap => Act::Hit, _ => Act::Duck }",
+        ]
+        .map(String::from)
+        .into(),
         "structopus" => [
             "Act::Duck",
             "Act::Hit",

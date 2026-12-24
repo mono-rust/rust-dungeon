@@ -1262,6 +1262,9 @@ fn draw_room(room: &str, buf: &mut Buffer, area: Rect, clock: f32) {
                 // Notes on the floor: left, right, and one that nobody can read.
                 'l' => ("le", paint::NIGHT, (226, 218, 200)),
                 'r' => ("ri", paint::NIGHT, (226, 218, 200)),
+                // A hole in the floor, and a carpet.
+                'o' => ("◖◗", paint::EDGE, (14, 10, 18)),
+                'c' => ("░░", paint::RED, (128, 44, 58)),
                 'x' => ("~~", paint::NIGHT, (196, 186, 170)),
                 'A' => ("▒▒", paint::BLUE, (40, 60, 110)),
                 'B' => ("▒▒", paint::RED, (110, 40, 40)),
