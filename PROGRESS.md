@@ -310,7 +310,7 @@ them are mended:
   for its own code letter by letter. Now it compares what the code means. See chapter 13 of the notes.
 - The sergeant, Hush and the Egg Timer could be beaten by doing one thing in odd rounds and another in even ones. They
   have three different orders of blows now, and a test tries 64 such rhythms on everybody in the ring.
-- 198 tests.
+- 201 tests.
 
 ## Polish: every boss makes an entrance (24 December 2026)
 
