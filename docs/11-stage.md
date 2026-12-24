@@ -110,6 +110,33 @@ number that's gone has burst, so there's a splash where it was. All the others d
 never says "move" or "pop". It only says how things are, and the stage works out what must have happened. If you
 know React: it's the same idea, and the number is the `key`.
 
+## The golem's room
+
+![The golem finds its way](images/golem.png)
+
+A golem doesn't fight, it walks. So there's no stage, but a room from above, in `src/golem.rs`. The puzzle sends the
+whole room as text after every step, exactly as it's written in the floor file:
+
+```
+#####
+#.>*#
+#####
+```
+
+It works like the bubbles: `step` compares the new text with the last one and works out what has happened. Is the
+golem on another tile? Then it glides there, leaves a footprint, and you hear a step. Does it look somewhere else?
+Then you hear it turn. Is the star gone? Then it has found it.
+
+To follow "left" and "right" you have to see where it looks. That's what the lamp in its chest is for. A dot is in the
+light if the way to it goes almost the same way as the golem looks. In numbers that's one multiplication for each
+direction, and it's called the *dot product*:
+
+```rust
+let ahead = (dx * looks.0 as f32 + dy * looks.1 as f32) / far.max(0.01);
+```
+
+1 is straight ahead, 0 is to the side, and less than 0 is behind it.
+
 ## Try it
 
 - In `stage.rs`, make `freeze` zero in `land_hero_blow`, and watch how soft the hits get.

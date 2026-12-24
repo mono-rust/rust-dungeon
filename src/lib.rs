@@ -15,6 +15,7 @@ pub mod dust;
 pub mod editor;
 pub mod game;
 pub mod gear;
+pub mod golem;
 pub mod judge;
 pub mod lint;
 pub mod moves;

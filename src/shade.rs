@@ -4,7 +4,7 @@
 //! light: this file works it out from the shape, once, when the game starts. The same goes for the
 //! eyes. So a new monster is lit, blinks and looks at you, and whoever drew it did nothing for it.
 
-use crate::pixels::Rgb;
+use crate::pixels::{Rgb, mix};
 
 /// White as the pictures use it. What's around a pupil is always this.
 const WHITE: Rgb = (244, 239, 226);
@@ -157,7 +157,9 @@ impl Eye {
             Gaze::Shut => {
                 // The lid comes down, and the lowest row is where it ends.
                 let bottom = all().map(|p| p.1).max().unwrap_or(0);
-                return all().map(|p| (p, if p.1 == bottom { DARK } else { self.lid })).collect();
+                // Eyes without white are dark already, so what's left of them has to be paler, or nobody sees it.
+                let line = if self.white.is_empty() { mix(self.lid, DARK, 0.4) } else { DARK };
+                return all().map(|p| (p, if p.1 == bottom { line } else { self.lid })).collect();
             }
             Gaze::Left => (-1, 0),
             Gaze::Up => (0, -1),
