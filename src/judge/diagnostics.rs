@@ -16,6 +16,8 @@ pub struct Problem {
     pub label: String,
     /// Does it point into your code, or into the hidden code around it?
     pub yours: bool,
+    /// The name of the file, if it's another one than the one the monster looks at.
+    pub file: String,
     /// Where, counted from 1. All zero if the message has no place.
     pub line: usize,
     pub column: usize,
@@ -87,7 +89,7 @@ pub fn read(output: &str) -> Vec<Problem> {
 }
 
 fn boil_down(m: Message) -> Problem {
-    let mine = |s: &&Span| s.file_name.ends_with("spell.rs");
+    let mine = |s: &&Span| s.file_name != super::WRAPPER && !s.file_name.starts_with(['/', '<']) && !s.file_name.contains(":\\");
     let place = m
         .spans
         .iter()
@@ -110,6 +112,7 @@ fn boil_down(m: Message) -> Problem {
         code: m.code.map(|c| c.code),
         label: place.and_then(|s| s.label.clone()).unwrap_or_default(),
         yours: place.is_some_and(|s| mine(&s)),
+        file: place.filter(|s| mine(s) && s.file_name != "spell.rs").map(|s| s.file_name.clone()).unwrap_or_default(),
         line: place.map_or(0, |s| s.line_start),
         column: place.map_or(0, |s| s.column_start),
         end_column: place.map_or(0, |s| if s.line_end == s.line_start { s.column_end } else { usize::MAX }),

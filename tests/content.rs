@@ -139,7 +139,7 @@ fn fights() -> Vec<Fight> {
 
 fn judge(shop: &Workshop, fight: &Fight, code: &str, seed: u64) -> (Verdict, Prepared) {
     let prepared = Prepared::new(fight, &mut Rng::new(seed));
-    (shop.judge(&prepared.job(code)), prepared)
+    (shop.judge(&prepared.job(code, &[])), prepared)
 }
 
 #[test]

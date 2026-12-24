@@ -184,7 +184,11 @@ impl Lesson {
 
 pub(super) fn problem_line(p: &crate::judge::Problem) -> Line<'static> {
     let code = p.code.as_ref().map(|c| format!("[{c}]")).unwrap_or_default();
-    let place = if p.yours { format!(" on line {}", p.line) } else { String::new() };
+    let place = match (p.yours, p.file.as_str()) {
+        (false, _) => String::new(),
+        (true, "") => format!(" on line {}", p.line),
+        (true, file) => format!(" in {file} on line {}", p.line),
+    };
     Line::from(vec![Span::styled(format!("error{code}{place}: "), bold(paint::RED)), Span::styled(p.text.clone(), fg(paint::TEXT))])
 }
 

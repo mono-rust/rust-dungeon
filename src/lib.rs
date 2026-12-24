@@ -20,5 +20,6 @@ pub mod scrap;
 pub mod screens;
 pub mod spell;
 pub mod stage;
+pub mod submit;
 pub mod tokens;
 pub mod trace;

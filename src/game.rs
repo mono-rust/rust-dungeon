@@ -45,6 +45,10 @@ pub struct Save {
     pub errors: BTreeMap<String, usize>,
     /// Quick calls you got right and wrong, by lesson. Weak spots come back more often.
     pub calls: BTreeMap<String, (usize, usize)>,
+    /// What's on the scratch pad.
+    pub pad: String,
+    /// Where the file or folder was that you handed in last.
+    pub file: String,
     /// Diary pages you've found: (floor, page).
     pub pages: Vec<(usize, usize)>,
     pub scraps_won: usize,
@@ -77,6 +81,8 @@ impl Default for Save {
             spells: BTreeMap::new(),
             errors: BTreeMap::new(),
             calls: BTreeMap::new(),
+            pad: String::new(),
+            file: String::new(),
             pages: Vec::new(),
             scraps_won: 0,
             scraps_seen: 0,
@@ -321,6 +327,7 @@ mod tests {
             text: String::new(),
             label: String::new(),
             yours: true,
+            file: String::new(),
             line: 1,
             column: 1,
             end_column: 2,

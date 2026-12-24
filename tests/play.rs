@@ -336,3 +336,46 @@ fn wait_for_truth(robot: &mut Robot) {
 fn robot_notebook(_game: &mut Game) -> Box<dyn rust_dungeon::screens::Screen> {
     rust_dungeon::screens::notebook()
 }
+
+/// The three places for code, one after the other, in one fight.
+#[test]
+fn a_fight_can_be_won_with_a_file() {
+    let mut robot = Robot::new(6, 80, 24);
+    let fight = robot.game.fight("flincher").unwrap().clone();
+    let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
+    robot.pile = Pile::new(screen);
+    robot.write_code(&fight.answer);
+    // The scratch pad knows the answer.
+    robot.ctrl('n');
+    robot.write_code("println!(\"it says {}\", strike(3) * 100);");
+    robot.ctrl('r');
+    let started = Instant::now();
+    while !robot.words().contains("it says 600") {
+        assert!(started.elapsed() < Duration::from_secs(20), "{}", robot.rows().join("\n"));
+        robot.tick(0.1);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    // A new file: first the game makes one, then it's handed in as it is, and then with an answer.
+    robot.ctrl('n');
+    let path = std::env::temp_dir().join(format!("flincher-{}.rs", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    robot.pile.paste(&format!("'{}'\n", path.display()));
+    robot.tick(0.1);
+    robot.ctrl('s');
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("fn strike"), "{text}");
+    robot.ctrl('r');
+    for _ in 0..2000 {
+        robot.tick(0.1);
+        std::thread::sleep(Duration::from_millis(2));
+        if robot.words().contains("error[") {
+            break;
+        }
+    }
+    assert!(robot.words().contains("error[E0308]"), "{}", robot.rows().join("\n"));
+    std::fs::write(&path, text.replace(fight.start.trim_matches('\n'), fight.answer.trim_matches('\n'))).unwrap();
+    robot.ctrl('r');
+    robot.wait_for("go on");
+    std::fs::remove_file(&path).unwrap();
+    assert!(robot.game.save.beaten.contains_key("flincher"));
+}

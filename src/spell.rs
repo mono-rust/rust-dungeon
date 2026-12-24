@@ -70,13 +70,14 @@ impl Prepared {
         Self { fight: fight.clone(), turns, arena: fill_each(&fight.arena, rng) }
     }
 
-    pub fn job(&self, code: &str) -> Job {
+    /// `files` are the ones that belong to an answer from outside, see `submit.rs`.
+    pub fn job(&self, code: &str, files: &[(String, String)]) -> Job {
         let given = format!("{}\n{}", self.fight.given, self.fight.hidden);
-        let code = code.to_string();
+        let (code, files) = (code.to_string(), files.to_vec());
         if self.arena.is_empty() {
-            Job::Duel { given, code, answer: self.fight.answer.clone(), turns: self.turns.clone() }
+            Job::Duel { given, code, files, answer: self.fight.answer.clone(), turns: self.turns.clone() }
         } else {
-            Job::Arena { given, code, arena: self.arena.clone() }
+            Job::Arena { given, code, files, arena: self.arena.clone() }
         }
     }
 
@@ -97,6 +98,11 @@ fn fill_each(text: &str, rng: &mut Rng) -> String {
         out += &fill(piece, rng, &mut Vec::new());
     }
     out
+}
+
+/// Is this a whole program already?
+pub fn has_main(code: &str) -> bool {
+    crate::submit::functions(code).iter().any(|f| f == "main")
 }
 
 /// Quick calls leave out `fn main`. This puts it back.

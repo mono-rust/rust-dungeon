@@ -1,7 +1,7 @@
 //! The judge: hands your code to the real Rust compiler, then runs what comes out.
 //!
 //! The steps, in order:
-//! 1. Write your code to a file called `spell.rs`, and a small program around it to `main.rs`.
+//! 1. Write your code to a file called `spell.rs`, and a small program around it next to it.
 //! 2. Run `rustc` on it. If it finds errors, read them (they come as JSON) and stop here.
 //! 3. Run the finished program, with a time limit, and read the messages it prints.
 //!
@@ -10,7 +10,7 @@
 //! What stops a runaway program: a time limit of a few seconds (the program is killed), a memory
 //! limit (inside `harness.rs`), and a limit on how much it may print. What does *not* stop it is
 //! a wall around your files. Your code runs as a normal program on your computer, exactly as with
-//! `cargo run`. The game only ever runs code that you typed or that ships with the game.
+//! `cargo run`. The game only ever runs code that you typed or handed in, or that ships with the game.
 
 mod diagnostics;
 
@@ -24,9 +24,14 @@ use std::time::{Duration, Instant};
 pub use diagnostics::Problem;
 
 const HARNESS: &str = include_str!("harness.rs");
+/// The name of the program around your code. Yours may be called `main.rs`, this one isn't.
+const WRAPPER: &str = "around_your_code.rs";
 const COMPILE_LIMIT: Duration = Duration::from_secs(30);
 const RUN_LIMIT: Duration = Duration::from_secs(3);
 const PRINT_LIMIT: usize = 200_000;
+
+/// More files that belong to your code: (path next to it, text).
+pub type Files = Vec<(String, String)>;
 
 /// Something to compile and run.
 #[derive(Debug, Clone)]
@@ -34,9 +39,9 @@ pub enum Job {
     /// A complete program with its own `main`, such as an example from a lesson.
     Program(String),
     /// Your function against a monster's moves. Each turn is (text to show, code to run).
-    Duel { given: String, code: String, answer: String, turns: Vec<(String, String)> },
+    Duel { given: String, code: String, files: Files, answer: String, turns: Vec<(String, String)> },
     /// Your function in a boss's arena, which is a little battle written in Rust.
-    Arena { given: String, code: String, arena: String },
+    Arena { given: String, code: String, files: Files, arena: String },
 }
 
 /// What came out.
@@ -168,7 +173,7 @@ fn wrap(job: &Job) -> (String, String) {
     let top = "#![allow(dead_code, unused_imports, unused_macros)]\n";
     match job {
         Job::Program(code) => (code.clone(), format!("{top}include!(\"spell.rs\");\n{HARNESS}")),
-        Job::Arena { given, code, arena } => {
+        Job::Arena { given, code, arena, .. } => {
             let main = format!(
                 "{top}{given}\ninclude!(\"spell.rs\");\n{HARNESS}\n\
                  #[allow(warnings)] mod arena {{ use super::*; use super::stage::*;\n{arena}\n}}\n\
@@ -176,7 +181,7 @@ fn wrap(job: &Job) -> (String, String) {
             );
             (code.clone(), main)
         }
-        Job::Duel { given, code, answer, turns } => {
+        Job::Duel { given, code, answer, turns, .. } => {
             let mut calls = String::new();
             let mut list = String::new();
             for (i, (show, run)) in turns.iter().enumerate() {
@@ -204,7 +209,7 @@ fn compile(dir: &Path, spell: &str, program: &Path) -> std::io::Result<Compiled>
     std::fs::write(dir.join("spell.rs"), spell)?;
     let mut compiler = rustc()
         .current_dir(dir)
-        .args(["main.rs", "--edition=2024", "--crate-name=spell", "--error-format=json"])
+        .args([WRAPPER, "--edition=2024", "--crate-name=spell", "--error-format=json"])
         // No debug information and no optimising: the build is what the player waits for.
         .args(["-C", "debuginfo=0", "-C", "opt-level=0", "-o"])
         .arg(program)
@@ -236,7 +241,16 @@ fn compile_and_run(base: &Path, job: &Job) -> std::io::Result<Verdict> {
     let dir = base.join(format!("run-{}", COUNT.fetch_add(1, Ordering::Relaxed)));
     std::fs::create_dir_all(&dir)?;
     let (spell, main) = wrap(job);
-    std::fs::write(dir.join("main.rs"), main)?;
+    std::fs::write(dir.join(WRAPPER), main)?;
+    if let Job::Duel { files, .. } | Job::Arena { files, .. } = job {
+        for (name, text) in files {
+            let to = dir.join(name);
+            if let Some(folder) = to.parent() {
+                std::fs::create_dir_all(folder)?;
+            }
+            std::fs::write(to, text)?;
+        }
+    }
     let program = dir.join(if cfg!(windows) { "spell.exe" } else { "spell" });
 
     // First a copy of your code that says which line it's on, see `trace.rs`. If the compiler
@@ -374,6 +388,7 @@ mod tests {
         let job = Job::Duel {
             given: String::new(),
             code: code.into(),
+            files: Vec::new(),
             answer: "fn strike(n: i32) -> i32 { n * 2 }".into(),
             turns: turns.iter().map(|t| (t.to_string(), t.to_string())).collect(),
         };
@@ -484,6 +499,7 @@ mod tests {
         let job = Job::Arena {
             given: String::new(),
             code: "fn turn() -> i32 { 5 }".into(),
+            files: Vec::new(),
             arena: "pub fn fight() { begin(10, 5); let d = turn(); hurt_foe(d, 5 - d, \"slash\"); win(\"dead\"); }".into(),
         };
         let run = ran(Workshop::open().unwrap().judge(&job));

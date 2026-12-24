@@ -12,6 +12,7 @@ mod duel;
 mod lesson;
 mod map;
 mod notebook;
+mod pad;
 mod pick;
 mod reader;
 mod scrap;

@@ -452,7 +452,7 @@ impl Editor {
         let colored = paint::code(&self.lines.join("\n"));
         for (i, line) in colored.iter().enumerate().skip(self.top).take(rows) {
             let y = area.y + (i - self.top) as u16;
-            let problem = self.problems.iter().find(|p| p.yours && p.line == i + 1);
+            let problem = self.problems.iter().find(|p| p.yours && p.file.is_empty() && p.line == i + 1);
             let here = active && i == self.row;
             let back = if here { paint::RAISED } else { paint::PANEL };
             for x in area.left()..area.right() {

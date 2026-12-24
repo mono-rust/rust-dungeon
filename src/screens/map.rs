@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, lesson::Lesson, notebook::Notebook, scrap::Scrap};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, lesson::Lesson, notebook::Notebook, pad::PadScreen, scrap::Scrap};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
@@ -243,6 +243,7 @@ impl Screen for Map {
             }
             KeyCode::Char('n') => Go::Open(Box::new(Notebook::new())),
             KeyCode::Char('b') => Go::Open(Box::new(Bag::new())),
+            KeyCode::Char('p') => Go::Open(Box::new(PadScreen::new(game))),
             KeyCode::Char('?') => {
                 self.help = true;
                 Go::Stay
@@ -306,7 +307,7 @@ impl Screen for Map {
         paint::keys(
             buf,
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
-            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notebook"), ("b", "bag"), ("?", "help"), ("Esc", "menu")],
+            &[("arrows", "walk"), ("Tab", "to the next thing"), ("n", "notebook"), ("b", "bag"), ("p", "pad"), ("?", "help"), ("Esc", "menu")],
         );
         if self.menu {
             let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);

@@ -3,7 +3,7 @@
 //! You write, the judge compiles, and then the result plays out as a fight, one call at a time.
 //! A mistake the compiler finds costs nothing. A wrong answer costs a little health.
 
-use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, treasure::Treasure};
+use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, pad::Pad, treasure::Treasure};
 use crate::content::{Fight, Role};
 use crate::editor::Editor;
 use crate::game::{FIRST_BLADE, Game, Stars};
@@ -14,6 +14,7 @@ use crate::pixels;
 use crate::scrap;
 use crate::spell::{self, Prepared};
 use crate::stage::{Blow, How, Stage};
+use crate::submit;
 use crate::tokens;
 use ratatui::{
     buffer::Buffer,
@@ -72,6 +73,16 @@ enum Turn {
     Missed { got: String, wanted: String },
 }
 
+/// The three places for code.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    Answer,
+    Pad,
+    File,
+}
+
+const TABS: [(Tab, &str); 3] = [(Tab::Answer, "Your answer"), (Tab::Pad, "Scratch pad"), (Tab::File, "Your file")];
+
 /// What the panel at the bottom says. Built once, wrapped when drawn.
 enum Message {
     Task,
@@ -85,7 +96,15 @@ pub struct Duel {
     part: usize,
     prepared: Prepared,
     is_forge: bool,
+    tab: Tab,
     editor: Editor,
+    pad: Pad,
+    /// Where your file or folder is.
+    path: String,
+    /// The code you handed in, to show it while it fights.
+    handed: Option<Editor>,
+    /// What the judge got, without a `main` if there was one.
+    judged: String,
     phase: Phase,
     message: Message,
     /// How many hints are open.
@@ -105,7 +124,7 @@ pub struct Duel {
     /// The small line under a battle: what's going on, and what your code was asked and said.
     now: (String, Option<(String, String)>),
     /// The lines of your code that just ran, and for how long they've been lighting up.
-    path: (Vec<usize>, f32),
+    lit: (Vec<usize>, f32),
     /// Seconds since you won.
     won_for: f32,
     /// How often you've asked for it to go faster.
@@ -153,7 +172,12 @@ impl Duel {
             part: stage,
             prepared,
             is_forge,
+            tab: Tab::Answer,
             editor: Editor::new(&code),
+            pad: Pad::new(game),
+            path: game.save.file.clone(),
+            handed: None,
+            judged: String::new(),
             phase: Phase::Write,
             message: Message::Task,
             hints: 0,
@@ -164,10 +188,15 @@ impl Duel {
             stage: scene,
             arena: None,
             now: Default::default(),
-            path: Default::default(),
+            lit: Default::default(),
             won_for: 0.0,
             speed: 0,
         }
+    }
+
+    /// The code that fights: what you handed in, or what's in the editor.
+    fn code(&mut self) -> &mut Editor {
+        self.handed.as_mut().unwrap_or(&mut self.editor)
     }
 
     fn fight(&self) -> &Fight {
@@ -182,14 +211,34 @@ impl Duel {
         game.save.spells.insert(self.fight().id.clone(), self.editor.text());
     }
 
+    /// Ctrl+R: your answer fights, or your file does, or the scratch pad runs.
     fn cast(&mut self, game: &mut Game) {
-        let code = self.editor.text();
         self.keep_code(game);
+        if self.tab == Tab::Pad {
+            let answer = format!("{}\n{}", self.fight().given, self.editor.text());
+            return self.pad.run(&answer, game);
+        }
         if let Err(e) = &game.compiler {
             let e = e.clone();
             return self.say("Lint", vec![format!("⟦{e}⟧")]);
         }
-        if let Some(rule) = self.prepared.broken_rule(&code) {
+        let mut files = Vec::new();
+        let mut code = self.editor.text();
+        self.handed = None;
+        if self.tab == Tab::File {
+            game.save.file = self.path.clone();
+            match submit::read(&self.path, self.fight()) {
+                Ok(handed) => {
+                    self.handed = Some(Editor::new(&handed.yours));
+                    code = handed.code;
+                    files = handed.files;
+                }
+                Err(why) => return self.say("Lint", vec![format!("⟦{why}⟧")]),
+            }
+        }
+        self.judged = submit::answer_only(&code);
+        let all: String = files.iter().map(|(_, t)| t.as_str()).chain([code.as_str()]).collect::<Vec<_>>().join("\n");
+        if let Some(rule) = self.prepared.broken_rule(&all) {
             return self.say("Lint", vec![format!("⟦{rule}⟧")]);
         }
         self.editor.problems.clear();
@@ -199,10 +248,10 @@ impl Duel {
         self.arena = None;
         self.stage = Stage::new(game.look(), &[&self.fight().sprite]);
         self.now = Default::default();
-        self.path = Default::default();
+        self.lit = Default::default();
         self.speed = 0;
         self.turns.fill(Turn::Waiting);
-        self.phase = Phase::Judging(game.shop.start(self.prepared.job(&code)));
+        self.phase = Phase::Judging(game.shop.start(self.prepared.job(&code, &files)));
     }
 
     fn hear(&mut self, verdict: Verdict, game: &mut Game) {
@@ -221,10 +270,16 @@ impl Duel {
                 if problems.len() > 1 {
                     text.push(format!("‹There are {} errors. Start with this one, the others often go with it.›", problems.len()));
                 }
-                if first.yours && first.line > 0 {
-                    self.editor.go_to(first.line, first.column);
+                let outside = matches!(first.code.as_deref(), Some("E0432" | "E0433")) && first.text.contains("crate");
+                if self.handed.is_some() && outside {
+                    text.push("‹Down here there's only the standard library, so other crates don't work.›".into());
                 }
-                self.editor.problems = problems.clone();
+                let place = (first.yours && first.file.is_empty() && first.line > 0).then_some((first.line, first.column));
+                let editor = self.code();
+                if let Some((line, column)) = place {
+                    editor.go_to(line, column);
+                }
+                editor.problems = problems.clone();
                 self.last_problems = problems;
                 self.message = Message::Lines { title: "The spell fizzles. It costs you nothing", lines, text };
             }
@@ -248,7 +303,7 @@ impl Duel {
             Event::Path(lines) => {
                 // One line after the other, but a long loop shouldn't take all day.
                 let wait = (lines.len() as f32 * 0.09).clamp(0.12, 0.5);
-                self.path = (lines, 0.0);
+                self.lit = (lines, 0.0);
                 wait
             }
             Event::Printed(text) => {
@@ -409,7 +464,7 @@ impl Duel {
             let place = if line > 0 { format!(" on line {line}") } else { String::new() };
             text.push(format!("⟦Your code stopped itself{place}: {what}.⟧ {}", lint::explain_panic(&what)));
             if line > 0 {
-                self.editor.go_to(line, 1);
+                self.code().go_to(line, 1);
             }
         }
         let missed = self.turns.iter().zip(&self.prepared.turns).find_map(|(t, (show, _))| match t {
@@ -441,7 +496,11 @@ impl Duel {
         }
         self.stage.cheer();
         self.won_for = 0.0;
-        let length = tokens::length(&self.editor.text());
+        let text = self.judged.clone();
+        let length = tokens::length(&text);
+        if self.handed.is_some() {
+            game.save.spells.insert(self.fight().id.clone(), text.clone());
+        }
         if self.is_forge {
             game.save.blade = run
                 .events
@@ -454,7 +513,7 @@ impl Duel {
             if game.save.blade.is_empty() {
                 game.save.blade = FIRST_BLADE.to_vec();
             }
-            game.save.blade_code = self.editor.text();
+            game.save.blade_code = text;
             game.store();
         } else {
             let stars = Stars { alone: self.hints == 0, sharp: length <= self.fight().par };
@@ -528,6 +587,15 @@ impl Screen for Duel {
         }
         if ctrl(&key, 'r') || key.code == KeyCode::F(5) {
             self.cast(game);
+        } else if ctrl(&key, 'n') {
+            let at = TABS.iter().position(|(t, _)| *t == self.tab).unwrap_or(0);
+            self.tab = TABS[(at + 1) % TABS.len()].0;
+        } else if ctrl(&key, 's') && self.tab == Tab::File {
+            let text = submit::starter(self.fight(), &self.prepared.turns);
+            match submit::write_starter(&self.path, &text) {
+                Ok(to) => self.say("Lint", vec![format!("⟨Done.⟩ The starting code is in `{}`. Open it in your own editor, and hand it in when you like it.", to.display())]),
+                Err(why) => self.say("Lint", vec![format!("⟦{why}⟧")]),
+            }
         } else if ctrl(&key, 't') || key.code == KeyCode::F(1) {
             if matches!(self.message, Message::Hint) || self.hints == 0 {
                 self.hints = (self.hints + 1).min(self.fight().hints.len());
@@ -546,22 +614,52 @@ impl Screen for Duel {
                 self.full = Some((text.join("\n"), 0));
             }
         } else if ctrl(&key, 'l') {
-            let start = self.fight().start.clone();
-            self.editor.set_text(&start);
-            self.message = Message::Task;
+            match self.tab {
+                Tab::Answer => {
+                    let start = self.fight().start.clone();
+                    self.editor.set_text(&start);
+                    self.message = Message::Task;
+                }
+                Tab::Pad => self.pad.editor.set_text(super::pad::FIRST),
+                Tab::File => self.path.clear(),
+            }
         } else if key.code == KeyCode::Esc {
             self.keep_code(game);
+            game.save.pad = self.pad.editor.text();
+            game.save.file = self.path.clone();
             game.store();
             return Go::Close;
         } else {
-            editor_key(&mut self.editor, &key);
+            match self.tab {
+                Tab::Answer => editor_key(&mut self.editor, &key),
+                Tab::Pad => editor_key(&mut self.pad.editor, &key),
+                Tab::File => match key.code {
+                    KeyCode::Char(c) if !key.modifiers.contains(KeyModifiers::CONTROL) => self.path.push(c),
+                    KeyCode::Char('w' | 'h') => {
+                        // The last part of the path.
+                        let end = self.path.trim_end_matches(['/', '\\']).rfind(['/', '\\']).map_or(0, |i| i + 1);
+                        self.path.truncate(end);
+                    }
+                    KeyCode::Backspace => {
+                        self.path.pop();
+                    }
+                    KeyCode::Tab => self.path = submit::complete(&self.path),
+                    KeyCode::Enter => self.cast(game),
+                    _ => {}
+                },
+            }
         }
         Go::Stay
     }
 
     fn paste(&mut self, text: &str) {
         if matches!(self.phase, Phase::Write) {
-            self.editor.paste(text);
+            match self.tab {
+                Tab::Answer => self.editor.paste(text),
+                Tab::Pad => self.pad.editor.paste(text),
+                // Drop a file on the window, and most terminals paste its path.
+                Tab::File => self.path = text.trim().to_string(),
+            }
         }
     }
 
@@ -573,10 +671,11 @@ impl Screen for Duel {
         for _ in 0..(dt / 0.05).ceil() as usize {
             self.stage.tick((dt / (dt / 0.05).ceil()).min(0.05));
         }
-        self.path.1 += dt;
+        self.lit.1 += dt;
         if matches!(self.phase, Phase::Won { .. }) {
             self.won_for += dt;
         }
+        self.pad.tick(game);
         if let Phase::Judging(answer) = &self.phase
             && let Ok(verdict) = answer.try_recv()
         {
@@ -618,16 +717,24 @@ impl Screen for Duel {
         }
         match &self.phase {
             Phase::Write => {
-                let mut keys = vec![("Ctrl+R", if self.is_forge { "forge" } else { "cast" }), ("Ctrl+T", "hint")];
+                let run = match self.tab {
+                    Tab::Pad => "run it",
+                    Tab::File => "hand it in",
+                    Tab::Answer if self.is_forge => "forge",
+                    Tab::Answer => "cast",
+                };
+                let mut keys = vec![("Ctrl+R", run), ("Ctrl+T", "hint")];
                 if !two && !matches!(self.message, Message::Task) {
                     keys.push(("Ctrl+G", "task"));
                 }
-                keys.push(if !self.last_problems.is_empty() {
-                    ("Ctrl+O", "full error")
-                } else if !self.log.is_empty() {
-                    ("Ctrl+O", "the fight again")
-                } else {
-                    ("Ctrl+L", "start over")
+                let new_file = self.tab == Tab::File && !self.path.trim().is_empty() && !submit::path(&self.path).exists();
+                keys.push(match self.tab {
+                    Tab::File if new_file => ("Ctrl+S", "new file"),
+                    Tab::Pad => ("Ctrl+L", "clean pad"),
+                    _ if !self.last_problems.is_empty() => ("Ctrl+O", "full error"),
+                    _ if !self.log.is_empty() => ("Ctrl+O", "the fight again"),
+                    Tab::File => ("Tab", "complete"),
+                    Tab::Answer => ("Ctrl+L", "start over"),
                 });
                 keys.push(("Esc", "leave"));
                 paint::keys(buf, footer, &keys);
@@ -750,9 +857,10 @@ impl Duel {
         }
         let inner = paint::panel(buf, below, "your code", paint::EDGE);
         // The lines that ran, one after the other. The newest one is the brightest.
-        let (lines, t) = &self.path;
+        let (lines, t) = &self.lit;
         let shown = ((t / 0.09) as usize + 1).min(lines.len());
-        self.editor.follow(buf, inner, &lines[..shown]);
+        let lines = lines[..shown].to_vec();
+        self.code().follow(buf, inner, &lines);
     }
 
     /// Names and health at the top of a fight.
@@ -833,13 +941,67 @@ impl Duel {
             area = Rect { y: area.y + high, height: area.height - high, ..area };
         }
         let writing = matches!(self.phase, Phase::Write);
-        let edge = if !self.editor.problems.is_empty() { paint::RED } else if writing { paint::GOLD } else { paint::EDGE };
-        let title = match &self.phase {
-            Phase::Judging(_) => format!("the judge reads it{}", ".".repeat((game.clock * 8.0) as usize % 4)),
-            _ => "your code".to_string(),
+        let judging = matches!(self.phase, Phase::Judging(_));
+        let edge = match self.tab {
+            Tab::Answer if !self.editor.problems.is_empty() => paint::RED,
+            Tab::File if self.handed.as_ref().is_some_and(|h| !h.problems.is_empty()) => paint::RED,
+            Tab::Pad => paint::CYAN,
+            _ if writing => paint::GOLD,
+            _ => paint::EDGE,
         };
-        let inner = paint::panel(buf, area, &title, edge);
-        self.editor.draw(buf, inner, writing);
+        let inner = paint::panel(buf, area, "", edge);
+        // The tabs, on the upper edge.
+        let mut spans = vec![Span::raw(" ")];
+        for (i, (tab, name)) in TABS.iter().enumerate() {
+            if i > 0 {
+                spans.push(Span::styled("│", fg(paint::EDGE)));
+            }
+            let on = *tab == self.tab;
+            spans.push(Span::styled(format!(" {name} "), if on { bold(paint::NIGHT).bg(edge) } else { fg(paint::SOFT) }));
+        }
+        spans.push(Span::styled(if judging { " the judge reads it" } else { " Ctrl+N" }, fg(if judging { paint::CYAN } else { paint::FAINT })));
+        buf.set_line(area.x + 1, area.y, &Line::from(spans), area.width.saturating_sub(2));
+        match self.tab {
+            Tab::Answer => self.editor.draw(buf, inner, writing),
+            Tab::Pad => self.pad.draw(buf, inner, game.clock),
+            Tab::File => self.draw_file(buf, inner),
+        }
+    }
+
+    /// "Your file": where it is, and what was in it when you handed it in.
+    fn draw_file(&mut self, buf: &mut Buffer, area: Rect) {
+        let area = Rect::new(area.x + 1, area.y, area.width - 2, area.height);
+        let mut y = area.y;
+        let mut say = |buf: &mut Buffer, text: &str| {
+            y += paint::write(buf, Rect::new(area.x, y, area.width, area.bottom().saturating_sub(y)), paint::wrap(text, area.width, fg(paint::SOFT)));
+            y
+        };
+        let row = say(buf, "Write it in your own editor, then hand it in. A `.rs` file, or a whole folder:");
+        for x in area.left()..area.right() {
+            buf[(x, row)].set_bg(paint::RAISED);
+        }
+        // The end of a long path is the part you want to see.
+        let room = area.width as usize - 3;
+        let skip = self.path.chars().count().saturating_sub(room);
+        let shown: String = self.path.chars().skip(skip).collect();
+        let line = Line::from(vec![Span::styled("> ", bold(paint::GOLD)), Span::styled(shown, bold(paint::TEXT)), Span::styled("█", fg(paint::GOLD))]);
+        buf.set_line(area.x, row, &line, area.width);
+        let mut y = row + 1;
+        let below = |y: u16| Rect::new(area.x, y, area.width, area.bottom().saturating_sub(y));
+        if let Some(handed) = &mut self.handed {
+            handed.draw(buf, below(y), false);
+            return;
+        }
+        let there = submit::path(&self.path).exists() && !self.path.trim().is_empty();
+        let text = if self.path.trim().is_empty() {
+            "`Tab` completes a path. You can also drop a file on this window."
+        } else if there {
+            "⟨It's there.⟩ `Ctrl+R` hands it in. I read it then, and only then."
+        } else {
+            "Nothing there yet. `Ctrl+S` makes a new file with the starting code."
+        };
+        y += 1;
+        paint::write(buf, below(y), paint::wrap(text, area.width, fg(paint::SOFT)));
     }
 
     fn draw_task(&self, buf: &mut Buffer, area: Rect) {
@@ -867,7 +1029,7 @@ impl Duel {
         let (title, edge, lines): (&str, _, Vec<Line>) = match &self.message {
             Message::Task if only_one => return self.draw_task(buf, area),
             Message::Task => {
-                let text = if self.is_forge { "Take your time. Iron is patient." } else { "Write your answer above, then press `Ctrl+R`. A mistake the compiler finds costs you nothing, so try things." };
+                let text = if self.is_forge { "Take your time. Iron is patient." } else { "Write your answer above, then press `Ctrl+R`. A mistake the compiler finds costs you nothing, so try things. `Ctrl+N` brings you to a scratch pad, and to a place where you hand in a file from your own editor." };
                 ("Lint", paint::EDGE, paint::wrap(text, area.width - 4, fg(paint::SOFT)))
             }
             Message::Hint => {
@@ -884,7 +1046,7 @@ impl Duel {
                 for part in text {
                     all.extend(paint::wrap(part, area.width - 4, fg(paint::TEXT)));
                 }
-                (title, paint::RED, all)
+                (title, if *title == "Lint" { paint::CYAN } else { paint::RED }, all)
             }
         };
         let inner = paint::panel(buf, area, title, edge);
