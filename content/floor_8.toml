@@ -1,16 +1,16 @@
 # Floor 8: smart pointers. A box, a thing with several owners, and a rule that's only checked at the counter.
 
 number = 8
-name = "Lost and Found"
+name = "The Big Storeroom"
 tagline = "boxes and shared things"
 scenery = { wall = "boxes", stone = "7a6a8e", ground = "4a5a72" }
 arrive = [
   "Shelves, up to the ceiling and beyond it. On every shelf there are boxes, and in every box there's something that somebody misses.",
-  "\"So this is where it all goes,\" whispers Lint. \"The left gloves. The second slippers. The things you had in your hand a moment ago.\"",
+  "\"So this is where it goes when nobody comes for it,\" whispers Lint. \"Whatever has been in the Lost and Found for a year. The left gloves. The second slippers.\"",
   "Far at the back, something very big breathes in and out. There's a ticket tied to it. Nobody has ever come for it.",
 ]
 pages = [
-  "Day 83. I came here to look for my other boot. They found it in four minutes. Everything's on a ticket, they said, and a ticket is always the same size, whatever's in the box. I'm wearing two boots again. It's a good day.",
+  "Day 83. Upstairs they said that my other boot had been sent down here years ago. They found it in four minutes. Everything's on a ticket, they said, and a ticket is always the same size, whatever's in the box. I'm wearing two boots again. It's a good day.",
   "Day 85. I asked whether anybody had ever asked for me. They looked it up. A moth, they said. Upstairs, every evening. I wrote an answer on the back of a ticket, and I hope it can read my writing.",
   "Day 88. There's somebody here whom nobody has come for in forty years. It takes up two rooms. I sat with it for a while. As long as somebody holds your ticket, they said, you aren't lost. So I took one.",
 ]
@@ -1634,7 +1634,7 @@ win = "\"Good child,\" she says, and puts the sweater on you. All seven sleeves.
 [[fight]]
 id = "dragon-tickets"
 role = "boss"
-name = "The Unclaimed Dragon"
+name = "The Unclaimed"
 sprite = "dragon"
 enter = "It fills two rooms, and it has put its chin on a pile of boxes. There's a ticket on its left ear, and it's yellow with age. \"Have you come for me?\" it asks. \"No? Then for whom?\""
 goal = "The dragon wants to know who else is waiting for nothing. `lonely` gives back everything in `all` that nobody else holds a ticket for. The list itself has one ticket for each thing, so for those, `Rc::strong_count` is exactly 1. Right now it gives back everything."
@@ -1678,7 +1678,7 @@ win = "\"So many,\" it says, and it gets quite warm. It gets very warm. Smoke co
 [[fight]]
 id = "dragon"
 role = "boss"
-name = "The Unclaimed Dragon"
+name = "The Unclaimed"
 sprite = "dragon"
 enter = "\"I can't help it,\" it says, and a small flame comes out. \"When it gets too warm in there, it has to go somewhere!\""
 goal = """
@@ -1758,7 +1758,7 @@ pub fn fight() {
         }
         if dragon <= 0 {
             stage::looks("dragon");
-            win("It lies down, with feathers all over it. You untie the old ticket from its ear, and you put it in your pocket. It looks at you for a long time. \"So somebody did come,\" it says.");
+            win("It lies down, with feathers all over it. You untie the old ticket from its ear and put it in your pocket. \"So somebody did come,\" it says.");
             return;
         }
         if me <= 0 {
@@ -1775,7 +1775,7 @@ hints = [
   "Careful with `match self.stove.borrow().heat { ... }`: that one keeps hold of the stove until the closing bracket. If you ask for it again in there, there's a panic.",
 ]
 par = 48
-win = "It lies down, with feathers all over it. You untie the old ticket from its ear, and you put it in your pocket. It looks at you for a long time. \"So somebody did come,\" it says."
+win = "It lies down, with feathers all over it. You untie the old ticket from its ear and put it in your pocket. \"So somebody did come,\" it says."
 
 # ---------------------------------------------------------------------------------------------
 # Quick calls.

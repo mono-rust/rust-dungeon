@@ -10,6 +10,7 @@
 pub mod again;
 pub mod arrival;
 pub mod campfire;
+pub mod charm;
 pub mod closeup;
 pub mod company;
 pub mod content;
@@ -23,7 +24,9 @@ pub mod friends;
 pub mod game;
 pub mod gear;
 pub mod golem;
+pub mod guests;
 pub mod judge;
+pub mod lamps;
 pub mod lint;
 pub mod moves;
 pub mod paint;

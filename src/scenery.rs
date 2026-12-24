@@ -62,10 +62,28 @@ fn dice(x: i32, y: i32) -> u32 {
 
 const NIGHT: Rgb = (20, 15, 28);
 
+/// In a hotel: how many dots there are from one door to the next, and how high a door is as a part of the wall.
+pub const DOOR_EVERY: f32 = 30.0;
+pub const DOOR_HIGH: f32 = 0.7;
+
 impl Scenery {
     /// A stage has a light that follows whoever matters right now. And people who clap.
     pub fn is_stage(&self) -> bool {
         self.wall == Wall::Curtains
+    }
+
+    /// Somebody sleeps behind these walls, or tries to.
+    pub fn is_hotel(&self) -> bool {
+        self.wall == Wall::Wallpaper
+    }
+
+    /// Where a lamp can hang that should be about `x` dots from the left. Nobody screws one onto a door or a flag.
+    pub fn lamp_near(&self, x: f32) -> f32 {
+        match self.wall {
+            Wall::Wallpaper => ((x / DOOR_EVERY).round() * DOOR_EVERY).max(4.0),
+            Wall::Columns => ((x - 3.0) / 26.0).round().max(0.0) * 26.0 + 3.0,
+            _ => x,
+        }
     }
 
     /// One dot of the wall behind a fight. `x` and `y` are counted in the dots of the monsters,
@@ -250,17 +268,17 @@ fn boxes(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
         }
         if (left..left + wide).contains(&across) && in_row < 1.0 + tall {
             let (dx, dy) = (across - left, in_row - 1.0);
-            let own = mix(COLORS[dice(seed, 3) as usize % COLORS.len()], (18, 10, 30), 0.42);
+            let own = mix(COLORS[dice(seed, 3) as usize % COLORS.len()], (18, 10, 30), 0.52);
             // Behind the slot of a few of them it's dark, and sometimes there's a pair of eyes.
             let peeks = dice(seed, 4).is_multiple_of(5) && (clock * 0.35 + seed as f32 * 0.7).sin() > 0.2 && (clock * 1.9 + seed as f32).sin() > -0.93;
             let slot = (dy - tall * 0.62).abs() < 0.8 && (dx - wide / 2.0).abs() < 2.6;
             return match () {
-                _ if slot && peeks && ((dx - wide / 2.0).abs() - 1.4).abs() < 0.6 => (236, 226, 160),
+                _ if slot && peeks && ((dx - wide / 2.0).abs() - 1.4).abs() < 0.6 => (150, 142, 96),
                 _ if slot => mix(own, (8, 4, 12), 0.6),
                 _ if dx < 0.8 || dy > tall - 0.9 => mix(own, (255, 232, 200), 0.14),
                 _ if dx > wide - 0.9 => mix(own, (8, 4, 12), 0.35),
                 // The ticket.
-                _ if (1.2..3.4).contains(&dy) && (wide - 4.0..wide - 1.4).contains(&dx) => mix(own, (240, 230, 205), 0.55),
+                _ if (1.2..3.4).contains(&dy) && (wide - 4.0..wide - 1.4).contains(&dx) => mix(own, (240, 230, 205), 0.3),
                 _ => own,
             };
         }
@@ -269,12 +287,12 @@ fn boxes(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     dark
 }
 
-/// A corridor in a hotel: every thirty dots there's a door.
+/// A corridor in a hotel, door after door. Who looks out of them is in `guests.rs`.
 fn wallpaper(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     let gold = (150, 118, 58);
     let up = high - y;
-    let (number, across) = ((x / 30.0).floor() as i32, x.rem_euclid(30.0) - 15.0);
-    let top = high * 0.7;
+    let (number, across) = ((x / DOOR_EVERY).floor() as i32, x.rem_euclid(DOOR_EVERY) - DOOR_EVERY / 2.0);
+    let top = high * DOOR_HIGH;
     if across.abs() < 6.0 && up < top {
         let wood = (78, 48, 40);
         let awake = !dice(number, 5).is_multiple_of(3);

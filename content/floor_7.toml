@@ -1534,11 +1534,10 @@ name = "The Concierge"
 sprite = "concierge"
 enter = "\"Now then,\" he says, and unrolls a very long paper. \"I'll read you the whole night in advance. So that nobody can say they didn't know.\""
 goal = """
-He reads it all out before it starts, as one long text: `duck hop ring` and so on, one word for each round. In `night`
-you've got a borrow of it. Each round, `next` gives back the first word, and moves `night` on to the rest. That's what
-you do in that round: `duck` and `hop` save you, and with `ring` you hit his bell. He can't stand that. There's no
-space behind the last word, but it counts too. Don't copy anything. The `impl` doesn't name the struct's lifetime yet, so
-do that too.
+He reads it all out before it starts, as one long text: `duck hop ring` and so on, one word for each round. `night` is a
+borrow of it. Each round, `next` gives back the first word, and moves `night` on to the rest. `duck` and `hop` save you, and
+with `ring` you hit his bell. There's no space behind the last word, but it counts too. Don't copy anything. The `impl`
+doesn't name the struct's lifetime yet, so do that too.
 """
 given = '''
 struct Me<'a> { night: &'a str }

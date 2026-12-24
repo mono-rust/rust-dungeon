@@ -246,6 +246,33 @@ scene.canvas.sprite(sprite, dark, &shadow);
 `sprite` asks this closure for the colour of each pixel. This one doesn't care which colour comes in, that's what the `_`
 says, and always gives back the same.
 
+## Somebody behind every door
+
+On floor seven you fight in a hotel, at night. If it gets loud, a door opens, and somebody in a nightcap would like you
+to be quiet (`src/guests.rs`).
+
+![A win wakes the whole corridor](images/guests.png)
+
+Behind it there's a list. Each entry is a door that's open right now, and `t` says for how many seconds.
+
+```rust
+struct Door { number: i32, t: f32, who: usize }
+```
+
+Whoever wakes up is pushed onto the list with a `t` below zero. That's somebody who still has to find their slippers. Each
+picture adds a bit to every `t`, and then this line takes out all those who have gone back to bed:
+
+```rust
+self.doors.retain(|d| d.t < SHUTS);
+```
+
+`retain` walks through a `Vec`, asks your closure about each entry, and only keeps those where the answer is `true`.
+You never have to say "delete number 3", and that's good, because numbers change as soon as something in front of them is
+gone. The sparks, the dust and the words over people's heads all end that way.
+
+The lamps are different on every floor, too. `src/lamps.rs` has one `match` over the kinds of walls, with an arm for
+each lamp, and `_ =>` for torches. So whoever builds a new kind of wall doesn't have to think about lamps at all.
+
 ## Text with colours
 
 Texts in the floor files carry small marks: `` `code` ``, «gold», ‹faded›, ⟦red⟧ and ⟨green⟩.

@@ -46,6 +46,23 @@ filters that move like a mouth.
 Which buzz, how high, how hoarse: all of that comes from the monster's name, turned into a number. So the
 same monster always sounds the same, and a new one has a voice before anybody has thought about it.
 
+## The kettle whistles first
+
+Many monsters are things, so before they speak you hear what they are: the alarm clock rings, the toaster goes ding, and
+the toad croaks. `src/sound/things.rs` is nothing but a list of who sounds like what:
+
+```rust
+const THINGS: &[(&str, Noise, f32)] = &[
+    ("alarm-clock", Noise::Ring, 1.0),
+    ("telephone", Noise::Ring, 0.8),
+```
+
+The number is how high it is. That's why a lift, a toaster and a hotel porter can share a single bell: play the same numbers
+faster, and everything gets higher and shorter. It's also how the rat, the teddy and the rubber duck share a squeak.
+
+`of(name)` gives back an `Option`. Most monsters aren't in the list, and `None` says so without an empty sound that nobody
+would hear.
+
 ## Many at once
 
 Two sounds at the same moment are the two numbers added up. `mixer.rs` does that, and more:

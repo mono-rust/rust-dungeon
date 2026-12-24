@@ -73,6 +73,32 @@ pub enum Noise {
     Spark,
     Anvil,
 
+    // What some monsters are made of, see `things.rs`.
+    /// Two small bells and a hammer between them.
+    Ring,
+    /// One bell, once.
+    Ding,
+    /// Water that's ready.
+    Whistle,
+    /// Everybody waits for the end of it.
+    DrumRoll,
+    /// Rubber.
+    Squeak,
+    Bubbles,
+    /// Somebody presses the button, and lets go.
+    Static,
+    Bark,
+    /// Hinges.
+    Creak,
+    /// Things in a box that wasn't meant to be shaken.
+    Rattle,
+    Honk,
+    Croak,
+    Baa,
+    Chirp,
+    /// Somebody wants to sleep.
+    Hush,
+
     // How things end.
     Win,
     /// A theatre full of people. A small theatre.
@@ -92,6 +118,7 @@ impl Noise {
         let mut all = vec![
             Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Snore, Munch, Clink, Sizzle, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
             Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Applause, Down, Treasure, FloorDone,
+            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush,
         ];
         all.extend((0..3).map(Lint));
         all.extend((0..3).map(Step));
@@ -108,6 +135,9 @@ impl Noise {
             Step(_) => 0.13,
             Page | Paper | Back => 0.2,
             Snore | Sizzle => 0.14,
+            Static | Whistle | Chirp | Hush => 0.2,
+            Ring | Ding | Squeak | Bubbles | Creak | Rattle => 0.26,
+            Bark | Honk | Croak | Baa | DrumRoll => 0.32,
             Pick | Bump | Nope | Munch | Clink => 0.26,
             Swing | Stab | Throw | Grab => 0.3,
             Fire | Land | Guard | Pop => 0.32,
@@ -414,6 +444,99 @@ impl Noise {
                 }
                 sheet
             }
+            Noise::Ring => {
+                let mut sheet = Sheet::new(&[]);
+                for i in 0..13 {
+                    let pitch = if i % 2 == 0 { 1975.5 } else { 2349.3 };
+                    let at = i as f32 * 0.045;
+                    sheet.add(Layer { rise: 0.001, fall: 3.0, ..l(Sine, at, 0.16, pitch, pitch, 0.6) });
+                    sheet.add(Layer { rise: 0.001, fall: 4.0, ..l(Sine, at, 0.09, pitch * 2.71, pitch * 2.71, 0.25) });
+                    sheet.add(Layer { rise: 0.0005, fall: 5.0, ..l(Hiss, at, 0.012, 5200.0, 3200.0, 0.4) });
+                }
+                sheet
+            }
+            Noise::Ding => {
+                let mut sheet = tune(&[(0.0, 0.8, 1568.0)], bell);
+                sheet.add(Layer { rise: 0.001, fall: 4.0, ..l(Sine, 0.0, 0.35, 1568.0 * 2.76, 1568.0 * 2.76, 0.22) });
+                sheet.add(Layer { rise: 0.0005, fall: 6.0, ..l(Hiss, 0.0, 0.02, 4800.0, 2600.0, 0.5) });
+                sheet
+            }
+            // It needs a moment until it's sure.
+            Noise::Whistle => Sheet::new(&[
+                Layer { rise: 0.3, fall: 0.7, wobble: (24.0, 0.012), ..l(Sine, 0.0, 0.85, 1500.0, 2350.0, 0.5) },
+                Layer { rise: 0.35, fall: 0.7, wobble: (24.0, 0.012), ..l(Sine, 0.0, 0.85, 1890.0, 2960.0, 0.22) },
+                Layer { rise: 0.2, fall: 0.8, ..l(Hiss, 0.0, 0.85, 3200.0, 5200.0, 0.4) },
+            ]),
+            Noise::DrumRoll => {
+                let mut sheet = Sheet::new(&[]);
+                for i in 0..15 {
+                    let (at, loud) = (i as f32 * 0.047, 0.35 + i as f32 * 0.035);
+                    sheet.add(Layer { rise: 0.001, fall: 4.0, ..l(Hiss, at, 0.06, 2300.0, 1500.0, loud) });
+                    sheet.add(Layer { rise: 0.001, fall: 4.0, ..l(Sine, at, 0.05, 230.0, 170.0, loud * 0.7) });
+                }
+                sheet.add(Layer { fall: 3.0, ..l(Sine, 0.72, 0.3, 120.0, 46.0, 1.2) });
+                sheet.add(Layer { rise: 0.002, fall: 2.4, ..l(Hiss, 0.72, 0.6, 6400.0, 4200.0, 0.7) });
+                sheet
+            }
+            Noise::Squeak => Sheet::new(&[
+                Layer { rise: 0.01, fall: 0.8, wobble: (33.0, 0.03), ..l(Triangle, 0.0, 0.1, 720.0, 1650.0, 0.8) },
+                Layer { rise: 0.01, fall: 1.2, wobble: (29.0, 0.04), ..l(Triangle, 0.13, 0.15, 1500.0, 640.0, 0.9) },
+                Layer { rise: 0.01, fall: 1.5, ..l(Hiss, 0.0, 0.26, 2600.0, 1400.0, 0.18) },
+            ]),
+            Noise::Bubbles => {
+                let mut sheet = Sheet::new(&[]);
+                for (at, pitch, loud) in [(0.0, 210.0, 1.0), (0.1, 330.0, 0.6), (0.17, 250.0, 0.9), (0.3, 420.0, 0.5), (0.36, 290.0, 0.8), (0.5, 510.0, 0.4)] {
+                    sheet.add(Layer { rise: 0.006, fall: 2.2, ..l(Sine, at, 0.09, pitch, pitch * 2.3, loud) });
+                }
+                sheet
+            }
+            Noise::Static => Sheet::new(&[
+                Layer { rise: 0.004, fall: 0.5, wobble: (61.0, 0.35), ..l(Hiss, 0.0, 0.16, 2300.0, 2700.0, 1.0) },
+                Layer { rise: 0.004, fall: 0.6, dull: 2600.0, ..l(Square, 0.19, 0.09, 1108.7, 1108.7, 0.3) },
+                Layer { rise: 0.004, fall: 1.0, wobble: (47.0, 0.4), ..l(Hiss, 0.3, 0.13, 2900.0, 1700.0, 0.9) },
+            ]),
+            Noise::Bark => {
+                let mut sheet = Sheet::new(&[]);
+                for (at, more) in [(0.0, 1.0), (0.19, 1.12)] {
+                    sheet.add(Layer { rise: 0.012, fall: 1.6, dull: 1500.0, ..l(Saw, at, 0.12, 330.0 * more, 170.0 * more, 1.0) });
+                    sheet.add(Layer { rise: 0.01, fall: 2.0, ..l(Hiss, at, 0.09, 1100.0 * more, 600.0, 0.6) });
+                }
+                sheet
+            }
+            // Slowly, because nobody should hear it.
+            Noise::Creak => Sheet::new(&[
+                Layer { rise: 0.05, fall: 0.7, wobble: (27.0, 0.24), dull: 1300.0, ..l(Saw, 0.0, 0.42, 96.0, 168.0, 0.9) },
+                Layer { rise: 0.05, fall: 0.8, wobble: (31.0, 0.1), ..l(Sine, 0.0, 0.42, 620.0, 910.0, 0.22) },
+            ]),
+            Noise::Rattle => {
+                let mut sheet = Sheet::new(&[]);
+                for (at, pitch) in [(0.0, 760.0), (0.05, 1180.0), (0.09, 540.0), (0.15, 980.0), (0.19, 1420.0), (0.26, 690.0), (0.31, 1060.0), (0.39, 600.0)] {
+                    sheet.add(Layer { rise: 0.001, fall: 4.0, ..l(Triangle, at, 0.06, pitch, pitch * 0.8, 0.6) });
+                    sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Hiss, at, 0.03, pitch * 3.0, pitch * 2.0, 0.7) });
+                }
+                sheet
+            }
+            Noise::Honk => Sheet::new(&[
+                Layer { rise: 0.015, fall: 0.7, wobble: (31.0, 0.03), dull: 1900.0, ..l(Saw, 0.0, 0.13, 392.0, 330.0, 1.0) },
+                Layer { rise: 0.015, fall: 0.8, wobble: (31.0, 0.03), dull: 1900.0, ..l(Saw, 0.17, 0.2, 440.0, 311.0, 1.0) },
+            ]),
+            Noise::Croak => Sheet::new(&[
+                Layer { rise: 0.02, fall: 0.6, wobble: (38.0, 0.45), dull: 1100.0, ..l(Saw, 0.0, 0.2, 104.0, 128.0, 1.0) },
+                Layer { rise: 0.02, fall: 0.9, wobble: (34.0, 0.45), dull: 1300.0, ..l(Saw, 0.24, 0.24, 118.0, 176.0, 1.0) },
+            ]),
+            Noise::Baa => Sheet::new(&[
+                Layer { rise: 0.03, fall: 0.6, wobble: (9.5, 0.05), dull: 2100.0, ..l(Saw, 0.0, 0.48, 415.3, 349.2, 0.9) },
+                Layer { rise: 0.03, fall: 0.8, wobble: (9.5, 0.12), ..l(Hiss, 0.0, 0.48, 1300.0, 1000.0, 0.2) },
+            ]),
+            Noise::Chirp => Sheet::new(&[
+                Layer { rise: 0.004, fall: 1.2, ..l(Sine, 0.0, 0.06, 2700.0, 3900.0, 0.8) },
+                Layer { rise: 0.004, fall: 1.2, ..l(Sine, 0.1, 0.06, 2900.0, 4100.0, 0.8) },
+                Layer { rise: 0.004, fall: 1.4, wobble: (30.0, 0.05), ..l(Sine, 0.2, 0.14, 3900.0, 2600.0, 0.9) },
+            ]),
+            Noise::Hush => Sheet::new(&[
+                Layer { rise: 0.05, fall: 0.9, ..l(Hiss, 0.0, 0.55, 3000.0, 2500.0, 0.9) },
+                Layer { rise: 0.05, fall: 0.9, ..l(Hiss, 0.0, 0.5, 5600.0, 4700.0, 0.4) },
+            ]),
             Noise::Down => tune(&[(0.0, 0.32, 392.0), (0.26, 0.32, 349.2), (0.52, 0.32, 311.1), (0.78, 1.1, 261.6)], reed),
             Noise::Treasure => {
                 let mut sheet = tune(&[(0.0, 0.16, 587.3), (0.12, 0.16, 740.0), (0.24, 0.3, 659.3), (0.42, 0.16, 880.0), (0.54, 1.0, 1174.7)], horn);
@@ -503,7 +626,7 @@ impl Noise {
     /// Sounds of things vary a little each time. Notes and voices don't.
     pub(super) fn varies(self) -> bool {
         use Noise::*;
-        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil | Snore | Munch | Clink | Sizzle)
+        matches!(self, Tick | Step(_) | Bump | Page | Paper | Swing | Stab | Spin | Throw | Grab | Hit | HeavyHit | Clang | Land | Hurt | Crumble | Pop | Anvil | Snore | Munch | Clink | Sizzle | Rattle | Creak | Squeak | Bubbles)
     }
 }
 

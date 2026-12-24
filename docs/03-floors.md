@@ -173,6 +173,8 @@ Two extra words in the file make such problems possible:
 
 ![Everybody on floor seven](images/floor-seven.png)
 
+![Everybody on floor eight](images/floor-eight.png)
+
 | Stray | What's wrong with the code |
 | --- | --- |
 | Nope | Nothing. Break it with `E0384`: change something that isn't `mut`. |

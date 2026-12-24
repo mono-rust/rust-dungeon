@@ -4,7 +4,8 @@
 use crate::content::Role;
 use crate::game::Game;
 use crate::moves::{self, smooth};
-use crate::parade::{hall, torch};
+use crate::lamps;
+use crate::parade::hall;
 use crate::pixels::mix;
 use crate::scene::{NIGHT, Scene};
 use crate::scenery::Scenery;
@@ -36,10 +37,10 @@ pub fn portrait(game: &Game, buf: &mut Buffer, area: Rect, name: &str, scenery: 
     let mut scene = Scene::new(game, area, sprite.height as i32 + 5);
     scene.look.scenery = scenery;
     let wide = scene.canvas.w as f32 / scene.scale;
-    let lamps = [(wide * 0.2, scene.ground * 0.4), (wide * 0.8, scene.ground * 0.4)].map(|(x, y)| (x * scene.scale, y * scene.scale));
+    let lamps = [0.2, 0.8].map(|part| (scenery.lamp_near(wide * part) * scene.scale, scene.ground * 0.4 * scene.scale));
     hall(&mut scene.canvas, scenery, &lamps, 0.4, scene.scale, scene.clock);
     for lamp in lamps {
-        torch(&mut scene.canvas, lamp, scene.scale, scene.clock);
+        lamps::draw(&mut scene.canvas, scenery.wall, lamp, scene.scale, scene.clock);
     }
     let hello = ((since / 0.45).min(1.0) * PI).sin() * 3.0;
     let looks = [Gaze::Ahead, Gaze::Ahead, Gaze::Left, Gaze::Ahead, Gaze::Up][(since / 1.3) as usize % 5];
@@ -170,11 +171,11 @@ pub fn draw_farewell(game: &Game, buf: &mut Buffer, area: Rect, t: f32) {
     let (wide, clock) = (scene.canvas.w as f32 / scene.scale, scene.clock);
     let floor = scene.ground - DEEP;
     let stairs = stairs_at(wide);
-    let lamps = [(wide * 0.22, floor * 0.35), (wide * 0.62, floor * 0.35)].map(|(x, y)| (x * scene.scale, y * scene.scale));
     let scenery = scene.look.scenery;
+    let lamps = [0.22, 0.62].map(|part| (scenery.lamp_near(wide * part) * scene.scale, floor * 0.35 * scene.scale));
     hall(&mut scene.canvas, scenery, &lamps, 0.32, scene.scale, clock);
     for lamp in lamps {
-        torch(&mut scene.canvas, lamp, scene.scale, clock);
+        lamps::draw(&mut scene.canvas, scenery.wall, lamp, scene.scale, clock);
     }
     cut_floor(&mut scene, floor, stairs, wide);
 
@@ -272,6 +273,8 @@ pub fn last_words(game: &Game) -> String {
         "maybe" => "The Maybe waves. Or it yawns. It isn't sure either.".into(),
         "soup" => "The Soup gives you a little soup for the way. It says it doesn't mind.".into(),
         "coat" => "Three in a Coat waves, with more hands than one person should have.".into(),
+        "concierge" => "The Concierge puts your key back on its hook. \"You'll always have been here,\" he says.".into(),
+        "dragon" => "The dragon waves with its ticket. \"You picked me up,\" it says. \"I'll wait here until you're back.\"".into(),
         _ => format!("{} has come to say goodbye, and so has everybody else.", boss.map_or("The boss", |b| b.name.as_str())),
     }
 }

@@ -113,7 +113,7 @@ show = """
 «for»  hits several times, each one harder.
 """
 after = """
-You know more moves than you can carry. Six of them fit into your bag, and `b` lets you swap them.
+You know more moves than you can carry. Six of them fit into your bag. With `b` you can swap them, and watch what each one does.
 """
 
 [[entry]]

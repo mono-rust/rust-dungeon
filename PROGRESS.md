@@ -374,12 +374,45 @@ them are mended:
   in, and Lint's light shows what's there. At the last sentence, a pair of eyes looks at you out of the dark.
 - Seven monsters blinked with the wrong part of their face, such as their teeth.
 
+## Polish: the hotel at night (25 December 2026)
+
+- **Loud fights wake people up.** On floor seven, doors open behind you, and somebody in a nightcap asks for quiet. When you win, it's the whole corridor.
+- **The Concierge makes an entrance:** Lint lands on his bell, three times, and he comes up from behind his desk.
+- **The hotel has a tune of its own,** for a guitar and a vibraphone. That's a new instrument.
+- **Every floor has its own lamps:** torches, candles, green office lamps, a storm lantern, lamps with white shades, a stage light, and cloth shades in the hotel.
+- **Over 60 monsters sound like what they are,** before they say a word: ringing, squeaking, barking, bubbling.
+
+## Polish: every Rust word has a picture (25 December 2026)
+
+- **In a scrap, you see what a word means:** `let` nails it down, `mut` comes with an eraser, `clone` puts a second you next to you. All 42
+  moves have a picture of their own, and the word stands next to it. When a move sparks, it's twice as big.
+- **In your bag you can watch each move** before you take it along. You try it on a knight made of straw.
+
+## Round 15: floor eight, The Big Storeroom, and a folder for everything you have (25 December 2026)
+
+- Six lessons on smart pointers: `Box` (a ticket for something in the store room), types in types and functions that call
+  themselves, `Drop` (the last one turns off the light), `Rc` (one umbrella, three owners), `RefCell` (the rule is checked at
+  the counter, and only when you stand there), and both of them together (one jar, many hands).
+- Fourteen new monsters. The boss is a dragon that nobody has picked up in forty years. The stove in its belly has two owners,
+  the dragon and you: an `Rc<RefCell<Stove>>` that both of you turn while the fight goes on.
+- Six new moves, three small monsters (a party popper that goes off at every third hit, two mittens on one string, and a shell
+  that hits back as hard as you hit it), three things to forge and six to win.
+- **A player folder.** One folder in your home folder that you copy as a backup and put back
+  later. Before, the save was in a hidden place, and if the file broke, you started from zero. Now the game takes the newest
+  backup by itself, a broken part costs only that part, and what a newer version wrote is kept. Chapter 18 tells it all.
+- **Decided:** the folder is called `Rust Dungeon` and it's the same on all systems. Programs normally hide such things. But
+  nobody makes a backup of something they can't find.
+- **Decided:** "Start again from nothing" doesn't delete anything any more. It puts what you had into the backups.
+- Saves from the days with two, four, six and seven floors are in `tests/saves`, written by the game as it was back then. A test opens
+  all four and compares every field.
+- Found by the checkers: rows 72 to 74 (three problems that a wrong or lazy answer could win) and 209 to 218 (words).
+
 ## The plan
 
 | Floor | About | Where it stands |
 | --- | --- | --- |
-| 8 | Smart pointers: `Box`, `Rc`, `RefCell` | next |
-| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | after that |
+| 8 | Smart pointers: `Box`, `Drop`, `Rc`, `RefCell` | done, round 15 |
+| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | next |
 | 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
 
 Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and

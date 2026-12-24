@@ -68,6 +68,29 @@ pub struct Scrap {
     over: Option<bool>,
 }
 
+/// How you swing, throw or grab when you use a move. The picture that flies along is in `charm.rs`.
+pub(super) fn how(id: &str) -> How {
+    match id {
+        "for" => How::Spin,
+        "as" | "borrow" => How::Throw((123, 228, 228)),
+        "let" => How::Throw((167, 107, 219)),
+        "mut" => How::Throw((244, 239, 226)),
+        "move" => How::Grab((248, 218, 90)),
+        "scope" => How::Over,
+        "slice" | "iflet" | "result" | "bound" | "nest" => How::Stab,
+        "box" => How::Throw((206, 160, 104)),
+        "shared" => How::Throw((238, 120, 150)),
+        "drop" => How::Throw((248, 200, 96)),
+        "option" => How::Throw((116, 207, 82)),
+        "next" => How::Throw((248, 218, 90)),
+        "dyn" => How::Spin,
+        "oops" => How::Over,
+        "struct" => How::Over,
+        "inside" => How::Grab((123, 228, 228)),
+        _ => How::Under,
+    }
+}
+
 impl Scrap {
     pub fn new(kind: &str, game: &mut Game) -> Self {
         let runes = game.carried();
@@ -144,27 +167,14 @@ impl Scrap {
             other => format!("{}.", scrap::name(other)),
         };
         self.how = match m {
-            Move::Rune(id) => Some(match id.as_str() {
-                "for" => How::Spin,
-                "as" | "borrow" => How::Throw((123, 228, 228)),
-                "let" => How::Throw((167, 107, 219)),
-                "mut" => How::Throw((244, 239, 226)),
-                "move" => How::Grab((248, 218, 90)),
-                "scope" => How::Over,
-                "slice" | "iflet" | "result" | "bound" | "nest" => How::Stab,
-                "box" => How::Throw((206, 160, 104)),
-                "shared" => How::Throw((238, 120, 150)),
-                "drop" => How::Throw((248, 200, 96)),
-                "option" => How::Throw((116, 207, 82)),
-                "next" => How::Throw((248, 218, 90)),
-                "dyn" => How::Spin,
-                "oops" => How::Over,
-                "struct" => How::Over,
-                "inside" => How::Grab((123, 228, 228)),
-                _ => How::Under,
-            }),
+            Move::Rune(id) => Some(how(id)),
             _ => None,
         };
+        match m {
+            Move::Rune(id) => self.stage.charm(id, scrap::rune_text(id).key, self.foe, strong),
+            Move::Combo => self.stage.charm("fn", "combo()", self.foe, strong),
+            _ => {}
+        }
         let happenings = self.rules.play(m, self.foe, strong);
         self.queue.extend(happenings);
         self.phase = Phase::Showing;

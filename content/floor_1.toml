@@ -1326,10 +1326,10 @@ name = "Semicolossus"
 sprite = "semicolossus"
 enter = "Now it swings. You can't be quick enough by hand, so you'll write how you fight, once, and then your code does the fighting."
 goal = """
-Each round you have 10 strength. `turn` gives back how much of it goes into your shield, and the rest is your punch.
-`incoming` is how hard it hits: put exactly that into the shield, and nothing gets through. But in every third round (3, 6, 9) it drops its guard, and a punch
-counts three times: then put 0 into the shield. `round % 3` is what's left over when you divide by 3. You have 20 health,
-it has 100, and there are 9 rounds.
+Each round you have 10 strength. `turn` says how much of it goes into your shield, and the rest is your punch. `incoming` is
+how hard it hits: with exactly that in the shield, nothing gets through. But in round 3, 6 and 9 it drops its guard, and a
+punch counts three times: then put in 0. `round % 3` is what's left over after dividing by 3. You have 20 health, it has
+100, and there are 9 rounds.
 """
 start = '''
 fn turn(round: i32, incoming: i32) -> i32 {

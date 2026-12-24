@@ -8,15 +8,18 @@
 //! Nothing here decides who wins. The rules (`scrap.rs`) and your code (`judge`) do that first,
 //! and then the stage plays it back.
 
+use crate::charm::{self, Charm};
 use crate::company::{Company, Heard};
 use crate::dust::Dust;
+use crate::guests::Guests;
+use crate::lamps;
 use crate::moves::{self, LANDS as LEAP_LANDS, OVER as LEAP_OVER, Pose, Style, smooth};
 use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scene::ZED;
-use crate::scenery::Scenery;
+use crate::scenery::{DOOR_HIGH, Scenery};
 use crate::shade::Gaze;
-use crate::sound::{Mood, Noise, Play, Speaker, Throat};
+use crate::sound::{Mood, Noise, Play, Speaker, Throat, things};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
 use std::f32::consts::PI;
@@ -166,8 +169,12 @@ pub struct Stage {
     floats: Vec<Float>,
     bubbles: Vec<Bubble>,
     dust: Dust,
+    /// The Rust word that you're using right now, as a picture.
+    charm: Option<Charm>,
     /// In a theatre: where the big light points, as a part of the width.
     spot: f32,
+    /// In a hotel: whoever can't sleep because of you.
+    guests: Guests,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
@@ -193,7 +200,9 @@ impl Stage {
             floats: Vec::new(),
             bubbles: Vec::new(),
             dust: Dust::default(),
+            charm: None,
             spot: 0.5,
+            guests: Guests::default(),
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
@@ -217,6 +226,11 @@ impl Stage {
         });
     }
 
+    /// Forgets all sounds that are still on their way.
+    pub fn hush(&mut self) {
+        self.noises.clear();
+    }
+
     /// You're on the left and they're on the right, and that's where the sounds come from too.
     fn noise(&mut self, wait: f32, play: impl Into<Play>, side: f32) {
         self.noises.push((wait, Play { side, ..play.into() }));
@@ -227,7 +241,23 @@ impl Stage {
         let foe = &self.foes[foe];
         if foe.voice != "anvil" {
             let throat = Throat::of(&foe.voice, foe.wide > 18.0);
-            self.noise(wait, Noise::Voice(throat, mood), 0.45);
+            // A kettle whistles first, and speaks then.
+            let thing = things::of(&foe.voice).filter(|_| matches!(mood, Mood::Hello | Mood::Attack));
+            let late = if thing.is_some() { 0.14 } else { 0.0 };
+            if let Some(thing) = thing {
+                self.noise(wait, thing, 0.45);
+            }
+            self.noise(wait + late, Noise::Voice(throat, mood), 0.45);
+        }
+    }
+
+    /// That was loud, and in a hotel somebody minds.
+    fn wakes(&mut self, weight: f32) {
+        if self.look.scenery.is_hotel() && weight >= 0.4 {
+            let (wide, scale) = (self.size.0, self.size.2);
+            let mut hidden = vec![self.hero_home() / scale];
+            hidden.extend((0..self.foes.len()).filter(|i| !self.is_dead(*i)).map(|i| self.foe_home(i) / scale));
+            self.guests.wake(wide / scale, &hidden);
         }
     }
 
@@ -301,6 +331,11 @@ impl Stage {
     pub fn next_swing(&mut self) -> How {
         self.swings += 1;
         [How::Over, How::Under, How::Stab][self.swings % 3]
+    }
+
+    /// You make a move that Rust has a word for.
+    pub fn charm(&mut self, id: &str, word: &str, foe: usize, strong: bool) {
+        self.charm = Some(Charm::new(id, word, foe, strong));
     }
 
     pub fn attack(&mut self, foe: usize, how: How, blow: Blow) -> f32 {
@@ -475,6 +510,9 @@ impl Stage {
         if self.look.scenery.is_stage() {
             self.applaud();
         }
+        if self.look.scenery.is_hotel() {
+            self.guests.wake_all(self.size.0 / self.size.2);
+        }
     }
 
     /// They clap, and somebody throws flowers.
@@ -532,9 +570,20 @@ impl Stage {
             foe.shown += (foe.health - foe.shown) * ease;
         }
         self.shake = (self.shake - dt * 3.5).max(0.0);
+        let (doors, voices) = self.guests.tick(dt);
+        if doors > 0 {
+            self.noise(0.0, Noise::Creak.loud(0.5), 0.0);
+        }
+        for i in 0..voices.min(3) {
+            self.noise(0.0, Noise::Hush.loud(0.8).pitch(1.0 - i as f32 * 0.12), i as f32 * 0.4 - 0.4);
+        }
         for f in &mut self.floats {
             f.age += dt;
         }
+        if let Some(charm) = &mut self.charm {
+            charm.t += dt;
+        }
+        self.charm.take_if(|c| c.t >= charm::GONE);
         self.floats.retain(|f| f.age < 1.0);
         if self.freeze > 0.0 {
             self.freeze -= dt;
@@ -548,7 +597,7 @@ impl Stage {
         }
         // Now and then something glowing rises from a torch.
         for torch in self.torches() {
-            if self.part() < dt * 3.0 {
+            if lamps::burns(self.look.scenery.wall) && self.part() < dt * 3.0 {
                 self.dust.ember((torch.0, torch.1 - 2.0 * scale));
             }
         }
@@ -649,6 +698,7 @@ impl Stage {
             Style::Stomp if blow.is_some() => {
                 self.dust.puff(there, 8, DUST, scale);
                 self.shake = self.shake.max(0.45);
+                self.wakes(1.0);
             }
             Style::Charge | Style::Roll if before < 0.22 && now >= 0.22 => self.dust.puff((self.foe_home(i), self.ground()), 4, DUST, scale),
             _ => {}
@@ -663,6 +713,7 @@ impl Stage {
         self.freeze = 0.03 + blow.weight * 0.05;
         self.hero.health = blow.left;
         let (x, y) = (self.hero_home() + 5.0 * self.size.2, self.ground() - 8.0 * self.size.2);
+        self.wakes(blow.weight);
         let color = if blow.stopped { (123, 228, 228) } else { (240, 96, 76) };
         self.dust.star((x, y), (6.0 + blow.weight * 5.0) * self.size.2, color);
         self.dust.flare(0.35 + blow.weight * 0.4, x, color);
@@ -691,6 +742,7 @@ impl Stage {
             self.foes[i].flash = if blow.stopped { 0.2 } else { 1.0 };
             self.foes[i].push = if blow.stopped { 1.0 } else { 2.0 + blow.weight * 4.0 };
             self.shake = self.shake.max(blow.weight * 0.5);
+            self.wakes(blow.weight);
             self.freeze = 0.03 + blow.weight * 0.06;
             let colors: &[Rgb] = match how {
                 _ if blow.stopped => &[(154, 164, 189), (244, 239, 226)],
@@ -786,8 +838,10 @@ impl Stage {
             .unwrap_or(1.0);
         self.size = (canvas.w as f32, canvas.h as f32, scale);
         self.draw_hall(&mut canvas);
+        self.guests.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
         self.dust.draw_behind(&mut canvas, scale);
         let sway = if self.shake > 0.0 { (self.clock * 75.0).sin() * self.shake * 3.0 * scale } else { 0.0 };
+        self.draw_doubles(&mut canvas, sprites);
         for i in 0..self.foes.len() {
             self.draw_foe(&mut canvas, sprites, i, sway);
         }
@@ -804,7 +858,18 @@ impl Stage {
         self.draw_bubbles(&mut canvas);
         self.draw_shot(&mut canvas);
         self.draw_spit(&mut canvas, sprites);
+        let word = self.draw_charm(&mut canvas, sprites);
         canvas.show(buf, area);
+        if let Some((x, y)) = word
+            && let Some(charm) = &self.charm
+        {
+            let wide = charm.word.chars().count() as u16 + 2;
+            let left = (area.x + x.max(0.0) as u16).min(area.right().saturating_sub(wide)).max(area.x);
+            let row = (y.max(0.0) / 2.0) as u16;
+            if row < area.height {
+                buf.set_line(left, area.y + row, &Line::styled(format!(" {} ", charm.word), paint::bold(paint::PURPLE).bg(paint::NIGHT)), wide.min(area.width));
+            }
+        }
         for b in &self.bubbles {
             let (x, y) = self.bubble_place(b);
             let number = b.size.to_string();
@@ -813,6 +878,14 @@ impl Stage {
             if left + (number.len() as u16) < area.right() && row < area.bottom() {
                 let (r, g, blue) = bubble_color(b.wait);
                 buf.set_string(left, row, &number, paint::bold(paint::NIGHT).bg(Color::Rgb(r, g, blue)));
+            }
+        }
+        let above = ((self.size.1 / scale - 2.0) * (1.0 - DOOR_HIGH) * scale / 2.0) as u16;
+        for (x, words) in self.guests.says() {
+            let wide = words.chars().count() as u16 + 2;
+            let left = area.x + ((x * scale) as u16).saturating_sub(wide / 2);
+            if left + wide <= area.right() && above > top && above < area.height + 1 {
+                buf.set_string(left, area.y + above - 1, format!(" {words} "), paint::bold(paint::SOFT).bg(paint::NIGHT));
             }
         }
         for f in &self.floats {
@@ -856,7 +929,7 @@ impl Stage {
         // What's higher up than the names of the fighters isn't worth drawing.
         if h > 14.0 * scale {
             for (i, (x, y)) in torches.into_iter().enumerate() {
-                self.draw_torch(canvas, x, y, i as f32 * 2.3);
+                lamps::draw(canvas, self.look.scenery.wall, (x, y), scale, self.clock + i as f32 * 2.3);
             }
         }
     }
@@ -886,34 +959,7 @@ impl Stage {
         let snap = |v: f32| (v / scale).round() * scale;
         // When you're alone you stand in the middle, and they hang to your left and right.
         let parts = if self.foes.is_empty() { [0.14, 0.86] } else { [0.4, 0.94] };
-        parts.map(|part| (snap(w * part), snap(h * 0.34)))
-    }
-
-    /// A stick in an iron ring, and a flame that never looks the same twice.
-    fn draw_torch(&self, canvas: &mut Canvas, x: f32, y: f32, own: f32) {
-        let scale = self.size.2;
-        let mut dot = |dx: f32, dy: f32, color: Rgb, amount: f32| canvas.dot(x + dx * scale, y + dy * scale, scale, color, amount);
-        for dy in 1..5 {
-            dot(0.0, dy as f32, if dy % 2 == 0 { (92, 58, 40) } else { (110, 70, 46) }, 1.0);
-        }
-        for dx in [-1.0, 0.0, 1.0] {
-            dot(dx, 1.0, (98, 91, 120), 1.0);
-        }
-        // Four rows, each a bit narrower, and each one sways a bit more than the one below it.
-        let t = self.clock * 9.0 + own;
-        let (sway, tall) = ((t * 0.8).sin(), (t * 1.7).sin() > -0.2);
-        let tip = (sway * 0.9).round();
-        let rows: [(f32, f32, Rgb, Rgb); 4] = [
-            (0.0, 1.0, (248, 200, 90), (226, 92, 48)),
-            (0.0, 1.0, (255, 236, 150), (242, 145, 61)),
-            (tip * 0.5, 0.5, (248, 200, 90), (242, 145, 61)),
-            (tip, 0.0, (242, 145, 61), (242, 145, 61)),
-        ];
-        for (up, (shift, half, middle, edge)) in rows.into_iter().enumerate().take(if tall { 4 } else { 3 }) {
-            for dx in [-half, half, 0.0] {
-                dot((dx + shift).round(), -(up as f32), if dx == 0.0 { middle } else { edge }, 1.0);
-            }
-        }
+        parts.map(|part| (snap(self.look.scenery.lamp_near(w * part / scale) * scale), snap(h * 0.34)))
     }
 
     /// Something dark under somebody's feet. The higher up they are, the smaller and paler it is.
@@ -1243,9 +1289,96 @@ impl Stage {
         }
     }
 
+    /// The picture of a Rust word. Gives back where the word itself goes: to the right of it, at half its height.
+    fn draw_charm(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>) -> Option<(f32, f32)> {
+        let charm = self.charm.as_ref()?;
+        let sprite = sprites.get(&charm.picture()).or_else(|| sprites.get("charm-star"))?;
+        let (spot, scale) = (charm.spot(), self.size.2);
+        // Half as big as everybody else, or it would be in front of their faces.
+        let size = if charm.strong { scale } else { (scale / 2.0).round().max(1.0) };
+        let foe = self.foes.get(charm.foe);
+        let there = if foe.is_some() { self.foe_home(charm.foe) } else { self.size.0 * 0.8 };
+        // You run about, and it stays with you.
+        let here = self.hero_home() + (there - self.hero_home() - 14.0 * scale).max(0.0) * self.hero.way + 8.0 * scale;
+        let from = if spot.way == 0.0 { here } else { self.hero_home() + 6.0 * scale };
+        let x = from + (there - from) * spot.way;
+        let (wide, high) = (sprite.width as f32 * size, sprite.height as f32 * size);
+        let head = foe.and_then(|f| sprites.get(&f.sprite)).map_or(16.0, |s| s.height as f32);
+        let bottom = match charm::way(&charm.id) {
+            charm::Way::Falls => self.ground() - (spot.high + head) * scale + size * 3.0,
+            _ => self.ground() - spot.high * scale + high / 2.0,
+        };
+        // Nothing gets out at the top.
+        let bottom = if charm.t > charm::HITS { bottom.max(high) } else { bottom };
+        if charm.id == "slice" {
+            self.draw_cut(canvas, there, charm.t);
+        }
+        if spot.size > 0.05 {
+            let mut place = Place::new(x, bottom - (1.0 - spot.size) * high / 2.0, size * spot.size);
+            (place.wide, place.tall) = (1.0 + spot.squash, 1.0 - spot.squash);
+            canvas.outline(sprite, place, 0.85);
+            canvas.sprite(sprite, place, &|c| c);
+        }
+        if charm.strong {
+            for i in 0..8 {
+                let (angle, far) = (i as f32 * PI / 4.0 + charm.t * 5.0, high / 2.0 + (2.0 + (charm.t * 14.0 + i as f32).sin()) * scale);
+                canvas.dot(x + angle.cos() * far * 1.2, bottom - high / 2.0 + angle.sin() * far, scale * 0.8, (248, 218, 90), spot.size.min(1.0));
+            }
+        }
+        (charm.t > 0.1 && charm.t < charm::GONE - 0.12 && bottom > high).then_some((x + wide / 2.0 + 1.0, bottom - high / 2.0))
+    }
+
+    /// `[..]`: a bright line, right through it.
+    fn draw_cut(&self, canvas: &mut Canvas, x: f32, t: f32) {
+        let scale = self.size.2;
+        let (goes, fades) = (((t - charm::HITS + 0.08) / 0.1).clamp(0.0, 1.0), 1.0 - ((t - charm::HITS - 0.1) / 0.3).clamp(0.0, 1.0));
+        for i in 0..(goes * 40.0) as i32 {
+            let part = i as f32 / 40.0;
+            let (px, py) = (x + (11.0 - 22.0 * part) * scale, self.ground() - (17.0 - 13.0 * part) * scale);
+            canvas.dot(px, py, scale, (255, 252, 236), fades);
+        }
+    }
+
+    /// Two moves need somebody else for a moment. With `clone`, a second you steps out from behind you. With `&` you see
+    /// for a moment what you'd look like as one of them.
+    fn draw_doubles(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>) {
+        let Some(charm) = &self.charm else { return };
+        let scale = self.size.2;
+        let there = smooth((charm.t / 0.18).min(1.0)) * (1.0 - smooth(((charm.t - 0.6) / 0.3).clamp(0.0, 1.0)));
+        let blue = ((110, 214, 236), 0.62);
+        match charm.id.as_str() {
+            "clone" if there > 0.02 => {
+                let foe = if charm.foe < self.foes.len() { self.foe_home(charm.foe) } else { self.size.0 };
+                let run = (foe - self.hero_home() - 14.0 * scale).max(0.0) * self.hero.way * 0.7;
+                let x = self.hero_home() + run - 8.0 * there * scale;
+                let Some(body) = sprites.get("body-stand") else { return };
+                let neck = self.ground() - body.height as f32 * scale;
+                let hat = self.look.hat.as_ref().and_then(|h| sprites.get(h));
+                for (part, y) in [(Some(body), self.ground()), (sprites.get(&self.look.head), neck), (hat, neck)] {
+                    if let Some(part) = part {
+                        let mut place = Place::new(x, y, scale);
+                        place.tint = blue;
+                        canvas.sprite(part, place, &|c| self.look.repaint(c));
+                    }
+                }
+            }
+            "borrow" if there > 0.02 && charm.foe < self.foes.len() => {
+                let Some(sprite) = sprites.get(&self.foes[charm.foe].sprite) else { return };
+                let mut place = Place::new(self.hero_home(), self.ground(), scale * (0.7 + 0.4 * there));
+                place.tint = blue;
+                canvas.sprite(&sprite.flipped(), place, &|c| c);
+            }
+            _ => {}
+        }
+    }
+
     /// Things in the air.
     fn draw_shot(&self, canvas: &mut Canvas) {
+        // If there's a picture of it, that's what flies.
         let Act::Attack(how, foe) = self.hero.act else { return };
+        if self.charm.is_some() {
+            return;
+        }
         let (color, back) = match how {
             How::Throw(c) => (c, false),
             How::Grab(c) => (c, true),

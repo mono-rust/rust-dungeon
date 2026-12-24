@@ -1037,7 +1037,7 @@ fn sign_in(a: &str, b: &str) -> String {
 '''
 error = "E0499"
 need = ["Pen"]
-turns = ['sign_in("Ida ", "and Bo")', 'sign_in("Room {10..99}: ", "loud")']
+turns = ['sign_in("Ida ", "and Bo")', 'sign_in("Room {10..99} ", "hm")']
 hints = [
   "After `ida` has written for the last time, that pen isn't needed any more. Then the page is free again.",
   "So `ida.write(a);` has to come before the pen for `bo` is made.",
@@ -1278,8 +1278,8 @@ enter = "The paper is gone. In front of him lies a book, as thick as a mattress.
 goal = """
 Each round he calls out a `room`, and in his `book` it says what happens there: `12 duck`, `7 ring`. `look` finds the line
 of this room, and gives back the word behind the space. The `room` is gone right after that, so the word has to come from
-the `book`. Watch out: room `12` begins with a `1`, but it isn't room `1`. `duck` and `hop` save you, and with `ring` you hit
-his bell. Don't copy anything. The `impl` doesn't name the struct's lifetime yet, so do that too.
+the `book`. Watch out: `12` begins with a `1`, but it isn't room `1`. `duck` and `hop` save you, `ring` hits his bell. Copy
+nothing. The `impl` doesn't name the struct's lifetime yet, so do that too.
 """
 given = '''
 struct Me<'a> { book: &'a [String] }

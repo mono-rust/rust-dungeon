@@ -18,6 +18,8 @@ pub enum Player {
     Flute,
     /// A small box with a handle, that somebody has left behind.
     MusicBox,
+    /// Bars of metal with a fan under them, so that every note trembles. Hotels have one, next to the lifts.
+    Vibes,
     /// Wooden bars.
     Marimba,
     /// Several people who hum the same note for a long time.
@@ -79,14 +81,15 @@ impl Sheet2 {
             Player::Harp => self.string(note, freq, ears, 0.42, 2.6),
             Player::Guitar => self.string(note, freq, ears, 0.24, 3.2),
             Player::Flute => self.flute(note, freq, ears),
-            Player::MusicBox => self.bars(note, freq, ears, &[(1.0, 1.0, 1.1), (2.0, 0.16, 0.8), (3.01, 0.22, 0.5), (5.42, 0.06, 0.16)]),
-            Player::Marimba => self.bars(note, freq, ears, &[(1.0, 1.0, 0.55), (3.93, 0.26, 0.13), (9.2, 0.08, 0.04)]),
-            Player::Bass => self.bars(note, freq, ears, &[(1.0, 1.0, 0.95), (2.0, 0.34, 0.6), (3.0, 0.1, 0.3)]),
+            Player::MusicBox => self.bars(note, freq, ears, &[(1.0, 1.0, 1.1), (2.0, 0.16, 0.8), (3.01, 0.22, 0.5), (5.42, 0.06, 0.16)], 0.0),
+            Player::Vibes => self.bars(note, freq, ears, &[(1.0, 1.0, 1.5), (4.0, 0.13, 0.5), (10.1, 0.03, 0.09)], 0.3),
+            Player::Marimba => self.bars(note, freq, ears, &[(1.0, 1.0, 0.55), (3.93, 0.26, 0.13), (9.2, 0.08, 0.04)], 0.0),
+            Player::Bass => self.bars(note, freq, ears, &[(1.0, 1.0, 0.95), (2.0, 0.34, 0.6), (3.0, 0.1, 0.3)], 0.0),
             Player::Pad => self.pad(note, freq),
             Player::Drum => self.drum(note, freq, ears),
             Player::Snare => self.hiss(note, ears, 1900.0, 0.16, 0.002),
             Player::Shaker => self.hiss(note, ears, 6200.0, 0.07, 0.018),
-            Player::Wood => self.bars(note, freq, ears, &[(1.0, 1.0, 0.05), (1.51, 0.5, 0.035)]),
+            Player::Wood => self.bars(note, freq, ears, &[(1.0, 1.0, 0.05), (1.51, 0.5, 0.035)], 0.0),
         }
     }
 
@@ -160,7 +163,8 @@ impl Sheet2 {
     }
 
     /// Bars of metal or wood: a few pure tones, each with its own time to fade: (pitch, loud, seconds).
-    fn bars(&mut self, note: Note, freq: f32, ears: (f32, f32), tones: &[(f32, f32, f32)]) {
+    /// `trembles` is how much louder and softer it gets, five times a second.
+    fn bars(&mut self, note: Note, freq: f32, ears: (f32, f32), tones: &[(f32, f32, f32)], trembles: f32) {
         let first = (note.at * RATE) as usize;
         for &(times, loud, seconds) in tones {
             let high = freq * times;
@@ -175,7 +179,8 @@ impl Sheet2 {
                 let t = n as f32 / RATE;
                 let start = (t / 0.004).min(1.0);
                 let end = ((total - n) as f32 / 400.0).min(1.0);
-                self.add(first + n, (n as f32 * step).sin() * loud * (-t / seconds).exp() * start * end * 0.6, ears);
+                let fan = 1.0 - trembles * (0.5 - 0.5 * (t * 5.3 * TAU).cos());
+                self.add(first + n, (n as f32 * step).sin() * loud * (-t / seconds).exp() * start * end * fan * 0.6, ears);
             }
         }
     }
@@ -275,9 +280,9 @@ fn smooth(t: f32) -> f32 {
 mod tests {
     use super::*;
 
-    const ALL: [Player; 11] = {
+    const ALL: [Player; 12] = {
         use Player::*;
-        [Harp, Guitar, Flute, MusicBox, Marimba, Pad, Bass, Drum, Snare, Shaker, Wood]
+        [Harp, Guitar, Flute, MusicBox, Vibes, Marimba, Pad, Bass, Drum, Snare, Shaker, Wood]
     };
 
     fn play(player: Player, key: f32) -> Vec<f32> {
@@ -304,7 +309,7 @@ mod tests {
     #[test]
     fn everybody_is_in_tune() {
         use Player::*;
-        for player in [Harp, Guitar, Flute, MusicBox, Marimba, Pad, Bass] {
+        for player in [Harp, Guitar, Flute, MusicBox, Vibes, Marimba, Pad, Bass] {
             for key in [48.0, 57.0, 64.0, 69.0, 76.0, 81.0] {
                 let real = measure(&play(player, key), pitch(key));
                 let off = 12.0 * (real / pitch(key)).log2();

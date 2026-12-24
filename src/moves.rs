@@ -58,13 +58,13 @@ pub enum Style {
 }
 
 /// Those that would look wrong with their feet on the ground.
-const FLYING: [&str; 5] = ["bat", "boo", "shade", "moody", "hush"];
+const FLYING: [&str; 6] = ["bat", "boo", "shade", "moody", "hush", "bathrobe"];
 /// Those that are too heavy, or too full, to go head over heels.
-const NEVER_ROLL: [&str; 16] =
-    ["coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
+const NEVER_ROLL: [&str; 23] =
+    ["concierge", "lift", "minibar", "room-service", "bathrobe", "slippers", "regular", "coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
 
 /// For some there's only one right way to stand about.
-const OWN_WAY: [(&str, Habit); 9] = [
+const OWN_WAY: [(&str, Habit); 19] = [
     ("popcorn", Habit::Hop),
     ("horse", Habit::Hop),
     ("drumroll", Habit::Hop),
@@ -75,6 +75,18 @@ const OWN_WAY: [(&str, Habit); 9] = [
     ("extra", Habit::Sway),
     // Three of them, one on top of the other. It's a miracle that they stand at all.
     ("coat", Habit::Sway),
+    // He'd be proud if they stood still, the suitcases on his head.
+    ("bellhop", Habit::Sway),
+    ("alarm-clock", Habit::Hop),
+    ("slippers", Habit::Hop),
+    ("nope-dog", Habit::Hop),
+    ("early-bird", Habit::Hop),
+    // And nobody else in the hotel is in a hurry.
+    ("do-not-disturb", Habit::Breathe),
+    ("regular", Habit::Breathe),
+    ("pillow", Habit::Breathe),
+    ("lift", Habit::Breathe),
+    ("concierge", Habit::Breathe),
 ];
 
 /// A number that belongs to a name.
