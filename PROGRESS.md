@@ -211,8 +211,8 @@ All of this was asked for.
 - The tests check every problem of every monster, and they aren't slower for it: the moves of four runs go into one
   program.
 - 120 tests.
-- Floors two, three and four followed the same day, with 32 new ones each. The golem has new rooms: holes to jump over,
-  carpets, and notes with numbers on them.
+- Floors two to five followed the same day, with 32 new ones each. The golem has new rooms: holes to jump over, carpets,
+  and notes with numbers on them. The Soup gets things to fish out, and a second spoon.
 
 ## Round 11: what a careful check turned up (24 December 2026)
 
@@ -240,9 +240,9 @@ them are mended:
   more that could be fooled. Their patterns come from small simulations: only the real answer is left standing.
 - A monster doesn't bring code along any more that belongs to another one of its problems.
 - **Decided:** what you can't guess, such as `rev()` or `insert`, is named in the task and not only in a hint.
+- Lazy answers are tried on golems too, where a room could be too kind: the one who can read has notes to run past now.
 
 ## Ideas for later
 
-- Three problems for each monster on the floors two to five.
 - Floors: traits and generics, lifetimes, smart pointers, threads.
 - More little films for the lessons on the first four floors.
