@@ -74,6 +74,21 @@ iterators should have one.
 
 A test makes sure that no two floors look the same, and that no wall outshines the monster in front of it.
 
+## What they call you afterwards
+
+Every floor hands out its own titles, evenly spread over its lessons. With six lessons and two titles you get one
+after the third idea and one after the sixth.
+
+```toml
+ranks = [
+  { name = "Stacker of Plates", says = "\"As many as you like, and not one of them on the floor,\" says Lint. \"I counted.\"" },
+  { name = "Chef of the Long Belt", says = "..." },
+]
+```
+
+A name has 23 letters at most, because that's how wide the side of the map is. [Chapter 15](15-rank-and-time.md) says
+what happens with it.
+
 ## How text becomes structs
 
 `src/content.rs` describes with structs what may be in such a file. One line above each struct does the

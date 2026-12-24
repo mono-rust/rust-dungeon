@@ -14,6 +14,10 @@ pages = [
   "Day 36. Somebody down here answers every question with \"maybe\". It has teeth, but it's shy. I asked it whether it would bite me, and it said that it wanted to know that too.",
   "Day 39. I've left something for whoever comes next. If it's still there, they'll find it. If it isn't, they'll find the box, and that's not nothing either.",
 ]
+ranks = [
+  { name = "Expecter of Nothing", says = "\"You open a box, nothing is in it, and you just go on. That isn't sad,\" says Lint. \"That's a skill.\"" },
+  { name = "Asker of Questions", says = "\"One small `?`, and somebody further up has to deal with it. You'd do well in an office.\"" },
+]
 
 # ---------------------------------------------------------------------------------------------
 [[lesson]]

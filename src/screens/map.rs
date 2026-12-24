@@ -1,11 +1,12 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, lesson::Lesson, notebook::Notebook, pad::PadScreen, scrap::Scrap, wardrobe::Wardrobe};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
 use crate::paint::{self, bold, fg};
 use crate::pixels::{color, mix};
+use crate::rank::time;
 use crate::scenery::Wall;
 use crate::scrap;
 use ratatui::{
@@ -300,7 +301,7 @@ impl Screen for Map {
             d.things.retain(|t| t.at != at || !matches!(t.what, What::Mob(_)));
         }
         game.store();
-        Go::Stay
+        promotion::due(game)
     }
 
     fn draw(&mut self, game: &Game, buf: &mut Buffer, area: Rect) {
@@ -327,9 +328,10 @@ impl Screen for Map {
             &[("arrows", "walk"), ("Tab", "next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
         );
         if self.menu {
-            let inner = paint::popup(buf, area, 44, 7, "A quiet moment", paint::GOLD);
-            let text = "Your adventure is saved.\n\n`q`  leave the game\n\n`t`  back to the title";
-            paint::write(buf, inner, paint::wrap(text, inner.width, fg(paint::TEXT)));
+            let inner = paint::popup(buf, area, 50, 10, "A quiet moment", paint::GOLD);
+            let played = time(game.save.played);
+            let text = format!("Your adventure is saved.\n\nYou've been down here for «{played}».\n\n`q`  leave the game\n\n`t`  back to the title");
+            paint::write(buf, inner, paint::wrap(&text, inner.width, fg(paint::TEXT)));
         }
         if self.help {
             draw_help(buf, area);
@@ -540,8 +542,6 @@ fn draw_side(game: &Game, buf: &mut Buffer, area: Rect) {
         .filter_map(|id| game.wardrobe.piece(id))
         .map(|g| Line::styled(format!("· {}", g.name), fg(paint::SOFT)))
         .collect();
-    if !worn.is_empty() {
-        put(buf, vec![Line::styled("You wear", fg(paint::SOFT))], 0);
-        put(buf, worn, 0);
-    }
+    put(buf, vec![Line::styled(game.title(), fg(paint::GOLD))], 0);
+    put(buf, worn, 0);
 }

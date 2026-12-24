@@ -15,6 +15,7 @@ mod map;
 mod notebook;
 mod pad;
 mod pick;
+mod promotion;
 mod reader;
 mod scrap;
 mod title;
@@ -99,7 +100,15 @@ impl Pile {
         }
     }
 
+    /// The time you've played goes up everywhere but on the title.
+    pub fn count_time(&self, game: &mut Game, seconds: f32) {
+        if self.screens.len() > 1 {
+            game.count_time(seconds);
+        }
+    }
+
     pub fn key(&mut self, key: KeyEvent, game: &mut Game) {
+        game.still = 0.0;
         if let Some(top) = self.screens.last_mut() {
             let go = top.key(key, game);
             self.follow(go, game);

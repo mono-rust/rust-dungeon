@@ -17,5 +17,6 @@ programming. Each chapter names the file it talks about, so you can read along.
 12. [Gear and skills](12-gear.md): things to win and wear, and new moves for your code
 13. [Files you hand in](13-files.md): how an answer from your own editor gets into the game
 14. [In the wild](14-in-the-wild.md): where the game's own code uses what the floors teach
+15. [Your rank and your time](15-rank-and-time.md): a title that grows, and a clock that knows when you've left
 
 Words that are new are explained where they first appear.

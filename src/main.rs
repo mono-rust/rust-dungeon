@@ -59,8 +59,10 @@ fn play(terminal: &mut ratatui::DefaultTerminal, game: &mut Game) -> std::io::Re
             }
         }
         let now = Instant::now();
+        let passed = (now - last).as_secs_f32();
+        pile.count_time(game, passed);
         // After a pause (a laptop that was asleep) time goes on from where it was.
-        pile.tick(game, (now - last).as_secs_f32().min(0.1));
+        pile.tick(game, passed.min(0.1));
         last = now;
         terminal.draw(|f| {
             let buf = f.buffer_mut();

@@ -16,6 +16,7 @@ pub mod judge;
 pub mod lint;
 pub mod paint;
 pub mod pixels;
+pub mod rank;
 pub mod rng;
 pub mod scenery;
 pub mod scrap;

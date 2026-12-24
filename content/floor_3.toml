@@ -14,6 +14,10 @@ pages = [
   "Day 24. There's somebody down here with eight arms and a desk that's too small. It asked me what I am, and I said that it depends. It looked for the right drawer all evening.",
   "Day 28. I told the moth to wait at the top, for whoever comes next, and to show them the way. It didn't want to. It's the only time it ever did what I said.",
 ]
+ranks = [
+  { name = "Filler of Forms", says = "\"Every field filled in, and nothing left blank. The office would like to keep you,\" says Lint. \"Walk a little faster.\"" },
+  { name = "Judge of Every Case", says = "\"Every case, even the one that nobody thinks of. First that was only what `match` wanted, and now you want it too.\"" },
+]
 
 # ---------------------------------------------------------------------------------------------
 [[lesson]]

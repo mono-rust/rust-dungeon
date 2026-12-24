@@ -7,6 +7,7 @@
 //! To add a monster you only touch those files. `tests/content.rs` then checks your work with the
 //! real compiler: does the answer win, does the starting code fail, is every quoted output true.
 
+use crate::rank::Rank;
 use crate::scenery::Scenery;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -24,6 +25,8 @@ pub struct Floor {
     /// Pages from the diary of somebody who was here before you.
     #[serde(default)]
     pub pages: Vec<String>,
+    /// What they call you after some of the lessons here, and after all of them.
+    pub ranks: Vec<Rank>,
     #[serde(rename = "lesson")]
     pub lessons: Vec<Lesson>,
     #[serde(rename = "fight")]

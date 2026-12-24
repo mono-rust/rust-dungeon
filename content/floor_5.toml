@@ -14,6 +14,10 @@ pages = [
   "Day 47. Everybody here writes notes to each other. \"Do this with whatever comes next.\" Nobody ever says who it's from, and it works anyway.",
   "Day 51. The soup has been on the stove since before anybody can remember. I tasted it. It tasted me back.",
 ]
+ranks = [
+  { name = "Stacker of Plates", says = "\"As many as you like, and not one of them on the floor,\" says Lint. \"I counted.\"" },
+  { name = "Chef of the Long Belt", says = "\"You write one line, and a thousand potatoes peel themselves. One day they'll name a soup after you. Don't go near it.\"" },
+]
 
 # ---------------------------------------------------------------------------------------------
 [[lesson]]

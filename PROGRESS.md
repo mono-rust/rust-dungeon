@@ -122,6 +122,22 @@ The aim: new monsters also mean new problems to solve.
 - **Decided:** dumplings aren't brown.
 - 106 tests.
 
+## Round 9: a rank, and the time you've played (24 December 2026)
+
+Both were asked for.
+
+- After every third idea they call you something new, from "Somebody Who Fell In" to "Chef of the Long Belt". Lint
+  tells you, and paper falls from the ceiling.
+- **Decided:** no character levels. More health and more damage for free would win fights in place of the Rust you
+  know. A rank is a title and nothing else.
+- **Decided:** reading a stone isn't enough for a rank. You have to beat the monster that stands for the idea.
+- The time you've played is on the title, behind `Esc` on the map, and in the notebook. It stops when nobody has
+  pressed a key for ten minutes.
+- The notebook has a new part, "You", with your ranks and everything else that can be counted.
+- Found by playing it: the falling paper crashed the game, and one line in the notebook was cut off.
+- Older adventures go on. Their clock starts at zero.
+- 111 tests.
+
 ## Ideas for later
 
 - Floors: traits and generics, lifetimes, smart pointers, threads.

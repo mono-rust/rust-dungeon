@@ -57,6 +57,10 @@ pub struct Save {
     /// Lint has said what a stray is.
     pub stray_seen: bool,
     pub faints: usize,
+    /// Seconds you've played, over all evenings.
+    pub played: f64,
+    /// How many ranks you've been told about. See `rank.rs`.
+    pub rank_seen: usize,
     /// Floors whose boss is beaten.
     pub cleared: Vec<usize>,
     pub dungeon: Option<Dungeon>,
@@ -95,6 +99,8 @@ impl Default for Save {
             scraps_seen: 0,
             stray_seen: false,
             faints: 0,
+            played: 0.0,
+            rank_seen: 0,
             cleared: Vec::new(),
             dungeon: None,
         }
@@ -115,6 +121,8 @@ pub struct Game {
     pub path: Option<PathBuf>,
     /// Seconds since the game started. Drives everything that flickers or breathes.
     pub clock: f32,
+    /// Seconds since you last pressed a key.
+    pub still: f32,
     /// Lines at the bottom of the map, newest last.
     pub news: Vec<String>,
     /// The last questions in scraps, so the same one doesn't come back at once.
@@ -151,6 +159,7 @@ impl Game {
             save,
             path,
             clock: 0.0,
+            still: 0.0,
             news: Vec::new(),
             recent_calls: VecDeque::new(),
         })

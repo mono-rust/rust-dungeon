@@ -200,6 +200,15 @@ fn play_through(seed: u64, width: u16, height: u16) {
             robot.act();
         }
     }
+    // The last thing they call you comes after the last boss, back on the map.
+    for _ in 0..20 {
+        if robot.footer().contains("next thing") {
+            break;
+        }
+        robot.act();
+    }
+    let ranks = robot.game.ranks().len();
+    assert_eq!((robot.game.rank(), robot.game.save.rank_seen), (ranks, ranks), "every rank was handed out");
 }
 
 impl Drop for Robot {
