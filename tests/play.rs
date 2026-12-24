@@ -443,6 +443,8 @@ fn everything_at_the_forge_can_be_won() {
         }
         robot.press(KeyCode::Enter);
         robot.act();
+        assert!(robot.footer().contains("skip"), "you see how it's made: {next}");
+        robot.press(KeyCode::Enter);
         assert!(robot.footer().contains("put it on"), "{next}:\n{}", robot.rows().join("\n"));
         robot.press(KeyCode::Enter);
     }

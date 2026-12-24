@@ -317,6 +317,13 @@ them are mended:
   Mineotaur for two of them, so they blinked. So did a nose and some popcorn. Pupils have to be dark now, and what's
   right in the middle is a nose.
 
+## Polish: made, found, and dragged home (24 December 2026)
+
+- **You see where new things come from.** In the forge you hit the glowing piece three times, it goes into the barrel, and it
+  comes out in its own colours. Paper hats too. What you win is in a chest that can't wait to be opened.
+- **When you faint, you see the night.** Lint drags you by the collar, over a stone and past somebody who sleeps, and then
+  falls asleep itself. Any key skips all of these.
+
 ## Ideas for later
 
 - Floors: lifetimes, smart pointers, threads.

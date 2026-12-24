@@ -14,6 +14,7 @@ mod forge;
 mod guide;
 mod lesson;
 mod map;
+mod night;
 mod notebook;
 mod pad;
 mod pick;

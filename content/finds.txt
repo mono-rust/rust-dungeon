@@ -1,0 +1,84 @@
+# How things get into your hands: from the anvil, or out of a chest. The letters are the colours at the top of
+# sprites.txt. The numbers are the colours of your clothes, so these change with the piece.
+
+find-coat full
+...33..33...
+.3333773333.
+333333333333
+333333433333
+33.333433.33
+33.33y433.33
+33.333433.33
+44.33y433.44
+...333433...
+...333433...
+..33334333..
+..44444444..
+
+find-cape full
+...777777...
+..77777777..
+..55777755..
+.5555555555.
+.5555555555.
+.5565555655.
+555655556555
+555655556555
+566655566655
+.66..66..66.
+
+find-wig full
+...111111...
+.1111111111.
+111111111111
+111211112111
+112......211
+11........11
+12........21
+.2........2.
+
+find-anvil full
+gggggggggggggg..
+gwwwwwwwwwwwwggg
+.GGggggggggggGG.
+...GGggggggGG...
+.....GGggGG.....
+.....GGggGG.....
+...GGggggggGG...
+
+find-barrel full
+.bbcbbbcbbb.
+GGGGGGGGGGGG
+NnnNnnnNnnnN
+NnnNnnnNnnnN
+NnnNnnnNnnnN
+GGGGGGGGGGGG
+NnnNnnnNnnnN
+NnnNnnnNnnnN
+.GGGGGGGGGG.
+
+find-chest full
+...NNNNNNNNNN...
+..NnnnnnnnnnnN..
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NNNNNNyyNNNNNN.
+.YYYYYYkkYYYYYY.
+.NnnnnnyynnnnnN.
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NNNNNNNNNNNNNN.
+
+find-chest-open full
+..NNNNNNNNNNNN..
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NNNNNNNNNNNNNN.
+.YkkkkkkkkkkkkY.
+.kkyykkykyykkyk.
+.YYYYYYYYYYYYYY.
+.NnnnnnYYnnnnnN.
+.NnnnnnnnnnnnnN.
+.NnnnnnnnnnnnnN.
+.NNNNNNNNNNNNNN.
