@@ -140,8 +140,13 @@ fn every_example_does_what_the_text_says() {
 fn fights() -> Vec<Fight> {
     let mut game = Game::new(None, Rng::new(1)).unwrap();
     game.save.gear = game.wardrobe.gear.iter().map(|g| g.id.clone()).collect();
-    let all = floors().into_iter().flat_map(|f| f.fights).chain(game.wardrobe.fights().cloned()).collect::<Vec<_>>();
+    let all = floors().into_iter().flat_map(|f| f.fights).flat_map(|f| (0..f.problems()).map(|n| f.problem(n)).collect::<Vec<_>>()).chain(game.wardrobe.fights().cloned()).collect::<Vec<_>>();
     all.into_iter().map(|f| game.with_skills(f)).collect()
+}
+
+/// Which problem of which monster, for whoever has to mend it.
+fn place(fight: &Fight) -> String {
+    format!("{}, problem {}", fight.id, fight.number + 1)
 }
 
 fn judge(shop: &Workshop, fight: &Fight, code: &str, seed: u64) -> (Verdict, Prepared) {
@@ -151,11 +156,18 @@ fn judge(shop: &Workshop, fight: &Fight, code: &str, seed: u64) -> (Verdict, Pre
 
 #[test]
 fn every_answer_wins_and_keeps_the_rules() {
-    let jobs = fights().into_iter().flat_map(|f| (0..4).map(move |seed| (f.clone(), seed))).collect();
+    // Four times with other numbers each. The moves of all four fit into one program, and only a
+    // battle needs a program for each.
+    let times = |f: &Fight| if f.arena.is_empty() { 1 } else { 4 };
+    let jobs = fights().into_iter().flat_map(|f| (0..times(&f)).map(move |seed| (f.clone(), seed))).collect();
     check_all(jobs, |shop, (fight, seed)| {
-        let (verdict, prepared) = judge(shop, fight, &fight.answer, *seed);
+        let mut prepared = Prepared::new(fight, &mut Rng::new(*seed));
+        if fight.arena.is_empty() {
+            prepared.turns.extend((1..4).flat_map(|seed| Prepared::new(fight, &mut Rng::new(seed)).turns));
+        }
+        let verdict = shop.judge(&prepared.job(&fight.answer, &[]));
         if let Some(rule) = prepared.broken_rule(&fight.answer) {
-            return Err(format!("{}: the answer breaks a rule: {rule}", fight.id));
+            return Err(format!("{} {}: the answer breaks a rule: {rule}", fight.id, fight.number));
         }
         match &verdict {
             Verdict::Refused(errors) if spell::refused_as_wanted(fight, errors).is_some() => Ok(()),
@@ -167,9 +179,9 @@ fn every_answer_wins_and_keeps_the_rules() {
                     .filter(|w| w.yours && !(fight.skills && w.text.starts_with("unused variable")))
                     .map(|w| &w.text)
                     .collect();
-                if noise.is_empty() { Ok(()) } else { Err(format!("{}: the answer gets warnings: {noise:?}", fight.id)) }
+                if noise.is_empty() { Ok(()) } else { Err(format!("{}: the answer gets warnings: {noise:?}", place(fight))) }
             }
-            other => Err(format!("{} (seed {seed}): the answer does not win: {other:#?}", fight.id)),
+            other => Err(format!("{} (seed {seed}): the answer does not win: {other:#?}", place(fight))),
         }
     });
 }
@@ -183,15 +195,15 @@ fn no_monster_loses_to_its_starting_code() {
                 if errors.iter().any(|e| e.code.as_ref() == Some(code)) {
                     Ok(())
                 } else {
-                    Err(format!("{}: starts with {errors:?}, the file says {code}", fight.id))
+                    Err(format!("{}: starts with {errors:?}, the file says {code}", place(fight)))
                 }
             }
-            (Some(code), other) => Err(format!("{}: should start with {code}, but: {other:?}", fight.id)),
+            (Some(code), other) => Err(format!("{}: should start with {code}, but: {other:?}", place(fight))),
             (None, Verdict::Refused(errors)) if spell::refused_as_wanted(fight, &errors).is_some() => {
-                Err(format!("{}: it's refused from the start", fight.id))
+                Err(format!("{}: it's refused from the start", place(fight)))
             }
             (None, Verdict::Ran(run)) if spell::score(&prepared, &run).won => {
-                Err(format!("{}: you win without doing anything", fight.id))
+                Err(format!("{}: you win without doing anything", place(fight)))
             }
             _ => Ok(()),
         }
@@ -272,7 +284,7 @@ fn par_can_be_reached() {
 fn everything_fits_and_nothing_is_missing() {
     let mut ids = Vec::new();
     for fight in fights() {
-        assert!(!ids.contains(&fight.id), "two fights are called {}", fight.id);
+        assert!(!ids.contains(&(fight.id.clone(), fight.number)), "two fights are called {}", fight.id);
         assert!(fight.hints.len() >= 2, "{} needs hints", fight.id);
         let ways = [!fight.turns.is_empty(), !fight.arena.is_empty(), fight.wants.is_some()];
         assert_eq!(ways.iter().filter(|w| **w).count(), 1, "{}: turns, arena or wants", fight.id);
@@ -284,7 +296,7 @@ fn everything_fits_and_nothing_is_missing() {
                 assert!(show.chars().count() <= WIDEST_TURN, "{}: the list cuts this off: {show}", fight.id);
             }
         }
-        ids.push(fight.id);
+        ids.push((fight.id, fight.number));
     }
     for floor in floors() {
         let mut code: Vec<(&str, &str, usize)> = Vec::new();

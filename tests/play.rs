@@ -107,7 +107,8 @@ impl Robot {
         let longest = all.iter().map(|f| f.name.len()).max().unwrap_or(0);
         let all: Vec<&Fight> = all.into_iter().filter(|f| f.name.len() == longest).collect();
         let part = title.split("part ").nth(1).and_then(|p| p[..1].parse::<usize>().ok()).unwrap_or(1);
-        (*all.get(part - 1).unwrap_or_else(|| panic!("no fight for {title}"))).clone()
+        let fight = *all.get(part - 1).unwrap_or_else(|| panic!("no fight for {title}"));
+        self.game.meet(&fight.id).unwrap()
     }
 
     /// Looks at the screen and does the next sensible thing.
@@ -354,12 +355,13 @@ fn nothing_is_cut_off(pick: usize) {
         }
         let wardrobe = robot.game.wardrobe.clone();
         robot.game.save.gear = wardrobe.gear.iter().map(|g| g.id.clone()).collect();
-        for fight in floor.fights.iter().chain(wardrobe.fights()) {
+        let problems = floor.fights.iter().flat_map(|f| (0..f.problems()).map(|n| f.problem(n)));
+        for fight in problems.chain(wardrobe.fights().cloned()) {
             let screen = rust_dungeon::screens::fight(fight.clone(), &mut robot.game);
             robot.pile = Pile::new(screen);
             robot.tick(0.1);
             if !robot.words().contains(&without_marks(&fight.goal)) {
-                missing.push(format!("{}: the task doesn't fit\n{}", fight.id, robot.rows().join("\n")));
+                missing.push(format!("{} {}: the task doesn't fit\n{}", fight.id, fight.number + 1, robot.rows().join("\n")));
             }
         }
     }
@@ -493,4 +495,61 @@ fn a_fight_can_be_won_with_a_file() {
     robot.wait_for("go on");
     std::fs::remove_file(&path).unwrap();
     assert!(robot.game.save.beaten.contains_key("flincher"));
+}
+
+/// Fight somebody again from the notebook: another problem, and no second prize.
+#[test]
+fn a_monster_you_have_beaten_gives_you_another_problem() {
+    let mut robot = Robot::new(6, 80, 24);
+    robot.press(KeyCode::Enter);
+    while !robot.footer().contains("next thing") {
+        robot.act();
+    }
+    let first = robot.game.meet("nameless-blob").unwrap();
+    robot.game.win_fight(&first, Default::default());
+    let shards = robot.game.save.shards;
+    robot.press(KeyCode::Char('n'));
+    robot.press(KeyCode::Tab);
+    robot.press(KeyCode::Tab);
+    assert!(robot.footer().contains("new problem"), "{}", robot.footer());
+    robot.press(KeyCode::Enter);
+    let second = robot.game.meet("nameless-blob").unwrap();
+    assert_ne!(second.goal, first.goal);
+    assert!(robot.words().contains(&without_marks(&second.goal)));
+    robot.write_code(&second.answer);
+    robot.ctrl('r');
+    robot.wait_for("go on");
+    assert!(robot.words().contains("Fight it again"));
+    robot.press(KeyCode::Enter);
+    assert!(robot.footer().contains("new problem"), "back in the notebook: {}", robot.footer());
+    assert_eq!(robot.game.save.shards, shards);
+    assert_eq!(robot.game.meet("nameless-blob").unwrap().number, 2);
+}
+
+/// Somebody closes the window in the middle of a line. The next day it's all still there.
+#[test]
+fn closing_the_window_halfway_loses_nothing() {
+    let folder = std::env::temp_dir().join(format!("rust-dungeon-halfway-{}", std::process::id()));
+    let path = folder.join("save.json");
+    let mut robot = Robot::new(7, 80, 24);
+    robot.game.path = Some(path.clone());
+    robot.game.save.hero = "her".into();
+    robot.game.enter_floor(1);
+    // The second problem is the open one.
+    let first = robot.game.meet("nameless-blob").unwrap();
+    robot.game.solved(&first);
+    let open = robot.game.meet("nameless-blob").unwrap();
+    robot.pile = Pile::new(rust_dungeon::screens::fight(open.clone(), &mut robot.game));
+    robot.write_code("fn strike(arms: i32, legs: i32) -> i32 {\n    let li");
+    robot.tick(2.0);
+    drop(robot);
+    let mut game = Game::new(Some(path), Rng::new(8)).unwrap();
+    let again = game.meet("nameless-blob").unwrap();
+    assert_eq!((again.number, &again.goal), (1, &open.goal));
+    let mut robot = Robot::new(9, 80, 24);
+    robot.pile = Pile::new(rust_dungeon::screens::fight(again, &mut game));
+    robot.game = game;
+    robot.tick(0.1);
+    assert!(robot.words().contains("let li"), "{}", robot.rows().join("\n"));
+    std::fs::remove_dir_all(folder).unwrap();
 }

@@ -269,6 +269,8 @@ mod ring {
         pub foe: i32,
         /// Every third round it swings wild and drops its guard: punches count three times.
         pub wild: bool,
+        /// In which rounds its guard is down for another reason: (round, blow). Counts three times too.
+        pub gap: fn(i32, i32) -> bool,
         /// Your `turn` always gets 0 as `incoming`.
         pub hidden: bool,
         /// This much of every punch does nothing.
@@ -281,7 +283,7 @@ mod ring {
         pub heavy: bool,
     }
 
-    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false };
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, gap: |_, _| false, hidden: false, armour: 0, fibs: false, throws: false, heavy: false };
 
     pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
         let (mut me, mut foe) = (rules.me, rules.foe);
@@ -291,11 +293,14 @@ mod ring {
             let n = i as i32 + 1;
             let flying = rules.throws && blow < 0;
             let blow = blow.abs();
-            let open = rules.wild && n % 3 == 0;
+            let wild = rules.wild && n % 3 == 0;
+            let open = wild || (rules.gap)(n, blow);
             round(if flying {
                 format!("Round {n}. Something comes flying, {blow} hard.")
-            } else if open {
+            } else if wild {
                 format!("Round {n}. A wild swing for {blow}, and its guard is down.")
+            } else if open {
+                format!("Round {n}. It swings for {blow}, and its guard is down.")
             } else if rules.heavy && blow > 10 {
                 format!("Round {n}. It rings, from top to bottom: {blow}.")
             } else if rules.fibs {

@@ -20,6 +20,12 @@ design rules.
       block and hit. Words are one small line, which says what your code was asked and what it gave.
 - [ ] **A new monster means a new problem.** Not just new looks: it brings its own piece of Rust, and that's how
       you beat it.
+- [ ] **Three problems for each monster**, all of them about the same idea, and each of them really something else to
+      do. A new one comes when you've beaten it or fainted, and never while you're still busy with one. Quitting
+      halfway loses nothing.
+- [ ] **You can fight everybody again**, and the game says so.
+- [ ] **What isn't self-explanatory is explained in the game**, in `content/guide.toml`: easy to find, short, and with
+      an example where it helps. A new feature brings its own entry.
 - [ ] **Monsters look friendly.** Round, with a goofy face, and in the same style as the others. Nothing that
       looks like a pole or a post, and nothing that's disturbing to look at.
 - [ ] **Gear is for the looks, and it's earned.** No extra damage, no extra health. All of it comes from

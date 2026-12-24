@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
+use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, LIGHT, Pos, Thing, Tile, What, distance};
 use crate::game::Game;
@@ -19,6 +19,10 @@ use ratatui::{
 use std::collections::VecDeque;
 
 const SIDE: u16 = 27;
+
+/// What the keys do. The guide explains each of them.
+pub(super) const KEYS: &[(&str, &str)] =
+    &[("arrows", "walk"), ("Tab", "next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "guide")];
 
 /// Lines left behind by others. Some of them are even true.
 const SCRIBBLES: &[&str] = &[
@@ -49,7 +53,6 @@ pub struct Map {
     /// A doorway whose stone you skipped. Bump again and the fight starts anyway.
     warned: Option<String>,
     menu: bool,
-    help: bool,
     /// A diary page you've just picked up.
     page: Option<String>,
     /// The mob you're fighting, to take it off the map if you win.
@@ -71,7 +74,6 @@ impl Map {
             pause: 0.0,
             warned: None,
             menu: false,
-            help: false,
             page: None,
             mob: None,
             scraps_before: 0,
@@ -139,7 +141,7 @@ impl Map {
                 None => Go::Stay,
             },
             What::Fight(id) => {
-                let Some(fight) = game.fight(id).cloned() else { return Go::Stay };
+                let Some(fight) = game.meet(id) else { return Go::Stay };
                 let skipped = fight.role == Role::Guard && !game.save.read.contains(&fight.lesson);
                 if skipped && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
@@ -149,7 +151,7 @@ impl Map {
                 Go::Open(Box::new(Duel::new(fight, game)))
             }
             What::Stray(id) => {
-                let Some(fight) = game.fight(id).cloned() else { return Go::Stay };
+                let Some(fight) = game.meet(id) else { return Go::Stay };
                 if !game.save.read.contains(&fight.after) && self.warned.as_ref() != Some(id) {
                     self.warned = Some(id.clone());
                     game.tell("\"Not yet,\" says Lint. \"Its stone is further on. Walk into it again if you're curious anyway.\"");
@@ -158,7 +160,7 @@ impl Map {
                 Go::Open(Box::new(Duel::new(fight, game)))
             }
             What::Boss => {
-                let stages: Vec<_> = game.floor().with_role(Role::Boss).cloned().collect();
+                let stages: Vec<_> = game.floor().with_role(Role::Boss).filter_map(|f| game.meet(&f.id)).collect();
                 Go::Open(Box::new(Duel::boss(stages, game)))
             }
             What::Mob(kind) => {
@@ -199,7 +201,7 @@ impl Map {
                 }
                 self.warned = None;
                 game.sound.play(Noise::Fall);
-                let stages: Vec<_> = game.floor().with_role(Role::Boss).cloned().collect();
+                let stages: Vec<_> = game.floor().with_role(Role::Boss).filter_map(|f| game.meet(&f.id)).collect();
                 Go::Open(Box::new(Duel::boss(stages, game)))
             }
             What::Stairs => {
@@ -252,10 +254,6 @@ impl Map {
 
 impl Screen for Map {
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
-        if self.help {
-            self.help = false;
-            return Go::Stay;
-        }
         if self.page.take().is_some() {
             return Go::Stay;
         }
@@ -303,10 +301,7 @@ impl Screen for Map {
                 game.sound.toggle();
                 Go::Stay
             }
-            KeyCode::Char('?') => {
-                self.help = true;
-                Go::Stay
-            }
+            KeyCode::Char('?') => Go::Open(Box::new(Guide::signs())),
             KeyCode::Esc => {
                 self.menu = true;
                 Go::Stay
@@ -370,7 +365,7 @@ impl Screen for Map {
         paint::keys(
             buf,
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
-            &[("arrows", "walk"), ("Tab", "next thing"), ("n", "notes"), ("b", "bag"), ("i", "gear"), ("p", "pad"), ("?", "help")],
+            KEYS,
         );
         if self.menu {
             let inner = paint::popup(buf, area, 52, 14, "A quiet moment", paint::GOLD);
@@ -381,9 +376,6 @@ impl Screen for Map {
             );
             paint::write(buf, inner, paint::wrap(&text, inner.width, fg(paint::TEXT)));
         }
-        if self.help {
-            draw_help(buf, area);
-        }
         if let Some(text) = &self.page {
             let lines = paint::wrap(text, 48, fg(paint::TEXT));
             let inner = paint::popup(buf, area, 54, lines.len() as u16 + 4, "A page from a diary", paint::EMBER);
@@ -391,36 +383,6 @@ impl Screen for Map {
             paint::keys(buf, Rect::new(area.x, area.bottom() - 1, area.width, 1), &[("Enter", "put it in the notebook")]);
         }
     }
-}
-
-fn draw_help(buf: &mut Buffer, area: Rect) {
-    let inner = paint::popup(buf, area, 68, 23, "What's what", paint::GOLD);
-    let rows: &[(&str, ratatui::style::Color, &str)] = &[
-        ("@†", paint::GOLD, "you"),
-        ("▟▙", paint::CYAN, "a glowing stone: a new idea, with a story and a try-out"),
-        ("òó", paint::EMBER, "a guard: beat it with code to open the door"),
-        ("ÒÓ", paint::PURPLE, "sits on a treasure: harder, and you may walk past it"),
-        ("••", paint::RED, "something small: a quick scrap with the moves you know"),
-        ("°°", paint::CYAN, "a stray: it has a problem you haven't seen yet"),
-        ("◢◣", paint::EMBER, "a fire: rest, or make a move stronger"),
-        ("▀┳", paint::SOFT, "the forge: things to make, your blade, and the ring"),
-        ("▣▣", paint::BLUE, "a golem: it walks exactly as your code tells it to"),
-        ("▤ ", paint::GOLD, "a page from somebody's diary"),
-        ("()", paint::SOFT, "a hole: jump straight to the boss, if you know it all"),
-        ("~~", paint::FAINT, "something scratched in the floor"),
-        ("▚▚", paint::GREEN, "the stairs down"),
-    ];
-    let mut lines = vec![Line::default()];
-    for (sign, c, what) in rows {
-        lines.push(Line::from(vec![Span::styled(format!("  {sign}   "), bold(*c)), Span::styled(what.to_string(), fg(paint::TEXT))]));
-    }
-    lines.push(Line::default());
-    lines.extend(paint::wrap(
-        "Walk into things to use them. `Tab` walks to the next important thing by itself. Shards are for the fire: three of them make one of your moves stronger. You find them in scraps, and every compiler error you meet for the first time is worth one too.",
-        inner.width,
-        fg(paint::SOFT),
-    ));
-    paint::write(buf, inner, lines);
 }
 
 /// The sign for a thing, two letters wide, and its colour.

@@ -7,6 +7,7 @@
 //! - `judge`    runs your code through the real compiler
 //! - `spell`    turns a monster from the files into a job for the judge, and scores the result
 
+pub mod again;
 pub mod content;
 pub mod dungeon;
 pub mod dust;

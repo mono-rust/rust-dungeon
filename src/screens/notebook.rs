@@ -110,12 +110,10 @@ impl Notebook {
                 }
             },
             _ => {
-                let Some(fight) = game.fight(id) else { return Vec::new() };
+                let Some((fight, code)) = game.last_solved(id) else { return Vec::new() };
                 let mut lines = paint::wrap(&fight.goal, width, fg(paint::SOFT));
                 lines.push(Line::default());
-                if let Some(code) = game.save.spells.get(id) {
-                    lines.extend(paint::code(code.trim_end()));
-                }
+                lines.extend(paint::code(code.trim_end()));
                 lines
             }
         }
@@ -197,11 +195,8 @@ impl Screen for Notebook {
                 open_page(&format!("{DOCS_HOME}error_codes/{id}.html"));
             }
             2 if go_on(&key) => {
-                let Some(fight) = game.fight(id).cloned() else { return Go::Stay };
-                // Only the monsters that need no more than practice: a boss would give its prize twice.
-                if fight.role == Role::Guard {
-                    return Go::Open(Box::new(Duel::new(fight, game)));
-                }
+                let Some(fight) = game.meet(id) else { return Go::Stay };
+                return Go::Open(Box::new(Duel::rematch(fight, game)));
             }
             _ => {}
         }
@@ -250,7 +245,10 @@ impl Screen for Notebook {
         match self.tab {
             0 => keys.extend([("Enter", "again"), ("m", "read more"), ("r", "reference")]),
             1 => keys.push(("r", "official page")),
-            2 => keys.push(("Enter", "fight a guard again")),
+            2 => {
+                let more = rows.get(self.at).and_then(|(id, _)| game.fight(id)).is_some_and(|f| f.problems() > 1);
+                keys.push(("Enter", if more { "fight it again, with a new problem" } else { "fight it again" }));
+            }
             _ => {}
         }
         keys.push(("Esc", "close"));

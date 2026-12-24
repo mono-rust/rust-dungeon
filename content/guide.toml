@@ -1,0 +1,259 @@
+# The guide inside the game: `?` on the map, or "How it works" on the first screen.
+#
+# One entry for each thing that you wouldn't guess. Plain words, and an example where it helps. If
+# you add something to the game that isn't obvious, it gets an entry here. Each one has to fit
+# into the smallest window, and a test checks that.
+#
+# `show` is a small drawing or a piece of code, with the same marks as everywhere.
+
+[[entry]]
+title = "How it all works"
+say = """
+You've fallen into a dungeon, and its monsters are only afraid of Rust that works.
+
+On each floor you go from room to room. In every room stands a «glowing stone» with one new idea, and in the
+doorway a «guard» that you can only beat with that idea. Behind the last door waits a «boss», and after that you find
+the stairs.
+
+You don't have to know any Rust. Walk into things to use them, and `Tab` walks to the next important thing by itself.
+"""
+
+[[entry]]
+title = "The signs on the map"
+signs = true
+
+[[entry]]
+title = "Glowing stones"
+say = """
+A stone tells you about one idea. You guess, you watch code run line by line, and you try it yourself. A wrong guess
+costs nothing.
+
+At the end you can go deeper: `m` explains more of it in plain words, and `r` brings you to the official page about it.
+Nobody has to.
+
+You can read every stone again, on the map or in your notebook (`n`).
+"""
+
+[[entry]]
+title = "Fights with code"
+say = """
+Guards, bosses and most others are beaten with code. You write a function, `Ctrl+R` sends it into the fight, and you
+watch what it does.
+
+A mistake that the «compiler» finds costs you nothing. A wrong answer costs up to 3 health, and then you go on trying.
+"""
+show = """
+«Ctrl+R»  fight          «Ctrl+T»  a hint
+«Ctrl+G»  the task       «Ctrl+N»  next tab
+«Ctrl+L»  start over     «Ctrl+O»  full message
+«Ctrl+Z»  undo           «Esc»     walk away
+"""
+
+[[entry]]
+title = "Another problem each time"
+say = """
+Every monster knows more than one problem about its idea, so you can't get past it with an answer that you know by
+heart.
+
+While you're busy with a problem, it stays the same, and so does your code. That's also true if you walk away, or leave
+the game in the middle of it.
+
+The monster only thinks of another one after you've beaten it, or if you faint after you've tried it.
+"""
+
+[[entry]]
+title = "Fighting somebody again"
+say = """
+When you've beaten a monster, you can fight it again whenever you like, and it gives you another problem.
+
+Open the notebook with `n`, go to «Spells» with `Tab`, pick somebody and press `Enter`. There's no new treasure for it,
+but you can get the stars you missed.
+"""
+
+[[entry]]
+title = "Three stars"
+say = """
+A fight with code can bring you three stars. They're only there for you, and you can still get them later.
+
+Who gets all of them from every guard of a floor finds something nice to wear.
+"""
+show = """
+«★»  It works
+«★»  You didn't need any hints
+«★»  Your answer is as short as Lint's
+
+"""
+after = """
+What counts for the last one is the number of pieces, such as words and signs. Spaces and long names don't matter.
+"""
+
+[[entry]]
+title = "Scraps"
+say = """
+The small red eyes `••` on the map are quick fights without typing. You see what they're about to do, and you have 3
+energy for each turn. A move costs energy, and `Space` ends your turn. Whoever has no health left, loses.
+
+After two moves from your bag, the next one «sparks»: you get a tiny piece of Rust and say what it prints. If you're
+right, your move is twice as strong. If you're wrong, it still works as usual.
+"""
+
+[[entry]]
+title = "Your moves and your bag"
+say = """
+Every idea that you prove becomes a move for scraps, and it works the way the idea works in Rust. For example:
+"""
+show = """
+«let»  writes a plan in ink. It stays the same.
+«mut»  rubs out a number, and halves it.
+«for»  hits several times, each one harder.
+"""
+after = """
+You know more moves than you can carry. Six of them fit into your bag, and `b` lets you swap them.
+"""
+
+[[entry]]
+title = "When you lose"
+say = """
+There's no game over. If your health is gone in a scrap, you «faint», and Lint drags you back to where the floor
+starts. You're rested then, and it's still the same floor.
+
+You keep everything: your moves, your gear, your code, and every door that's open already.
+
+In a fight with code you can't faint. Your last bit of health always stays.
+"""
+
+[[entry]]
+title = "Fire and shards"
+say = """
+At a fire `◢◣` you rest and get all your health back. The first time on each floor it's free, and after that it costs
+a shard.
+
+Shards `◆` make your moves stronger too, for three each. You find them in scraps. And every «compiler error» that you
+meet for the first time is worth one, so it pays to break things.
+"""
+
+[[entry]]
+title = "Where your code goes"
+say = """
+There are three places for it. `Ctrl+N` goes from one to the next.
+"""
+show = """
+«Your answer»  what goes into the fight
+«Scratch pad»  try anything, nobody hits back
+«Your file»    something from your own editor
+"""
+after = """
+The scratch pad runs a whole program, or just a few lines. In a fight it already knows your answer, so you can call it
+there and look at what it gives back. On the map you open it with `p`.
+"""
+
+[[entry]]
+title = "Handing in your own file"
+say = """
+Go to «Your file», type where it is, or drop it onto the window, and press `Ctrl+R`. `Ctrl+S` makes you a file to
+start with.
+
+Any file that ends in `.rs` will do. In a folder, the game reads all the Rust files, or those in its `src`. It starts
+with `main.rs` or `lib.rs`, or else with the one that has the function in it. The others work as modules:
+"""
+show = """
+«mod» plan;          ‹// plan.rs, next to it›
+«use» plan::shield;
+"""
+after = """
+Your own `fn main` may stay, and the game leaves it out. It never watches your files: it reads them when you hand them
+in, and not before.
+"""
+
+[[entry]]
+title = "Things to wear"
+say = """
+Hats, coats, hair, shields and more. All of it is won with Rust, and none of it makes a fight any easier. Press `i` to
+see what you have, and how you get the rest.
+
+You get them from puzzles in the forge, from treasure keepers, golems, bosses and the ring, from all the stars of a
+floor, and from all of its strays.
+"""
+
+[[entry]]
+title = "New moves for your code"
+say = """
+A few things to wear teach your code something. From then on there's a new function that you can call, wherever you
+write `turn`: in the ring, and against the first boss. You don't have to wear the thing for it.
+"""
+show = """
+«if» incoming > 7 { parry() } «else» { incoming }
+"""
+after = """
+The wardrobe (`i`) says what each of them does.
+"""
+
+[[entry]]
+title = "The forge and the ring"
+say = """
+At the forge `▀┳` there are three things to do.
+
+- «Your blade:» you write how hard each of its swings hits in a scrap. There's always the same amount of iron, so it's
+about where you put it.
+
+- «Things to make:» each one is a puzzle, and what comes out is yours to wear.
+
+- «The ring:» somebody waits there for the moves that your code has learned.
+"""
+
+[[entry]]
+title = "Strays, golems and keepers"
+say = """
+You can leave all of these alone. But all of them bring you something.
+
+- «Strays» `°°` walk around and have a problem that no stone tells you about. Most of them want you to mend something,
+and only allow you to change a line or two. One in each family wants you to break it.
+
+- «Treasure keepers» `ÒÓ` are harder than a guard, and they sit on something to wear.
+
+- «Golems» `▣▣` do exactly what your code says. All of it, and nothing else.
+"""
+
+[[entry]]
+title = "Your rank"
+say = """
+After every third idea that you prove, they call you something new. A rank is a title and nothing else. It doesn't make
+you stronger, because what wins your fights is the Rust you know.
+
+You see it on the side of the map, and all of them are in the notebook, under «You».
+"""
+
+[[entry]]
+title = "The notebook"
+say = """
+`n` opens it, and `Tab` turns the page.
+"""
+show = """
+«Ideas»   every stone you've read, once more
+«Errors»  what the compiler has told you so far
+«Spells»  who you've beaten, and how. Rematch!
+«Diary»   pages that somebody lost down here
+«You»     your ranks, and all that you can count
+"""
+
+[[entry]]
+title = "Saving, time and sound"
+say = """
+The game saves by itself: after every fight and every stone, a moment after you stop typing, and when you leave. "Go
+on" brings you back to where you stood.
+
+The time you've played is on the first screen, behind `Esc` on the map, and in the notebook. If you don't press a key
+for ten minutes, it stops.
+
+There's one adventure at a time. `rust-dungeon --where` says where its file is.
+
+`F4` turns the sound off and on, also while you write code. How loud it is, and why you may hear nothing at all, is
+behind `Esc` on the map.
+"""
+
+[[entry]]
+title = "If you know it all already"
+say = """
+Near the start of each floor there's a hole `()`. It leads straight to the boss. If you beat it, you've proven all the
+ideas of the floor in one go, and its stairs are yours. If it's too hard, `Esc` brings you back up.
+"""

@@ -232,6 +232,85 @@ pub struct Fight {
     /// Answers this short (in tokens) earn the "sharp" star.
     pub par: usize,
     pub win: String,
+    /// Its other problems, from `content/again_N.toml`.
+    #[serde(skip)]
+    pub again: Vec<Again>,
+    /// Which of its problems this is, counted from 0.
+    #[serde(skip)]
+    pub number: usize,
+}
+
+/// One more problem of a monster: the same idea, but something else to do. What it doesn't say
+/// (such as `given`) stays the way it was in the first one.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Again {
+    /// Whose problem it is.
+    pub of: String,
+    #[serde(default)]
+    pub enter: Option<String>,
+    pub goal: String,
+    #[serde(default)]
+    pub given: Option<String>,
+    #[serde(default)]
+    pub hidden: Option<String>,
+    #[serde(default)]
+    pub map: Option<String>,
+    pub start: String,
+    pub answer: String,
+    #[serde(default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub wants: Option<String>,
+    #[serde(default)]
+    pub edits: Option<usize>,
+    #[serde(default)]
+    pub turns: Vec<Turn>,
+    #[serde(default)]
+    pub arena: String,
+    #[serde(default)]
+    pub ban: Vec<String>,
+    #[serde(default)]
+    pub need: Vec<String>,
+    pub hints: Vec<String>,
+    pub par: usize,
+    #[serde(default)]
+    pub win: Option<String>,
+}
+
+impl Fight {
+    /// How many problems it knows.
+    pub fn problems(&self) -> usize {
+        1 + self.again.len()
+    }
+
+    /// The same monster with problem number `n`, counted from 0.
+    pub fn problem(&self, n: usize) -> Fight {
+        let Some(p) = n.checked_sub(1).and_then(|i| self.again.get(i)).cloned() else { return self.clone() };
+        let first = self.clone();
+        let same_battle = p.turns.is_empty() && p.arena.is_empty();
+        Fight {
+            enter: p.enter.unwrap_or(first.enter),
+            goal: p.goal,
+            given: p.given.unwrap_or(first.given),
+            hidden: p.hidden.unwrap_or(first.hidden),
+            map: p.map.unwrap_or(first.map),
+            start: p.start,
+            answer: p.answer,
+            error: p.error,
+            wants: p.wants.or(first.wants),
+            edits: p.edits,
+            turns: if same_battle { first.turns } else { p.turns },
+            arena: if same_battle { first.arena } else { p.arena },
+            ban: p.ban,
+            need: p.need,
+            hints: p.hints,
+            par: p.par,
+            win: p.win.unwrap_or(first.win),
+            number: n,
+            ..first
+        }
+    }
 }
 
 /// One move. Either plain code such as `strike(3)`, or code to run plus a nicer text to show.
@@ -367,6 +446,33 @@ pub fn wardrobe() -> Result<Wardrobe, String> {
     toml::from_str(include_str!("../content/gear.toml")).map_err(|e| format!("content/gear.toml: {e}"))
 }
 
+/// One page of the guide inside the game.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Entry {
+    pub title: String,
+    #[serde(default)]
+    pub say: String,
+    /// A drawing or a bit of code, line by line.
+    #[serde(default)]
+    pub show: String,
+    #[serde(default)]
+    pub after: String,
+    /// The page with the signs of the map, which the program knows better.
+    #[serde(default)]
+    pub signs: bool,
+}
+
+/// The guide, from `content/guide.toml`.
+pub fn guide() -> Vec<Entry> {
+    #[derive(Deserialize)]
+    struct All {
+        entry: Vec<Entry>,
+    }
+    let all: All = toml::from_str(include_str!("../content/guide.toml")).expect("a test reads this file");
+    all.entry
+}
+
 /// The floor files, baked into the program when it is built.
 const FILES: &[&str] = &[
     include_str!("../content/floor_1.toml"),
@@ -375,6 +481,9 @@ const FILES: &[&str] = &[
     include_str!("../content/floor_4.toml"),
     include_str!("../content/floor_5.toml"),
 ];
+
+/// The other problems of the monsters, floor by floor.
+pub(crate) const AGAIN: &[&str] = &[include_str!("../content/again_1.toml")];
 
 /// The little films of `films.txt`, by name.
 fn films() -> BTreeMap<&'static str, &'static str> {
@@ -396,6 +505,17 @@ pub fn load() -> Result<Vec<Floor>, String> {
                 if let Some(name) = art.strip_prefix('@') {
                     *art = films.get(name).ok_or(format!("There's no film called {name} in films.txt"))?.to_string();
                 }
+            }
+        }
+        #[derive(Deserialize)]
+        struct Others {
+            again: Vec<Again>,
+        }
+        if let Some(text) = AGAIN.get(i) {
+            let others: Others = toml::from_str(text).map_err(|e| format!("content/again_{}.toml: {e}", i + 1))?;
+            for other in others.again {
+                let whose = floor.fights.iter_mut().find(|f| f.id == other.of);
+                whose.ok_or(format!("content/again_{}.toml: nobody is called {}", i + 1, other.of))?.again.push(other);
             }
         }
         floors.push(floor);

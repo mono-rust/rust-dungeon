@@ -20,4 +20,7 @@ programming. Each chapter names the file it talks about, so you can read along.
 15. [Your rank and your time](15-rank-and-time.md): a title that grows, and a clock that knows when you've left
 16. [Sound](16-sound.md): swords, footsteps and voices made of nothing but numbers
 
+The game has a guide of its own as well, for people who play it: `?` on the map, or "How it works" on the first
+screen. It's in `content/guide.toml`, one entry for each thing that you wouldn't guess.
+
 Words that are new are explained where they first appear.

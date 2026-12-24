@@ -166,7 +166,26 @@ Both were asked for.
 - Older adventures go on. Their clock starts at zero.
 - 111 tests.
 
+## Round 10: another problem each time, and a guide in the game (24 December 2026)
+
+All of this was asked for.
+
+- Every monster on floor one knows three problems now, 32 new ones in all. It gives you the next one when you've beaten
+  it, or when you faint after you've tried it.
+- **Decided:** walking away doesn't change the problem, and neither does quitting. Somebody who wants to read the stone
+  once more, or go to bed, shouldn't lose what they've written.
+- What you type is saved a moment after you stop, so closing the window costs nothing either.
+- You can fight everybody again from the notebook, not only the guards. There's no second treasure for it. The window
+  after a win says so.
+- A guide inside the game with 21 short pages: `?` on the map, or "How it works" on the first screen. It has the signs
+  of the map in it too, which used to be a window of their own.
+- The boss of floor one has three ways to drop its guard now, so an old answer doesn't beat it.
+- The tests check every problem of every monster, and they aren't slower for it: the moves of four runs go into one
+  program.
+- 120 tests.
+
 ## Ideas for later
 
+- Three problems for each monster on the floors two to five.
 - Floors: traits and generics, lifetimes, smart pointers, threads.
 - More little films for the lessons on the first four floors.
