@@ -73,6 +73,12 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `Rc` | Share | you get as much guard again as you have, and nobody has less |
 | `Cell` | Tinker | reaches into its plan from the outside and turns the number down |
 | `Rc<RefCell>` | Jar | the same jar hurts them and heals you |
+| `spawn` | Helper | somebody else hits the weakest one, a little later |
+| `join` | All done | you wait for everything that's on its way, and all of it arrives now |
+| `move \|\|` | Errand | somebody goes and fetches its guard for you |
+| `send` | Pipeline | the longer the pipe is in use, the more comes out |
+| `Mutex` | Locked | the first one who wants something from you stands outside |
+| `Arc` | Together | your hit and your guard, both at once, and you keep the guard |
 
 Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
 to try it, and the one you've had the longest steps out. Moves that you've made stronger stay.

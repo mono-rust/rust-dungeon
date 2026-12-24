@@ -2091,7 +2091,7 @@ role = "forge"
 name = "A hat box"
 sprite = "anvil"
 enter = "It rattles. There's a hat in the box, and in the hat there's a smaller hat, in a box. The forge has been unpacking since breakfast."
-goal = "A `Hat` has a `name`, and in `inside` there's either `None`, or a box with a smaller hat. `innermost` should give back the name of the smallest one, the one with nothing in it. Right now it gives back the name of the biggest."
+goal = "A `Hat` has a `name`, and in `inside` there's either `None`, or a box with a smaller hat, and so on. `hats` should count them all: this one, and everything that's in it. Right now it only counts this one."
 given = '''
 struct Hat {
     name: String,
@@ -2099,37 +2099,37 @@ struct Hat {
 }
 '''
 start = '''
-fn innermost(hat: &Hat) -> &str {
-    &hat.name
+fn hats(hat: &Hat) -> usize {
+    1
 }
 '''
 answer = '''
-fn innermost(hat: &Hat) -> &str {
+fn hats(hat: &Hat) -> usize {
     match &hat.inside {
-        Some(small) => innermost(small),
-        None => &hat.name,
+        Some(small) => 1 + hats(small),
+        None => 1,
     }
 }
 '''
 hints = [
   "There are two cases, and they're in `hat.inside`. Look at it with a borrow: `match &hat.inside { ... }`",
-  "With `None`, there's nothing in it, so that's the one: `&hat.name`.",
-  "With `Some(small)`, the function asks itself: `innermost(small)`",
+  "With `None`, there's nothing in it, so it's only this one: `1`.",
+  "With `Some(small)`, it's this one and all that are in the small one. The function can ask itself: `1 + hats(small)`",
 ]
-par = 36
-win = "The last hat fits on a thumb. The forge puts them all back into each other, shuts the lid, and puts the whole thing on your head."
+par = 34
+win = "The last hat fits on a thumb. That makes nine, or ten. The forge puts them all back into each other, shuts the lid, and puts the whole thing on your head."
 
 [[gear.puzzle.turns]]
 show = "a cap in a top hat"
-run = "{ let cap = Hat { name: \"cap\".into(), inside: None }; let top = Hat { name: \"top hat\".into(), inside: Some(Box::new(cap)) }; innermost(&top).to_string() }"
+run = "{ let cap = Hat { name: \"cap\".into(), inside: None }; let top = Hat { name: \"top hat\".into(), inside: Some(Box::new(cap)) }; hats(&top) }"
 
 [[gear.puzzle.turns]]
 show = "only a cap"
-run = "{ let cap = Hat { name: \"cap\".into(), inside: None }; innermost(&cap).to_string() }"
+run = "{ let cap = Hat { name: \"cap\".into(), inside: None }; hats(&cap) }"
 
 [[gear.puzzle.turns]]
 show = "{4..9} hats, one in one"
-run = "{ let mut hat = Hat { name: \"thimble\".into(), inside: None }; for i in 2..={4..9} { hat = Hat { name: format!(\"size {i}\"), inside: Some(Box::new(hat)) }; } innermost(&hat).to_string() }"
+run = "{ let mut hat = Hat { name: \"thimble\".into(), inside: None }; for i in 2..={4..9} { hat = Hat { name: format!(\"size {i}\"), inside: Some(Box::new(hat)) }; } hats(&hat) }"
 
 [[gear]]
 id = "squeaky-hammer"
@@ -2207,7 +2207,7 @@ role = "forge"
 name = "A long-playing shield"
 sprite = "anvil"
 enter = "Two records. The forge wants all the songs on one of them. It holds them against each other and hums, which has never worked so far."
-goal = "`mix` moves all the songs from `b` to the end of `a`, and afterwards `b` is empty. That works, until somebody hands in the same record twice: `a` and `b` are two tickets for one thing. Then this line asks for the pen while it still has it, and the program panics. In that case, all the songs should simply stay where they are."
+goal = "`mix` moves all the songs from `b` to the end of `a`, and afterwards `b` is empty. That works, until somebody hands in the same record twice: `a` and `b` are two tickets for one thing. Then the second line asks for the pen while `to` still has it, and the program panics. In that case, all the songs should simply stay where they are."
 given = '''
 use std::{cell::RefCell, rc::Rc};
 type Record = Rc<RefCell<Vec<String>>>;
@@ -2235,6 +2235,10 @@ win = "It plays, and you hold it in front of you. From behind it, you hear a son
 [[gear.puzzle.turns]]
 show = "a polka and two waltzes"
 run = "{ let new = |s: &[&str]| -> Record { Rc::new(RefCell::new(s.iter().map(|s| s.to_string()).collect())) }; let (a, b) = (new(&[\"polka\"]), new(&[\"waltz 1\", \"waltz 2\"])); mix(&a, &b); let (a, b) = (a.borrow().join(\", \"), b.borrow().len()); format!(\"{a} and {b} left\") }"
+
+[[gear.puzzle.turns]]
+show = "two records, both a polka"
+run = "{ let new = || -> Record { Rc::new(RefCell::new(vec![\"polka\".to_string()])) }; let (a, b) = (new(), new()); mix(&a, &b); let (a, b) = (a.borrow().join(\", \"), b.borrow().len()); format!(\"{a} and {b} left\") }"
 
 [[gear.puzzle.turns]]
 show = "the same record twice"
@@ -2305,6 +2309,245 @@ colors = { a = "e8d3a0", A = "b08d50" }
 stars = 2
 from = "strays"
 what = "It got handed in by mistake. It has a number now, 4712, and it's quite proud of that."
+
+# ----------------------------------------------------------------------------- floor nine
+
+[[gear]]
+id = "thimble-helmet"
+floor = 9
+slot = "head"
+name = "Thimble"
+sprite = "hat-thimble"
+stars = 1
+from = "forge"
+what = "Good against needles, pins and very small rain."
+
+[gear.puzzle]
+id = "forge-thimble-helmet"
+role = "forge"
+name = "Thimble"
+sprite = "anvil"
+enter = "The forge has two hammers today, and only one of them is working. The other one lies next to it and watches."
+goal = "`dents` counts the dents that two hammers make. `a` and `b` say how many each of them makes. Both should hammer in a thread of their own, and then you add up what they give back. Right now only one thread is started, and nobody ever asks for `b`."
+given = '''
+use std::thread::spawn;
+fn hammer(times: u32) -> u32 {
+    (0..times).map(|_| 1).sum()
+}
+'''
+start = '''
+fn dents(a: u32, b: u32) -> u32 {
+    let one = spawn(move || hammer(a));
+    one.join().unwrap()
+}
+'''
+answer = '''
+fn dents(a: u32, b: u32) -> u32 {
+    let one = spawn(move || hammer(a));
+    let two = spawn(move || hammer(b));
+    one.join().unwrap() + two.join().unwrap()
+}
+'''
+turns = [
+  "dents(3, 4)",
+  "dents({5..50}, 0)",
+  "dents({5..50}, {5..50})",
+]
+hints = [
+  "A second line like the first one, with `b` in it. It needs a name of its own.",
+  "Then two `join`s, with a `+` between them.",
+  "`one.join().unwrap() + two.join().unwrap()`",
+]
+par = 60
+win = "Ding-dong-ding-dong. It's full of dents, and that's exactly how a thimble should look."
+
+[[gear]]
+id = "knitting-needle"
+floor = 9
+slot = "weapon"
+name = "Knitting needle"
+sprite = "knitting-needle"
+stars = 2
+from = "forge"
+what = "The other one is still in somebody's sweater. They'll notice when it rains."
+
+[gear.puzzle]
+id = "forge-knitting-needle"
+role = "forge"
+name = "Knitting needle"
+sprite = "anvil"
+enter = "Four of them are knitting one scarf, and all of them send you their stitches through the same pipe."
+goal = "Each number in `rows` belongs to somebody who's knitting. In a thread of their own, they send every stitch one by one through the pipe: a 1 for each. `stitches` counts what arrives. But it hangs: up here, one `tx` is still left over, so the pipe never closes. Take care of that, and the count is right."
+given = '''
+use std::{sync::mpsc, thread};
+'''
+start = '''
+fn stitches(rows: Vec<u32>) -> u32 {
+    let (tx, rx) = mpsc::channel();
+    for n in rows {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            for _ in 0..n {
+                tx.send(1).unwrap();
+            }
+        });
+    }
+    rx.iter().sum()
+}
+'''
+answer = '''
+fn stitches(rows: Vec<u32>) -> u32 {
+    let (tx, rx) = mpsc::channel();
+    for n in rows {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            for _ in 0..n {
+                tx.send(1).unwrap();
+            }
+        });
+    }
+    drop(tx);
+    rx.iter().sum()
+}
+'''
+turns = [
+  "stitches(vec![3, 4])",
+  "stitches(vec![{5..40}, 1, {5..40}])",
+  "stitches(vec![])",
+]
+hints = [
+  "Every thread takes a copy of `tx` along. The first one stays here, and it doesn't do anything any more.",
+  "`rx.iter()` ends when the last `tx` is gone. So this one has to go too.",
+  "One line before the last one: `drop(tx);`",
+]
+par = 85
+win = "Click, click, click. The scarf is 40 feet long. Nobody had said stop."
+
+[[gear]]
+id = "button-shield"
+floor = 9
+slot = "shield"
+name = "The biggest button"
+sprite = "shield-button"
+stars = 3
+from = "forge"
+what = "It comes from a giant's coat. The giant is a little cold now."
+
+[gear.puzzle]
+id = "forge-button-shield"
+role = "forge"
+name = "The biggest button"
+sprite = "anvil"
+enter = "A whole box of buttons, and somebody has to sort them. The forge has counted them three times, and it got three different numbers."
+goal = "`biggest` should find the biggest button. The box comes in `parts`, and each part gets a thread. All of them compare with the same `best`: whoever finds a bigger one writes it down. Right now every thread only gets a number of its own, and `best` stays 0."
+given = '''
+use std::{sync::{Arc, Mutex}, thread};
+'''
+start = '''
+fn biggest(parts: Vec<Vec<i32>>) -> i32 {
+    let best = 0;
+    let mut all = vec![];
+    for part in parts {
+        let mut best = best;
+        all.push(thread::spawn(move || {
+            for n in part {
+                if n > best { best = n; }
+            }
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    best
+}
+'''
+answer = '''
+fn biggest(parts: Vec<Vec<i32>>) -> i32 {
+    let best = Arc::new(Mutex::new(0));
+    let mut all = vec![];
+    for part in parts {
+        let best = Arc::clone(&best);
+        all.push(thread::spawn(move || {
+            for n in part {
+                let mut b = best.lock().unwrap();
+                if n > *b { *b = n; }
+            }
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *best.lock().unwrap()
+}
+'''
+turns = [
+  "biggest(vec![vec![3, 9], vec![7]])",
+  "biggest(vec![vec![{10..99}], vec![{10..99}, 1], vec![]])",
+  "biggest(vec![])",
+]
+hints = [
+  "A thing that many threads change lives in an `Arc<Mutex<...>>`: `let best = Arc::new(Mutex::new(0));`",
+  "In the loop, each thread gets a ticket: `let best = Arc::clone(&best);`. Inside, it takes the lock before it compares.",
+  "`let mut b = best.lock().unwrap();`, then `if n > *b { *b = n; }`, and at the very end `*best.lock().unwrap()`.",
+]
+par = 130
+win = "There it is. Four holes, and each of them is big enough to look through. The forge looks through. You look back."
+
+[[gear]]
+id = "tin-can-scarf"
+floor = 9
+slot = "scarf"
+name = "The string of a tin can"
+colors = { 7 = "e8e4da", 5 = "8a93ac", 6 = "565d78" }
+stars = 2
+from = "fight:golem-line"
+what = "If you hold still, you can hear somebody at the other end. It's the golem. It wants to know how your day was."
+
+[[gear]]
+id = "dyed-coat"
+floor = 9
+slot = "coat"
+name = "Coat in four colours"
+colors = { 3 = "b04a9a", 4 = "6a2a78", 5 = "4ac2b0", 6 = "1f7a78" }
+stars = 2
+from = "fight:dye-vat"
+what = "All of them at the same time, and each of them dry before the next one came. That's how you do it."
+
+[[gear]]
+id = "owl-hair"
+floor = 9
+slot = "hair"
+name = "Feathers in your hair"
+colors = { 1 = "8a5cc4", 2 = "5a3490" }
+stars = 2
+from = "fight:sleepy-owl"
+what = "They were on the pillow. The owl says you may keep them, and falls asleep in the middle of \"you're wel\"."
+
+[[gear]]
+id = "night-cap"
+floor = 9
+slot = "head"
+name = "Night watch cap"
+sprite = "hat-nightcap"
+stars = 2
+from = "fight:deadlock"
+what = "It hung behind the door that the Deadlock was guarding. There's a W sewn into it, and it's still warm."
+
+[[gear]]
+id = "weavers-coat"
+floor = 9
+slot = "coat"
+name = "The weaver's coat"
+colors = { 3 = "a86a5e", 4 = "6e3f3c", 5 = "f0d9a0", 6 = "c09a52" }
+stars = 3
+from = "stars"
+what = "For somebody who got all three stars from every guard of the ninth floor. A hundred looms worked on it, and there's only one seam."
+
+[[gear]]
+id = "woolly-lint"
+floor = 9
+slot = "lint"
+name = "Lint, with wool on it"
+colors = { a = "f0b8c8", A = "b87a92" }
+stars = 2
+from = "strays"
+what = "It sat on a spool for too long. It says it's been promoted to yarn."
 
 # ----------------------------------------------------------------------------- the ring
 

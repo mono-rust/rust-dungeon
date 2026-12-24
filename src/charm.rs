@@ -25,9 +25,9 @@ pub enum Way {
 /// Which way it goes. If nobody has thought about it, it rises.
 pub fn way(id: &str) -> Way {
     match id {
-        "let" | "stay" | "bound" => Way::Falls,
-        "mut" | "as" | "lend" | "slice" | "struct" | "iflet" | "option" | "result" | "oops" | "vec" | "hashmap" | "belt" | "ends" | "generic" | "dyn" | "tag" | "only" | "next" | "box" | "nest" | "shared" => Way::Throws,
-        "move" | "inside" | "borrow" | "cell" => Way::Takes,
+        "let" | "stay" | "bound" | "join" => Way::Falls,
+        "mut" | "as" | "lend" | "slice" | "struct" | "iflet" | "option" | "result" | "oops" | "vec" | "hashmap" | "belt" | "ends" | "generic" | "dyn" | "tag" | "only" | "next" | "box" | "nest" | "shared" | "send" | "arc" => Way::Throws,
+        "move" | "inside" | "borrow" | "cell" | "carry" => Way::Takes,
         _ => Way::Rises,
     }
 }

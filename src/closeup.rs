@@ -426,6 +426,17 @@ impl View<'_> {
                     _ => own,
                 }
             }
+            Wall::Spools => {
+                // Boards, and bits of thread that nobody sweeps up.
+                let own = bright(ground, speck(5) as f32 * 0.02);
+                let thread = [(196, 84, 92), (92, 128, 186), (206, 160, 84), (104, 152, 112)][(at.0 * 3 + at.1 * 5).rem_euclid(4) as usize];
+                let lies = (at.0 * 5 + at.1 * 7).rem_euclid(6) == 0;
+                match () {
+                    _ if lies && (py - size / 2 - (px as f32 * 0.9).sin().round() as i32) == 0 && px > size / 4 && px < size * 3 / 4 => mix(own, thread, 0.5),
+                    _ if (px + at.0 * size) % (size / 2).max(2) == 0 => dark(own, 0.22),
+                    _ => own,
+                }
+            }
             Wall::Boxes => {
                 // Boards, and a line of yellow dots that shows you where to queue.
                 let own = bright(ground, speck(5) as f32 * 0.02);
@@ -545,6 +556,20 @@ impl View<'_> {
                     _ if foot => dark(cloth, 0.45),
                     _ if py == size - 2 => mix(cloth, (214, 164, 74), 0.35 + 0.3 * fold),
                     _ => cloth,
+                }
+            }
+            Wall::Spools => {
+                // A spool stands in front of every piece of wall: wood, thread, wood.
+                let color = [(186, 80, 88), (88, 122, 178), (196, 152, 80), (100, 146, 108)][(at.0 * 3 + at.1 * 5).rem_euclid(4) as usize];
+                let own = dark(color, 0.18);
+                let side = (px - size / 2).abs();
+                match () {
+                    _ if foot => dark(front, 0.45),
+                    _ if down == 0 || down >= high - 2 => if side <= size / 2 - 1 { dark((160, 116, 78), 0.2) } else { dark(front, 0.35) },
+                    _ if side > size / 2 - 2 => dark(front, 0.42),
+                    _ if down % 2 == 0 => dark(own, 0.16),
+                    _ if px == size / 3 => bright(own, 0.18),
+                    _ => own,
                 }
             }
             Wall::Boxes => {

@@ -41,12 +41,14 @@ TO MAKE A BACKUP
   1. Quit the game.
   2. Copy this whole folder to a safe place: a USB stick, a cloud, another computer.
 
-TO PUT IT BACK, OR TO GO ON AT ANOTHER COMPUTER
+TO PUT IT BACK, OR TO MOVE TO ANOTHER COMPUTER
   1. Quit the game.
-  2. Put your copy in your home folder, and call it \"Rust Dungeon\" again.
+  2. If there's a \"Rust Dungeon\" in your home folder already, give that one another
+     name, such as \"Rust Dungeon old\".
+  3. Put your copy there, and call it \"Rust Dungeon\".
      On Windows, that's C:\\Users\\<your name>\\Rust Dungeon
      On Linux and macOS, it's ~/Rust Dungeon
-  3. Start the game. You're where you were.
+  4. Start the game. You're where you were.
 
 You can also put a single save.json into \"backups\". Then the game shows it on the
 first screen, under \"Your player folder\", and you can go on from there.
@@ -104,9 +106,11 @@ fn move_in(old: &Path, new: &Path) {
 /// Puts the note into the folder that says what it is.
 fn welcome(folder: &Path) {
     let note = folder.join("READ ME.txt");
-    if !note.exists() && std::fs::create_dir_all(folder).is_ok() {
-        // Old editors on Windows want their own kind of line ends.
-        let text = if cfg!(windows) { READ_ME.replace('\n', "\r\n") } else { READ_ME.into() };
+    // Old editors on Windows want their own kind of line ends.
+    let text = if cfg!(windows) { READ_ME.replace('\n', "\r\n") } else { READ_ME.into() };
+    let is_ours = |there: &str| there.starts_with("RUST DUNGEON: YOUR PLAYER FOLDER") && there != text;
+    // Not there yet, or from an older version of the game.
+    if std::fs::read_to_string(&note).map_or(!note.exists(), |there| is_ours(&there)) && std::fs::create_dir_all(folder).is_ok() {
         let _ = std::fs::write(note, text);
     }
 }
@@ -199,7 +203,7 @@ pub fn open(path: &Path) -> Result<Opened, String> {
         },
         Some(Read::Partly(save, lost)) => {
             let name = put_aside(path);
-            let lost: Vec<&str> = lost.iter().map(|key| if key == "dungeon" { "the map of your floor" } else { key }).collect();
+            let lost: Vec<&str> = lost.iter().map(|key| in_words(key)).collect();
             let lost = lost.join(", ");
             let notice = format!("One part of your saved game made no sense to me: {lost}. So I made that part new, and everything else is here. I've kept the file as it was: it's called {name}.");
             Ok(Opened { save, notice: Some(notice) })
@@ -218,6 +222,27 @@ pub fn open(path: &Path) -> Result<Opened, String> {
             let notice = if gone { format!("Your save file was gone, so I took the newest backup: {what}.") } else { format!("Your saved game was damaged, so I took the newest backup: {what}. The damaged one is called {name}.") };
             Ok(Opened { save, notice: Some(notice) })
         }
+    }
+}
+
+/// What the parts of a save are called in the game.
+fn in_words(key: &str) -> &str {
+    match key {
+        "dungeon" => "the map of your floor",
+        "runes" => "your moves",
+        "bag" => "what's in your bag",
+        "blade" => "your blade",
+        "blade_code" => "the code of your blade",
+        "spells" => "your code",
+        "read" => "your lessons",
+        "beaten" => "who you've beaten",
+        "meetings" => "which problem each monster has for you",
+        "gear" | "worn" => "your gear",
+        "pages" => "the diary",
+        "played" => "your playtime",
+        "hp" | "max_hp" => "your health",
+        "cleared" => "which floors you've finished",
+        other => other,
     }
 }
 
@@ -313,14 +338,24 @@ fn is_the_same(a: &str, b: &str) -> bool {
     a == b
 }
 
-/// Puts a copy of this adventure into `backups`. There's none for one that hasn't begun.
-pub fn back_up(folder: &Path, save: &Save, by: By) -> Result<Option<PathBuf>, String> {
-    let Some(dungeon) = &save.dungeon else { return Ok(None) };
-    let text = serde_json::to_string(save).map_err(|e| e.to_string())?;
+/// The names that a copy of this adventure could have: `floor 5, 3h 10m.json`, then `floor 5, 3h 10m (2).json`...
+fn names(folder: &Path, save: &Save, by: By) -> Option<impl Iterator<Item = PathBuf> + use<>> {
+    let dungeon = save.dungeon.as_ref()?;
     let kind = folder.join("backups").join(if by == By::You { "yours" } else { "automatic" });
     let (hours, minutes) = (save.played as u64 / 3600, save.played as u64 / 60 % 60);
     let name = format!("floor {}, {hours}h {minutes:02}m", dungeon.floor);
-    let mut names = (1..).map(|n| kind.join(if n == 1 { format!("{name}.json") } else { format!("{name} ({n}).json") }));
+    Some((1..).map(move |n| kind.join(if n == 1 { format!("{name}.json") } else { format!("{name} ({n}).json") })))
+}
+
+/// The first of them that's free.
+fn place_for(folder: &Path, save: &Save, by: By) -> Option<PathBuf> {
+    names(folder, save, by)?.find(|path| !path.exists())
+}
+
+/// Puts a copy of this adventure into `backups`. There's none for one that hasn't begun.
+pub fn back_up(folder: &Path, save: &Save, by: By) -> Result<Option<PathBuf>, String> {
+    let Some(mut names) = names(folder, save, by) else { return Ok(None) };
+    let text = serde_json::to_string(save).map_err(|e| e.to_string())?;
     let path = loop {
         let path = names.next().expect("there's always a next number");
         match std::fs::read_to_string(&path) {
@@ -363,23 +398,58 @@ impl Game {
         self.path.as_deref()?.parent()
     }
 
+    /// Has somebody put another adventure where ours was? It counts only when all of it is there, and when it isn't
+    /// what we last wrote: a cloud, for example, likes to touch files without changing them.
+    pub fn another_save(&mut self) -> Option<Save> {
+        let path = self.path.clone()?;
+        let now = look(&path);
+        if now == self.seen {
+            return None;
+        }
+        let text = std::fs::read_to_string(&path).ok()?;
+        if text == self.known {
+            self.seen = now;
+            return None;
+        }
+        load(&path)
+    }
+
+    /// Has anything happened that isn't in a file yet?
+    fn has_news(&self) -> bool {
+        serde_json::to_string(&self.save).is_ok_and(|text| !is_the_same(&text, &self.stored))
+    }
+
     /// Writes the save file. If that doesn't work, `trouble` says why.
     pub fn store(&mut self) {
         let Some(path) = self.path.clone() else { return };
-        // Somebody put another file there while the game was running, probably a backup. We're about to
-        // write over it, so it gets a copy first.
-        if look(&path) != self.seen
-            && let (Some(folder), Some(other)) = (path.parent(), load(&path))
-            && back_up(folder, &other, By::You).is_ok_and(|made| made.is_some())
-        {
-            self.tell("Somebody put another save file into your player folder while we were playing. I've kept it: it's under \"Your player folder\" on the first screen.");
+        if self.aside.is_none() && self.another_save().is_some() {
+            // Whoever puts a file there wants to go on with that one. So it stays, and this adventure moves over
+            // to the backups. If nothing has happened in it, there's nothing to move.
+            if !self.has_news() {
+                return;
+            }
+            let Some(own) = path.parent().and_then(|folder| place_for(folder, &self.save, By::You)) else { return };
+            self.aside = Some(own);
+            self.tell("Somebody put another save into your player folder. I leave it alone, and it opens when you start the game the next time. This adventure goes into your backups from now on.");
         }
         self.save.format = FORMAT.max(self.save.format);
         self.save.saved_at = now();
-        let done = serde_json::to_string(&self.save).map_err(|e| e.to_string()).and_then(|text| write_whole(&path, &text).map_err(|e| e.to_string()));
-        self.seen = look(&path);
+        let place = self.aside.clone().unwrap_or(path.clone());
+        if self.aside.is_none() && look(&path).is_some_and(|there| Some(there) != self.seen) && std::fs::read_to_string(&path).is_ok_and(|text| text != self.known) {
+            // There's something that isn't a save. We need the place, but it isn't ours to throw away.
+            put_aside(&path);
+        }
+        let text = serde_json::to_string(&self.save).map_err(|e| e.to_string());
+        let done = text.and_then(|text| write_whole(&place, &text).map(|()| text).map_err(|e| e.to_string()));
         match done {
-            Ok(()) => self.trouble = None,
+            Ok(text) => {
+                self.trouble = None;
+                if self.aside.is_none() {
+                    self.seen = look(&path);
+                    self.known.clone_from(&text);
+                }
+                self.stored = text;
+            }
             Err(e) => {
                 if self.trouble.is_none() {
                     self.tell(format!("I can't save your adventure: {e}"));
@@ -387,6 +457,30 @@ impl Game {
                 self.trouble = Some(e);
             }
         }
+    }
+
+    /// On the first screen nobody's in the middle of anything, so another save is simply opened.
+    pub fn open_another_save(&mut self) {
+        let Some(save) = self.another_save() else { return };
+        if self.has_news() && self.back_up(By::You).is_err() {
+            return;
+        }
+        let Some(path) = self.path.clone() else { return };
+        self.save = save;
+        self.known = std::fs::read_to_string(&path).unwrap_or_default();
+        self.seen = look(&path);
+        self.aside = None;
+        self.make_it_fit();
+        self.stored = serde_json::to_string(&self.save).unwrap_or_default();
+        self.news.clear();
+        let what = self.save.dungeon.as_ref().map_or("a new adventure".into(), |d| format!("floor {}, {} played", d.floor, rank::time(self.save.played)));
+        self.notice = Some(format!("There's another save in your player folder now, so I've opened that one: {what}."));
+    }
+
+    /// What to say in the terminal when the game is over and another save has taken this one's place.
+    pub fn where_it_went(&self) -> Option<String> {
+        let own = self.aside.as_ref()?;
+        Some(format!("Somebody put another save into your player folder while you were playing. It's still there, and the game opens it the next time.\nWhat you've just played is in your backups: {}", own.display()))
     }
 
     /// A copy of how things are right now.
@@ -408,11 +502,24 @@ impl Game {
     pub fn go_back_to(&mut self, copy: &Backup) -> Result<(), String> {
         let save = load(&copy.path).ok_or("I can't read that one any more.")?;
         self.back_up(By::You)?;
-        self.save = save;
+        let before = std::mem::replace(&mut self.save, save);
         self.make_it_fit();
         self.news.clear();
+        // You've decided what to go on with, so this one is the save now, whoever put another one there.
+        if self.another_save().is_some_and(|other| self.folder().is_some_and(|folder| back_up(folder, &other, By::You).is_err())) {
+            self.save = before;
+            return Err("There's another save in your player folder, and I can't make a backup of it.".into());
+        }
+        self.aside = None;
+        if let Some(path) = &self.path {
+            (self.seen, self.known) = (look(path), std::fs::read_to_string(path).unwrap_or_default());
+        }
         self.store();
-        self.trouble.clone().map_or(Ok(()), Err)
+        if let Some(e) = self.trouble.clone() {
+            self.save = before;
+            return Err(e);
+        }
+        Ok(())
     }
 }
 
@@ -631,13 +738,53 @@ mod tests {
         let mut game = here.begun(1);
         other.begun(5);
         std::fs::copy(other.save(), here.save()).unwrap();
+        game.save.shards = 9;
         game.store();
-        assert!(game.news.iter().any(|line| line.contains("another save file")), "{:?}", game.news);
-        let kept = backups(&here.0);
-        assert!(kept.iter().any(|c| c.floor == 5 && !c.automatic), "{kept:?}");
-        let count = kept.len();
-        game.store();
-        assert_eq!(backups(&here.0).len(), count, "only once");
+        assert!(game.news.iter().any(|line| line.contains("I leave it alone")), "{:?}", game.news);
+        assert_eq!(load(&here.save()).unwrap().dungeon.unwrap().floor, 5, "it's still there");
+        for n in 10..20 {
+            game.save.shards = n;
+            game.save.played += 100.0;
+            game.store();
+        }
+        let kept: Vec<Backup> = backups(&here.0).into_iter().filter(|c| !c.automatic).collect();
+        assert_eq!(kept.len(), 1, "one file, however often it's saved: {kept:?}");
+        assert_eq!(load(&kept[0].path).unwrap().shards, 19);
+        assert!(game.where_it_went().is_some());
+        assert_eq!(here.game().save.dungeon.unwrap().floor, 5, "and the next time, it's the one you put there");
+    }
+
+    /// Two windows, or a copy put back while the game sits on its first screen.
+    #[test]
+    fn whoever_has_done_nothing_overwrites_nothing() {
+        let here = Temporary::new("idle");
+        here.begun(1);
+        let mut idle = here.game();
+        let mut busy = here.game();
+        busy.save.shards = 77;
+        busy.store();
+        idle.save.played += 5.0;
+        idle.store();
+        assert_eq!(load(&here.save()).unwrap().shards, 77);
+        assert!(idle.where_it_went().is_none() && idle.news.is_empty(), "there's nothing to say");
+        idle.open_another_save();
+        assert_eq!(idle.save.shards, 77, "the first screen opens it at once");
+        assert!(idle.notice.is_some());
+        assert_eq!(backups(&here.0).iter().filter(|c| !c.automatic).count(), 0);
+
+        // Somebody only touched the file. That's no news.
+        idle.notice = None;
+        std::fs::write(here.save(), std::fs::read(here.save()).unwrap()).unwrap();
+        idle.open_another_save();
+        assert!(idle.notice.is_none());
+
+        // And half a file isn't a save. It may still be on its way.
+        std::fs::write(here.save(), "{\"hp\": 3").unwrap();
+        idle.open_another_save();
+        assert_eq!(idle.save.shards, 77);
+        idle.store();
+        assert_eq!(load(&here.save()).unwrap().shards, 77);
+        assert_eq!(std::fs::read_to_string(here.0.join("save.broken-1.json")).unwrap(), "{\"hp\": 3", "nothing is thrown away");
     }
 
     #[test]

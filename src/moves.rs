@@ -64,7 +64,7 @@ const NEVER_ROLL: [&str; 23] =
     ["concierge", "lift", "minibar", "room-service", "bathrobe", "slippers", "regular", "coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
 
 /// For some there's only one right way to stand about.
-const OWN_WAY: [(&str, Habit); 19] = [
+const OWN_WAY: [(&str, Habit); 27] = [
     ("popcorn", Habit::Hop),
     ("horse", Habit::Hop),
     ("drumroll", Habit::Hop),
@@ -87,6 +87,15 @@ const OWN_WAY: [(&str, Habit); 19] = [
     ("pillow", Habit::Breathe),
     ("lift", Habit::Breathe),
     ("concierge", Habit::Breathe),
+    ("loom", Habit::Sway),
+    ("spools", Habit::Hop),
+    ("errand-mouse", Habit::Hop),
+    ("speaking-tube", Habit::Breathe),
+    ("sheep", Habit::Breathe),
+    ("dye-vat", Habit::Breathe),
+    ("sleepy-owl", Habit::Breathe),
+    // One of them wants to go left, and the other one right.
+    ("deadlock", Habit::Sway),
 ];
 
 /// A number that belongs to a name.

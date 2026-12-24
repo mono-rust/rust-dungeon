@@ -88,7 +88,7 @@ impl Screen for Player {
         lines.push(Line::default());
         lines.extend(paint::wrap_spans(vec![Span::styled(folder, bold(paint::CYAN))], inner.width as usize));
         lines.push(Line::default());
-        let how = "«To be safe», quit the game and copy that folder to another place, such as a USB stick. «To put it back», here or at another computer, quit the game and put your copy where this folder is, with the same name.";
+        let how = "«To be safe», quit the game and copy that folder to another place, such as a USB stick. «To put it back», here or on another computer, quit the game, give the folder that's there another name, and put your copy in its place.";
         lines.extend(paint::wrap(how, inner.width, fg(paint::TEXT)));
         lines.push(Line::default());
         if let Some((said, good)) = &self.said {
@@ -113,7 +113,7 @@ impl Screen for Player {
             buf.set_stringn(list.x, list.y + (i - skip) as u16, text, list.width as usize, style);
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
-        let mut keys = vec![("o", "open it"), ("b", "back up now")];
+        let mut keys = vec![("o", "open the folder"), ("b", "back up now")];
         if !self.backups.is_empty() {
             keys.extend([("↑ ↓", "choose"), ("Enter", "go back to it")]);
         }

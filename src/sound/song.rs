@@ -300,6 +300,8 @@ impl Song {
             style(0.6, 4, 55, MAJOR, VAUDEVILLE, STRIDE, Player::Guitar, Player::Flute),
             style(0.72, 4, 51, MAJOR, LOBBY, BOSSA, Player::Guitar, Player::Vibes),
             style(0.9, 4, 55, DORIAN, SAD, DROPS, Player::Guitar, Player::Flute),
+            // The looms never stop, so neither does this.
+            style(0.56, 4, 52, DORIAN, CURIOUS, CLOCK, Player::Marimba, Player::Vibes),
         ];
         styles[(who as usize).wrapping_sub(1) % styles.len()].clone()
     }

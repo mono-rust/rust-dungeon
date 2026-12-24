@@ -252,7 +252,7 @@ show = """
 after = """
 «To make a backup», quit the game and copy that folder to a safe place.
 
-«To put it back», also at another computer, quit the game and put your copy in the same place, with the same name. Then you go on where you were.
+«To put it back», also on another computer, quit the game, give the folder that's there another name, and put your copy in its place. Then you go on where you were.
 
 The game also makes backups by itself. "Your player folder" on the first screen shows them, and there you can go back to an earlier one.
 """

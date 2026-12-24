@@ -48,7 +48,7 @@ impl Come {
             "semicolossus" => Self::Stomps,
             "mineotaur" => Self::Charges,
             "structopus" | "soup" | "dragon" => Self::Rises,
-            "maybe" => Self::Drops,
+            "maybe" | "deadlock" => Self::Drops,
             "coat" => Self::Waits,
             "concierge" => Self::Rings,
             other => [Self::Stomps, Self::Charges, Self::Rises, Self::Drops][other.bytes().map(usize::from).sum::<usize>() % 4],

@@ -459,6 +459,7 @@ fn litter(wall: Wall) -> (&'static str, &'static str) {
         Wall::Curtains => ("× ", " '"),
         Wall::Wallpaper => ("◇ ", " ·"),
         Wall::Boxes => ("▫ ", " ▪"),
+        Wall::Spools => ("~ ", " ·"),
     }
 }
 

@@ -71,6 +71,21 @@ const THINGS: &[(&str, Noise, f32)] = &[
     ("do-not-disturb", Noise::Hush, 0.9),
     ("mime", Noise::Hush, 1.2),
     ("hush", Noise::Hush, 1.0),
+    // The mill.
+    ("loom", Noise::Rattle, 0.7),
+    ("spools", Noise::Squeak, 1.1),
+    ("errand-mouse", Noise::Squeak, 1.5),
+    ("speaking-tube", Noise::Honk, 0.7),
+    ("scissors", Noise::Clink, 1.4),
+    ("sheep", Noise::Baa, 0.8),
+    ("dye-vat", Noise::Bubbles, 0.8),
+    ("sleepy-owl", Noise::Snore, 1.2),
+    ("nope-parrot", Noise::Chirp, 0.7),
+    ("zipper", Noise::Paper, 1.4),
+    ("thimble", Noise::Clang, 1.7),
+    ("bobbin", Noise::Squeak, 0.8),
+    ("deadlock", Noise::Clang, 0.6),
+    ("button", Noise::Land, 1.4),
 ];
 
 /// What you hear before it speaks, if it's something that makes a sound.

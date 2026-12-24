@@ -52,6 +52,20 @@ pub fn draw(canvas: &mut Canvas, wall: Wall, at: (f32, f32), scale: f32, clock: 
                 row(dy, dx, dx, BRASS);
             }
         }
+        // Somebody has put a bulb where a spool should be, and the wire is wound around it.
+        Wall::Spools => {
+            row(-4, -2, 2, (160, 116, 78));
+            row(-3, -1, 1, (110, 80, 58));
+            for dy in -2..2 {
+                row(dy, -1, 1, if out { (108, 92, 70) } else if dy % 2 == 0 { WARM } else { (240, 196, 110) });
+            }
+            row(2, -1, 1, (110, 80, 58));
+            row(3, -2, 2, (160, 116, 78));
+            // A bit of thread hangs out, and it moves in the warm air.
+            let sway = ((clock * 1.7).sin() * 0.9).round() as i32;
+            row(4, 1, 1, (186, 80, 88));
+            row(5, 1 + sway, 1 + sway, (186, 80, 88));
+        }
         // A storm lantern on a hook. It swings, although there's no wind.
         Wall::Hooks => {
             let swing = ((clock * 1.1).sin() * 1.3).round() as i32;

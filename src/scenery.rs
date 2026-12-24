@@ -26,6 +26,8 @@ pub enum Wall {
     Wallpaper,
     /// Racks up to the ceiling, and a box on every inch of them. Now and then somebody looks out of one.
     Boxes,
+    /// Spools of thread on their rails, row above row, and some of them are always turning.
+    Spools,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -100,6 +102,8 @@ impl Scenery {
                 Wall::Wallpaper => (y - high) as i32 == 1 || (x + (y - high) * 1.6).rem_euclid(9.0) < 1.0,
                 // Long boards, and yellow lines that show you where to queue.
                 Wall::Boxes => ((y - high) * 0.5).rem_euclid(3.0) < 0.5,
+                // Boards the other way round, and a bit of thread here and there.
+                Wall::Spools => (x + (y - high) * 0.6).rem_euclid(8.0) < 0.5 || dice(x as i32 / 3, (y - high) as i32).is_multiple_of(23),
                 _ => false,
             };
             return mix((36, 27, 37), if odd { mix(ground, (20, 12, 18), 0.35) } else { ground }, glow);
@@ -117,6 +121,7 @@ impl Scenery {
             Wall::Curtains => curtains(x, y, high, wall, clock),
             Wall::Wallpaper => wallpaper(x, y, high, wall, clock),
             Wall::Boxes => boxes(x, y, high, wall, clock),
+            Wall::Spools => spools(x, y, high, wall, clock),
         };
         mix(mix(NIGHT, color, 0.16), color, glow)
     }
@@ -285,6 +290,52 @@ fn boxes(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
         left += wide + 0.8 + (dice(seed, 5) % 3) as f32;
     }
     dark
+}
+
+/// Spools on their rails. From each of them a thread runs down behind the next rail, and those that
+/// are at work have a light patch that goes round and round.
+fn spools(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
+    const COLORS: [Rgb; 6] = [(196, 84, 92), (92, 128, 186), (206, 160, 84), (104, 152, 112), (150, 104, 168), (190, 186, 178)];
+    let back = mix(mix(wall, (8, 4, 12), 0.68), (24, 14, 30), 0.25);
+    let up = high - y;
+    if up < 2.0 {
+        return mix(wall, (8, 4, 12), 0.35);
+    }
+    let level = high / 3.0;
+    let (row, down) = ((y / level).floor() as i32, y.rem_euclid(level));
+    // The rail that they all hang on.
+    if (level * 0.14..level * 0.14 + 0.9).contains(&down) {
+        return mix(wall, (255, 226, 190), 0.1);
+    }
+    let shift = if row % 2 == 0 { 0.0 } else { 5.5 };
+    let (n, across) = (((x + shift) / 11.0).floor() as i32, (x + shift).rem_euclid(11.0) - 5.5);
+    let seed = n * 7 + row * 31;
+    let own = mix(COLORS[dice(seed, 3) as usize % COLORS.len()], (18, 10, 30), 0.55);
+    let (top, end) = (level * 0.24, level * (0.62 + (dice(seed, 5) % 3) as f32 * 0.07));
+    // One in nine is empty: only the wood is left.
+    let empty = dice(seed, 6).is_multiple_of(9);
+    if (top..end).contains(&down) {
+        let edge = down < top + 1.2 || down > end - 1.2;
+        if edge && across.abs() < 3.9 {
+            return mix(mix((150, 108, 72), wall, 0.2), (12, 8, 16), if across > 2.4 { 0.56 } else { 0.42 });
+        }
+        let thick = if empty { 1.1 } else { 3.0 };
+        if across.abs() < thick {
+            let body = if empty { mix((120, 86, 58), (12, 8, 16), 0.5) } else { own };
+            // At work: the light patch goes round.
+            let turns = !empty && dice(seed, 7) % 3 < 2;
+            let light = if turns { (clock * (2.0 + (dice(seed, 8) % 4) as f32) + seed as f32).sin() * thick } else { -1.6 };
+            let shade = if (across - light).abs() < 0.8 { mix(body, (255, 240, 220), 0.16) } else { body };
+            return if (down * 1.0) as i32 % 2 == 0 { shade } else { mix(shade, (10, 6, 16), 0.2) };
+        }
+        return back;
+    }
+    // Its thread, straight down, with a little wobble in it.
+    let wobble = (clock * 6.0 + seed as f32 + down).sin() * 0.25;
+    if down >= end && !empty && (across - 2.0 + wobble).abs() < 0.45 {
+        return mix(own, (255, 240, 220), 0.08);
+    }
+    back
 }
 
 /// A corridor in a hotel, door after door. Who looks out of them is in `guests.rs`.

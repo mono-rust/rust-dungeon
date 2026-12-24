@@ -79,6 +79,9 @@ pub(super) fn how(id: &str) -> How {
         "scope" => How::Over,
         "slice" | "iflet" | "result" | "bound" | "nest" => How::Stab,
         "box" => How::Throw((206, 160, 104)),
+        "carry" => How::Grab((104, 152, 112)),
+        "send" => How::Throw((92, 128, 186)),
+        "arc" => How::Throw((104, 152, 112)),
         "shared" => How::Throw((238, 120, 150)),
         "drop" => How::Throw((248, 200, 96)),
         "option" => How::Throw((116, 207, 82)),
@@ -244,14 +247,16 @@ impl Scrap {
         // What the stage doesn't make a sound for itself.
         match &happening {
             Happening::Flipped { .. } => game.sound.play(Noise::Paper),
-            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) | Happening::Unsaid(_) | Happening::Pocket(_) | Happening::Always(_) | Happening::LastWord(_) | Happening::Heals(_) => game.sound.play(Noise::Boost),
+            Happening::Taught(_) | Happening::Breath(_) | Happening::Packed(_) | Happening::PlanB(_) | Happening::Saved(_) | Happening::Noted(_) | Happening::Promised(_) | Happening::StandsBy(_) | Happening::Unsaid(_) | Happening::Pocket(_) | Happening::Always(_) | Happening::LastWord(_) | Happening::Heals(_) | Happening::Helper(_) => game.sound.play(Noise::Boost),
             Happening::Tagged { .. } | Happening::Due { .. } => game.sound.play(Noise::Paper),
             Happening::Dripping(_) => game.sound.play(Noise::Pop.loud(0.8).pitch(0.7)),
             Happening::Rises { .. } => game.sound.play(Noise::Split.loud(0.7).pitch(0.8)),
             Happening::Counts(n) => game.sound.play(Noise::Pop.loud(0.8).pitch(1.3 - 0.2 * *n as f32)),
             Happening::Trips { .. } => game.sound.play(Noise::Bump),
-            Happening::Boxed(_) => game.sound.play(Noise::Paper),
+            Happening::Boxed(_) | Happening::Fetched { .. } => game.sound.play(Noise::Paper),
+            Happening::Locked | Happening::LockedOut { .. } => game.sound.play(Noise::Clang.loud(0.7)),
             Happening::Pops { .. } => game.sound.play(Noise::Pop),
+            Happening::Unwinds { .. } => game.sound.play(Noise::Pop.loud(0.6).pitch(0.8)),
             Happening::Won => game.sound.play(Noise::Win),
             _ => {}
         }
@@ -264,6 +269,7 @@ impl Scrap {
                 if blocked > 0 && damage > 0 {
                     self.line = match self.rules.foes[foe].traits.layers {
                         0 => format!("Its guard takes {blocked}, the rest goes through."),
+                        1 => "Snip. One thread less.".into(),
                         _ => format!("Only the top layer comes off: {damage}."),
                     };
                 }
@@ -485,13 +491,51 @@ impl Scrap {
                 0.35
             }
             Happening::LastWord(n) => {
-                self.line = format!("When this turn ends, it's {n} damage for every monster.");
+                self.line = format!("{n} damage for every monster, as soon as they've had their turn.");
                 self.stage.over_hero("farewell", paint::PURPLE);
                 0.35
             }
             Happening::Heals(n) => {
                 self.shown_hp = (self.shown_hp + n).min(self.rules.max_hp);
                 self.stage.over_hero(format!("+{n} health"), paint::GREEN);
+                0.35
+            }
+            Happening::Helper(n) => {
+                self.line = format!("Somebody's on the way: {n} damage for the weakest monster, once they've had their turn.");
+                self.stage.over_hero("helper", paint::GREEN);
+                0.35
+            }
+            Happening::Locked => {
+                self.line = "Click. The first hit this turn stays outside.".into();
+                self.stage.over_hero("locked", paint::GOLD);
+                0.4
+            }
+            Happening::LockedOut { foe } => {
+                self.line = format!("{} rattles at the door. It's locked. Nothing happens to you.", name(self, foe));
+                let left = self.shown_hp as f32 / self.rules.max_hp as f32;
+                self.stage.foe_attacks(foe, Blow { text: "locked".into(), color: paint::GOLD, left, weight: 0.4, stopped: true })
+            }
+            Happening::Fetched { foe } => {
+                self.line = format!("{} looks around. Where's its guard?", name(self, foe));
+                self.stage.over_foe(foe, "no guard", paint::CYAN);
+                0.35
+            }
+            Happening::Pricks { foe, damage, blocked } => {
+                self.shown_hp = (self.shown_hp - damage).max(1);
+                self.line = match (damage, blocked) {
+                    (0, _) => "Pins! Your guard took them.".into(),
+                    (d, 0) => format!("Ouch! {d} damage for you. It's full of pins."),
+                    (d, b) => format!("Ouch! {d} damage for you, and your guard took {b}."),
+                };
+                self.stage.over_hero(if damage > 0 { format!("-{damage}") } else { "blocked".into() }, if damage > 0 { paint::RED } else { paint::CYAN });
+                self.stage.over_foe(foe, "ouch!", paint::EMBER);
+                0.3
+            }
+            Happening::Unwinds { foe, damage } => {
+                self.shown[foe] = (self.shown[foe] - damage).max(0);
+                self.stage.foes[foe].shown = left(self, foe);
+                self.line = format!("{} unwinds a little: {damage} health less.", name(self, foe));
+                self.stage.over_foe(foe, format!("-{damage}"), paint::EMBER);
                 0.35
             }
             Happening::Pops { foe, damage, blocked } => {
@@ -773,6 +817,12 @@ impl Scrap {
             let text = if foe.wrapped == 1 { " next hit: BANG ".into() } else { format!(" BANG in {} hits ", foe.wrapped) };
             notes.push(Span::styled(text, bold(paint::EMBER)));
         }
+        if foe.traits.pricks > 0 {
+            notes.push(Span::styled(format!(" pricks {} ", foe.traits.pricks), bold(paint::EMBER)));
+        }
+        if foe.traits.unwinds > 0 {
+            notes.push(Span::styled(format!(" unwinds {} ", foe.traits.unwinds), bold(paint::EMBER)));
+        }
         if !notes.is_empty() {
             paint::center(buf, Rect::new(area.x, area.y + 3, area.width, 1), Line::from(notes));
         }
@@ -822,7 +872,7 @@ impl Scrap {
         ]);
         buf.set_line(left, area.y + 1, &line, area.width - 1);
         let ready = self.sparks >= SPARKS;
-        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0 || self.rules.unsaid > 0 || self.rules.pocket.is_some() || self.rules.always > 0 || self.rules.parcel.is_some() || self.rules.last_word > 0;
+        let more = self.rules.plan_b > 0 || self.rules.owed > 0 || self.rules.note > 0 || self.rules.drip.0 > 0 || self.rules.promised > 0 || self.rules.stand_in > 0 || self.rules.unsaid > 0 || self.rules.pocket.is_some() || self.rules.always > 0 || self.rules.parcel.is_some() || self.rules.last_word > 0 || !self.rules.helpers.is_empty() || self.rules.locked;
         let mut spans = if more {
             // There's little room, so the sparks have to do without words.
             let sparks = "✦".repeat(self.sparks.min(SPARKS)) + &"✧".repeat(SPARKS.saturating_sub(self.sparks));
@@ -850,6 +900,12 @@ impl Scrap {
         }
         if let Some(n) = self.rules.parcel {
             spans.push(Span::styled(format!("  box {n}"), bold(paint::GOLD)));
+        }
+        if !self.rules.helpers.is_empty() {
+            spans.push(Span::styled(format!("  helpers {}", self.rules.helpers.iter().sum::<i32>()), bold(paint::GREEN)));
+        }
+        if self.rules.locked {
+            spans.push(Span::styled("  locked", bold(paint::GOLD)));
         }
         if self.rules.last_word > 0 {
             spans.push(Span::styled(format!("  farewell {}", self.rules.last_word), bold(paint::PURPLE)));

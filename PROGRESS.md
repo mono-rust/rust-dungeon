@@ -407,12 +407,30 @@ them are mended:
   all four and compares every field.
 - Found by the checkers: rows 72 to 74 (three problems that a wrong or lazy answer could win) and 209 to 218 (words).
 
+## Round 16: floor nine, The Thread Mill (25 December 2026)
+
+- Six lessons on threads: `spawn` and `join` (somebody looks after the tea while you mend the socks), many threads and one sum,
+  `move` and `scope` (the errand mouse takes the list along), channels (a pipe through the wall), `Mutex` (one pair of
+  scissors on one hook), and `Arc<Mutex<..>>` (a basket for the night shift).
+- Fourteen new monsters, all made of wool, buttons and brass. The boss is two padlocks with one body, and each of them has the key to the
+  other one. In that fight, two real threads want the same two locks. Whoever takes them in the wrong order really stands there and waits.
+- **How do you test threads without luck?** The threads in the puzzles wait until all of them are there, or until 60 milliseconds have
+  passed. So "all at the same time" is something that the game can see, and not something that it guesses from a clock.
+- A thread that falls over now says why. Before, you only heard `Any { .. }` from the `unwrap` behind its `join`. And what a program
+  says with `eprintln!` shows up on your scratch pad.
+- Six new moves, three small monsters (a pincushion, a ball of yarn that unwinds, and a button that hangs by eight threads), three things to
+  forge and six to win.
+- **A copy that you put back while the game is open** stays where it is (row 75 of the checks). On the first screen, the game opens it at once.
+  In the middle of a game, the running adventure moves over to the backups.
+- Found by the checkers, on floor eight: the Echo Shell never echoed (76), two windows made hundreds of backups (77), two problems that a wrong
+  answer could win (78, 79), two problems that were one and the same (80), and two moves that didn't say when they work (81).
+
 ## The plan
 
 | Floor | About | Where it stands |
 | --- | --- | --- |
 | 8 | Smart pointers: `Box`, `Drop`, `Rc`, `RefCell` | done, round 15 |
-| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | next |
+| 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | done, round 16 |
 | 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
 
 Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and
