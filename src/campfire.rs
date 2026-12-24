@@ -7,17 +7,15 @@
 use crate::game::Game;
 use crate::moves::{self, smooth};
 use crate::parade::hall;
-use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
+use crate::pixels::{Rgb, Sprite, mix};
 use crate::rng::Rng;
+use crate::scene::{NIGHT, SKIN, Scene};
 use crate::scrap;
 use crate::shade::Gaze;
 use crate::sound::{Air, Noise, Play, Speaker, Tune};
-use crate::stage::Look;
 use ratatui::{buffer::Buffer, layout::Rect};
 use std::f32::consts::PI;
 
-const NIGHT: Rgb = (16, 12, 22);
-const SKIN: Rgb = (234, 182, 142);
 
 /// Where everybody sits, in dots from the left.
 const YOU: f32 = 9.0;
@@ -179,77 +177,8 @@ impl Evening {
     }
 }
 
-/// Everything is placed in dots, whatever the size of the window is. This one knows how big a dot is.
-struct Scene<'a> {
-    game: &'a Game,
-    look: Look,
-    canvas: Canvas,
-    scale: f32,
-    /// The row that everybody sits on.
-    ground: f32,
-    clock: f32,
-}
-
+/// What only happens at a fire. Everything else a `Scene` can do is in `scene.rs`.
 impl Scene<'_> {
-    fn dot(&mut self, x: f32, y: f32, color: Rgb, amount: f32) {
-        self.canvas.dot(x * self.scale, y * self.scale, self.scale, color, amount);
-    }
-
-    fn place(&self, x: f32, y: f32) -> Place {
-        Place::new(x * self.scale, y * self.scale, self.scale)
-    }
-
-    fn sprite(&mut self, name: &str, x: f32, y: f32) {
-        let place = self.place(x, y);
-        self.put(name, place);
-    }
-
-    fn put(&mut self, name: &str, place: Place) {
-        if let Some(sprite) = self.game.sprites.get(name) {
-            self.canvas.outline(sprite, place, 0.4);
-            self.canvas.sprite(sprite, place, &|c| self.look.repaint(c));
-        }
-    }
-
-    fn line(&mut self, from: (f32, f32), to: (f32, f32), wide: f32, color: Rgb) {
-        let s = self.scale;
-        self.canvas.line((from.0 * s, from.1 * s), (to.0 * s, to.1 * s), wide * s, color);
-    }
-
-    fn shadow(&mut self, x: f32, half: f32) {
-        for dx in -(half as i32)..=half as i32 {
-            let away = (dx as f32 / half).abs();
-            self.dot(x + dx as f32, self.ground, (6, 4, 10), 0.6 - away * 0.3);
-        }
-    }
-
-    /// You, sitting. Gives back where your neck is, to know where the hands go.
-    fn you(&mut self, x: f32, gaze: Gaze, nod: f32) -> f32 {
-        let (Some(body), Some(head)) = (self.game.sprites.get("body-low"), self.game.sprites.get(&self.look.head)) else { return self.ground };
-        self.shadow(x, 7.0);
-        let neck = self.ground - body.height as f32 + nod;
-        let (stands, top) = (self.place(x, self.ground), self.place(x, neck));
-        let shut = gaze == Gaze::Shut || self.clock % 4.1 < 0.13;
-        let head = head.looking(if shut { Gaze::Shut } else { gaze });
-        let hat = self.look.hat.as_ref().and_then(|h| self.game.sprites.get(h));
-        self.parts(&[(Some(body), stands), (Some(&head), top), (hat, top)]);
-        neck
-    }
-
-    /// First the dark edge around all of them, and then the parts.
-    fn parts(&mut self, parts: &[(Option<&Sprite>, Place)]) {
-        for (part, place) in parts {
-            if let Some(part) = part {
-                self.canvas.outline(part, *place, 0.5);
-            }
-        }
-        for (part, place) in parts {
-            if let Some(part) = part {
-                self.canvas.sprite(part, *place, &|c| self.look.repaint(c));
-            }
-        }
-    }
-
     /// You, on your back, with a blanket up to your chin.
     fn you_asleep(&mut self, breath: f32) {
         let Some(head) = self.game.sprites.get(&self.look.head) else { return };
@@ -276,23 +205,6 @@ impl Scene<'_> {
         }
     }
 
-    /// An arm in your sleeve's colour, with a hand at the end.
-    fn arm(&mut self, neck: f32, x: f32, hand: (f32, f32)) {
-        let sleeve = self.look.repaint((44, 90, 94));
-        self.line((x + 1.5, neck + 2.5), hand, 1.8, sleeve);
-        self.dot(hand.0 - 0.5, hand.1 - 0.5, SKIN, 1.0);
-        self.dot(hand.0 + 0.5, hand.1 - 0.5, SKIN, 1.0);
-        self.dot(hand.0 - 0.5, hand.1 + 0.5, SKIN, 1.0);
-        self.dot(hand.0 + 0.5, hand.1 + 0.5, SKIN, 1.0);
-    }
-
-    fn blade(&mut self, hand: (f32, f32), angle: f32) {
-        if let Some(weapon) = self.game.sprites.get(&self.look.weapon) {
-            let at = (hand.0 * self.scale, hand.1 * self.scale);
-            self.canvas.turned(weapon, (1.5, weapon.height as f32 / 2.0), at, angle, self.scale, &|c| self.look.repaint(c));
-        }
-    }
-
     /// `tall` is 1 for a good fire, less under a pot, and `burst` is how bright it flares up.
     fn fire(&mut self, tall: f32, burst: f32) {
         let clock = self.clock;
@@ -310,24 +222,10 @@ impl Scene<'_> {
         }
     }
 
-    fn moth(&mut self, x: f32, y: f32, flies: bool) {
-        let up = flies && (self.clock * 14.0).sin() > 0.0;
-        self.sprite(if up { "moth-up" } else { "moth-down" }, x, y);
-    }
-
     /// Around the fire, where it always is.
     fn moth_circles(&mut self) {
         let turn = self.clock * 1.6;
         self.moth(FIRE + turn.cos() * 11.0, self.ground - 12.0 + turn.sin() * 3.0, true);
-    }
-
-    /// Small shapes that go up and fade: letters of a sleeper, notes, hearts.
-    fn rises(&mut self, shape: &[(i32, i32)], from: (f32, f32), own: f32, color: Rgb) {
-        if (0.0..1.0).contains(&own) {
-            for (dx, dy) in shape {
-                self.dot((from.0 + own * 4.0 + *dx as f32).floor(), (from.1 - own * 9.0 + *dy as f32).floor(), color, 1.0 - own * own);
-            }
-        }
     }
 }
 
@@ -337,10 +235,8 @@ const HEART: &[(i32, i32)] = &[(0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)];
 
 /// The fire, you, and what you're doing there. `honed` is how many seconds ago you've held your blade into it.
 pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, evening: Option<&Evening>, honed: Option<f32>) {
-    let canvas = Canvas::new(area);
-    let scale = (canvas.h / 20).max(1) as f32;
-    let ground = canvas.h as f32 / scale - 1.0;
-    let mut scene = Scene { game, look: game.look(), canvas, scale, ground, clock: game.clock };
+    let mut scene = Scene::new(game, area, 20);
+    let (scale, ground) = (scene.scale, scene.ground);
     let burst = honed.map_or(0.0, |t| (1.0 - t / 0.9).max(0.0));
     let lamp = (FIRE * scale, (ground - 7.0) * scale);
     let scenery = scene.look.scenery;

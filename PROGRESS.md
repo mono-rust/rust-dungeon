@@ -89,6 +89,15 @@ The aim: quiet background music, relaxing music where you rest, and more animati
 - **Decided:** the melodies for the first screen and the fire are written by hand, because you hear them most.
 - Measured, and compared with the notes it should be. Not heard on a real speaker.
 
+### Lessons at the stone (24 December 2026)
+
+- Lessons were the plainest screens. Now you stand in front of the glowing stone while it explains.
+- It flares up when you guess right, and you jump. When you're wrong, you scratch your head and it flickers. It costs
+  nothing, so nobody is scolded.
+- On the last page the light goes over into your blade, and the monster that guards the next door looks up.
+- **Decided:** the words come first. Where fewer than nine rows are free, the stone isn't drawn. A test reads every
+  page of every lesson in three windows, and no word may be missing.
+
 ### Golem rooms with room, and clearer words (24 December 2026)
 
 - While you write, a golem room gets as much of the window as your code can do without. You have to count its tiles.

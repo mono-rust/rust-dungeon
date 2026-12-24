@@ -10,7 +10,8 @@ use crate::game::Game;
 use crate::judge::{Event, Job, Verdict};
 use crate::lint;
 use crate::paint::{self, bold, fg};
-use crate::sound::Noise;
+use crate::sound::{Mood, Noise, Throat};
+use crate::stoneside::{self, Act};
 use crate::pixels::Effect;
 use ratatui::{
     buffer::Buffer,
@@ -32,7 +33,15 @@ pub struct Lesson {
     truth: Option<Verdict>,
     /// Practice: a lesson you read before, or opened from the notebook.
     again: bool,
+    /// Seconds since something happened: a guess, the next line, a new page.
+    since: f32,
+    /// How many rows are left for the stone, and for which page that was worked out.
+    strip: Option<(Page, u16)>,
 }
+
+/// Everything that decides how much there is to read: the beat, the size of the window, and what you've done so far.
+#[derive(PartialEq)]
+struct Page(usize, Rect, usize);
 
 enum State {
     /// Nothing to do but read.
@@ -59,13 +68,14 @@ impl Lesson {
     pub fn new(lesson: content::Lesson, game: &mut Game) -> Self {
         let again = game.save.read.contains(&lesson.id);
         let mut screen =
-            Self { lesson, beat: 0, voice: Voice::default(), state: State::Reading, running: None, truth: None, again };
+            Self { lesson, beat: 0, voice: Voice::default(), state: State::Reading, running: None, truth: None, again, since: 0.0, strip: None };
         screen.start_beat(game);
         screen
     }
 
     fn start_beat(&mut self, game: &mut Game) {
         self.voice = Voice::default();
+        self.since = 0.0;
         self.truth = None;
         self.running = None;
         let Some(beat) = self.lesson.beats.get(self.beat) else {
@@ -173,6 +183,7 @@ impl Lesson {
                     lines.extend(paint::wrap(&text, 74, fg(paint::TEXT)));
                 } else if got == *prints {
                     *solved = true;
+                    self.since = 0.0;
                     lines.extend(paint::wrap(&format!("⟨It prints: {}⟩", got.replace('\n', ", ")), 74, fg(paint::TEXT)));
                     lines.extend(paint::wrap(done, 74, fg(paint::TEXT)));
                 } else {
@@ -266,12 +277,12 @@ impl Screen for Lesson {
                         *at = c as usize - '1' as usize;
                         *picked = Some(*at);
                         game.sound.play(if options[*at].1 { Noise::Right(4) } else { Noise::Wrong });
-                        self.voice = Voice::default();
+                        (self.voice, self.since) = (Voice::default(), 0.0);
                     }
                     _ if go_on(&key) => {
                         *picked = Some(*at);
                         game.sound.play(if options[*at].1 { Noise::Right(4) } else { Noise::Wrong });
-                        self.voice = Voice::default();
+                        (self.voice, self.since) = (Voice::default(), 0.0);
                     }
                     _ => {}
                 }
@@ -289,7 +300,7 @@ impl Screen for Lesson {
                         *picked = true;
                         let right = matches!(self.lesson.beats.get(self.beat), Some(Beat::Point { line, .. }) if line == at);
                         game.sound.play(if right { Noise::Right(4) } else { Noise::Wrong });
-                        self.voice = Voice::default();
+                        (self.voice, self.since) = (Voice::default(), 0.0);
                     }
                     _ => {}
                 }
@@ -298,7 +309,7 @@ impl Screen for Lesson {
             State::Watching { step } if forward && *step + 1 < steps => {
                 *step += 1;
                 game.sound.play(Noise::Tick);
-                self.voice = Voice::default();
+                (self.voice, self.since) = (Voice::default(), 0.0);
                 Go::Stay
             }
             State::End => match key.code {
@@ -320,6 +331,18 @@ impl Screen for Lesson {
 
     fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
         self.voice.tick(dt, game);
+        let before = self.since;
+        self.since += dt;
+        if matches!((&self.state, &self.strip), (State::End, Some((_, 1..)))) {
+            let now = |at: f32| (before..self.since).contains(&at);
+            if now(1.4) {
+                game.sound.play(Noise::Shard.loud(0.7));
+            }
+            if let Some(guard) = game.floor().guard_of(&self.lesson.id).filter(|_| now(3.4) && !self.again) {
+                let throat = Throat::of(&guard.sprite, false);
+                game.sound.play(Noise::Voice(throat, Mood::Rest).loud(0.6));
+            }
+        }
         if let Some(verdict) = self.running.as_ref().and_then(|r| r.try_recv().ok()) {
             self.running = None;
             if matches!(self.state, State::Trying { .. }) {
@@ -335,6 +358,88 @@ impl Screen for Lesson {
         self.draw_header(buf, area);
         let body = Rect::new(area.x + 2, area.y + 2, area.width - 4, area.height - 3);
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
+        let strip = self.strip(game, body, footer);
+        if strip > 0 {
+            // It stands on the last row above the keys, and the page gets what's left.
+            let stone = Rect::new(area.x, footer.y - strip, area.width, strip);
+            let guard = game.floor().guard_of(&self.lesson.id).filter(|_| !self.again).map(|g| g.sprite.as_str());
+            stoneside::draw(game, buf, stone, self.act(), guard);
+        }
+        let body = Rect { height: body.height - strip, ..body };
+        self.draw_page(game, buf, body, footer);
+        if let (Some(Beat::Watch { steps, .. }), State::Watching { step }) = (self.lesson.beats.get(self.beat), &self.state) {
+            draw_marks(buf, body, steps.len(), *step, game.clock);
+        }
+    }
+}
+
+impl Lesson {
+    fn act(&self) -> Act {
+        let guessed = |right: bool| if right { Act::Right(self.since) } else { Act::Wrong(self.since) };
+        match (&self.state, self.lesson.beats.get(self.beat)) {
+            (State::Guessing { options, picked: Some(p), .. }, _) => guessed(options[*p].1),
+            (State::Pointing { at, picked: true }, Some(Beat::Point { line, .. })) => guessed(at == line),
+            (State::Guessing { .. } | State::Pointing { .. }, _) => Act::Wondering,
+            (State::Watching { .. }, _) => Act::Watching(self.since),
+            (State::Trying { solved: true, .. }, _) => Act::Right(self.since),
+            (State::Trying { .. }, _) => Act::Writing(self.running.is_some()),
+            (State::End, _) => Act::Taking(self.since),
+            (State::Reading, _) => Act::Reading,
+        }
+    }
+
+    /// How many rows nobody needs. The page is drawn on a sheet that you never see, with every word on it,
+    /// and then we look how far down it went.
+    fn strip(&mut self, game: &Game, body: Rect, footer: Rect) -> u16 {
+        let done = match &self.state {
+            State::Guessing { picked, .. } => picked.map_or(0, |p| p + 1 + self.truth.is_some() as usize * 10),
+            State::Pointing { picked, .. } => *picked as usize + self.truth.is_some() as usize * 10,
+            State::Trying { editor, note, .. } => editor.line_count() * 100 + if let Note::Lines(lines) = note { lines.len() } else { 0 },
+            _ => 0,
+        };
+        let page = Page(self.beat, body, done);
+        if let Some((known, strip)) = &self.strip
+            && *known == page
+        {
+            return *strip;
+        }
+        let mut said = Voice::default();
+        said.hurry();
+        let voice = std::mem::replace(&mut self.voice, said);
+        self.strip = None;
+        let measure = |lesson: &mut Self| {
+            let mut sheet = Buffer::empty(Rect { x: 0, y: 0, width: footer.right(), height: footer.bottom() });
+            lesson.draw_page(game, &mut sheet, body, footer);
+            let used = |y: &u16| (body.left()..body.right()).any(|x| sheet[(x, *y)].symbol() != " ");
+            let last = (body.top()..body.bottom()).rev().find(used).map_or(body.top(), |y| y + 1);
+            let first = if matches!(lesson.state, State::Reading) { (body.top()..body.bottom()).find(used).unwrap_or(body.top()) } else { body.top() };
+            last - first
+        };
+        let steps = match self.lesson.beats.get(self.beat) {
+            Some(Beat::Watch { steps, .. }) => steps.len(),
+            _ => 0,
+        };
+        let used = if let State::Watching { step } = self.state {
+            // The same height for all lines, so that nothing jumps.
+            let most = (0..steps).map(|step| { self.state = State::Watching { step }; measure(self) }).max().unwrap_or(0) + 1;
+            self.state = State::Watching { step };
+            most
+        } else {
+            measure(self)
+        };
+        self.voice = voice;
+        let free = body.height.saturating_sub(used + 1);
+        let strip = match free {
+            _ if free < stoneside::LEAST => 0,
+            _ if free >= stoneside::LEAST * 2 && body.width >= 130 => free.min(stoneside::MOST * 2),
+            _ => free.min(stoneside::MOST),
+        };
+        self.strip = Some((page, strip));
+        strip
+    }
+
+    /// The words, the code and the pictures of one page.
+    fn draw_page(&mut self, game: &Game, buf: &mut Buffer, body: Rect, footer: Rect) {
         let clock = game.clock;
         let truth = self.truth_lines();
         let Some(beat) = self.lesson.beats.get(self.beat) else {
@@ -357,7 +462,7 @@ impl Screen for Lesson {
                 paint::keys(buf, footer, &[("Enter", "go on"), ("←", "back"), ("Esc", "leave")]);
             }
             (Beat::Watch { code, steps, prints, .. }, State::Watching { step }) => {
-                draw_watch(buf, body, code, steps, *step, prints.as_deref(), &self.voice, clock);
+                draw_watch(buf, body, code, steps, *step, prints.as_deref(), &self.voice);
                 paint::keys(buf, footer, &[("Enter", "next line"), ("←", "back"), ("Esc", "leave")]);
             }
             (Beat::Guess { say, code, right, wrong, .. }, State::Guessing { options, at, picked }) => {
@@ -501,14 +606,19 @@ impl Lesson {
     fn draw_end(&self, game: &Game, buf: &mut Buffer, body: Rect) {
         let width = body.width.min(64);
         let left = body.x + (body.width - width) / 2;
-        let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
-        game.sprite("lint").draw(buf, Rect::new(left, body.y, width, 6), Effect { drop: bob, ..Effect::default() });
+        // With the stone below, Lint is down there. Without it, there's room up here.
+        let mut top = body.y + 1;
+        if matches!(self.strip, Some((_, 0))) {
+            let bob = ((game.clock * 2.4).sin() * 1.4) as i32;
+            game.sprite("lint").draw(buf, Rect::new(left, body.y, width, 6), Effect { drop: bob, ..Effect::default() });
+            top = body.y + 7;
+        }
         let mut lines = vec![Line::styled("Keep this one", fg(paint::SOFT)), Line::default()];
         lines.extend(paint::wrap(&self.lesson.remember, width - 4, bold(paint::TEXT)));
         let high = lines.len() as u16 + 2;
-        let inner = paint::panel(buf, Rect::new(left, body.y + 7, width, high), "", paint::GOLD);
+        let inner = paint::panel(buf, Rect::new(left, top, width, high), "", paint::GOLD);
         paint::write(buf, Rect::new(inner.x + 1, inner.y, inner.width - 2, inner.height), lines);
-        let mut y = body.y + 7 + high + 1;
+        let mut y = top + high + 1;
         for [word, meaning] in &self.lesson.words {
             let text = format!("«{word}»  {meaning}");
             let lines = paint::wrap(&text, width - 2, fg(paint::SOFT));
@@ -591,7 +701,6 @@ fn draw_watch(
     step: usize,
     prints: Option<&str>,
     voice: &Voice,
-    clock: f32,
 ) {
     let plan = plan_watch(body, code, steps);
     let now = &steps[step];
@@ -610,7 +719,6 @@ fn draw_watch(
             lines.extend(prints.trim_end().lines().map(|l| Line::styled(l.to_string(), bold(paint::GREEN))));
             paint::write(buf, rest, lines);
         }
-        draw_marks(buf, body, steps.len(), step, clock);
         return;
     }
     let below = draw_code(buf, Rect::new(body.x, body.y, wide, 0), code, &now.lines, None);
@@ -633,7 +741,6 @@ fn draw_watch(
         ]);
         paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), vec![line]);
     }
-    draw_marks(buf, body, steps.len(), step, clock);
 }
 
 /// Small steps at the bottom: where you are in this piece of code.
@@ -641,4 +748,60 @@ fn draw_marks(buf: &mut Buffer, body: Rect, steps: usize, step: usize, clock: f3
     let marks: String = (0..steps).map(|i| if i == step { "◆ " } else { "◇ " }).collect();
     let glow = if (clock * 2.0).sin() > 0.0 { paint::SOFT } else { paint::FAINT };
     buf.set_string(body.right().saturating_sub(marks.chars().count() as u16), body.bottom() - 1, marks, fg(glow));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rng::Rng;
+
+    /// Every page of every lesson, in three windows: with the stone below, all words are still there.
+    #[test]
+    fn the_stone_never_covers_a_word() {
+        let mut game = Game::new(None, Rng::new(1)).unwrap();
+        // The compiler isn't needed for this.
+        game.compiler = Err("not now".into());
+        let lessons: Vec<_> = game.floors.iter().flat_map(|f| f.lessons.clone()).collect();
+        let mut stones = 0;
+        for one in lessons {
+            for (width, height) in [(80, 24), (120, 32), (160, 48)] {
+                let area = Rect::new(0, 0, width, height);
+                let (body, footer) = (Rect::new(2, 2, width - 4, height - 3), Rect::new(0, height - 1, width, 1));
+                let mut screen = Lesson::new(one.clone(), &mut game);
+                for beat in 0..=one.beats.len() {
+                    screen.beat = beat;
+                    screen.start_beat(&mut game);
+                    for guess in 0..4 {
+                        match &mut screen.state {
+                            State::Guessing { options, picked, .. } if guess <= options.len() => *picked = guess.checked_sub(1),
+                            State::Pointing { picked, .. } if guess < 2 => *picked = guess == 1,
+                            State::Watching { step } if guess > 0 => *step = (*step + 1).min(1),
+                            _ if guess > 0 => continue,
+                            _ => {}
+                        }
+                        screen.voice.hurry();
+                        let words = |buf: &Buffer| {
+                            let line = |y: u16| (0..width).map(|x| buf[(x, y)].symbol()).collect::<String>();
+                            (2..height - 1).flat_map(|y| line(y).split_whitespace().map(str::to_string).collect::<Vec<_>>()).collect::<Vec<_>>()
+                        };
+                        let mut sheet = Buffer::empty(area);
+                        screen.strip = Some((Page(usize::MAX, body, 0), 1));
+                        screen.draw_page(&game, &mut sheet, body, footer);
+                        let mut real = Buffer::empty(area);
+                        screen.draw(&game, &mut real, area);
+                        let strip = screen.strip.as_ref().unwrap().1;
+                        assert!(strip == 0 || strip >= stoneside::LEAST);
+                        stones += (strip > 0) as usize;
+                        let (all, shown) = (words(&sheet), words(&real));
+                        // Pixels are words too, for this count, so there may be more of them than on the sheet.
+                        let mut left = shown.iter();
+                        for word in all.iter().filter(|w| !w.contains(['▀', '▄', '█'])) {
+                            assert!(left.any(|w| w == word), "{} at {width}x{height}: {word} is gone", one.id);
+                        }
+                    }
+                }
+            }
+        }
+        assert!(stones > 300, "{stones}");
+    }
 }
