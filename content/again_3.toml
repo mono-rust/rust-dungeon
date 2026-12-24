@@ -1,0 +1,1738 @@
+# The other problems of the monsters on floor 3. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- struct
+
+[[again]]
+of = "loose-ends"
+enter = "It has met another ball of wool, a green one. They're getting along so well that you can't tell any more who begins where."
+goal = "Wind the two into one. The new `Ball` has the colour of `a`, and as much `wool` as both of them together. Right now only half of the form is filled in, and Rust doesn't take forms with an empty box."
+start = '''
+#[derive(Debug)]
+struct Ball {
+    color: String,
+    wool: i32,
+}
+
+fn wind(a: Ball, b: Ball) -> Ball {
+    Ball { wool: a.wool }
+}
+'''
+answer = '''
+#[derive(Debug)]
+struct Ball {
+    color: String,
+    wool: i32,
+}
+
+fn wind(a: Ball, b: Ball) -> Ball {
+    Ball {
+        color: a.color,
+        wool: a.wool + b.wool,
+    }
+}
+'''
+error = "E0063"
+turns = [
+  { show = "red 5, green 3", run = "wind(Ball { color: \"red\".into(), wool: 5 }, Ball { color: \"green\".into(), wool: 3 })" },
+  { show = "blue 0, red {4..30}", run = "wind(Ball { color: \"blue\".into(), wool: 0 }, Ball { color: \"red\".into(), wool: {4..30} })" },
+  { show = "grey {2..9}, grey 1", run = "wind(Ball { color: \"grey\".into(), wool: {2..9} }, Ball { color: \"grey\".into(), wool: 1 })" },
+]
+hints = [
+  "A form needs something in every box. `color` is missing.",
+  "You get at the boxes of `a` with a dot: `a.color`, `a.wool`.",
+  "`Ball { color: a.color, wool: a.wool + b.wool }`",
+]
+par = 53
+win = "One big ball with two faces rolls away. They're arguing about which way."
+
+[[again]]
+of = "loose-ends"
+enter = "It has seen your scissors. It wraps itself up a little tighter."
+goal = "`snip` cuts `by` off the wool. If there isn't enough wool for that, what's left over goes off its `hp`, and then there's 0 wool. With 5 wool and a cut of 8, that's 3 off its `hp`. You have the form on loan, with the pen, but the boxes are in the form and not just lying around."
+start = '''
+#[derive(Debug)]
+struct Foe {
+    hp: i32,
+    wool: i32,
+}
+
+fn snip(foe: &mut Foe, by: i32) {
+    wool -= by;
+}
+'''
+answer = '''
+#[derive(Debug)]
+struct Foe {
+    hp: i32,
+    wool: i32,
+}
+
+fn snip(foe: &mut Foe, by: i32) {
+    foe.wool -= by;
+    if foe.wool < 0 {
+        foe.hp += foe.wool;
+        foe.wool = 0;
+    }
+}
+'''
+error = "E0425"
+turns = [
+  { show = "hp 20, wool 9: snip 4", run = "let mut f = Foe { hp: 20, wool: 9 }; snip(&mut f, 4); f" },
+  { show = "hp 20, wool 5: snip 8", run = "let mut f = Foe { hp: 20, wool: 5 }; snip(&mut f, 8); f" },
+  { show = "hp 9, wool 3: snip 3", run = "let mut f = Foe { hp: 9, wool: 3 }; snip(&mut f, 3); f" },
+  { show = "hp 50, wool 9: {7..12}, 6", run = "let mut f = Foe { hp: 50, wool: 9 }; snip(&mut f, {7..12}); snip(&mut f, 6); f" },
+]
+hints = [
+  "Rust doesn't know any `wool`, only the one in the form: `foe.wool`.",
+  "Take off all of it first. If `foe.wool` is below 0 then, that's exactly what goes off its health.",
+  "`foe.wool -= by;` and then `if foe.wool < 0 { foe.hp += foe.wool; foe.wool = 0; }`",
+]
+par = 62
+win = "It looks at the pile of wool on the floor. \"Has anybody seen my left side?\" it asks."
+
+# ----------------------------------------------------------------------------- impl
+
+[[again]]
+of = "hiccup"
+enter = "It has calmed down. It has also been put back on the stove."
+goal = "`warm` makes the kettle hotter, `by` so many degrees. It never gets hotter than 100, no matter how long you go on. Give back whether it's boiling now, so whether it's at 100. A kettle doesn't know its own boxes by name, though. It only knows them through `self`."
+start = '''
+struct Kettle {
+    heat: i32,
+}
+
+impl Kettle {
+    fn warm(&mut self, by: i32) -> bool {
+        heat += by;
+        heat == 100
+    }
+}
+'''
+answer = '''
+struct Kettle {
+    heat: i32,
+}
+
+impl Kettle {
+    fn warm(&mut self, by: i32) -> bool {
+        self.heat += by;
+        if self.heat > 100 {
+            self.heat = 100;
+        }
+        self.heat == 100
+    }
+}
+'''
+error = "E0425"
+turns = [
+  { show = "at 20: warm by 30", run = "let mut k = Kettle { heat: 20 }; (k.warm(30), k.heat)" },
+  { show = "at 90: warm by 10", run = "let mut k = Kettle { heat: 90 }; (k.warm(10), k.heat)" },
+  { show = "at 80: warm by {21..60}", run = "let mut k = Kettle { heat: 80 }; (k.warm({21..60}), k.heat)" },
+  { show = "at 0: by 60, 39, 5", run = "let mut k = Kettle { heat: 0 }; (k.warm(60), k.warm(39), k.warm(5), k.heat)" },
+]
+hints = [
+  "`heat` on its own is an unknown name in there. It belongs to the kettle: `self.heat`.",
+  "Add it, and if it's over 100 after that, put it back to 100. Only then compare.",
+  "`self.heat += by; if self.heat > 100 { self.heat = 100; } self.heat == 100`",
+]
+par = 52
+win = "It whistles. It has a beautiful voice, and it's very embarrassed about it."
+
+[[again]]
+of = "hiccup"
+enter = "Its lid goes up and down, up and down. It says it can't help it."
+goal = "`lift` turns the lid around: an open kettle is shut after it, a shut one is open. And `pour` says how much comes out: all of the `water` if the lid's open, and 0 if it isn't. (It doesn't get any less. Nobody knows why.) In both of them, something isn't right yet."
+start = '''
+struct Kettle {
+    water: i32,
+    open: bool,
+}
+
+impl Kettle {
+    fn lift(&self) {
+        self.open = !self.open;
+    }
+
+    fn pour(&self) -> i32 {
+        self.water
+    }
+}
+'''
+answer = '''
+struct Kettle {
+    water: i32,
+    open: bool,
+}
+
+impl Kettle {
+    fn lift(&mut self) {
+        self.open = !self.open;
+    }
+
+    fn pour(&self) -> i32 {
+        if self.open {
+            self.water
+        } else {
+            0
+        }
+    }
+}
+'''
+error = "E0594"
+turns = [
+  { show = "open, {3..9}: pour", run = "let mut k = Kettle { water: {3..9}, open: true }; k.pour()" },
+  { show = "open, 5: lift, pour", run = "let mut k = Kettle { water: 5, open: true }; k.lift(); k.pour()" },
+  { show = "shut, {3..9}: lift, pour", run = "let mut k = Kettle { water: {3..9}, open: false }; k.lift(); k.pour()" },
+  { show = "shut, 8: lift, lift, pour", run = "let mut k = Kettle { water: 8, open: false }; k.lift(); k.lift(); k.pour()" },
+]
+hints = [
+  "`&self` only looks. Whoever turns the lid around needs more than that.",
+  "`lift` needs `&mut self`. For `pour`, looking is enough, but it has to look at the lid too.",
+  "`fn lift(&mut self)`, and in `pour`: `if self.open { self.water } else { 0 }`",
+]
+par = 57
+win = "Clack. The lid stays down. For four seconds you can hear the clock on the wall. Then: \"Hic.\""
+
+# ----------------------------------------------------------------------------- enum
+
+[[again]]
+of = "moody"
+enter = "It has kept a diary. There's only ever one word on each page."
+goal = "How often was it `Angry`? Go through the `diary` and count. Rust doesn't know any `Angry` that's just standing there on its own, because it has to know which list it's from. And what the loop gives you is only borrowed: `*mood` is the mood itself."
+start = '''
+#[derive(PartialEq)]
+enum Mood {
+    Angry,
+    Tired,
+    Gone,
+}
+
+fn storms(diary: &[Mood]) -> i32 {
+    let mut days = 0;
+    for mood in diary {
+        if mood == Angry {
+            days += 1;
+        }
+    }
+    days
+}
+'''
+answer = '''
+#[derive(PartialEq)]
+enum Mood {
+    Angry,
+    Tired,
+    Gone,
+}
+
+fn storms(diary: &[Mood]) -> i32 {
+    let mut days = 0;
+    for mood in diary {
+        if *mood == Mood::Angry {
+            days += 1;
+        }
+    }
+    days
+}
+'''
+error = "E0425"
+turns = [
+  { show = "Angry, Tired, Angry", run = "storms(&[Mood::Angry, Mood::Tired, Mood::Angry])" },
+  { show = "Gone, Tired", run = "storms(&[Mood::Gone, Mood::Tired])" },
+  { show = "Tired, Angry, Gone", run = "storms(&[Mood::Tired, Mood::Angry, Mood::Gone])" },
+  { show = "an empty diary", run = "storms(&[])" },
+]
+hints = [
+  "A choice is always written with the name of its list in front, and two colons.",
+  "So `Mood::Angry`. And on the other side, the mood itself and not a borrow of it.",
+  "`if *mood == Mood::Angry {`",
+]
+par = 57
+win = "\"That many?\" it says, and rains a little, very quietly."
+
+[[again]]
+of = "moody"
+goal = "How loud does it thunder? The list goes from harmless to terrible, and Rust numbers the choices by itself, from 0 on. `mood as i32` gives you that number. Every step is 10 loud, so `Gone` is 0 and `Angry` is 20. And when it's `dark`, everything's twice as loud."
+start = '''
+enum Mood {
+    Gone,
+    Tired,
+    Angry,
+    Furious,
+}
+
+fn thunder(mood: Mood, dark: bool) -> i32 {
+    mood * 10
+}
+'''
+answer = '''
+enum Mood {
+    Gone,
+    Tired,
+    Angry,
+    Furious,
+}
+
+fn thunder(mood: Mood, dark: bool) -> i32 {
+    let loud = mood as i32 * 10;
+    if dark { loud * 2 } else { loud }
+}
+'''
+error = "E0369"
+turns = [
+  { show = "Tired, by day", run = "thunder(Mood::Tired, false)" },
+  { show = "Furious, by day", run = "thunder(Mood::Furious, false)" },
+  { show = "Angry, at night", run = "thunder(Mood::Angry, true)" },
+  { show = "Gone, at night", run = "thunder(Mood::Gone, true)" },
+  { show = "Furious, at night", run = "thunder(Mood::Furious, true)" },
+]
+hints = [
+  "A mood isn't a number, so you can't multiply it. But you can pour it into one.",
+  "`mood as i32 * 10` is how loud it is by day.",
+  "`let loud = mood as i32 * 10;` and then `if dark { loud * 2 } else { loud }`",
+]
+par = 47
+win = "It thunders once, for you alone, as loud as it can. Then it asks if that was all right."
+
+# ----------------------------------------------------------------------------- match
+
+[[again]]
+of = "paper-toad"
+enter = "It has lost its paper. Now it has a die, and it does what the die tells it."
+goal = "With a 1 it stays where it is (`Stay`). With a 2, 4 or 6 it does a little `Hop`, and with a 3 or a 5 a great `Leap`. Every other number is a `Cheat`. One arm can be there for several numbers: `2 | 4 | 6 => ...`."
+start = '''
+#[derive(Debug)]
+enum Jump {
+    Stay,
+    Hop,
+    Leap,
+    Cheat,
+}
+
+fn roll(die: i32) -> Jump {
+    match die {
+        1 => Jump::Stay,
+    }
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Jump {
+    Stay,
+    Hop,
+    Leap,
+    Cheat,
+}
+
+fn roll(die: i32) -> Jump {
+    match die {
+        1 => Jump::Stay,
+        2 | 4 | 6 => Jump::Hop,
+        3 | 5 => Jump::Leap,
+        _ => Jump::Cheat,
+    }
+}
+'''
+error = "E0004"
+turns = ["roll(1)", "roll(2)", "roll(3)", "roll(5)", "roll(6)", "roll({7..20})", "roll(0)"]
+hints = [
+  "An `i32` can be many things, so there has to be an arm for all the rest.",
+  "Between the numbers of an arm there's a `|`. It means \"or\".",
+  "`2 | 4 | 6 => Jump::Hop, 3 | 5 => Jump::Leap, _ => Jump::Cheat,`",
+]
+par = 64
+win = "It rolls a 7. Nobody knows how. It leaps over your head and is never seen again, until next time."
+
+[[again]]
+of = "paper-toad"
+enter = "There's a staircase in the office now. It's only one step wide. That's exactly enough for a toad."
+goal = "It starts at step 0. `Up` takes it 2 higher, `Down` 1 lower, and with a `Nap` it stays where it is. On which step is it in the end? A `match` gives back a value, so it can stand right behind the `+=`."
+start = '''
+enum Move {
+    Up,
+    Down,
+    Nap,
+}
+
+fn climb(moves: &[Move]) -> i32 {
+    let mut step = 0;
+    for m in moves {
+        step += match m {
+            Move::Up => 2,
+        };
+    }
+    step
+}
+'''
+answer = '''
+enum Move {
+    Up,
+    Down,
+    Nap,
+}
+
+fn climb(moves: &[Move]) -> i32 {
+    let mut step = 0;
+    for m in moves {
+        step += match m {
+            Move::Up => 2,
+            Move::Down => -1,
+            Move::Nap => 0,
+        };
+    }
+    step
+}
+'''
+error = "E0004"
+turns = [
+  { show = "Up, Down, Up", run = "climb(&[Move::Up, Move::Down, Move::Up])" },
+  { show = "Nap, Nap", run = "climb(&[Move::Nap, Move::Nap])" },
+  { show = "Down, Nap, Up, Up, Down", run = "climb(&[Move::Down, Move::Nap, Move::Up, Move::Up, Move::Down])" },
+  { show = "no moves", run = "climb(&[])" },
+]
+hints = [
+  "Each arm says by how much the step changes.",
+  "One lower is a number below zero: `-1`.",
+  "`Move::Down => -1,` and `Move::Nap => 0,`",
+]
+par = 63
+win = "It's at the top. It looks down, and swallows, and asks whether you could carry it."
+
+# ----------------------------------------------------------------------------- inside
+
+[[again]]
+of = "wrong-parcel"
+enter = "\"You think it's so easy?\" it says. \"Then you pack one.\" It hands you some string."
+goal = "The other way around: this time you put something in. If there are more than 0 `coins`, they go into a `Gold`. If not, but there are more than 0 `bites`, it's a `Snake` with that many bites, and each of them costs 5. And if there's nothing at all, `Socks`."
+start = '''
+#[derive(Debug)]
+enum Parcel {
+    Gold(i32),
+    Snake { bites: i32, each: i32 },
+    Socks,
+}
+
+fn pack(coins: i32, bites: i32) -> Parcel {
+    Parcel::Gold
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Parcel {
+    Gold(i32),
+    Snake { bites: i32, each: i32 },
+    Socks,
+}
+
+fn pack(coins: i32, bites: i32) -> Parcel {
+    if coins > 0 {
+        Parcel::Gold(coins)
+    } else if bites > 0 {
+        Parcel::Snake { bites, each: 5 }
+    } else {
+        Parcel::Socks
+    }
+}
+'''
+error = "E0308"
+turns = ["pack({5..90}, 0)", "pack(0, {2..9})", "pack(0, 0)", "pack(1, 1)"]
+hints = [
+  "`Parcel::Gold` is only the box. What goes in there is put in brackets: `Parcel::Gold(coins)`.",
+  "A `Snake` has its boxes with names, so it looks like a struct: `Parcel::Snake { bites, each: 5 }`.",
+  "`if coins > 0 { Parcel::Gold(coins) } else if bites > 0 { ... } else { Parcel::Socks }`",
+]
+par = 79
+win = "It inspects the bow, very strictly. \"I've seen worse,\" it says. It has seen none, but you can't know that."
+
+[[again]]
+of = "wrong-parcel"
+enter = "\"Do NOT shake me,\" it says. Of course, now you have to."
+goal = "`shake` changes what's inside. A coin falls out of the `Gold`, so there's 1 less in there. A `Snake` gets angrier and has 1 more bite. Nothing happens to `Socks`. The parcel is on loan with the pen, and so is what you find in it. Two dots, `Parcel::Snake { bites, .. }`, mean: the other boxes don't matter now."
+start = '''
+#[derive(Debug)]
+enum Parcel {
+    Gold(i32),
+    Snake { bites: i32, each: i32 },
+    Socks,
+}
+
+fn shake(parcel: &mut Parcel) {
+    match parcel {
+        Parcel::Gold(n) => n -= 1,
+        _ => {}
+    }
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Parcel {
+    Gold(i32),
+    Snake { bites: i32, each: i32 },
+    Socks,
+}
+
+fn shake(parcel: &mut Parcel) {
+    match parcel {
+        Parcel::Gold(n) => *n -= 1,
+        Parcel::Snake { bites, .. } => {
+            *bites += 1;
+        }
+        Parcel::Socks => {}
+    }
+}
+'''
+error = "E0368"
+turns = [
+  { show = "Gold({5..90})", run = "let mut p = Parcel::Gold({5..90}); shake(&mut p); p" },
+  { show = "Snake, 2 bites, {3..9} each", run = "let mut p = Parcel::Snake { bites: 2, each: {3..9} }; shake(&mut p); p" },
+  { show = "Socks", run = "let mut p = Parcel::Socks; shake(&mut p); p" },
+  { show = "Gold(9), three times", run = "let mut p = Parcel::Gold(9); for _ in 0..3 { shake(&mut p); } p" },
+]
+hints = [
+  "`n` isn't the number of coins, it's a borrow of it. You know the sign that follows a borrow.",
+  "`*n -= 1` for the gold. The snake gets an arm of its own.",
+  "`Parcel::Snake { bites, .. } => *bites += 1,`",
+]
+par = 78
+win = "It rattles. \"I said DON'T,\" it says, and a single coin rolls out from under it."
+
+# ----------------------------------------------------------------------------- iflet
+
+[[again]]
+of = "junk-mail"
+enter = "Somewhere in there is the key to your room. It has been in there since 1987."
+goal = "Go through the pile until you find the first `Key`, and give back the room number on it. What's behind it doesn't interest you any more. If there's no key at all, it's 0. You can't ask with `==`, because there's something in the box, and you don't know yet what it is."
+start = '''
+enum Mail {
+    Key(i32),
+    Bill(i32),
+    Ad,
+}
+
+fn room(pile: &[Mail]) -> i32 {
+    for mail in pile {
+        if mail == Mail::Key {
+            return 1;
+        }
+    }
+    0
+}
+'''
+answer = '''
+enum Mail {
+    Key(i32),
+    Bill(i32),
+    Ad,
+}
+
+fn room(pile: &[Mail]) -> i32 {
+    for mail in pile {
+        if let Mail::Key(n) = mail {
+            return *n;
+        }
+    }
+    0
+}
+'''
+error = "E0369"
+turns = [
+  { show = "Ad, Key({2..90})", run = "room(&[Mail::Ad, Mail::Key({2..90})])" },
+  { show = "Key 7, Key 9", run = "room(&[Mail::Key(7), Mail::Key(9)])" },
+  { show = "Bill 30, Ad", run = "room(&[Mail::Bill(30), Mail::Ad])" },
+  { show = "Bill 5, Key {2..90}, Ad", run = "room(&[Mail::Bill(5), Mail::Key({2..90}), Mail::Ad])" },
+]
+hints = [
+  "`if let Mail::Key(n) = mail` asks for the shape, and gives what's in there the name `n`.",
+  "`n` is on loan, because the whole pile is. The number itself is `*n`.",
+  "`if let Mail::Key(n) = mail { return *n; }`",
+]
+par = 53
+win = "It sneezes, and there's the key on your nose. \"Room service,\" it says."
+
+[[again]]
+of = "junk-mail"
+enter = "It has written its own bills. They're outrageous."
+goal = "No `Bill` in the pile may ask for more than 100. If one does, cross out the number and write 100. Smaller bills stay as they are, and so does everything else. `iter_mut()` hands out the letters with the pen."
+start = '''
+#[derive(Debug)]
+enum Mail {
+    Key(i32),
+    Bill(i32),
+    Ad,
+}
+
+fn haggle(pile: &mut Vec<Mail>) {
+    for mail in pile.iter() {
+        if let Mail::Bill(n) = mail {
+            *n = 100;
+        }
+    }
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Mail {
+    Key(i32),
+    Bill(i32),
+    Ad,
+}
+
+fn haggle(pile: &mut Vec<Mail>) {
+    for mail in pile.iter_mut() {
+        if let Mail::Bill(n) = mail {
+            if *n > 100 {
+                *n = 100;
+            }
+        }
+    }
+}
+'''
+error = "E0594"
+turns = [
+  { show = "Bill {200..900}, Ad", run = "let mut p = vec![Mail::Bill({200..900}), Mail::Ad]; haggle(&mut p); p" },
+  { show = "Bill {5..90}, Bill 101", run = "let mut p = vec![Mail::Bill({5..90}), Mail::Bill(101)]; haggle(&mut p); p" },
+  { show = "Key 400", run = "let mut p = vec![Mail::Key(400)]; haggle(&mut p); p" },
+  { show = "no post", run = "let mut p = vec![]; haggle(&mut p); p" },
+]
+hints = [
+  "`iter()` only lends you the letters to look at. There's another one, with the pen.",
+  "And not every bill is too high. Look at the number before you cross it out.",
+  "`for mail in pile.iter_mut()`, and in the middle: `if *n > 100 { *n = 100; }`",
+]
+par = 71
+win = "\"FINAL NOTICE,\" it mumbles, but its heart isn't in it any more."
+
+# ----------------------------------------------------------------------------- the elites
+
+[[again]]
+of = "padlock"
+enter = "It has a new job. It's in front of the canteen now, and there's a queue."
+goal = "How many minutes do you wait? On `Sunday` nobody gets in, so 99, members too. On all the other days, members don't wait at all. Everybody else waits 30 on `Friday` and 5 during the `Week`. An `_` in the brackets means: I don't care about this one. And the first arm that fits, wins."
+start = '''
+enum Day {
+    Week,
+    Friday,
+    Sunday,
+}
+
+fn wait(day: Day, member: bool) -> i32 {
+    match (day, member) {
+        (_, true) => 0,
+        (_, false) => 5,
+    }
+}
+'''
+answer = '''
+enum Day {
+    Week,
+    Friday,
+    Sunday,
+}
+
+fn wait(day: Day, member: bool) -> i32 {
+    match (day, member) {
+        (Day::Sunday, _) => 99,
+        (_, true) => 0,
+        (Day::Friday, _) => 30,
+        (Day::Week, _) => 5,
+    }
+}
+'''
+turns = [
+  { show = "Week, not a member", run = "wait(Day::Week, false)" },
+  { show = "Week, member", run = "wait(Day::Week, true)" },
+  { show = "Friday, not a member", run = "wait(Day::Friday, false)" },
+  { show = "Friday, member", run = "wait(Day::Friday, true)" },
+  { show = "Sunday, member", run = "wait(Day::Sunday, true)" },
+  { show = "Sunday, not a member", run = "wait(Day::Sunday, false)" },
+]
+hints = [
+  "Sunday beats everything, so its arm comes first.",
+  "After that, only members are special. And then there are two days left for everybody else.",
+  "`(Day::Sunday, _) => 99, (_, true) => 0, (Day::Friday, _) => 30, (Day::Week, _) => 5,`",
+]
+par = 71
+win = "It lets you past the queue. \"But don't tell anybody,\" it says, very loudly."
+
+[[again]]
+of = "padlock"
+enter = "It has three wheels with numbers on them now. It's very proud, and it tells you all of its numbers."
+goal = "Two settings open it. Either there's a 4 on the first wheel and a 1, 2 or 3 on the last one: the wheel in the middle is broken and doesn't matter. Or all three are at 0, because nobody ever changes that. Everything else stays shut. In a pattern, `1..=3` is any number from 1 to 3."
+start = '''
+fn opens(a: i32, b: i32, c: i32) -> bool {
+    match (a, b, c) {
+        (4, 0, 1) => true,
+        _ => false,
+    }
+}
+'''
+answer = '''
+fn opens(a: i32, b: i32, c: i32) -> bool {
+    match (a, b, c) {
+        (4, _, 1..=3) => true,
+        (0, 0, 0) => true,
+        _ => false,
+    }
+}
+'''
+turns = ["opens(4, {1..9}, 1)", "opens(4, {0..9}, 3)", "opens(4, 0, 4)", "opens(0, 0, 0)", "opens(0, {1..9}, 0)", "opens(5, 0, 2)", "opens(4, 5, 0)"]
+hints = [
+  "The wheel in the middle doesn't matter, so there's an `_` in its place.",
+  "`(4, _, 1..=3)` is the first setting. The second one needs an arm of its own.",
+  "`(4, _, 1..=3) => true, (0, 0, 0) => true, _ => false,`",
+]
+par = 56
+win = "Click, click, click. It's open. The door behind it was open too."
+
+[[again]]
+of = "hound"
+enter = "It sniffs at you from far away. \"Is that you?\" it asks a flowerpot."
+goal = "`far` says how many steps it still needs to `to`. It may walk in any direction, also diagonally, so it's the larger of the two distances, in `x` or in `y`. And a distance is never below zero: `.abs()` takes the minus away. From 3 steps on, it `smells` you, and that already works, once `far` is right."
+start = '''
+struct Pos {
+    x: i32,
+    y: i32,
+}
+
+impl Pos {
+    fn far(&self, to: &Pos) -> i32 {
+        to.x - self.x + to.y - self.y
+    }
+
+    fn smells(&self, to: &Pos) -> bool {
+        self.far(to) <= 3
+    }
+}
+'''
+answer = '''
+struct Pos {
+    x: i32,
+    y: i32,
+}
+
+impl Pos {
+    fn far(&self, to: &Pos) -> i32 {
+        let dx = (to.x - self.x).abs();
+        let dy = (to.y - self.y).abs();
+        dx.max(dy)
+    }
+
+    fn smells(&self, to: &Pos) -> bool {
+        self.far(to) <= 3
+    }
+}
+'''
+turns = [
+  { show = "(0, 0) to (5, 2)", run = "let (a, b) = (Pos { x: 0, y: 0 }, Pos { x: 5, y: 2 }); (a.far(&b), a.smells(&b))" },
+  { show = "(7, 3) to (4, 1)", run = "let (a, b) = (Pos { x: 7, y: 3 }, Pos { x: 4, y: 1 }); (a.far(&b), a.smells(&b))" },
+  { show = "(2, {5..9}) to (2, 1)", run = "let (a, b) = (Pos { x: 2, y: {5..9} }, Pos { x: 2, y: 1 }); (a.far(&b), a.smells(&b))" },
+  { show = "(4, 4) to (4, 4)", run = "let (a, b) = (Pos { x: 4, y: 4 }, Pos { x: 4, y: 4 }); (a.far(&b), a.smells(&b))" },
+  { show = "(1, 9) to (3, {1..5})", run = "let (a, b) = (Pos { x: 1, y: 9 }, Pos { x: 3, y: {1..5} }); (a.far(&b), a.smells(&b))" },
+]
+hints = [
+  "Work out the two distances one by one, each without its minus: `(to.x - self.x).abs()`.",
+  "The larger of two numbers is `dx.max(dy)`.",
+  "`let dx = (to.x - self.x).abs();`, the same for `dy`, and then `dx.max(dy)`",
+]
+par = 94
+win = "It has found you, three steps away. It's so happy that it runs right past you."
+
+[[again]]
+of = "hound"
+enter = "It only wants to play. It weighs as much as a piano."
+goal = "Run! `flee` says where you should stand next: one step away from the `dog`, in `x` and in `y`. If it's level with you in one of them, that one stays. But the room only goes from 0 to 9, and in a corner you have to stop. `n.clamp(0, 9)` keeps a number between those two."
+start = '''
+#[derive(Debug)]
+struct Pos {
+    x: i32,
+    y: i32,
+}
+
+impl Pos {
+    fn flee(&self, dog: &Pos) -> Pos {
+        let dx = (dog.x - self.x).signum();
+        let dy = (dog.y - self.y).signum();
+        Pos {
+            x: self.x + dx,
+            y: self.y + dy,
+        }
+    }
+}
+'''
+answer = '''
+#[derive(Debug)]
+struct Pos {
+    x: i32,
+    y: i32,
+}
+
+impl Pos {
+    fn flee(&self, dog: &Pos) -> Pos {
+        let dx = (self.x - dog.x).signum();
+        let dy = (self.y - dog.y).signum();
+        Pos {
+            x: (self.x + dx).clamp(0, 9),
+            y: (self.y + dy).clamp(0, 9),
+        }
+    }
+}
+'''
+turns = [
+  { show = "you (4, 4), it (6, 5)", run = "Pos { x: 4, y: 4 }.flee(&Pos { x: 6, y: 5 })" },
+  { show = "you (4, 4), it (1, 4)", run = "Pos { x: 4, y: 4 }.flee(&Pos { x: 1, y: 4 })" },
+  { show = "you (0, 9), it ({1..5}, 7)", run = "Pos { x: 0, y: 9 }.flee(&Pos { x: {1..5}, y: 7 })" },
+  { show = "you (8, 3), it (2, 9), 5x", run = "let h = Pos { x: 2, y: 9 }; let mut you = Pos { x: 8, y: 3 }; for _ in 0..5 { you = you.flee(&h); } you" },
+]
+hints = [
+  "Right now you're running straight into its arms. `signum()` is 1, 0 or -1, and here it points towards the dog.",
+  "Swap the two in the subtraction: `(self.x - dog.x).signum()` points away from it.",
+  "And at the end, don't go through the wall: `(self.x + dx).clamp(0, 9)`",
+]
+par = 109
+win = "You're in the corner, and it's right in front of you. It puts a very wet ball down on your foot."
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-maze"
+enter = "It has got out of the maze, and right into the cellar. Somebody has taken out some of the floor there."
+goal = "It only looks `ahead` this time, and asks you before each move. If it's `Free`, `Go`. In front of a `Wall`, turn `Right` (only a turn, not a step). And if there's a `Hole`, `Jump`: that takes it two tiles ahead, right over it."
+map = '''
+##########
+#>..o....#
+########.#
+#..o..*#.#
+#.######o#
+#...o....#
+##########
+'''
+given = '''
+enum Tile { Free, Wall, Hole }
+enum Act { Go, Right, Jump }
+'''
+start = '''
+fn think(ahead: Tile) -> Act {
+    match ahead {
+        Tile::Free => Act::Go,
+        _ => Act::Right,
+    }
+}
+'''
+answer = '''
+fn think(ahead: Tile) -> Act {
+    match ahead {
+        Tile::Free => Act::Go,
+        Tile::Hole => Act::Jump,
+        Tile::Wall => Act::Right,
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "##########\n#>..o....#\n########.#\n#..o..*#.#\n#.######o#\n#...o....#\n##########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    for _ in 0..60 {
+        match golem::here() {
+            '*' => {
+                win("It stands in front of the star and looks at its feet. All of them are still there.");
+                return;
+            }
+            'o' => {
+                lose("The golem takes a step, and then there isn't any floor. A long time later, you hear it.");
+                return;
+            }
+            _ => {}
+        }
+        let ahead = match golem::ahead() {
+            '#' => Tile::Wall,
+            'o' => Tile::Hole,
+            _ => Tile::Free,
+        };
+        match think(ahead) {
+            Act::Go => golem::step(),
+            Act::Right => golem::turn(1),
+            Act::Jump => {
+                golem::step();
+                golem::step();
+            }
+        }
+    }
+    lose("It turns around on the spot, again and again. It's a little dizzy.");
+}
+'''
+hints = [
+  "Watch where it stops getting on. What does it do in front of the first hole?",
+  "The `_` takes both, the wall and the hole. But something else should happen for each of them.",
+  "`Tile::Hole => Act::Jump, Tile::Wall => Act::Right,`",
+]
+par = 39
+win = "It stands in front of the star and looks at its feet. All of them are still there. It counts them once more."
+
+[[again]]
+of = "golem-maze"
+enter = "Somebody has put down carpets. The golem has never felt anything like it. It would like to stay on them."
+goal = "Before each move it tells you what it's standing on (`here`) and what's `ahead`. On a `Carpet`, always `Right`: it turns right and takes a step. Otherwise it goes straight on, and in front of a wall it turns `Left` (only a turn). The code doesn't look at what's under its feet."
+map = '''
+###########
+######c..*#
+###.##.####
+###c...####
+###.#######
+#>..#######
+###########
+'''
+given = '''
+enum Floor { Stone, Carpet }
+enum Tile { Wall, Free }
+enum Act { Go, Left, Right }
+'''
+start = '''
+fn think(here: Floor, ahead: Tile) -> Act {
+    match (here, ahead) {
+        (_, Tile::Free) => Act::Go,
+        (_, Tile::Wall) => Act::Left,
+    }
+}
+'''
+answer = '''
+fn think(here: Floor, ahead: Tile) -> Act {
+    match (here, ahead) {
+        (Floor::Carpet, _) => Act::Right,
+        (_, Tile::Free) => Act::Go,
+        (_, Tile::Wall) => Act::Left,
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "###########\n######c..*#\n###.##.####\n###c...####\n###.#######\n#>..#######\n###########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    for _ in 0..60 {
+        let here = match golem::here() {
+            '*' => {
+                win("It takes the star, and then it goes all the way back, just for the carpets.");
+                return;
+            }
+            'c' => Floor::Carpet,
+            _ => Floor::Stone,
+        };
+        let ahead = if golem::ahead() == '#' { Tile::Wall } else { Tile::Free };
+        match think(here, ahead) {
+            Act::Go => golem::step(),
+            Act::Left => golem::turn(3),
+            Act::Right => {
+                golem::turn(1);
+                golem::step();
+            }
+        }
+    }
+    lose("After 60 moves it's still walking around. It has missed something, down there under its feet.");
+}
+'''
+hints = [
+  "What's under its feet is more important than what's ahead. So that arm comes first.",
+  "On a carpet it doesn't matter what's ahead. You know the sign for that.",
+  "`(Floor::Carpet, _) => Act::Right,` at the very top.",
+]
+par = 59
+win = "It takes the star, and then it goes all the way back, just for the carpets."
+
+# ----------------------------------------------------------------------------- strays
+
+[[again]]
+of = "same-same"
+goal = "It'd like you to read out what's on its card. `{card:?}` prints a value with everything that's in it, but Rust has to know how to do that with a `Card`. You may add one line. Rust writes the rest itself."
+start = '''
+struct Card {
+    suit: char,
+    value: i32,
+}
+
+fn read(card: &Card) -> String {
+    format!("{card:?}")
+}
+'''
+answer = '''
+#[derive(Debug)]
+struct Card {
+    suit: char,
+    value: i32,
+}
+
+fn read(card: &Card) -> String {
+    format!("{card:?}")
+}
+'''
+error = "E0277"
+edits = 1
+turns = [
+  { show = "heart 7", run = "read(&Card { suit: '♥', value: 7 })" },
+  { show = "spade {2..10}", run = "read(&Card { suit: '♠', value: {2..10} })" },
+]
+hints = [
+  "There's a line that asks Rust to write the boring part for you. It goes right above the `struct`.",
+  "The one for `==` is called `PartialEq`. The one for `{:?}` is called `Debug`.",
+  "`#[derive(Debug)]`",
+]
+par = 35
+win = "\"Oh,\" it says. \"THAT'S what it says.\" It turns the card around and looks at the other side."
+
+[[again]]
+of = "same-same"
+goal = "New rules: two cards are the same if they have the same `value`. The suit doesn't matter any more. But `==` compares the whole card, all of its boxes. You may change one line."
+start = '''
+#[derive(PartialEq)]
+struct Card {
+    suit: char,
+    value: i32,
+}
+
+fn same(a: &Card, b: &Card) -> bool {
+    a == b
+}
+'''
+answer = '''
+#[derive(PartialEq)]
+struct Card {
+    suit: char,
+    value: i32,
+}
+
+fn same(a: &Card, b: &Card) -> bool {
+    a.value == b.value
+}
+'''
+edits = 1
+turns = [
+  { show = "heart 7, spade 7", run = "same(&Card { suit: '♥', value: 7 }, &Card { suit: '♠', value: 7 })" },
+  { show = "heart 7, heart 8", run = "same(&Card { suit: '♥', value: 7 }, &Card { suit: '♥', value: 8 })" },
+  { show = "club {2..5}, heart {6..9}", run = "same(&Card { suit: '♣', value: {2..5} }, &Card { suit: '♥', value: {6..9} })" },
+]
+hints = [
+  "You don't have to compare the cards. It's enough to compare one box of each.",
+  "With a dot you get at a box: `a.value`.",
+  "`a.value == b.value`",
+]
+par = 43
+win = "It holds up the seven of hearts and the seven of spades. \"Same same,\" it whispers, with tears in its eyes."
+
+[[again]]
+of = "teacup"
+goal = "How much is in there? `look` tells you, and you'd like to look twice, just to be sure. But whoever looks at this cup, drinks it. After the first time, it's gone. You may change one line."
+start = '''
+struct Cup {
+    tea: i32,
+}
+
+impl Cup {
+    fn look(self) -> i32 {
+        self.tea
+    }
+}
+
+fn twice(tea: i32) -> i32 {
+    let cup = Cup { tea };
+    cup.look() + cup.look()
+}
+'''
+answer = '''
+struct Cup {
+    tea: i32,
+}
+
+impl Cup {
+    fn look(&self) -> i32 {
+        self.tea
+    }
+}
+
+fn twice(tea: i32) -> i32 {
+    let cup = Cup { tea };
+    cup.look() + cup.look()
+}
+'''
+error = "E0382"
+edits = 1
+turns = ["twice(3)", "twice({4..20})", "twice(0)"]
+hints = [
+  "`self` on its own takes the whole cup, for good. It's the same as with any other value that you give away.",
+  "For looking, a borrow is enough.",
+  "`fn look(&self) -> i32 {`",
+]
+par = 55
+win = "You look twice, and both times there's tea in it. It's the best day of its life."
+
+[[again]]
+of = "teacup"
+goal = "You drink `sips` times, and each sip makes it 1 less. How much is left? `sip` gives you a new cup with less in it, and then nobody takes it. So you go on drinking from the full one. You may change one line."
+start = '''
+struct Cup {
+    tea: i32,
+}
+
+impl Cup {
+    fn sip(&self) -> Cup {
+        Cup { tea: self.tea - 1 }
+    }
+}
+
+fn drink(tea: i32, sips: i32) -> i32 {
+    let mut cup = Cup { tea };
+    for _ in 0..sips {
+        cup.sip();
+    }
+    cup.tea
+}
+'''
+answer = '''
+struct Cup {
+    tea: i32,
+}
+
+impl Cup {
+    fn sip(&self) -> Cup {
+        Cup { tea: self.tea - 1 }
+    }
+}
+
+fn drink(tea: i32, sips: i32) -> i32 {
+    let mut cup = Cup { tea };
+    for _ in 0..sips {
+        cup = cup.sip();
+    }
+    cup.tea
+}
+'''
+edits = 1
+turns = ["drink(9, 1)", "drink({10..20}, {3..8})", "drink(5, 0)", "drink(4, 4)"]
+hints = [
+  "`sip` only gets the cup to look at, so it can't change it. What does it give back?",
+  "A new cup, and it's left standing there. Take it, in place of the old one.",
+  "`cup = cup.sip();`",
+]
+par = 75
+win = "Empty. It says it always knew. But it's very warm now, and it hums."
+
+[[again]]
+of = "goose"
+goal = "Is number `n` its lucky number? The code thinks so, always. That's the same trap as with the names: `lucky` in a pattern isn't the label you already have, it's a new one, and it fits everything. An arm may have a question behind it: `_ if a == b => ...`. You may change one line."
+start = '''
+fn honk(n: i32, lucky: i32) -> bool {
+    match n {
+        lucky => true,
+        _ => false,
+    }
+}
+'''
+answer = '''
+fn honk(n: i32, lucky: i32) -> bool {
+    match n {
+        _ if n == lucky => true,
+        _ => false,
+    }
+}
+'''
+edits = 1
+turns = ["honk(7, 7)", "honk(3, 7)", "honk({10..50}, {60..90})", "honk(0, 0)"]
+hints = [
+  "In a pattern, a plain name with a small letter is always a new label.",
+  "So don't put `lucky` in the pattern, but in a question behind it.",
+  "`_ if n == lucky => true,`",
+]
+par = 31
+win = "It hisses at the 7. Then it lays one. It's made of brass, but you don't say so."
+
+[[again]]
+of = "goose"
+goal = "It used to have gold, silver and copper. Since yesterday there are pebbles in its nest too, and those are worth 0. The code says 100. Rust didn't warn anybody, because the `_` was ready for everything, also for things that nobody had thought of. You may change one line, or add one."
+start = '''
+enum Coin {
+    Gold,
+    Silver,
+    Copper,
+    Pebble,
+}
+
+fn worth(coin: Coin) -> i32 {
+    match coin {
+        Coin::Silver => 10,
+        Coin::Copper => 1,
+        _ => 100,
+    }
+}
+'''
+answer = '''
+enum Coin {
+    Gold,
+    Silver,
+    Copper,
+    Pebble,
+}
+
+fn worth(coin: Coin) -> i32 {
+    match coin {
+        Coin::Silver => 10,
+        Coin::Copper => 1,
+        Coin::Pebble => 0,
+        _ => 100,
+    }
+}
+'''
+edits = 1
+turns = ["worth(Coin::Pebble)", "worth(Coin::Gold)", "worth(Coin::Copper)", "worth(Coin::Silver)"]
+hints = [
+  "Which arm does a pebble end up in right now?",
+  "It needs one of its own, somewhere above the `_`.",
+  "`Coin::Pebble => 0,`",
+]
+par = 49
+win = "It throws the pebbles at you, one after the other. \"Worthless!\" it honks. It keeps the smallest one."
+
+[[again]]
+of = "nope-baby"
+goal = "\"o suh fing,\" it says. It wants `E0599`: that comes when you ask for something that isn't there at all, like a choice that isn't on the list. One word is enough."
+start = '''
+enum Pie {
+    Apple,
+    Plum,
+}
+
+fn nope(pie: Pie) -> i32 {
+    match pie {
+        Pie::Apple => 1,
+        Pie::Plum => 2,
+    }
+}
+'''
+answer = '''
+enum Pie {
+    Apple,
+    Plum,
+}
+
+fn nope(pie: Pie) -> i32 {
+    match pie {
+        Pie::Apple => 1,
+        Pie::Cheese => 2,
+    }
+}
+'''
+wants = "E0599"
+hints = [
+  "There's apple pie, and there's plum pie. What else is there on the list? Nothing.",
+  "So ask for one that nobody has baked.",
+  "`Pie::Cheese => 2,`",
+]
+par = 35
+win = "\"CHEESE!\" it shouts, clear as a bell. Its brother looks very surprised."
+
+[[again]]
+of = "nope-baby"
+goal = "It wants `E0308`: two things that should be of the same kind, and they aren't. All arms of a `match` have to give back the same type. Make one of them step out of line."
+start = '''
+fn nope(n: u8) -> i32 {
+    match n {
+        0 => 0,
+        1 => 10,
+        _ => 20,
+    }
+}
+'''
+answer = '''
+fn nope(n: u8) -> i32 {
+    match n {
+        0 => 0,
+        1 => "ten",
+        _ => 20,
+    }
+}
+'''
+wants = "E0308"
+hints = [
+  "They all give back a number. What if one of them gave back a word?",
+  "Something in quotation marks is a text, and an `i32` can't be a text.",
+  "`1 => \"ten\",`",
+]
+par = 27
+win = "\"ten!\" it shouts, and holds up seven fingers."
+
+[[again]]
+of = "me-first"
+enter = "It has been told that there are rules. It has asked to be first in reading them."
+goal = "Who gets how many pieces of cake? Older than 64 gets 3, older than 17 gets 2, everybody else gets 1, and with 0 years there's none yet. In this `match`, each arm has a question behind it (`n if n > 17`). And the first one is so generous that nobody gets past it. Change no line. Only put them in a better order."
+start = '''
+fn cake(age: i32) -> i32 {
+    match age {
+        n if n > 0 => 1,
+        n if n > 17 => 2,
+        n if n > 64 => 3,
+        _ => 0,
+    }
+}
+'''
+answer = '''
+fn cake(age: i32) -> i32 {
+    match age {
+        n if n > 64 => 3,
+        n if n > 17 => 2,
+        n if n > 0 => 1,
+        _ => 0,
+    }
+}
+'''
+edits = 0
+turns = ["cake({1..16})", "cake(17)", "cake({18..63})", "cake(64)", "cake({65..99})", "cake(0)"]
+hints = [
+  "Somebody who's 70 is also older than 17, and older than 0. Which question would have to come first for them?",
+  "Start with the strictest question and end with the most generous one.",
+  "64, then 17, then 0, and the `_` stays at the bottom.",
+]
+par = 43
+win = "It says that it's 70. It's six. It gets one piece, and it's first in line for it."
+
+[[again]]
+of = "me-first"
+goal = "What does a ticket cost? Friends get in for free, all of them, children too. Children pay 5, and everybody else 10. Everything's there, but the most generous arm is standing at the front again. Change no line. Only put them in a better order."
+start = '''
+enum Who {
+    Child,
+    Grown,
+}
+
+fn price(who: Who, friend: bool) -> i32 {
+    match (who, friend) {
+        (_, _) => 10,
+        (Who::Child, _) => 5,
+        (_, true) => 0,
+    }
+}
+'''
+answer = '''
+enum Who {
+    Child,
+    Grown,
+}
+
+fn price(who: Who, friend: bool) -> i32 {
+    match (who, friend) {
+        (_, true) => 0,
+        (Who::Child, _) => 5,
+        (_, _) => 10,
+    }
+}
+'''
+edits = 0
+turns = [
+  { show = "child", run = "price(Who::Child, false)" },
+  { show = "grown-up", run = "price(Who::Grown, false)" },
+  { show = "child, a friend", run = "price(Who::Child, true)" },
+  { show = "grown-up, a friend", run = "price(Who::Grown, true)" },
+]
+hints = [
+  "`(_, _)` fits everybody. Whoever stands behind it never gets a turn.",
+  "A child who's a friend fits two arms. Which of them should win?",
+  "Friends first, then children, then everybody else.",
+]
+par = 57
+win = "It pays 10, although it's a child, and although it's your friend by now. It only wanted to be first."
+
+# ----------------------------------------------------------------------------- the boss
+
+[[again]]
+of = "structopus-desk"
+enter = "\"Your form is wrong,\" it says. You haven't handed it in yet. \"All of them are wrong.\""
+goal = "A form is done when it has 3 stamps. `Open(n)` means that it has n of them so far. `stamp` puts one more on it, and with the third one it's `Done`. A form that's done stays done. And `missing` says how many it still needs."
+start = '''
+enum State {
+    Open(i32),
+    Done,
+}
+
+struct Form {
+    state: State,
+}
+
+impl Form {
+    fn stamp(&mut self) {
+        let next = match self.state {
+            State::Open(n) => n + 1,
+        };
+        self.state = State::Open(next);
+    }
+
+    fn missing(&self) -> i32 {
+        3
+    }
+}
+'''
+answer = '''
+enum State {
+    Open(i32),
+    Done,
+}
+
+struct Form {
+    state: State,
+}
+
+impl Form {
+    fn stamp(&mut self) {
+        let next = match self.state {
+            State::Open(n) => n + 1,
+            State::Done => 3,
+        };
+        self.state = if next < 3 {
+            State::Open(next)
+        } else {
+            State::Done
+        };
+    }
+
+    fn missing(&self) -> i32 {
+        match self.state {
+            State::Open(n) => 3 - n,
+            State::Done => 0,
+        }
+    }
+}
+'''
+error = "E0004"
+turns = [
+  { show = "no stamp", run = "let f = Form { state: State::Open(0) }; (f.missing(), matches!(f.state, State::Done))" },
+  { show = "one stamp", run = "let mut f = Form { state: State::Open(0) }; f.stamp(); (f.missing(), matches!(f.state, State::Done))" },
+  { show = "two stamps", run = "let mut f = Form { state: State::Open(0) }; f.stamp(); f.stamp(); (f.missing(), matches!(f.state, State::Done))" },
+  { show = "three stamps", run = "let mut f = Form { state: State::Open(0) }; for _ in 0..3 { f.stamp(); } (f.missing(), matches!(f.state, State::Done))" },
+  { show = "{5..9} stamps", run = "let mut f = Form { state: State::Open(0) }; for _ in 0..{5..9} { f.stamp(); } (f.missing(), matches!(f.state, State::Done))" },
+]
+hints = [
+  "In `stamp`, an arm is missing for forms that are done. And with 3 stamps, it shouldn't be `Open(3)`.",
+  "`State::Done => 3,` for the arm. Then an `if` decides: under 3 it's `State::Open(next)`, otherwise `State::Done`.",
+  "And `missing` opens the box: `match self.state { State::Open(n) => 3 - n, State::Done => 0 }`",
+]
+par = 115
+win = "Thump, thump, thump. It looks for a mistake, with all eight arms. There isn't any. It rolls up its sleeves."
+
+[[again]]
+of = "structopus-desk"
+enter = "\"In writing, please,\" it says, and pushes a pile of notes over the desk. \"Name of the move, one number.\""
+goal = "Make a `Move` out of a note. \"ink\" is an `Ink` with the number `n` in it, \"hug\" is a `Hug` with `n` arms, and every other word is a `Nap`. If `n` is above 5, the move is `angry`, whatever it is."
+start = '''
+#[derive(Debug)]
+enum Kind {
+    Ink(i32),
+    Hug { arms: i32 },
+    Nap,
+}
+
+#[derive(Debug)]
+struct Move {
+    kind: Kind,
+    angry: bool,
+}
+
+fn read(word: &str, n: i32) -> Move {
+    let kind = match word {
+        "ink" => Kind::Ink(n),
+        _ => Kind::Nap,
+    };
+    Move { kind }
+}
+'''
+answer = '''
+#[derive(Debug)]
+enum Kind {
+    Ink(i32),
+    Hug { arms: i32 },
+    Nap,
+}
+
+#[derive(Debug)]
+struct Move {
+    kind: Kind,
+    angry: bool,
+}
+
+fn read(word: &str, n: i32) -> Move {
+    let kind = match word {
+        "ink" => Kind::Ink(n),
+        "hug" => Kind::Hug { arms: n },
+        _ => Kind::Nap,
+    };
+    Move { kind, angry: n > 5 }
+}
+'''
+error = "E0063"
+turns = ["read(\"ink\", {1..5})", "read(\"hug\", 8)", "read(\"hug\", 5)", "read(\"tea\", 6)", "read(\"ink\", {6..9})"]
+hints = [
+  "One box of the `Move` is still empty: `angry`. And there's a word that nobody waits for yet.",
+  "`\"hug\" => Kind::Hug { arms: n },`",
+  "A question gives back `true` or `false`, so it can go right into the box: `Move { kind, angry: n > 5 }`",
+]
+par = 104
+win = "It reads its own notes. \"Hug?\" it says. \"Who has written 'hug'?\" All eight arms go behind its back."
+
+[[again]]
+of = "structopus"
+enter = "\"You may keep your shield,\" it says. \"Sign here, please.\" Then you see that it's made of paper."
+goal = """
+Your paper `shield` can take 20 in all, and a `Slap(n)` that you `Block` uses up n of that. If there isn't
+enough left for one, `Duck`. That costs you less than a torn shield. When it takes a `Nap`, `Hit` it. Only if
+less than 8 is left, use the nap to `Mend` the shield: 12 more. Keep the number up to date. You have 12 rounds.
+"""
+start = '''
+enum Arm { Slap(i32), Nap }
+enum Act { Block, Duck, Hit, Mend }
+
+struct You {
+    shield: i32,
+}
+
+impl You {
+    fn act(&mut self, arm: Arm) -> Act {
+        match arm {
+            Arm::Slap(n) => Act::Block,
+            Arm::Nap => Act::Hit,
+        }
+    }
+}
+'''
+answer = '''
+enum Arm { Slap(i32), Nap }
+enum Act { Block, Duck, Hit, Mend }
+
+struct You {
+    shield: i32,
+}
+
+impl You {
+    fn act(&mut self, arm: Arm) -> Act {
+        let left = self.shield;
+        match arm {
+            Arm::Slap(n) if n > left => {
+                Act::Duck
+            }
+            Arm::Slap(n) => {
+                self.shield -= n;
+                Act::Block
+            }
+            Arm::Nap if left < 8 => {
+                self.shield += 12;
+                Act::Mend
+            }
+            Arm::Nap => Act::Hit,
+        }
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss, mut paper) = (12, 26, 20);
+    begin(me, boss);
+    // A 0 is a nap.
+    let plans: [i32; 12] = match {0..2} {
+        0 => [7, 3, 9, 0, 3, 4, 3, 6, 0, 6, 0, 0],
+        1 => [3, 8, 5, 0, 5, 8, 8, 7, 0, 0, 0, 0],
+        _ => [7, 8, 0, 0, 6, 0, 7, 3, 4, 7, 0, 0],
+    };
+    let mut you = You { shield: 20 };
+    for (i, n) in plans.into_iter().enumerate() {
+        looks(if n == 0 { "structopus-nap" } else { "structopus" });
+        round(if n == 0 { format!("Round {}. Its eyes fall shut.", i + 1) } else { format!("Round {}. An arm comes down with {n}.", i + 1) });
+        let (arm, name) = if n == 0 { (Arm::Nap, "Nap".to_string()) } else { (Arm::Slap(n), format!("Slap({n})")) };
+        let act = you.act(arm);
+        let word = match act {
+            Act::Block => "Block",
+            Act::Duck => "Duck",
+            Act::Hit => "Hit",
+            Act::Mend => "Mend",
+        };
+        called(format!("act({name}), {paper} on the shield"), word);
+        match (n, act) {
+            (0, Act::Hit) => {
+                boss -= 6;
+                hurt_foe(6, boss.max(0), "Right between the reading glasses.");
+            }
+            (0, Act::Mend) => {
+                paper = 20.min(paper + 12);
+                say(format!("Glue, string, and a stamp. Your shield can take {paper} again."));
+            }
+            (0, _) => say("It snores. You could have used that."),
+            (_, Act::Block) if n <= paper => {
+                paper -= n;
+                boss -= 2;
+                block("You catch the arm. The paper creaks.");
+                hurt_foe(2, boss.max(0), "And you tie a knot in it.");
+            }
+            (_, Act::Block) => {
+                me -= n;
+                hurt_hero(n, me.max(0), format!("The shield could only take {paper} more. It tears."));
+            }
+            (_, Act::Duck) => {
+                me -= 3;
+                hurt_hero(3, me.max(0), "It only gets your hat. And some hair.");
+            }
+            _ => {
+                me -= n;
+                hurt_hero(n, me.max(0), "The arm gets you.");
+            }
+        }
+        if boss <= 0 {
+            win("It's tied up in its own arms, and there's a paper bow on top.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("It stamps you. \"Rejected.\" It still had {boss} health."));
+            return;
+        }
+    }
+    lose(format!("The office is closing. It still had {boss} health."));
+}
+'''
+hints = [
+  "An arm may have a question: `Arm::Slap(n) if n > self.shield => Act::Duck,`. The plain `Arm::Slap(n)` comes after it.",
+  "When you block, two things happen, so it needs curly brackets: `{ self.shield -= n; Act::Block }`",
+  "The nap works the same way: `Arm::Nap if self.shield < 8 => { self.shield += 12; Act::Mend }`, and below it `Arm::Nap => Act::Hit,`",
+]
+par = 120
+win = "It's tied up in its own arms, and there's a paper bow on top. \"Is there a form for this?\" it asks."
+
+[[again]]
+of = "structopus"
+enter = "\"To save time,\" it says, \"I'll only say it once.\""
+goal = """
+It tells you what it's doing right now. A `Slap(n)` needs `Block(n)`, `Ink` needs `Duck`, and a `Nap` wants a
+`Hit`. But it's lazy: when it does the same thing once more, it only says `Again`. And after that, `Again`.
+So your `You` has to remember what the `last` real thing was. You have 12 rounds.
+"""
+start = '''
+#[derive(Clone, Copy)]
+enum Arm { Slap(i32), Ink, Nap, Again }
+enum Act { Block(i32), Duck, Hit }
+
+struct You {
+    last: Arm,
+}
+
+impl You {
+    fn act(&mut self, arm: Arm) -> Act {
+        match arm {
+            Arm::Slap(n) => Act::Block(n),
+            Arm::Ink => Act::Duck,
+            Arm::Nap => Act::Hit,
+            Arm::Again => Act::Duck,
+        }
+    }
+}
+'''
+answer = '''
+#[derive(Clone, Copy)]
+enum Arm { Slap(i32), Ink, Nap, Again }
+enum Act { Block(i32), Duck, Hit }
+
+struct You {
+    last: Arm,
+}
+
+impl You {
+    fn act(&mut self, arm: Arm) -> Act {
+        self.last = match arm {
+            Arm::Again => self.last,
+            new => new,
+        };
+        match self.last {
+            Arm::Slap(n) => Act::Block(n),
+            Arm::Nap => Act::Hit,
+            _ => Act::Duck,
+        }
+    }
+}
+'''
+arena = '''
+#[derive(Clone, Copy, PartialEq)]
+enum Plan { Slap(i32), Ink, Nap, Again }
+
+pub fn fight() {
+    use Plan::*;
+    let (mut me, mut boss) = (14, 24);
+    begin(me, boss);
+    let plans = match {0..2} {
+        0 => [Slap(4), Again, Again, Again, Nap, Ink, Slap(7), Ink, Slap(8), Slap(4), Nap, Ink],
+        1 => [Ink, Ink, Nap, Slap(7), Again, Again, Again, Slap(8), Slap(6), Slap(7), Nap, Slap(7)],
+        _ => [Ink, Again, Slap(6), Slap(3), Ink, Nap, Nap, Slap(7), Again, Again, Again, Again],
+    };
+    let mut you = You { last: Arm::Ink };
+    let mut now = Ink;
+    for (i, said) in plans.into_iter().enumerate() {
+        if said != Again {
+            now = said;
+        }
+        looks(if now == Nap { "structopus-nap" } else { "structopus" });
+        round(match (said, now) {
+            (Again, _) => format!("Round {}. \"Again,\" it says.", i + 1),
+            (_, Slap(n)) => format!("Round {}. An arm comes down with {n}.", i + 1),
+            (_, Ink) => format!("Round {}. It takes a deep breath, and its cheeks turn blue.", i + 1),
+            _ => format!("Round {}. Its eyes fall shut.", i + 1),
+        });
+        let (arm, name) = match said {
+            Slap(n) => (Arm::Slap(n), format!("Slap({n})")),
+            Ink => (Arm::Ink, "Ink".into()),
+            Nap => (Arm::Nap, "Nap".into()),
+            Again => (Arm::Again, "Again".into()),
+        };
+        let act = you.act(arm);
+        called(format!("act({name})"), match act {
+            Act::Block(n) => format!("Block({n})"),
+            Act::Duck => "Duck".into(),
+            Act::Hit => "Hit".into(),
+        });
+        match (now, act) {
+            (Slap(n), Act::Block(m)) if n == m => {
+                boss -= 2;
+                block("You catch the arm.");
+                hurt_foe(2, boss.max(0), "And you tie a knot in it.");
+            }
+            (Slap(n), Act::Block(m)) if m > n => {
+                me -= 2;
+                hurt_hero(2, me.max(0), "You push so hard that you fall over your own shield.");
+            }
+            (Slap(n), Act::Block(m)) => {
+                let hurt = n - m.max(0);
+                me -= hurt;
+                hurt_hero(hurt, me.max(0), "Your shield was too low for that one.");
+            }
+            (Slap(n), _) => {
+                me -= n;
+                hurt_hero(n, me.max(0), format!("The same arm as before, with {n}. It gets you."));
+            }
+            (Ink, Act::Duck) => block("The ink flies over your head."),
+            (Ink, _) => {
+                me -= 4;
+                hurt_hero(4, me.max(0), "A face full of ink.");
+            }
+            (_, Act::Hit) => {
+                boss -= 5;
+                hurt_foe(5, boss.max(0), "Right between the reading glasses.");
+            }
+            _ => say("It snores. You could have hit it just now."),
+        }
+        if boss <= 0 {
+            win("\"Again?\" it asks from inside the knot. No. Not again.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("It stamps you. \"Rejected.\" It still had {boss} health."));
+            return;
+        }
+    }
+    lose(format!("The office is closing. It still had {boss} health."));
+}
+'''
+hints = [
+  "First find out what's really going on: if it says `Again`, that's `self.last`. If not, it's what it said.",
+  "And remember it for the next time. But don't ever write down an `Again`: after two of them in a row, you wouldn't know any more what it was about.",
+  "`self.last = match arm { Arm::Again => self.last, new => new };`, and then `match self.last { ... }`",
+]
+par = 117
+win = "\"Again?\" it asks from inside the knot. No. Not again."
