@@ -86,6 +86,8 @@ Look closely at who runs along: only monsters from floors that you've been to. T
 When you rest at a fire, you cook, or sleep, or somebody sits down with you. `src/campfire.rs` has six of these
 evenings. Each one is a function that gets the seconds since it began, and draws that one moment:
 
+![Soup, a flute, shadows on the wall, and a nap](images/fire.png)
+
 ```rust
 fn soup(scene: &mut Scene, t: f32)
 ```

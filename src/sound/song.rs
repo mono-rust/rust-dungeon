@@ -388,6 +388,8 @@ impl Song {
     fn walking(&self, n: usize) -> Vec<Note> {
         let mut dice = Dice::new(self.style.seed, n as u32 + 300);
         // Eight bars each: nothing much, the melody, a pause, the other melody, a pause, the first one with a new end.
+        // At the very beginning it's only four, so that you don't have to wait long for the melody.
+        let n = n + 4;
         let (part, bar, round) = (n / 8 % 6, n % 8, (n / 48) as u32);
         let half = usize::from(part == 3);
         let chord = self.style.chords[half][bar];
