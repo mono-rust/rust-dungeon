@@ -247,8 +247,8 @@ for ten minutes, it stops.
 
 There's one adventure at a time. `rust-dungeon --where` says where its file is.
 
-`F4` turns the sound off and on, also while you write code. How loud it is, and why you may hear nothing at all, is
-behind `Esc` on the map.
+`F4` turns the sound off and on, also while you write code, and `F5` only the music. How loud both are, and why you may
+hear nothing at all, is behind `Esc` on the map.
 """
 
 [[entry]]

@@ -7,7 +7,7 @@ use crate::paint::{self, bold, fg};
 use crate::parade;
 use crate::pixels::{self, Effect};
 use crate::rank;
-use crate::sound::Noise;
+use crate::sound::{Air, Noise, Tune};
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -57,6 +57,10 @@ impl Title {
 }
 
 impl Screen for Title {
+    fn air(&self, _game: &Game) -> Option<Air> {
+        Some(Tune::Title.calm())
+    }
+
     fn has_a_mark(&self) -> bool {
         true
     }

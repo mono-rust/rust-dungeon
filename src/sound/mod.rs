@@ -2,18 +2,26 @@
 //!
 //! - `synth`   makes sounds and voices out of numbers
 //! - `noises`  the list of all sounds, and what each one is made of
+//! - `band`    the musicians: harp, flute, drums
+//! - `song`    the composer: which notes they play
+//! - `music`   keeps the music going, and fades from one piece into the next
 //! - `mixer`   plays many at once, with an echo
 //! - `device`  brings them to the speaker
 //!
 //! Nothing here may ever stop the game. No speaker, no sound program, a cable that's pulled out:
 //! then it's just quiet.
 
+mod band;
 mod device;
 mod mixer;
+mod music;
 mod noises;
+mod song;
 mod synth;
 
+pub use music::Air;
 pub use noises::Noise;
+pub use song::Tune;
 pub use synth::{Mood, RATE, Throat};
 
 use mixer::Order;
@@ -62,20 +70,27 @@ pub struct Settings {
     pub on: bool,
     /// From 1 to 10.
     pub volume: u8,
+    /// The same for the music alone.
+    pub music_on: bool,
+    pub music: u8,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { on: true, volume: 7 }
+        Self { on: true, volume: 7, music_on: true, music: 5 }
     }
 }
 
-/// Plays into a list and not into a speaker: each sound with the second it starts at. That's how to
-/// check, or to film, what a whole fight sounds like.
-pub fn record(plays: &[(f32, Play)], seconds: f32) -> Vec<[f32; 2]> {
+/// Plays into a list and not into a speaker: each sound and each change of the music, with the second it starts
+/// at. That's how to check, or to film, what a whole fight sounds like.
+pub fn record(plays: &[(f32, Play)], airs: &[(f32, Option<Air>)], seconds: f32) -> Vec<[f32; 2]> {
     let (send, inbox) = channel();
-    let mut mixer = mixer::Mixer::new(inbox, RATE);
+    let clock = music::Clock::default();
+    let mut mixer = mixer::Mixer::new(inbox, RATE, clock.clone());
+    let mut composer = music::Composer::new(clock);
     let _ = send.send(Order::Volume(1.0));
+    let _ = send.send(Order::Music(part(Settings::default().music)));
+    let mut airs = airs.iter().peekable();
     let mut out = Vec::new();
     let mut left: Vec<&(f32, Play)> = plays.iter().collect();
     while (out.len() as f32) < seconds * RATE {
@@ -86,6 +101,14 @@ pub fn record(plays: &[(f32, Play)], seconds: f32) -> Vec<[f32; 2]> {
             }
             *at > now
         });
+        let mut orders = Vec::new();
+        while let Some((_, air)) = airs.next_if(|(at, _)| *at <= now) {
+            orders.extend(composer.change(*air));
+        }
+        orders.extend(composer.go_on());
+        for order in orders {
+            let _ = send.send(order);
+        }
         let mut piece = [[0.0; 2]; 256];
         mixer.fill(&mut piece);
         out.extend(piece);
@@ -96,7 +119,7 @@ pub fn record(plays: &[(f32, Play)], seconds: f32) -> Vec<[f32; 2]> {
 enum State {
     /// Nobody has asked for a speaker yet. Tests stay like this.
     Closed,
-    Open { orders: Sender<Order>, wishes: Sender<Play>, _device: device::Device },
+    Open { orders: Sender<Order>, wishes: Sender<Play>, airs: Sender<Option<Air>>, _device: device::Device },
     Broken(String),
 }
 
@@ -109,8 +132,16 @@ pub struct Speaker {
     dice: u32,
     /// The last few sounds, and when they were played.
     recent: Vec<(Noise, Instant)>,
-    /// How long the note about the volume still stays on the screen.
+    /// How long the note about the volume still stays on the screen, and whether it's about the music.
     note: f32,
+    about_music: bool,
+    /// What should be in the air, as the screens want it.
+    air: Option<Air>,
+}
+
+/// Half as loud to the ear is much less than half to the speaker.
+fn part(volume: u8) -> f32 {
+    (volume as f32 / 10.0).powf(1.5)
 }
 
 /// The same sound again within this time is left out. When a fight runs twelve times as fast, that's
@@ -121,13 +152,14 @@ impl Speaker {
     /// `file` is where the settings are kept.
     pub fn new(file: Option<PathBuf>) -> Self {
         let settings = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-        Self { settings, file, state: State::Closed, heard: None, dice: 1, recent: Vec::new(), note: 0.0 }
+        Self { settings, file, state: State::Closed, heard: None, dice: 1, recent: Vec::new(), note: 0.0, about_music: false, air: None }
     }
 
     /// Looks for a speaker. Without one the game goes on in silence.
     pub fn open(&mut self) {
         let (orders, inbox) = channel();
-        self.state = match device::open(inbox) {
+        let clock = music::Clock::default();
+        self.state = match device::open(inbox, clock.clone()) {
             Err(why) => State::Broken(why),
             Ok(device) => {
                 let (wishes, list) = channel::<Play>();
@@ -143,10 +175,33 @@ impl Speaker {
                         }
                     }
                 });
-                State::Open { orders, wishes, _device: device }
+                let (airs, list) = channel();
+                let mixer = orders.clone();
+                std::thread::spawn(move || music::compose(list, mixer, clock));
+                State::Open { orders, wishes, airs, _device: device }
             }
         };
         self.tell_volume();
+        self.tell_air();
+    }
+
+    /// What should be in the air from now on. Ask as often as you like, it only does something if that's new.
+    pub fn air(&mut self, air: Option<Air>) {
+        if self.air != air {
+            self.air = air;
+            self.tell_air();
+        }
+    }
+
+    pub fn in_the_air(&self) -> Option<Air> {
+        self.air
+    }
+
+    fn tell_air(&self) {
+        if let State::Open { airs, .. } = &self.state {
+            // Nobody writes music that nobody hears.
+            let _ = airs.send(self.air.filter(|_| self.settings.on && self.settings.music_on));
+        }
     }
 
     /// Writes down what's played from now on.
@@ -183,9 +238,8 @@ impl Speaker {
 
     fn tell_volume(&self) {
         if let State::Open { orders, .. } = &self.state {
-            // Half as loud to the ear is much less than half to the speaker.
-            let part = self.settings.volume as f32 / 10.0;
-            let _ = orders.send(Order::Volume(if self.settings.on { part.powf(1.5) } else { 0.0 }));
+            let _ = orders.send(Order::Volume(if self.settings.on { part(self.settings.volume) } else { 0.0 }));
+            let _ = orders.send(Order::Music(if self.settings.music_on { part(self.settings.music) } else { 0.0 }));
         }
     }
 
@@ -202,18 +256,33 @@ impl Speaker {
     /// On or off.
     pub fn toggle(&mut self) {
         self.settings.on = !self.settings.on;
-        self.changed();
+        self.changed(false);
+    }
+
+    /// The music alone, on or off. If everything is off, somebody who asks for music wants to hear it.
+    pub fn toggle_music(&mut self) {
+        self.settings.music_on = !(self.settings.music_on && self.settings.on);
+        self.settings.on |= self.settings.music_on;
+        self.changed(true);
+    }
+
+    pub fn turn_music(&mut self, by: i8) {
+        self.settings.music = (self.settings.music as i8 + by).clamp(1, 10) as u8;
+        (self.settings.music_on, self.settings.on) = (true, true);
+        self.changed(true);
     }
 
     pub fn turn(&mut self, by: i8) {
         self.settings.volume = (self.settings.volume as i8 + by).clamp(1, 10) as u8;
         self.settings.on = true;
-        self.changed();
+        self.changed(false);
     }
 
-    fn changed(&mut self) {
+    fn changed(&mut self, about_music: bool) {
         self.note = 1.4;
+        self.about_music = about_music;
         self.tell_volume();
+        self.tell_air();
         self.store();
         self.play(Noise::Pick);
     }
@@ -224,7 +293,7 @@ impl Speaker {
 
     /// What to show on the screen for a moment, right after you changed something.
     pub fn note(&self) -> Option<String> {
-        (self.note > 0.0).then(|| format!("sound {}", self.status()))
+        (self.note > 0.0).then(|| if self.about_music { format!("music {}", self.music_status()) } else { format!("sound {}", self.status()) })
     }
 
     /// One short line about it, for the menu.
@@ -233,6 +302,15 @@ impl Speaker {
             State::Broken(why) => why.clone(),
             _ if !self.settings.on => "off".into(),
             _ => format!("on, volume {} of 10", self.settings.volume),
+        }
+    }
+
+    /// The same for the music.
+    pub fn music_status(&self) -> String {
+        match &self.state {
+            State::Broken(why) => why.clone(),
+            _ if !self.settings.music_on || !self.settings.on => "off".into(),
+            _ => format!("on, volume {} of 10", self.settings.music),
         }
     }
 }

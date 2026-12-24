@@ -13,7 +13,7 @@ use crate::lint;
 use crate::paint::{self, bold, fg};
 use crate::pixels;
 use crate::scrap;
-use crate::sound::Noise;
+use crate::sound::{Air, Noise, Tune};
 use crate::spell::{self, Prepared};
 use crate::stage::{Blow, How, Stage};
 use crate::submit;
@@ -636,6 +636,18 @@ impl Duel {
 }
 
 impl Screen for Duel {
+    /// Something to think by. As soon as your code runs, the drums come in.
+    fn air(&self, game: &Game) -> Option<Air> {
+        let floor = game.floor().number as u32;
+        let tune = if self.fight().role == Role::Boss { Tune::Boss(floor) } else { Tune::Fight(floor) };
+        let heat = match self.phase {
+            // A golem walks. It doesn't fight.
+            Phase::Playing { .. } => if self.room.is_empty() { 1.0 } else { 0.55 },
+            _ => 0.0,
+        };
+        Some(Air { tune, heat })
+    }
+
     fn veil(&self) -> Veil {
         Veil::Circle
     }
