@@ -174,12 +174,22 @@ mod skill {
     thread_local! {
         static USED: Cell<&'static str> = const { Cell::new("") };
         static REAL: Cell<i32> = const { Cell::new(0) };
+        static SEEN: Cell<i32> = const { Cell::new(0) };
     }
 
-    /// A new round: nothing used yet, and this is how hard the blow will be.
-    pub fn get_ready(blow: i32) {
+    /// What `look()` sees: a real blow with its strength, or one that's only for show.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    pub enum Blow {
+        Real(i32),
+        Feint,
+    }
+
+    /// A new round: nothing used yet, and this is how hard the blow will be (0 is a feint), and
+    /// how hard it looks.
+    pub fn get_ready(blow: i32, seen: i32) {
         USED.set("");
         REAL.set(blow);
+        SEEN.set(seen);
     }
 
     pub fn used() -> &'static str {
@@ -192,12 +202,19 @@ mod skill {
     }
 
     pub fn peek() -> i32 {
-        REAL.get()
+        SEEN.get()
     }
 
     pub fn dig_in() -> i32 {
         USED.set("dig_in");
         0
+    }
+
+    pub fn look() -> Blow {
+        match REAL.get() {
+            0 => Blow::Feint,
+            n => Blow::Real(n),
+        }
     }
 }
 
@@ -216,9 +233,11 @@ mod ring {
         pub hidden: bool,
         /// This much of every punch does nothing.
         pub armour: i32,
+        /// Every blow looks like a 10. A 0 is a feint, and during that one punches count double.
+        pub fibs: bool,
     }
 
-    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, hidden: false, armour: 0 };
+    pub const PLAIN: Rules = Rules { me: 20, foe: 40, wild: false, hidden: false, armour: 0, fibs: false };
 
     pub fn bout(rules: Rules, blows: &[i32], turn: fn(i32, i32) -> i32) {
         let (mut me, mut foe) = (rules.me, rules.foe);
@@ -229,13 +248,16 @@ mod ring {
             let open = rules.wild && n % 3 == 0;
             round(if open {
                 format!("Round {n}. A wild swing for {blow}, and its guard is down.")
+            } else if rules.fibs {
+                format!("Round {n}. It swings with all its strength. Or does it?")
             } else if rules.hidden {
                 format!("Round {n}. You can't see what it's doing.")
             } else {
                 format!("Round {n}. It swings for {blow}.")
             });
-            let incoming = if rules.hidden { 0 } else { blow };
-            skill::get_ready(blow);
+            let feint = rules.fibs && blow == 0;
+            let incoming = if rules.hidden { 0 } else if rules.fibs { 10 } else { blow };
+            skill::get_ready(blow, if rules.fibs { 10 } else { blow });
             let given = turn(n, incoming);
             let used = skill::used();
             let show = if used.is_empty() { given.to_string() } else { format!("{given}, with {used}()") };
@@ -249,7 +271,7 @@ mod ring {
                 lose(format!("You have {strength} strength this round, and {shield} isn't between 0 and {strength}. Your arms get tangled."));
                 return;
             }
-            let punch = if used.is_empty() { (strength - shield) * if open { 3 } else { 1 } } else { 0 };
+            let punch = if used.is_empty() { (strength - shield) * if open { 3 } else if feint { 2 } else { 1 } } else { 0 };
             strength = if used == "dig_in" { 20 } else { 10 };
             if used == "dig_in" {
                 dig("You dig in and save your strength.");
@@ -258,7 +280,7 @@ mod ring {
             } else if punch > 0 {
                 let punch = punch - rules.armour;
                 foe -= punch;
-                hurt_foe(punch, foe.max(0), if open { "Right in the open guard." } else { "Your punch lands." });
+                hurt_foe(punch, foe.max(0), if open || feint { "Right in the open guard." } else { "Your punch lands." });
             }
             if foe <= 0 {
                 win("It has had enough");
@@ -276,6 +298,8 @@ mod ring {
                     win("It has had enough");
                     return;
                 }
+            } else if feint {
+                block("It stops halfway. Only a feint.");
             } else {
                 block("Your shield holds.");
             }
@@ -345,6 +369,15 @@ mod golem {
     pub fn ahead() -> char {
         WORLD.with_borrow(|w| {
             let (x, y) = next(w);
+            w.tiles.get(y).and_then(|r| r.get(x)).copied().unwrap_or('#')
+        })
+    }
+
+    /// The tile on its right-hand side.
+    pub fn beside() -> char {
+        WORLD.with_borrow(|w| {
+            let looking = World { tiles: Vec::new(), x: w.x, y: w.y, dir: (w.dir + 1) % 4, steps: 0 };
+            let (x, y) = next(&looking);
             w.tiles.get(y).and_then(|r| r.get(x)).copied().unwrap_or('#')
         })
     }

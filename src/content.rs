@@ -362,7 +362,11 @@ pub fn wardrobe() -> Result<Wardrobe, String> {
 }
 
 /// The floor files, baked into the program when it is built.
-const FILES: &[&str] = &[include_str!("../content/floor_1.toml"), include_str!("../content/floor_2.toml")];
+const FILES: &[&str] = &[
+    include_str!("../content/floor_1.toml"),
+    include_str!("../content/floor_2.toml"),
+    include_str!("../content/floor_3.toml"),
+];
 
 pub fn load() -> Result<Vec<Floor>, String> {
     FILES

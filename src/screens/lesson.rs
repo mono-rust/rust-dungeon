@@ -395,7 +395,8 @@ impl Screen for Lesson {
             }
             (Beat::Try { say, .. }, State::Trying { editor, note, solved }) => {
                 let said = paint::write(buf, body, paint::wrap(say, body.width, fg(paint::TEXT)));
-                let below = 6;
+                // The editor gets all the room that the words below it don't need.
+                let below = if let Note::Lines(lines) = note { (lines.len() as u16).clamp(1, 7) } else { 1 };
                 let high = (body.height - said - below - 1).min(editor.line_count() as u16 + 4);
                 let inner = paint::panel(
                     buf,
@@ -543,6 +544,18 @@ fn plan_watch(body: Rect, code: &str, steps: &[Step]) -> WatchPlan {
     WatchPlan { beside: code_width(code) + 2 + art_width <= body.width, art_width, art_height }
 }
 
+/// The narrowest column that's still nice to read.
+const NARROWEST: u16 = 24;
+
+/// Code, picture and words don't fit under each other.
+fn is_tall(body: Rect, code: &str, steps: &[Step], plan: &WatchPlan) -> bool {
+    let rows = code.trim_matches('\n').lines().count() as u16 + 2;
+    let words = steps.iter().map(|s| paint::wrap(&s.say, body.width, fg(paint::TEXT)).len()).max().unwrap_or(0) as u16;
+    let under = if plan.beside { rows.max(plan.art_height + 1) } else { rows + plan.art_height };
+    // A column that is too narrow is worse than a line too few.
+    under + 1 + words + 2 > body.height && code_width(code) + 2 + NARROWEST <= body.width
+}
+
 #[allow(clippy::too_many_arguments)]
 fn draw_watch(
     buf: &mut Buffer,
@@ -557,6 +570,23 @@ fn draw_watch(
     let plan = plan_watch(body, code, steps);
     let now = &steps[step];
     let wide = code_width(code);
+    if is_tall(body, code, steps, &plan) {
+        // No room under the code, so the picture and the words go next to it.
+        draw_code(buf, Rect::new(body.x, body.y, wide, body.height), code, &now.lines, None);
+        let side = Rect::new(body.x + wide + 2, body.y + 1, body.width - wide - 2, body.height - 2);
+        let used = if now.art.is_empty() { 0 } else { paint::write(buf, side, paint::picture(&now.art)) + 1 };
+        let words = voice.cut(paint::wrap(&now.say, side.width, fg(paint::TEXT)));
+        let rest = Rect { y: side.y + used, height: side.height.saturating_sub(used), ..side };
+        let used = paint::write(buf, rest, words) + 1;
+        let rest = Rect { y: rest.y + used, height: rest.height.saturating_sub(used), ..rest };
+        if let Some(prints) = prints.filter(|_| step + 1 == steps.len()) {
+            let mut lines = vec![Line::styled("It prints:", fg(paint::SOFT))];
+            lines.extend(prints.trim_end().lines().map(|l| Line::styled(l.to_string(), bold(paint::GREEN))));
+            paint::write(buf, rest, lines);
+        }
+        draw_marks(buf, body, steps.len(), step, clock);
+        return;
+    }
     let below = draw_code(buf, Rect::new(body.x, body.y, wide, 0), code, &now.lines, None);
     let art = paint::picture(&now.art);
     let mut y = if plan.beside {
@@ -577,8 +607,12 @@ fn draw_watch(
         ]);
         paint::write(buf, Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y)), vec![line]);
     }
-    // Small steps at the bottom: where you are in this piece of code.
-    let marks: String = (0..steps.len()).map(|i| if i == step { "◆ " } else { "◇ " }).collect();
+    draw_marks(buf, body, steps.len(), step, clock);
+}
+
+/// Small steps at the bottom: where you are in this piece of code.
+fn draw_marks(buf: &mut Buffer, body: Rect, steps: usize, step: usize, clock: f32) {
+    let marks: String = (0..steps).map(|i| if i == step { "◆ " } else { "◇ " }).collect();
     let glow = if (clock * 2.0).sin() > 0.0 { paint::SOFT } else { paint::FAINT };
     buf.set_string(body.right().saturating_sub(marks.chars().count() as u16), body.bottom() - 1, marks, fg(glow));
 }

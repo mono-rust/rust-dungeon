@@ -146,7 +146,9 @@ impl Scrap {
                 "mut" => How::Throw((244, 239, 226)),
                 "move" => How::Grab((248, 218, 90)),
                 "scope" => How::Over,
-                "slice" => How::Stab,
+                "slice" | "iflet" => How::Stab,
+                "struct" => How::Over,
+                "inside" => How::Grab((123, 228, 228)),
                 _ => How::Under,
             }),
             _ => None,
@@ -275,6 +277,21 @@ impl Scrap {
                 let how = self.how.unwrap_or(How::Throw((167, 107, 219)));
                 let left = left(self, foe);
                 self.stage.attack(foe, how, Blow { text: text.into(), color: paint::PURPLE, left, weight: 0.1, stopped: false })
+            }
+            Happening::Flipped { foe } => {
+                self.line = format!("{} turns a page. It wants something else now.", name(self, foe));
+                self.stage.over_foe(foe, "flip", paint::CYAN);
+                0.25
+            }
+            Happening::Taught(amount) => {
+                self.line = format!("Your blade has learned something: every swing guards {amount}.");
+                self.stage.over_hero("learned", paint::GOLD);
+                0.3
+            }
+            Happening::Breath(amount) => {
+                self.line = format!("{amount} more energy.");
+                self.stage.over_hero(format!("+{amount}"), paint::GOLD);
+                0.25
             }
             Happening::Waits { foe } => {
                 self.stage.over_foe(foe, "waits", paint::PURPLE);

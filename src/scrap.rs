@@ -28,6 +28,10 @@ pub struct Traits {
     pub grows: i32,
     /// Falls apart into two when it's half dead.
     pub splits: bool,
+    /// Every hit it takes turns a page: on to its next plan.
+    pub flips: bool,
+    /// When it gets through your guard, it hits this much harder from then on.
+    pub stamps: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -60,7 +64,7 @@ struct Kind {
     hello: &'static str,
 }
 
-const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false };
+const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0 };
 
 const KINDS: &[Kind] = &[
     Kind {
@@ -143,13 +147,34 @@ const KINDS: &[Kind] = &[
         shards: 2,
         hello: "It has one idea. It's a big one, and it needs a run-up.",
     },
+    Kind {
+        id: "flipbook",
+        name: "Flipbook",
+        count: 1,
+        hp: 28,
+        plans: &[Plan::Hit(11), Plan::Rest, Plan::Guard(9), Plan::Hit(5)],
+        traits: Traits { flips: true, ..PLAIN },
+        shards: 2,
+        hello: "Each time you hit it, it turns a page and forgets what it was about to do.",
+    },
+    Kind {
+        id: "stamp",
+        name: "Rubber Stamp",
+        count: 1,
+        hp: 30,
+        plans: &[Plan::Hit(6), Plan::Hit(8), Plan::Rest],
+        traits: Traits { stamps: 3, ..PLAIN },
+        shards: 2,
+        hello: "If it gets through your guard once, that's approved. From then on it presses harder.",
+    },
 ];
 
 /// Which small monsters live on a floor.
 pub fn mobs(floor: usize) -> &'static [&'static str] {
     match floor {
         1 => &["rat", "bat", "beetle", "shade", "leech"],
-        _ => &["beetle", "shade", "leech", "slime", "imp", "ram"],
+        2 => &["beetle", "shade", "leech", "slime", "imp", "ram"],
+        _ => &["flipbook", "stamp", "slime", "imp", "ram", "shade"],
     }
 }
 
@@ -198,6 +223,12 @@ pub fn rune_text(id: &str) -> RuneText {
         "clone" => ("clone", "Copy", "Your last move in this turn happens once more. Copies aren't cheap.", "Costs 1 instead of 2."),
         "scope" => ("{ }", "Drop", "When the turn ends, what's left of your guard drops on all of them.", "4 more damage."),
         "slice" => ("[..]", "Cut", "Cuts a third off the health it has left, right past its guard.", "Cuts off half."),
+        "struct" => ("struct", "Bundle", "Two boxes on one form: hits for 5 and guards 5. Once a turn.", "7 and 7."),
+        "impl" => ("impl", "Teach", "Your blade learns something: from now on, every swing also guards 2.", "Guards 3 with every swing."),
+        "enum" => ("enum", "Pick", "Exactly one of three, and it changes every turn: hit for 10, guard 10, or 2 more energy. Once a turn.", "13, 13, or 3 energy."),
+        "match" => ("match", "Answer", "An arm for everything. It hits: guard 8. It guards: tear that down. It winds up: stop it. It rests: 10 damage. Once a turn.", "Guard 11, and 4 more damage."),
+        "inside" => ("Hit(n)", "Unpack", "Takes the number out of its plan. If it hits for n, you guard n. If it guards n, you hit for n.", "Costs 1 instead of 2."),
+        "iflet" => ("if let", "Only when", "Only when it rests or winds up: 15 damage. Once a turn.", "20 damage."),
         _ => ("?", "Unknown", "", ""),
     };
     RuneText { key, title, what, honed }
@@ -218,6 +249,12 @@ pub enum Happening {
     Rewritten { foe: usize },
     /// It isn't allowed to act this turn.
     Waits { foe: usize },
+    /// It turned a page and has another plan now.
+    Flipped { foe: usize },
+    /// `impl`: your blade can do something new.
+    Taught(i32),
+    /// Some energy came back.
+    Breath(i32),
     Packed(String),
     NewTurn,
     Won,
@@ -245,6 +282,8 @@ pub struct Scrap {
     paid: i32,
     /// `scope` was played: this much extra falls on the foes along with your guard.
     pub falling: Option<i32>,
+    /// `impl` was played: every swing of the blade also guards this much.
+    pub taught: i32,
     pub shards: usize,
 }
 
@@ -292,6 +331,7 @@ impl Scrap {
             used_this_turn: Vec::new(),
             paid: 0,
             falling: None,
+            taught: 0,
             shards: kind.shards,
         }
     }
@@ -324,7 +364,7 @@ impl Scrap {
             Move::Blade | Move::Guard => 1,
             Move::Combo => !self.honed("fn") as i32,
             Move::Rune(id) if id == "for" => self.energy.max(1),
-            Move::Rune(id) if id == "move" || id == "clone" => 2 - self.honed(id) as i32,
+            Move::Rune(id) if ["move", "clone", "inside"].contains(&id.as_str()) => 2 - self.honed(id) as i32,
             Move::Rune(id) if id == "slice" => 2,
             Move::Rune(_) => 1,
         }
@@ -335,7 +375,7 @@ impl Scrap {
         if self.cost(m) > self.energy {
             return Some("You're out of breath for that. Space ends your turn.");
         }
-        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope"].contains(&id.as_str()));
+        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet"].contains(&id.as_str()));
         if once && self.used_this_turn.contains(m) {
             return Some("That one works once a turn.");
         }
@@ -347,6 +387,12 @@ impl Scrap {
             Move::Rune(id) if ["move", "borrow"].contains(&id.as_str()) && self.foes[foe].plan == Plan::Rest && !self.in_the_dark(foe) => {
                 Some("It's resting. There's no plan to use.")
             }
+            Move::Rune(id) if id == "inside" && matches!(self.foes[foe].plan, Plan::Rest | Plan::WindUp) && !self.in_the_dark(foe) => {
+                Some("There's no number in that plan.")
+            }
+            Move::Rune(id) if id == "iflet" && matches!(self.foes[foe].plan, Plan::Hit(_) | Plan::Guard(_)) && !self.in_the_dark(foe) => {
+                Some("It isn't resting, so nothing would happen.")
+            }
             Move::Rune(id) if id == "clone" && self.copyable().is_none() => Some("Make a move first. Then you can copy it."),
             Move::Rune(id) if id == "for" && self.energy == 0 => Some("You need some energy to whirl."),
             _ => None,
@@ -356,7 +402,7 @@ impl Scrap {
     /// The last move of this turn, if it's one that can be made again.
     fn copyable(&self) -> Option<Move> {
         let last = self.used_this_turn.last()?;
-        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope"].contains(&id.as_str()));
+        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl"].contains(&id.as_str()));
         fits.then(|| last.clone())
     }
 
@@ -376,11 +422,17 @@ impl Scrap {
         self.blade[self.swings % self.blade.len()]
     }
 
+    /// Which one of the three `enum` is this turn: hit, guard or energy.
+    fn picked(&self) -> usize {
+        (self.turn - 1) % 3
+    }
+
     /// What a move would do right now, with the numbers filled in.
     pub fn describe(&self, m: &Move, foe: usize) -> String {
         let in_the_dark = self.in_the_dark(foe);
         let foe = &self.foes[foe];
         match m {
+            Move::Blade if self.taught > 0 => format!("Hits for {}, and guards {}.", self.next_swing(), self.taught),
             Move::Blade => format!("Hits for {}.", self.next_swing()),
             Move::Guard => "Stops 5 damage this turn.".into(),
             Move::Combo => match &self.combo {
@@ -445,6 +497,44 @@ impl Scrap {
                     if more > 0 { format!("At the end, your guard + {more} drops on them.") } else { "At the end, the guard you have left drops on them.".into() }
                 }
                 "slice" => format!("Cuts {} off, right past its guard.", self.slice_of(foe.hp)),
+                "struct" if self.honed("struct") => "Hits for 7 and guards 7, in one.".into(),
+                "struct" => "Hits for 5 and guards 5, in one.".into(),
+                "impl" => format!("From now on, every swing of your blade also guards {}.", self.taught + if self.honed("impl") { 3 } else { 2 }),
+                "enum" => {
+                    let (n, energy) = if self.honed("enum") { (13, 3) } else { (10, 2) };
+                    match self.picked() {
+                        0 => format!("This turn: {n} damage. Next turn: guard."),
+                        1 => format!("This turn: guard {n}. Next turn: energy."),
+                        _ => format!("This turn: {energy} more energy. Next turn: damage."),
+                    }
+                }
+                "match" => {
+                    let more = self.honed("match") as i32;
+                    match foe.plan {
+                        _ if in_the_dark => "Whatever it plans, there's an arm for it.".into(),
+                        Plan::Hit(_) => format!("It hits, so: guard {}.", 8 + more * 3),
+                        Plan::Guard(_) if more > 0 => "It guards, so: tear that down, 4 damage.".into(),
+                        Plan::Guard(_) => "It guards, so: tear that down.".into(),
+                        Plan::WindUp if more > 0 => "It winds up, so: stop it, 4 damage.".into(),
+                        Plan::WindUp => "It winds up, so: stop it.".into(),
+                        Plan::Rest => format!("It rests, so: {} damage.", 10 + more * 4),
+                    }
+                }
+                "inside" => match foe.plan {
+                    _ if in_the_dark => "Takes out the number, whatever it is.".into(),
+                    Plan::Hit(n) => format!("There's a {n} in it: you guard {n}."),
+                    Plan::Guard(n) => format!("There's a {n} in it: you hit for {n}."),
+                    _ => "Takes the number out of its plan. Right now there's none.".into(),
+                },
+                "iflet" => {
+                    let n = if self.honed("iflet") { 20 } else { 15 };
+                    match foe.plan {
+                        _ if in_the_dark => format!("If it rests or winds up: {n} damage. If not, nothing."),
+                        Plan::Rest => format!("It rests, so: {n} damage."),
+                        Plan::WindUp => format!("It winds up, so: {n} damage."),
+                        _ => format!("Only when it rests or winds up: {n} damage."),
+                    }
+                }
                 _ => String::new(),
             },
         }
@@ -493,6 +583,9 @@ impl Scrap {
                 let damage = self.next_swing();
                 self.swings += 1;
                 self.hit(foe, damage, out);
+                if self.taught > 0 {
+                    self.raise_guard(self.taught, out);
+                }
             }
             Move::Guard => self.raise_guard(5, out),
             Move::Combo => {}
@@ -576,6 +669,50 @@ impl Scrap {
                     self.hit(foe, cut, out);
                     self.foes[foe].guard = guard;
                 }
+                "struct" => {
+                    let n = if self.honed("struct") { 7 } else { 5 } * times;
+                    self.hit(foe, n, out);
+                    self.raise_guard(n, out);
+                }
+                "impl" => {
+                    self.taught += if self.honed("impl") { 3 } else { 2 } * times;
+                    out.push(Happening::Taught(self.taught));
+                }
+                "enum" => {
+                    let (n, energy) = if self.honed("enum") { (13, 3) } else { (10, 2) };
+                    match self.picked() {
+                        0 => self.hit(foe, n * times, out),
+                        1 => self.raise_guard(n * times, out),
+                        _ => {
+                            self.energy += energy * times;
+                            out.push(Happening::Breath(energy * times));
+                        }
+                    }
+                }
+                "match" => {
+                    let more = self.honed("match") as i32;
+                    match self.foes[foe].plan {
+                        Plan::Hit(_) => self.raise_guard((8 + more * 3) * times, out),
+                        Plan::Rest => self.hit(foe, (10 + more * 4) * times, out),
+                        Plan::Guard(_) | Plan::WindUp => {
+                            self.foes[foe].plan = Plan::Rest;
+                            out.push(Happening::Waits { foe });
+                            if more > 0 || strong {
+                                self.hit(foe, 4 * times, out);
+                            }
+                        }
+                    }
+                }
+                "inside" => match self.foes[foe].plan {
+                    Plan::Hit(n) => self.raise_guard(n * times, out),
+                    Plan::Guard(n) => self.hit(foe, n * times, out),
+                    _ => {}
+                },
+                "iflet" => {
+                    if matches!(self.foes[foe].plan, Plan::Rest | Plan::WindUp) {
+                        self.hit(foe, if self.honed("iflet") { 20 } else { 15 } * times, out);
+                    }
+                }
                 _ => {}
             },
         }
@@ -614,6 +751,13 @@ impl Scrap {
             let twin = f.clone();
             self.foes.push(twin);
             out.push(Happening::Split { foe });
+        } else {
+            let f = &mut self.foes[foe];
+            if f.traits.flips && damage > blocked && f.pinned == 0 {
+                f.step += 1;
+                f.plan = f.planned();
+                out.push(Happening::Flipped { foe });
+            }
         }
     }
 
@@ -632,6 +776,9 @@ impl Scrap {
                     self.guard -= blocked;
                     self.hp -= damage - blocked;
                     out.push(Happening::HitHero { foe: i, damage: damage - blocked, blocked });
+                    if damage > blocked {
+                        self.foes[i].grown += self.foes[i].traits.stamps;
+                    }
                 }
                 Plan::Guard(amount) => {
                     self.foes[i].guard = amount;
@@ -775,6 +922,57 @@ mod tests {
         assert_eq!(s.foes.len(), 2);
     }
 
+    #[test]
+    fn a_flipbook_turns_a_page() {
+        let mut s = fight("flipbook");
+        s.foes[0].step = 0;
+        s.foes[0].plan = Plan::Hit(11);
+        let out = s.play(&Move::Blade, 0, false);
+        assert!(out.contains(&Happening::Flipped { foe: 0 }));
+        assert_eq!(s.foes[0].plan, Plan::Rest);
+        s.play(&rune("let"), 0, false);
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].plan, Plan::Rest, "a page in ink doesn't turn");
+    }
+
+    #[test]
+    fn a_stamp_presses_harder_once_it_got_through() {
+        let mut s = fight("stamp");
+        (s.foes[0].step, s.foes[0].plan) = (0, Plan::Hit(6));
+        s.play(&Move::Guard, 0, false);
+        s.play(&Move::Guard, 0, false);
+        s.end_turn();
+        assert_eq!(s.foes[0].plan, Plan::Hit(8), "stopped, so nothing is approved");
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(s.foes[0].plan, Plan::Hit(9));
+    }
+
+    #[test]
+    fn moves_of_the_third_floor() {
+        let third: Vec<(String, bool)> = ["struct", "impl", "enum", "match", "inside", "iflet"].iter().map(|r| (r.to_string(), false)).collect();
+        let mut s = Scrap::new("rat", 3, &mut Rng::new(4)).with_hero(30, 30, &[4], &third);
+        s.foes[0].hp = 100;
+        s.foes[0].plan = Plan::Hit(11);
+        assert!(s.problem_with(&rune("iflet"), 0).is_some(), "it isn't resting");
+        s.play(&rune("inside"), 0, false);
+        assert_eq!((s.guard, s.energy), (11, 1));
+        s.end_turn();
+        assert_eq!(s.hp, 30);
+        s.play(&rune("impl"), 0, false);
+        s.play(&Move::Blade, 0, false);
+        assert_eq!((s.guard, s.foes[0].hp), (2, 96));
+        s.play(&rune("enum"), 0, false);
+        assert_eq!(s.guard, 12, "the second turn is guard");
+        s.end_turn();
+        s.foes[0].plan = Plan::Rest;
+        s.play(&rune("match"), 0, false);
+        s.play(&rune("iflet"), 0, false);
+        s.play(&rune("struct"), 0, false);
+        assert_eq!((s.guard, s.foes[0].hp), (5, 96 - 10 - 15 - 5));
+        assert!(s.problem_with(&rune("inside"), 0).is_some(), "there's no number in resting");
+    }
+
     /// A player who picks any move that works, at random. If that player always wins or never
     /// wins, the choices don't matter and the scrap is dull.
     fn random_player(id: &str, runes: &[&str], seed: u64) -> Option<i32> {
@@ -870,6 +1068,11 @@ mod tests {
         for id in mobs(2) {
             cases.extend([(2, *id, LATE), (2, *id, SECOND), (2, *id, MIXED)]);
         }
+        const THIRD: &[&str] = &["struct", "impl", "enum", "match", "inside", "iflet"];
+        const BLEND: &[&str] = &["mut", "for", "borrow", "slice", "match", "inside"];
+        for id in mobs(3) {
+            cases.extend([(3, *id, SECOND), (3, *id, THIRD), (3, *id, BLEND)]);
+        }
         for (floor, id, runes) in cases {
             {
                 let results: Vec<_> = (0..8).map(|seed| careful_player(id, floor, runes, seed)).collect();
@@ -885,7 +1088,7 @@ mod tests {
 
     #[test]
     fn scraps_are_winnable_but_not_free() {
-        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram"] {
+        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp"] {
             for runes in [&["let"][..], &["let", "mut", "as", "fn", "if", "for"]] {
                 let results: Vec<Option<i32>> = (0..300).map(|seed| random_player(id, runes, seed)).collect();
                 let wins = results.iter().flatten().count();

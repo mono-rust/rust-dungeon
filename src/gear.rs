@@ -15,6 +15,7 @@ pub const SKILLS: &[(&str, &str)] = &[
     ("parry", "// parry()   all 10 up, sends it back"),
     ("peek", "// peek()    how hard it really hits"),
     ("dig_in", "// dig_in()  wait now, 20 next round"),
+    ("look", "// look()    Blow::Real(n), Blow::Feint"),
 ];
 
 /// How to get a piece, in words.
@@ -135,7 +136,8 @@ impl Game {
         for (id, text) in skills {
             fight.given += &format!("\n{text}");
             // Through a module of its own, so that a `fn parry` you write yourself wins over it.
-            fight.hidden += &format!("\nmod my_{id} {{ pub use crate::skill::{id}; }}\nuse my_{id}::*;");
+            let names = if *id == "look" { "{look, Blow}" } else { id };
+            fight.hidden += &format!("\nmod my_{id} {{ pub use crate::skill::{names}; }}\nuse my_{id}::*;");
         }
         fight
     }

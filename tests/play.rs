@@ -41,6 +41,11 @@ impl Robot {
         self.pile.tick(&mut self.game, dt);
         self.pile.draw(&self.game, &mut self.buf);
         assert!(!self.footer().contains('…'), "keys cut off: {}", self.footer());
+        // The same mark at the right edge means that something said in a fight didn't fit.
+        let edge = self.buf.area.right() - 1;
+        for y in self.buf.area.top()..self.buf.area.bottom() {
+            assert!(self.buf[(edge, y)].symbol() != "…", "cut off: {}", self.rows()[y as usize]);
+        }
     }
 
     fn press(&mut self, code: KeyCode) {
@@ -85,6 +90,13 @@ impl Robot {
         }
         self.pile.paste(code.trim());
         self.tick(0.05);
+    }
+
+    /// The words to the right of the box with the code, as one line.
+    fn words_beside(&self) -> String {
+        let beside = |r: String| r.rfind(['│', '╮', '╯']).map(|at| r[at + 3..].to_string()).unwrap_or(r);
+        let text: String = self.rows().into_iter().map(beside).collect::<Vec<_>>().join(" ");
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
     /// The code fight on the screen, found by its name and by what is still unbeaten.
@@ -251,7 +263,21 @@ fn without_marks(text: &str) -> String {
 
 /// Every word of every lesson and task must fit on the smallest screen.
 #[test]
-fn nothing_is_cut_off_in_the_smallest_window() {
+fn nothing_is_cut_off_for_whoever_picks_the_first_answer() {
+    nothing_is_cut_off(1);
+}
+
+#[test]
+fn nothing_is_cut_off_for_whoever_picks_the_second_answer() {
+    nothing_is_cut_off(2);
+}
+
+#[test]
+fn nothing_is_cut_off_for_whoever_picks_the_third_answer() {
+    nothing_is_cut_off(3);
+}
+
+fn nothing_is_cut_off(pick: usize) {
     let mut robot = Robot::new(3, 80, 24);
     let mut missing = Vec::new();
     let floors = robot.game.floors.clone();
@@ -264,7 +290,8 @@ fn nothing_is_cut_off_in_the_smallest_window() {
             for (i, beat) in lesson.beats.iter().enumerate() {
                 robot.tick(30.0);
                 let mut expect = |robot: &Robot, text: &str| {
-                    if !robot.words().contains(&without_marks(text)) {
+                    let text = &without_marks(text);
+                    if !robot.words().contains(text) && !robot.words_beside().contains(text) {
                         missing.push(format!("floor {} {} beat {}: {text:?}\n{}", floor.number, lesson.id, i + 1, robot.rows().join("\n")));
                     }
                 };
@@ -284,14 +311,18 @@ fn nothing_is_cut_off_in_the_smallest_window() {
                         for option in options {
                             expect(&robot, option);
                         }
-                        robot.press(KeyCode::Char('1'));
+                        robot.press(KeyCode::Char(char::from(b'0' + pick.min(options.len()) as u8)));
                         wait_for_truth(&mut robot);
                         if !robot.words().contains(&without_marks(right)) {
                             expect(&robot, wrong);
                         }
                     }
-                    Beat::Point { say, right, wrong, .. } => {
+                    Beat::Point { say, right, wrong, line, .. } => {
                         expect(&robot, say);
+                        // Whoever picks the first one walks down to the right line here.
+                        for _ in 1..if pick == 1 { *line } else { pick } {
+                            robot.press(KeyCode::Down);
+                        }
                         robot.press(KeyCode::Enter);
                         wait_for_truth(&mut robot);
                         if !robot.words().contains(&without_marks(right)) {
@@ -347,8 +378,8 @@ fn robot_notebook(_game: &mut Game) -> Box<dyn rust_dungeon::screens::Screen> {
 #[test]
 fn everything_at_the_forge_can_be_won() {
     let mut robot = Robot::new(8, 80, 24);
-    robot.game.enter_floor(2);
-    for _ in 0..40 {
+    robot.game.enter_floor(3);
+    for _ in 0..60 {
         robot.pile = Pile::new(rust_dungeon::screens::forge(&robot.game));
         robot.tick(0.1);
         let all: Vec<String> = robot.game.wardrobe.fights().map(|f| f.id.clone()).collect();
@@ -368,7 +399,7 @@ fn everything_at_the_forge_can_be_won() {
     let own = &robot.game.save.gear;
     let missing: Vec<_> = robot.game.wardrobe.gear.iter().filter(|g| g.puzzle.is_some() && !own.contains(&g.id)).map(|g| &g.id).collect();
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(robot.game.skills().len(), 3);
+    assert_eq!(robot.game.skills().len(), 4);
     assert_eq!(robot.game.save.hp, 30, "nothing of it makes you stronger");
 }
 
@@ -376,7 +407,7 @@ fn everything_at_the_forge_can_be_won() {
 #[test]
 fn every_stray_can_be_beaten() {
     let mut robot = Robot::new(9, 80, 24);
-    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint")] {
+    for (number, prize) in [(1, "blue-lint"), (2, "ember-lint"), (3, "stamped-lint")] {
         robot.game.enter_floor(number);
         let floor = robot.game.floors[number - 1].clone();
         for stray in floor.fights.iter().filter(|f| f.role == rust_dungeon::content::Role::Stray) {

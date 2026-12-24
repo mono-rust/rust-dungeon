@@ -858,20 +858,16 @@ impl Duel {
         self.draw_bars(buf, scene);
         // One small line: what's going on, and what your code said to it.
         let strip = Rect::new(area.x, scene.bottom(), area.width, 1);
-        for x in strip.left()..strip.right() {
-            buf[(x, strip.y)].set_bg(paint::PANEL);
-        }
         let mut spans = Vec::new();
         if let Some((call, gave)) = &self.now.1 {
-            spans.push(Span::styled(format!(" {call}"), fg(paint::CYAN)));
+            spans.push(Span::styled(call.clone(), fg(paint::CYAN)));
             spans.push(Span::styled(" gives ", fg(paint::SOFT)));
             spans.push(Span::styled(gave.clone(), bold(paint::TEXT)));
             spans.push(Span::raw("  "));
         }
         if self.now.1.as_ref().is_none_or(|(call, _)| *call != self.now.0) {
-            spans.push(Span::styled(format!(" {}", self.now.0), fg(paint::SOFT)));
+            spans.push(Span::styled(self.now.0.clone(), fg(paint::SOFT)));
         }
-        buf.set_line(strip.x, strip.y, &Line::from(spans), strip.width);
         let mut below = Rect { y: strip.bottom(), height: area.bottom() - strip.bottom(), ..area };
         if !self.turns.is_empty() {
             self.draw_turns(buf, Rect { width: 31, y: below.y + 1, height: below.height - 1, ..below });
@@ -883,6 +879,22 @@ impl Duel {
         let shown = ((t / 0.09) as usize + 1).min(lines.len());
         let lines = lines[..shown].to_vec();
         self.code().follow(buf, inner, &lines);
+        // Drawn last: when it has a lot to say, its second line covers the edge of the panel below,
+        // so that nothing on the screen has to jump.
+        let spoken = paint::wrap_spans(spans, strip.width as usize - 2);
+        let strip = Rect { height: spoken.len().min(2) as u16, ..strip };
+        for y in strip.top()..strip.bottom() {
+            for x in strip.left()..strip.right() {
+                buf[(x, y)].reset();
+                buf[(x, y)].set_bg(paint::PANEL);
+            }
+        }
+        let cut = spoken.len() > 2;
+        paint::write(buf, Rect { x: strip.x + 1, width: strip.width - 1, ..strip }, spoken);
+        if cut {
+            // Only when a player's own code has a very long answer. The test robot looks out for it.
+            buf.set_string(strip.right() - 1, strip.bottom() - 1, "…", fg(paint::SOFT));
+        }
     }
 
     /// Names and health at the top of a fight.
