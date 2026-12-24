@@ -9,7 +9,7 @@ use crate::moves::{self, smooth};
 use crate::parade::hall;
 use crate::pixels::{Rgb, Sprite, mix};
 use crate::rng::Rng;
-use crate::scene::{NIGHT, SKIN, Scene};
+use crate::scene::{NIGHT, SKIN, Scene, ZED};
 use crate::scrap;
 use crate::shade::Gaze;
 use crate::sound::{Air, Noise, Play, Speaker, Tune};
@@ -229,7 +229,6 @@ impl Scene<'_> {
     }
 }
 
-const ZED: &[(i32, i32)] = &[(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)];
 const TONE: &[(i32, i32)] = &[(1, 0), (2, 1), (1, 1), (1, 2), (0, 3), (1, 3)];
 const HEART: &[(i32, i32)] = &[(0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)];
 

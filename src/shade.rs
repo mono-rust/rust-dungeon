@@ -30,6 +30,7 @@ pub enum Gaze {
     #[default]
     Ahead,
     Left,
+    Right,
     Up,
     Shut,
 }
@@ -184,6 +185,7 @@ impl Eye {
                 return all().map(|p| (p, if p.1 == bottom { line } else { self.lid })).collect();
             }
             Gaze::Left => (-1, 0),
+            Gaze::Right => (1, 0),
             Gaze::Up => (0, -1),
         };
         let moved: Vec<(i32, i32)> = self.pupil.iter().map(|(x, y)| (x + dx, y + dy)).collect();
@@ -215,7 +217,7 @@ mod tests {
     fn a_pupil_never_leaves_its_eye() {
         for (name, sprite) in pixels::load() {
             for eye in &sprite.eyes {
-                for gaze in [Gaze::Left, Gaze::Up] {
+                for gaze in [Gaze::Left, Gaze::Right, Gaze::Up] {
                     let new = eye.look(gaze);
                     let dark = new.iter().filter(|(_, c)| *c == eye.color).count();
                     assert!(new.is_empty() || dark == eye.pupil.len(), "{name}: {gaze:?}");

@@ -298,6 +298,7 @@ impl Duel {
                 let as_wanted = spell::refused_as_wanted(self.fight(), &problems).is_some();
                 if !as_wanted {
                     game.sound.play(Noise::Fizzle);
+                    self.stage.code_refused();
                 }
                 if !new.is_empty() {
                     game.sound.play(Noise::Shard);
@@ -687,7 +688,7 @@ impl Screen for Duel {
                 return Go::Stay;
             }
             Phase::Judging(_) => return Go::Stay,
-            Phase::Write => {}
+            Phase::Write => self.stage.you_type(),
         }
         if ctrl(&key, 'r') || key.code == KeyCode::F(5) {
             self.cast(game);
@@ -760,6 +761,7 @@ impl Screen for Duel {
 
     fn paste(&mut self, text: &str) {
         if matches!(self.phase, Phase::Write) {
+            self.stage.you_type();
             self.unsaved = Some(0.0);
             match self.tab {
                 Tab::Answer => self.editor.paste(text),
@@ -777,6 +779,11 @@ impl Screen for Duel {
         // In small steps, or a fast fight would jump over its own hits.
         for _ in 0..(dt / 0.05).ceil() as usize {
             self.stage.tick((dt / (dt / 0.05).ceil()).min(0.05));
+        }
+        if matches!(self.phase, Phase::Write) && self.fight().role != Role::Golem {
+            self.stage.wait_for_you(dt);
+        } else if playing {
+            self.stage.to_arms();
         }
         self.stage.sing(&mut game.sound);
         self.room.tick(dt);

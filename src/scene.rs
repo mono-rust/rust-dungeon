@@ -11,6 +11,8 @@ use ratatui::layout::Rect;
 
 pub const NIGHT: Rgb = (16, 12, 22);
 pub const SKIN: Rgb = (234, 182, 142);
+/// The letter that comes out of sleepers.
+pub const ZED: &[(i32, i32)] = &[(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)];
 
 /// It knows how big a dot is, so nobody else has to.
 pub struct Scene<'a> {

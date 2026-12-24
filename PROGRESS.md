@@ -338,6 +338,15 @@ them are mended:
 - **The notebook has pictures.** Under "Fights" you see who it was, and it says hello when you stop at it. Under "You"
   there's a photo of you with the monsters you've beaten, and it gets fuller all the time. It needs a window of about 30 rows.
 
+## Polish: company (24 December 2026)
+
+- **The monster has something to do while you write.** It peeks at your code, looks at the ceiling, yawns after 22 seconds
+  and falls asleep after 30. The next key wakes it up. When your code doesn't compile, it giggles. You write in the air
+  with your blade, and each key leaves a bit of light there.
+- **You see how you come to a new floor.** On the first one you fall, and land on something soft that says sorry. After that you walk
+  in, and Lint's light shows what's there. At the last sentence, a pair of eyes looks at you out of the dark.
+- Seven monsters blinked with the wrong part of their face, such as their teeth.
+
 ## Ideas for later
 
 - Floors: lifetimes, smart pointers, threads.
