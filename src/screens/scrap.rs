@@ -390,7 +390,7 @@ impl Scrap {
                 0.35
             }
             Happening::StandsBy(n) => {
-                self.line = format!("Somebody waits behind the curtain. Without guard, you'll get {n} at the end.");
+                self.line = format!("Somebody waits behind the curtain. If you have no guard when your turn ends, you get {n}.");
                 self.stage.over_hero("just in case", paint::CYAN);
                 0.35
             }

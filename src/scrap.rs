@@ -255,7 +255,7 @@ const KINDS: &[Kind] = &[
         plans: &[Plan::Hit(6), Plan::Hit(9), Plan::Rest],
         traits: Traits { boos: 3, ..PLAIN },
         shards: 2,
-        hello: "The same move twice in a turn? \"BOO!\" And then it hits 3 harder.",
+        hello: "A move twice in a turn? \"BOO!\" Each time, it hits 3 harder from then on.",
     },
     Kind {
         id: "trapdoor",
@@ -265,7 +265,7 @@ const KINDS: &[Kind] = &[
         plans: &[Plan::Rest, Plan::Hit(9), Plan::Guard(8), Plan::Hit(7)],
         traits: Traits { trips: 1, ..PLAIN },
         shards: 2,
-        hello: "Once it gets through your guard, you've got 1 energy less next turn.",
+        hello: "Whenever it gets through your guard, you've got 1 energy less next turn.",
     },
 ];
 
@@ -345,7 +345,7 @@ pub fn rune_text(id: &str) -> RuneText {
         "lazy" => ("take(3)", "Drip", "Nothing now. But at the end of this turn and the next two: 5 damage. One at a time.", "7 damage."),
         "ends" => ("sum()", "Sum", "Adds up the damage you did this turn, and does it once more, up to 15. Once a turn.", "Up to 22."),
         "trait" => ("trait", "Promise", "Only a promise now. But your next turn begins with 9 guard. Once a turn.", "13 guard."),
-        "default" => ("{}", "Stand-in", "Costs nothing. If you end your turn without any guard, somebody else holds up 7 for you. Once a turn.", "11 guard."),
+        "default" => ("{}", "Stand-in", "Costs nothing. If you end your turn without any guard, you still get 7. Once a turn.", "11 guard."),
         "generic" => ("<T>", "Any size", "Fits everybody: takes off a sixth of the health it had at the start. Once a turn.", "A quarter."),
         "bound" => ("T: Hit", "Audition", "Only for those who are about to hit you: 13 damage. Once a turn.", "17 damage."),
         "dyn" => ("dyn", "Cast", "Whatever moves you've made this turn, each of them counts: 4 damage for each, this one too. Once a turn.", "5 for each move."),

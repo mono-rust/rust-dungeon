@@ -228,7 +228,7 @@ name = "Starlit scarf"
 colors = { 7 = "8fd8ff", 5 = "3a4a8c", 6 = "252f5e" }
 stars = 3
 from = "stars"
-what = "For somebody who beat every guard of the first floor without a hint, and in as few pieces as it gets."
+what = "For somebody who got all three stars from every guard of the first floor."
 
 [[gear]]
 id = "blue-lint"
@@ -506,7 +506,7 @@ name = "Gilded coat"
 colors = { 3 = "f2c84b", 4 = "a8761f", 5 = "f4efe2", 6 = "b8b2c4" }
 stars = 3
 from = "stars"
-what = "For somebody who beat every guard of the second floor without a hint, and in as few pieces as it gets."
+what = "For somebody who got all three stars from every guard of the second floor."
 
 [[gear]]
 id = "ember-lint"
@@ -857,7 +857,7 @@ name = "Robe of the head clerk"
 colors = { 3 = "6f52b8", 4 = "43317c", 5 = "f8d65a", 6 = "b8862c" }
 stars = 3
 from = "stars"
-what = "For somebody who beat every guard of the third floor without a hint, and in as few pieces as it gets."
+what = "For somebody who got all three stars from every guard of the third floor."
 
 [[gear]]
 id = "stamped-lint"
@@ -1177,7 +1177,7 @@ name = "Coat of the honest finder"
 colors = { 3 = "f4c542", 4 = "b8862c", 5 = "5596ee", 6 = "2b4892" }
 stars = 3
 from = "stars"
-what = "For somebody who beat every guard of the fourth floor without a hint, and in as few pieces as it gets."
+what = "For somebody who got all three stars from every guard of the fourth floor."
 
 [[gear]]
 id = "returned-lint"
@@ -1472,7 +1472,7 @@ name = "The head cook's whites"
 colors = { 3 = "f4efe2", 4 = "b8b2c4", 5 = "e0524d", 6 = "8c2a3e" }
 stars = 3
 from = "stars"
-what = "For somebody who beat every guard of the fifth floor without a hint, and in as few pieces as it gets."
+what = "For somebody who got all three stars from every guard of the fifth floor."
 
 [[gear]]
 id = "floury-lint"
@@ -1502,7 +1502,7 @@ role = "forge"
 name = "Paper crown"
 sprite = "anvil"
 enter = "The forge has a pair of scissors. It's very bad with them, but it's having a wonderful time."
-goal = "A crown should look like a crown when you write it down with `{}`: `[^^^]`, with one `^` for each of its `points`, and a bracket on both sides. The part for that is `Display`, and it's nearly finished. Do you remember `repeat`?"
+goal = "A crown should look like a crown when you write it down with `{}`: `[^^^]`, with one `^` for each of its `points`, and a bracket on both sides. The trait for that is `Display`. Its function is there, but all it writes is a `?`."
 given = '''
 use std::fmt::{Display, Formatter, Result};
 struct Crown { points: usize }
@@ -1527,7 +1527,7 @@ impl Display for Crown {
 }
 '''
 hints = [
-  "`write!(f, ...)` works like `println!`, only without the first bracket being empty: the text, and then what goes into its `{}`.",
+  "`write!(f, ...)` works like `println!`. The `f` comes first, then the text, and then what goes into its `{}`.",
   "`\"^\".repeat(3)` is `^^^`. How many there have to be is in `self.points`.",
   "`let all = \"^\".repeat(self.points);` and then `write!(f, \"[{all}]\")`",
 ]
@@ -1562,7 +1562,7 @@ role = "forge"
 name = "Tambourine"
 sprite = "anvil"
 enter = "Two broken ones make a whole one, says the forge. You only have to be able to add them up."
-goal = "`a + b` should work for two tambourines: the new one has the `bells` of both, but never more than 12, because there's no room for them. And it only counts as `loud` if both of them were. What `+` does is written in the part `Add`."
+goal = "`a + b` should work for two tambourines: the new one has the `bells` of both, but never more than 12, because there's no room for them. And it only counts as `loud` if both of them were. What `+` does is in the trait `Add`. Right now it just gives back the first one."
 given = '''
 use std::ops::Add;
 #[derive(Debug)]
@@ -1626,7 +1626,7 @@ role = "forge"
 name = "Rubber sword"
 sprite = "anvil"
 enter = "There's a whole chest full of them. The forge has squeezed every single one, and now it can't decide."
-goal = "`max()` finds the best one, but only if swords can be compared. For that they need four parts, and you can order them all: `#[derive(PartialEq, Eq, PartialOrd, Ord)]`. Then the fields count from the top down: the first one decides, and the next one only if it's a tie. What should decide is how far it bends, the `bend`. Only if that's the same, the `length`."
+goal = "`max()` finds the best one, but only if swords can be compared. For that they need four traits, and one line gives them all four: `#[derive(PartialEq, Eq, PartialOrd, Ord)]`. Then the fields count from the top down: the first one decides, and the next one only if it's a tie. What should decide is how far it bends, the `bend`. Only if that's the same, the `length`."
 start = '''
 struct Sword {
     length: i32,
@@ -1686,7 +1686,7 @@ role = "forge"
 name = "The soprano's helmet"
 sprite = "anvil"
 enter = "It only fits whoever is the loudest. The forge has invited everybody it knows to try out. Even the kettle came."
-goal = "`loudest` should find the loudest one in a list, in a box, because the list may be empty. Not only among hens: whoever's a `Singer` may take part. `max_by_key` works like `max`, and its note says what to go by. For now, only hens may take part, and the first one always wins."
+goal = "`loudest` should find the loudest one in a list and give it back in a box: a `Some`, or `None` if the list is empty. Not only among hens: whoever's a `Singer` may take part. `max_by_key` works like `max`, and its note (a closure) says what to go by. For now, only hens may take part, and the first one always wins."
 given = '''
 trait Singer { fn loud(&self) -> i32; }
 struct Hen { eggs: i32 }
@@ -1710,7 +1710,7 @@ fn loudest<T: Singer>(all: &[T])
 '''
 error = "E0308"
 hints = [
-  "First the door: an open place, and the condition that whoever comes in is a `Singer`.",
+  "First the top line: a type `T` that you leave open, with the condition that it's a `Singer`.",
   "`fn loudest<T: Singer>(all: &[T]) -> Option<&T>`. Inside, everybody has a `loud()`, and more you don't need to know.",
   "`all.iter().max_by_key(|s| s.loud())`",
 ]
@@ -1779,7 +1779,7 @@ name = "Costume of the lead"
 colors = { 3 = "c23a4a", 4 = "7a1f35", 5 = "f8d65b", 6 = "b8862d" }
 stars = 3
 from = "stars"
-what = "For somebody who beat every guard of the sixth floor without a hint, and in as few pieces as it gets."
+what = "For somebody who got all three stars from every guard of the sixth floor."
 
 [[gear]]
 id = "stage-lint"
@@ -1886,6 +1886,8 @@ skills = true
 enter = "It's stuffed with straw, and it takes this very seriously."
 goal = "`turn` says how much of your 10 strength goes into the shield, and the rest is your punch. `incoming` is how hard it hits. You have 20 health, it has 52, and there are 12 rounds. No tricks."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     0
 }
@@ -1913,6 +1915,8 @@ skills = true
 enter = "\"You call that a stance?\" You didn't call it anything."
 goal = "It hits so hard that a shield leaves you nothing to punch with. Send the hard ones back with `parry()`: all 10 go into the shield, and it takes its own blow. But against a soft blow, a punch does more. You have 20 health, it has 60, 9 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     incoming
 }
@@ -1945,6 +1949,8 @@ skills = true
 enter = "You don't hear it. You don't see it move. Then your ear hurts."
 goal = "You can't see its blows coming, so `incoming` is always 0. Only `peek()` tells you how hard this one really is. Some are soft, some are hard, so you'll want `parry()` too. You have 20 health, it has 62, 9 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     incoming
 }
@@ -1978,6 +1984,8 @@ skills = true
 enter = "It's a gate. It has been hit by better people than you, and it's still a gate."
 goal = "It's made of oak: the first 8 damage of every punch do nothing. `dig_in()` does nothing this round and saves all 10, so next round you have 20. Its blows are soft in odd rounds and hard in even ones. You have 20 health, it has 36, 10 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     0
 }
@@ -2010,6 +2018,8 @@ skills = true
 enter = "\"I'm going to hit you,\" it says. It always says that. Now and then it's true."
 goal = "Every time it swings as if it had all of its strength, so `incoming` is always 10, and even `peek()` falls for it. `look()` gives you what's behind it: `Blow::Real(n)` comes with n, and `Blow::Feint` is only for show. During a feint its guard is down and your punch counts double. You have 15 health, it has 90, 10 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     incoming
 }
@@ -2050,6 +2060,8 @@ skills = true
 enter = "A seal with a ball on its nose. There's a crate next to it, and it's full of teapots."
 goal = "Now and then it doesn't swing, it throws, and what comes flying goes right over any shield. `snatch()` swings your net: `Some(n)` if something was in the air, and then you've caught it and it gets it back. `None` if there wasn't. The net costs no strength. You have 12 health, it has 76, 8 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     incoming
 }
@@ -2089,6 +2101,8 @@ skills = true
 enter = "It's a tomato. It insists that it's an egg timer. Tick, tick, tick, and then it rings with its whole body."
 goal = "Most of the time it only ticks. But when it rings, 10 strength isn't enough, and `parry()` slips off. `dig_in()` lets you save up: no shield now, but 20 strength in the next round. So you'd have to know what comes next. `foresee()` gives you a `Vec` with all its blows, this one first. You have 10 health, it has 34, 10 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     incoming
 }
@@ -2129,6 +2143,8 @@ skills = true
 enter = "It doesn't say anything. It puts both hands on a wall that isn't there, and then it does exactly what you do."
 goal = "Its blow is always as hard as your last punch, and in round 1 it hasn't seen one yet. You don't get to see any of it: `incoming` is always 0. `shout()` takes a whole round, without a shield and without a punch. But in the round after that, it holds its ears: no blow, and your punch counts double. You have 10 health, it has 100, 15 rounds."
 start = '''
+// Give back your shield, 0 to 10.
+// The rest of 10 is your punch.
 fn turn(round: i32, incoming: i32) -> i32 {
     5
 }

@@ -503,6 +503,38 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
             .map(String::from),
         )
         .collect(),
+        "coat" if fight.number == 1 => [
+            "Some(Act::Duck)",
+            "Some(Act::Jump)",
+            "Some(Act::Throw)",
+            "None",
+            "self.done += 1; if self.done % 2 == 1 { Some(Act::Duck) } else { Some(Act::Jump) }",
+            "self.done += 1; if self.done % KK == 0 { Some(Act::Throw) } else if self.done % 2 == 1 { Some(Act::Duck) } else { Some(Act::Jump) }",
+            // The verse never gets longer.
+            "if self.done == self.verse { self.done = 0; return Some(Act::Throw); } self.done += 1; if self.done % 2 == 1 { Some(Act::Duck) } else { Some(Act::Jump) }",
+            // It forgets to start from above.
+            "if self.done == self.verse { self.verse += 1; self.done = 0; return Some(Act::Throw); } self.done += 1; if self.done % 2 == 0 { Some(Act::Duck) } else { Some(Act::Jump) }",
+            "if self.done == self.verse { self.verse += 1; self.done = 0; return Some(Act::Throw); } self.done += 1; Some(Act::Duck)",
+            "if self.done == self.verse { self.verse += 1; self.done = 0; return Some(Act::Throw); } self.done += 1; Some(Act::Jump)",
+            "if self.done == self.verse { self.verse += 1; return Some(Act::Throw); } self.done += 1; if self.done % 2 == 1 { Some(Act::Duck) } else { Some(Act::Jump) }",
+        ]
+        .map(String::from)
+        .into(),
+        "coat" => [
+            "None",
+            "Some(0)",
+            "Some(1)",
+            "Some(2)",
+            "Some(row.len() - 1)",
+            "(0..row.len()).max_by_key(|i| row[*i].hit())",
+            "(0..row.len()).filter(|i| row[*i].awake()).min_by_key(|i| row[*i].hit())",
+            "(0..row.len()).find(|i| row[*i].awake())",
+            "(0..row.len()).rev().find(|i| row[*i].awake())",
+            "(0..row.len()).max_by_key(|i| row[*i].hit()).filter(|i| row[*i].awake())",
+            "Some((0..row.len()).filter(|i| row[*i].awake()).max_by_key(|i| row[*i].hit()).unwrap_or(0))",
+        ]
+        .map(String::from)
+        .into(),
         "soup" if fight.number == 1 => ["Act::Lid", "Act::Fish(KK)", "Act::Fish(0)", "Act::Fish(pot.len() - 1)", "Act::Fish(pot.len() / 2)", "if pot.len() % 2 == 0 { Act::Lid } else { Act::Fish(pot.len() / 2) }"].map(String::from).into(),
         "soup" if fight.number == 2 => [
             "vec![]",
@@ -591,7 +623,7 @@ fn a_lazy_answer_beats_nobody() {
         // Everything up to where the function begins. Some want you to write its first line yourself.
         let code = if fight.start.contains("fn ") { &fight.start } else { &fight.answer };
         let open = code.rfind("fn ").and_then(|at| Some(at + code[at..].find("{\n")?)).unwrap();
-        let inner = code[..open].lines().last().unwrap().starts_with(' ');
+        let inner = code[..open].lines().rfind(|l| l.contains("fn ")).unwrap().starts_with(' ');
         let arms: String = answers.iter().enumerate().map(|(i, a)| format!("{i} => {{ {a} }}\n")).collect();
         let lazy = format!(
             "{}{{ match LAZY.load(std::sync::atomic::Ordering::Relaxed) {{ {arms} _ => unreachable!() }} }}{}\nstatic LAZY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);",
