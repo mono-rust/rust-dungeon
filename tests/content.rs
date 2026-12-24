@@ -384,6 +384,17 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
     let all: Vec<String> = match fight.id.as_str() {
         // The first one in the ring is made of straw.
         "ring-straw" => return Vec::new(),
+        "mineotaur" if fight.number == 1 => ["flying", "bag.push(flying); bag.remove(0)", "bag.push(flying); bag.remove(1)", "std::mem::replace(&mut bag[0], flying)", "bag.push(flying); bag.sort(); bag.remove(0)"].map(String::from).into(),
+        "mineotaur" if fight.number == 2 => [
+            "",
+            "bag.reverse();",
+            "let thing = bag.remove(0); bag.push(thing);",
+            "let thing = bag.pop().unwrap(); bag.insert(0, thing);",
+            "if bag[bag.len() - 1] == wants { let thing = bag.remove(bag.len() - 1); bag.insert(0, thing); }",
+            "bag.clear(); bag.push(String::from(\"fist\"));",
+        ]
+        .map(String::from)
+        .into(),
         "mineotaur" => ["bag.remove(0)", "bag.pop().unwrap_or_default()", "String::from(\"fist\")", "bag.clear(); String::from(\"torch\")"].map(String::from).into(),
         "structopus" => [
             "Act::Duck",

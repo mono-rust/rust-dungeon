@@ -1,0 +1,1312 @@
+# The other problems of the monsters on floor 2. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- move
+
+[[again]]
+of = "politest-knight"
+enter = "He has put down ten of the swords and picked up a shield. It isn't his either."
+goal = "`polish` takes your shield and hands back a shinier one. He'd like to know how many letters were on it before, so give back \"6 shield*\": the number, and then the shiny one. Right now somebody counts the letters on something that's gone already."
+given = '''
+fn polish(shield: String) -> String {
+    shield + "*"
+}
+'''
+start = '''
+fn strike(shield: String) -> String {
+    let shiny = polish(shield);
+    let before = shield.len();
+    format!("{before} {shiny}")
+}
+'''
+answer = '''
+fn strike(shield: String) -> String {
+    let before = shield.len();
+    let shiny = polish(shield);
+    format!("{before} {shiny}")
+}
+'''
+error = "E0382"
+turns = [
+  { show = "strike(\"shield\")", run = "strike(String::from(\"shield\"))" },
+  { show = "strike(\"lid\")", run = "strike(String::from(\"lid\"))" },
+  { show = "strike(\"\")", run = "strike(String::new())" },
+]
+hints = [
+  "`polish(shield)` takes it for good. After that line there's no `shield` left to count.",
+  "You still have it one line earlier.",
+  "Count first, polish later: swap the first two lines.",
+]
+par = 32
+win = "He sees his face in it. \"Good evening,\" he says to it, and waits for an answer."
+
+[[again]]
+of = "politest-knight"
+goal = "He has something in each hand and wants to swap them. Give back what's in his left hand afterwards, then a comma, then what's in his right: \"cup, sword\". But if you put the one straight into the hand with the other, he's only holding one of them."
+start = '''
+fn swap(
+    left: String,
+    right: String,
+) -> String {
+    let left = right;
+    let right = left;
+    format!("{left}, {right}")
+}
+'''
+answer = '''
+fn swap(
+    left: String,
+    right: String,
+) -> String {
+    let third = left;
+    let left = right;
+    let right = third;
+    format!("{left}, {right}")
+}
+'''
+error = "E0382"
+turns = [
+  { show = "swap(\"sword\", \"cup\")", run = "swap(String::from(\"sword\"), String::from(\"cup\"))" },
+  { show = "swap(\"a\", \"b\")", run = "swap(String::from(\"a\"), String::from(\"b\"))" },
+  { show = "swap(\"\", \"map\")", run = "swap(String::new(), String::from(\"map\"))" },
+]
+hints = [
+  "After the first line, what was in the left hand can't be reached any more. Both names speak of the same thing.",
+  "How would you do it with your own hands? You'd put one of them down for a moment.",
+  "`let third = left;` comes first, and at the end `let right = third;`",
+]
+par = 35
+win = "He bows, and drops both of them. He picks them up again, one in each hand, and now they're the wrong way round."
+
+# ----------------------------------------------------------------------------- borrow
+
+[[again]]
+of = "appraiser"
+goal = "It writes a list: each thing, and what it's worth, so \"axe 3, rope 4\". `price` works that out, and it only wants to look. But the code below tries to give it away. And you need the names again for the list."
+given = '''
+fn price(thing: &String) -> usize {
+    thing.len()
+}
+'''
+start = '''
+fn list(
+    one: String,
+    two: String,
+) -> String {
+    let a = price(one);
+    let b = price(two);
+    format!("{one} {a}, {two} {b}")
+}
+'''
+answer = '''
+fn list(
+    one: String,
+    two: String,
+) -> String {
+    let a = price(&one);
+    let b = price(&two);
+    format!("{one} {a}, {two} {b}")
+}
+'''
+error = "E0308"
+turns = [
+  { show = "list(\"axe\", \"rope\")", run = "list(String::from(\"axe\"), String::from(\"rope\"))" },
+  { show = "list(\"lantern\", \"key\")", run = "list(String::from(\"lantern\"), String::from(\"key\"))" },
+  { show = "list(\"\", \"cork\")", run = "list(String::new(), String::from(\"cork\"))" },
+]
+hints = [
+  "Look at the first line of `price`, in the brackets. It doesn't want a `String`. It wants to borrow one.",
+  "You lend something by putting a `&` in front of it.",
+  "`price(&one)` and `price(&two)`",
+]
+par = 38
+win = "It reads the list twice, and adds itself at the bottom, with a question mark."
+
+[[again]]
+of = "appraiser"
+goal = "Somebody asks how often there's a certain thing in the bag. Both are only on loan, the bag and the thing. `for item in bag { ... }` goes through the bag, and `item == what` says whether they're the same."
+start = '''
+fn count(
+    bag: &Vec<String>,
+    what: &String,
+) -> i32 {
+
+}
+'''
+answer = '''
+fn count(
+    bag: &Vec<String>,
+    what: &String,
+) -> i32 {
+    let mut found = 0;
+    for item in bag {
+        if item == what {
+            found += 1;
+        }
+    }
+    found
+}
+'''
+error = "E0308"
+turns = [
+  { show = "\"axe\" in axe rope axe", run = "count(&[\"axe\", \"rope\", \"axe\"].map(String::from).to_vec(), &String::from(\"axe\"))" },
+  { show = "\"cork\" in axe rope", run = "count(&[\"axe\", \"rope\"].map(String::from).to_vec(), &String::from(\"cork\"))" },
+  { show = "\"nail\" in {3..9} nails", run = "count(&vec![String::from(\"nail\"); {3..9}], &String::from(\"nail\"))" },
+  { show = "\"axe\" in an empty bag", run = "count(&Vec::new(), &String::from(\"axe\"))" },
+]
+hints = [
+  "Start with `let mut found = 0;`, and go through the bag.",
+  "If it's the same, there's one more: `if item == what { found += 1; }`",
+  "And `found` at the very end, left open.",
+]
+par = 44
+win = "\"Two axes,\" it notes. \"No corks.\" It seems to be worried about the corks."
+
+# ----------------------------------------------------------------------------- lend
+
+[[again]]
+of = "leaky-imp"
+enter = "This time it has brought its sister along. She has no hole. She's insufferable about it."
+goal = "Pour everything `from` the one bucket `to` the other. But there's only room for 10 in there. What doesn't fit stays where it was. You have the pen for both of them."
+start = '''
+fn pour(from: &mut i32, to: &mut i32) {
+
+}
+'''
+answer = '''
+fn pour(from: &mut i32, to: &mut i32) {
+    *to += *from;
+    *from = 0;
+    if *to > 10 {
+        *from = *to - 10;
+        *to = 10;
+    }
+}
+'''
+turns = [
+  { show = "4 into an empty one", run = "let (mut a, mut b) = (4, 0); pour(&mut a, &mut b); (a, b)" },
+  { show = "7 onto {4..9}", run = "let (mut a, mut b) = (7, {4..9}); pour(&mut a, &mut b); (a, b)" },
+  { show = "6 onto 4", run = "let (mut a, mut b) = (6, 4); pour(&mut a, &mut b); (a, b)" },
+  { show = "5 onto a full one", run = "let (mut a, mut b) = (5, 10); pour(&mut a, &mut b); (a, b)" },
+]
+hints = [
+  "`from` and `to` are borrows. `*from` is the water itself, and that's what you do your sums with.",
+  "Pour all of it over first. If there's more than 10 in there after that, take the rest back.",
+  "`*to += *from; *from = 0;` and then `if *to > 10 { *from = *to - 10; *to = 10; }`",
+]
+par = 48
+win = "Both of them are quiet for a moment. Then one says: \"You've got a hole.\" \"I KNOW.\""
+
+[[again]]
+of = "leaky-imp"
+enter = "It has told its friends about you. They're standing in a row, and all of them have a hole."
+goal = "Every bucket in the row loses 1. An empty one stays empty, though: no bucket goes below 0. `iter_mut()` hands you one after the other, each of them with the pen. Down there somebody only got them to look at."
+start = '''
+fn leak(row: &mut Vec<i32>) {
+    for water in row.iter() {
+        water -= 1;
+    }
+}
+'''
+answer = '''
+fn leak(row: &mut Vec<i32>) {
+    for water in row.iter_mut() {
+        if *water > 0 {
+            *water -= 1;
+        }
+    }
+}
+'''
+error = "E0368"
+turns = [
+  { show = "3, 5, 9", run = "let mut row = vec![3, 5, 9]; leak(&mut row); row" },
+  { show = "1, 0, {4..20}", run = "let mut row = vec![1, 0, {4..20}]; leak(&mut row); row" },
+  { show = "2, 1, three times", run = "let mut row = vec![2, 1]; for _ in 0..3 { leak(&mut row); } row" },
+  { show = "no buckets", run = "let mut row = vec![]; leak(&mut row); row" },
+]
+hints = [
+  "`water` isn't the number, it's a borrow of it. The number itself is `*water`.",
+  "`row.iter()` only lets you look. With the pen, it's `row.iter_mut()`.",
+  "`for water in row.iter_mut() { if *water > 0 { *water -= 1; } }`",
+]
+par = 36
+win = "Drip, drip, drip, in three voices. It nearly sounds like music."
+
+# ----------------------------------------------------------------------------- clone
+
+[[again]]
+of = "mirror"
+enter = "It has brought more mirrors. A whole corridor of them. You're in all of them, and it still has better hair."
+goal = "Your `face` should be in every mirror, and there are `mirrors` of them. Give back a list with that many faces. You only borrowed the one that you have, so each mirror needs one of its own."
+start = '''
+fn hall(
+    face: &String,
+    mirrors: i32,
+) -> Vec<String> {
+    let mut faces = vec![];
+    for _ in 0..mirrors {
+        faces.push(face);
+    }
+    faces
+}
+'''
+answer = '''
+fn hall(
+    face: &String,
+    mirrors: i32,
+) -> Vec<String> {
+    let mut faces = vec![];
+    for _ in 0..mirrors {
+        faces.push(face.clone());
+    }
+    faces
+}
+'''
+error = "E0308"
+turns = [
+  { show = "hall(\"o_o\", 3)", run = "hall(&String::from(\"o_o\"), 3)" },
+  { show = "hall(\"^^\", {4..7})", run = "hall(&String::from(\"^^\"), {4..7})" },
+  { show = "hall(\"o_o\", 0)", run = "hall(&String::from(\"o_o\"), 0)" },
+]
+hints = [
+  "The list promises to hold real `String`s, and the code puts a borrowed one into it.",
+  "Each time around you need a new face that's the same as the old one.",
+  "`faces.push(face.clone());`",
+]
+par = 48
+win = "In the last mirror, your face winks at you. You didn't."
+
+[[again]]
+of = "mirror"
+goal = "It wants a photo of your `team`, and after that, it pushes itself into the row (it's number 99). Give back both: how it was before, and how it is now. The code takes the photo by handing over the whole team, and then there's nobody left to push into."
+start = '''
+fn photo(mut team: Vec<i32>)
+    -> (Vec<i32>, Vec<i32>)
+{
+    let before = team;
+    team.push(99);
+    (before, team)
+}
+'''
+answer = '''
+fn photo(mut team: Vec<i32>)
+    -> (Vec<i32>, Vec<i32>)
+{
+    let before = team.clone();
+    team.push(99);
+    (before, team)
+}
+'''
+error = "E0382"
+turns = [
+  { show = "team of 1, 2, 3", run = "photo(vec![1, 2, 3])" },
+  { show = "team of {4..9}", run = "photo(vec![{4..9}])" },
+  { show = "nobody", run = "photo(vec![])" },
+]
+hints = [
+  "`let before = team;` isn't a photo. That's the team itself, moved to another name.",
+  "A photo looks the same, but it's a thing of its own. It doesn't change when the team does.",
+  "`let before = team.clone();`",
+]
+par = 46
+win = "On the photo there's one of you too few. In the row there's one too many. It's very pleased."
+
+# ----------------------------------------------------------------------------- scope
+
+[[again]]
+of = "dangler"
+enter = "It has tied a bell to its string. If you pull on it, something happens, two floors up."
+goal = "How loud is it upstairs? Pulled harder than 3, the bell rings twice as loud as the `pull`. Otherwise just as loud. And the echo makes it 1 louder in the end. The label `loud` is made in the right places, but in both of them the light goes out."
+start = '''
+fn ring(pull: i32) -> i32 {
+    if pull > 3 {
+        let loud = pull * 2;
+    } else {
+        let loud = pull;
+    }
+    loud + 1
+}
+'''
+answer = '''
+fn ring(pull: i32) -> i32 {
+    let loud = if pull > 3 {
+        pull * 2
+    } else {
+        pull
+    };
+    loud + 1
+}
+'''
+error = "E0425"
+turns = ["ring(2)", "ring(3)", "ring(4)", "ring({5..30})"]
+hints = [
+  "A label only lives until the next `}`. Both of these are gone before the last line.",
+  "Make `loud` one step further out, in front of the `if`.",
+  "An `if` gives back a value: `let loud = if pull > 3 { pull * 2 } else { pull };`",
+]
+par = 31
+win = "Two floors up, somebody shouts \"COMING!\" Nobody comes."
+
+[[again]]
+of = "dangler"
+goal = "The end of the string hangs on a `hook`. But the hook is in a room of its own, and when you leave that room, it's gone, and the string leads into the dark. Let the hook be somewhere where it's still there in the last line."
+start = '''
+fn hang(knot: i32) -> i32 {
+    let end;
+    {
+        let hook = knot * 3;
+        end = &hook;
+    }
+    *end + 1
+}
+'''
+answer = '''
+fn hang(knot: i32) -> i32 {
+    let end;
+    let hook = knot * 3;
+    {
+        end = &hook;
+    }
+    *end + 1
+}
+'''
+error = "E0597"
+turns = ["hang(1)", "hang({2..9})", "hang(0)"]
+hints = [
+  "`end` lives longer than `hook`, and `end` is only a string to it.",
+  "Which `}` turns off the light on `hook`? It has to be made outside of it.",
+  "Move `let hook = knot * 3;` out of the inner brackets. Or take the inner brackets away.",
+]
+par = 32
+win = "It swings back and forth, very content. The hook holds. You hear a bell."
+
+# ----------------------------------------------------------------------------- slice
+
+[[again]]
+of = "mumbler"
+enter = "\"Mhm 4 8 15 mhm,\" it says. It has started mumbling in numbers."
+goal = "The first number and the last one are only throat-clearing. What it means is in between. Hand back a window on that. There are always at least two numbers."
+start = '''
+fn between(mumble: &[i32]) -> &[i32] {
+
+}
+'''
+answer = '''
+fn between(mumble: &[i32]) -> &[i32] {
+    &mumble[1..mumble.len() - 1]
+}
+'''
+error = "E0308"
+turns = [
+  "between(&[0, 4, 8, 0])",
+  "between(&[1, {5..9}, {5..9}, 7, 1])",
+  "between(&[9, 9])",
+]
+hints = [
+  "A window works on a list just as on a text: `&mumble[from..to]`.",
+  "The place numbers start at 0, so the second one is at place 1. And the place after `..` isn't part of it any more.",
+  "`&mumble[1..mumble.len() - 1]`",
+]
+par = 30
+win = "\"Four, eight,\" it says, loud and clear. Then it's startled by itself, and mumbles for the rest of the day."
+
+[[again]]
+of = "mumbler"
+goal = "This time it mumbles first and says the word at the very end. It's `long` letters long, but nobody knows how much mumbling comes before it. The window sits at the wrong end."
+start = '''
+fn listen(
+    mumble: &str,
+    long: usize,
+) -> &str {
+    &mumble[..long]
+}
+'''
+answer = '''
+fn listen(
+    mumble: &str,
+    long: usize,
+) -> &str {
+    &mumble[mumble.len() - long..]
+}
+'''
+turns = ["listen(\"mhrmOPEN\", 4)", "listen(\"hmSESAME\", 6)", "listen(\"RUST\", 4)", "listen(\"mblmbl\", 0)"]
+hints = [
+  "`[..4]` is the first four letters. If you leave out the number behind the dots, it goes on to the end: `[4..]`.",
+  "Where does the word start? If it's 4 long, then 4 letters before the end.",
+  "`&mumble[mumble.len() - long..]`",
+]
+par = 30
+win = "It has said everything it wanted to say. It nods at you, and mumbles on, just for fun."
+
+# ----------------------------------------------------------------------------- the elites
+
+[[again]]
+of = "scribe"
+goal = "For each number below 0 on the page, write the same number without the minus at the very end. From -3 and 5 you get -3, 5 and 3. But one hand is still reading the list while the other one makes it longer, and Rust won't have it."
+start = '''
+fn tidy(page: &mut Vec<i32>) {
+    for n in page.iter() {
+        if *n < 0 {
+            page.push(-*n);
+        }
+    }
+}
+'''
+answer = '''
+fn tidy(page: &mut Vec<i32>) {
+    let mut more = vec![];
+    for n in page.iter() {
+        if *n < 0 {
+            more.push(-*n);
+        }
+    }
+    for n in more {
+        page.push(n);
+    }
+}
+'''
+error = "E0502"
+turns = [
+  { show = "-3, 5", run = "let mut p = vec![-3, 5]; tidy(&mut p); p" },
+  { show = "1, 2", run = "let mut p = vec![1, 2]; tidy(&mut p); p" },
+  { show = "-1, -{2..9}, 0", run = "let mut p = vec![-1, -{2..9}, 0]; tidy(&mut p); p" },
+  { show = "nothing on it", run = "let mut p = vec![]; tidy(&mut p); p" },
+]
+hints = [
+  "First read all of it, then write. So the new numbers need a place where they can wait.",
+  "Push them into a list of your own, `more`. When the first loop is done, nobody's reading any more.",
+  "`let mut more = vec![];` on top, `more.push(-*n);` in the loop, and after it: `for n in more { page.push(n); }`",
+]
+par = 61
+win = "The left hand waits until the right one has finished. They look at each other. They've never met."
+
+[[again]]
+of = "scribe"
+goal = "Swap the first number on the page with the last one. The spell takes a pen in each hand, one for the first and one for the last. But there's only one page, and so only one pen. Places have numbers, though, and you may have as many of those as you like. There's always at least one number."
+start = '''
+fn swap(page: &mut Vec<i32>) {
+    let first = &mut page[0];
+    let end = page.len() - 1;
+    let last = &mut page[end];
+    let ink = *first;
+    *first = *last;
+    *last = ink;
+}
+'''
+answer = '''
+fn swap(page: &mut Vec<i32>) {
+    let end = page.len() - 1;
+    let ink = page[0];
+    page[0] = page[end];
+    page[end] = ink;
+}
+'''
+error = "E0499"
+turns = [
+  { show = "1, 2, 3", run = "let mut p = vec![1, 2, 3]; swap(&mut p); p" },
+  { show = "{2..9}, 40", run = "let mut p = vec![{2..9}, 40]; swap(&mut p); p" },
+  { show = "7", run = "let mut p = vec![7]; swap(&mut p); p" },
+  { show = "1, 2, 3, 4, twice", run = "let mut p = vec![1, 2, 3, 4]; swap(&mut p); swap(&mut p); p" },
+]
+hints = [
+  "You don't need to hold on to `&mut page[0]`. You can write `page[0]` every time.",
+  "One of the two numbers has to wait somewhere while the other one takes its place: `let ink = page[0];`",
+  "`page[0] = page[end];` and then `page[end] = ink;`. There's also `page.swap(0, end)`, which does it all.",
+]
+par = 50
+win = "One quill, one page, and nobody bumps into anybody. The ink on the floor begins to dry."
+
+[[again]]
+of = "hoarder"
+goal = "You may take everything from the `pile` whose name is longer than 4 letters. Really take it, that is. The code only looks at the things and wants to put looks into your bag. And no `clone`, it would notice."
+start = '''
+fn take(pile: Vec<String>) -> Vec<String> {
+    let mut bag = vec![];
+    for thing in &pile {
+        if thing.len() > 4 {
+            bag.push(thing);
+        }
+    }
+    bag
+}
+'''
+answer = '''
+fn take(pile: Vec<String>) -> Vec<String> {
+    let mut bag = vec![];
+    for thing in pile {
+        if thing.len() > 4 {
+            bag.push(thing);
+        }
+    }
+    bag
+}
+'''
+error = "E0308"
+ban = ["clone", "to_string", "to_owned"]
+turns = [
+  { show = "[\"axe\", \"lantern\"]", run = "take(vec![String::from(\"axe\"), String::from(\"lantern\")])" },
+  { show = "[\"rope\", \"spoon\"]", run = "take(vec![String::from(\"rope\"), String::from(\"spoon\")])" },
+  { show = "[\"a\", \"b\"]", run = "take(vec![String::from(\"a\"), String::from(\"b\")])" },
+  { show = "{2..5} teapots", run = "take(vec![String::from(\"teapot\"); {2..5}])" },
+]
+hints = [
+  "The function promises a bag full of `String`s. What does the loop hand you, though?",
+  "`for thing in &pile` lends you one thing after the other. `for thing in pile` gives them to you.",
+  "Take away the `&` in front of `pile`.",
+]
+par = 49
+win = "It lets go of the teapot last, one finger at a time."
+
+[[again]]
+of = "hoarder"
+enter = "\"You can have something,\" it says, \"if you put something else in its place.\" There must not be a gap. It can't bear gaps."
+goal = "Take the thing at place `at` out of its pile, put the `new` one there, and give back the old one. The code tries to take it by just saying its name. `pile.remove(at)` really takes it out, and `pile.insert(at, new)` puts something there. No `clone`."
+start = '''
+fn trade(
+    pile: &mut Vec<String>,
+    at: usize,
+    new: String,
+) -> String {
+    let old = pile[at];
+    pile[at] = new;
+    old
+}
+'''
+answer = '''
+fn trade(
+    pile: &mut Vec<String>,
+    at: usize,
+    new: String,
+) -> String {
+    let old = pile.remove(at);
+    pile.insert(at, new);
+    old
+}
+'''
+error = "E0507"
+ban = ["clone", "to_string", "to_owned"]
+turns = [
+  { show = "axe rope, 0, \"cork\"", run = "let mut p = [\"axe\", \"rope\"].map(String::from).to_vec(); let o = trade(&mut p, 0, String::from(\"cork\")); (o, p)" },
+  { show = "axe rope nail, 1, \"key\"", run = "let mut p = [\"axe\", \"rope\", \"nail\"].map(String::from).to_vec(); let o = trade(&mut p, 1, String::from(\"key\")); (o, p)" },
+  { show = "lamp, 0, \"lamp\"", run = "let mut p = vec![String::from(\"lamp\")]; let o = trade(&mut p, 0, String::from(\"lamp\")); (o, p)" },
+]
+hints = [
+  "`pile[at]` is only for looking at it, because the pile still owns the thing.",
+  "Take it out, put the new one in the same place, and hand over the old one.",
+  "`let old = pile.remove(at);` and `pile.insert(at, new);`",
+]
+par = 45
+win = "It counts. The number's the same as before. It breathes out, for the first time since you came in."
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-keys"
+enter = "Somebody has built three doors into one corridor, each right behind the last. The golem doesn't ask why. It never does."
+goal = "Three blue doors, and three blue keys. `grab()` picks up the key it's standing on, and `open(key)` puts it into the door ahead, where it stays. The plan below picks up one key and then opens doors with it, all three."
+map = '''
+##########
+#>aAaAaA*#
+##########
+'''
+start = '''
+fn walk() {
+    go(1);
+    let key = grab();
+    for _ in 0..3 {
+        open(key);
+        go(2);
+    }
+}
+'''
+answer = '''
+fn walk() {
+    go(1);
+    for _ in 0..3 {
+        let key = grab();
+        open(key);
+        go(2);
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "##########\n#>aAaAaA*#\n##########";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    walk();
+    golem::check();
+    win("Clack, clack, clack. It would like to go back and do it again.");
+}
+'''
+error = "E0382"
+hints = [
+  "After the first time around, the key is in the door. The second time, there's nothing in its hand.",
+  "After `go(2)` it's standing on the next key. It only has to pick it up.",
+  "Move `let key = grab();` into the loop, right at its top.",
+]
+par = 36
+win = "Clack, clack, clack. It would like to go back and do it again. You don't let it."
+
+[[again]]
+of = "golem-keys"
+enter = "Three doors around a corner, and only one key. The golem has been counting for a week, and it always comes to the same thing."
+goal = "These locks have manners: `open(key)` opens the door ahead and hands the key back to you. So one is enough, as long as somebody catches it. Three doors, and behind each of them it goes right."
+map = '''
+######
+#>aA.#
+####A#
+##*A.#
+######
+'''
+given = '''
+// let key = grab();
+// let key = open(key);
+// go(1); left(); right();
+'''
+hidden = '''
+struct Key(char);
+fn grab() -> Key {
+    let tile = golem::here();
+    if tile != 'a' && tile != 'b' {
+        stage::lose("The golem grabs a handful of nothing. There's no key on this tile.");
+        stage::stop();
+    }
+    golem::put('.');
+    Key(tile)
+}
+fn open(key: Key) -> Key {
+    let door = golem::ahead();
+    if door != 'A' && door != 'B' {
+        stage::lose("The golem tries to unlock the air in front of it.");
+        stage::stop();
+    }
+    golem::put_ahead('.');
+    key
+}
+fn go(steps: i32) {
+    for _ in 0..steps {
+        golem::step();
+    }
+}
+fn right() {
+    golem::turn(1);
+}
+fn left() {
+    golem::turn(3);
+}
+'''
+start = '''
+fn walk() {
+    go(1);
+    let key = grab();
+    for _ in 0..3 {
+        open(key);
+        go(2);
+        right();
+    }
+}
+'''
+answer = '''
+fn walk() {
+    go(1);
+    let mut key = grab();
+    for _ in 0..3 {
+        key = open(key);
+        go(2);
+        right();
+    }
+}
+'''
+arena = '''
+const ROOM: &str = "######\n#>aA.#\n####A#\n##*A.#\n######";
+
+pub fn fight() {
+    golem::enter(ROOM);
+    walk();
+    golem::check();
+    win("It still has the key. It puts it back where it found it.");
+}
+'''
+error = "E0382"
+hints = [
+  "`open` gives the key back, but nobody holds out a hand.",
+  "Put what comes back under the old name, so that it's there the next time around: `key = open(key);`",
+  "And a label that gets something new each time needs a `mut`: `let mut key = grab();`",
+]
+par = 43
+win = "It still has the key. It puts it back exactly where it found it. Manners are catching."
+
+# ----------------------------------------------------------------------------- strays
+
+[[again]]
+of = "boo"
+goal = "Say how many `things` there are and how many letters they have in all: \"2 things, 7 letters\". But the loop takes the whole list apart, and after that there's nothing left to count. You may change one line, and no `clone`."
+start = '''
+fn sum(things: Vec<String>) -> String {
+    let mut n = 0;
+    for thing in things {
+        n += thing.len();
+    }
+    let all = things.len();
+    format!("{all} things, {n} letters")
+}
+'''
+answer = '''
+fn sum(things: Vec<String>) -> String {
+    let mut n = 0;
+    for thing in &things {
+        n += thing.len();
+    }
+    let all = things.len();
+    format!("{all} things, {n} letters")
+}
+'''
+error = "E0382"
+edits = 1
+ban = ["clone"]
+turns = [
+  { show = "[\"axe\", \"rope\"]", run = "sum(vec![String::from(\"axe\"), String::from(\"rope\")])" },
+  { show = "{3..9} corks", run = "sum(vec![String::from(\"cork\"); {3..9}])" },
+  { show = "[] (empty)", run = "sum(Vec::new())" },
+]
+hints = [
+  "`for thing in things` gives each thing to the loop, and the loop doesn't give them back.",
+  "Looking would be enough. So lend the list to the loop.",
+  "`for thing in &things {`",
+]
+par = 48
+win = "It tries to pick your pocket and gets hold of its own hand. It shakes it."
+
+[[again]]
+of = "boo"
+goal = "Two names have a contest, and the longer one wins (if they're the same, it's the second). The second line hands the winner away, and then it's missing in the last one. Only look at who won. You may change one line, and no `clone`."
+start = '''
+fn duel(a: String, b: String) -> String {
+    let first = a.len() > b.len();
+    let won = if first { a } else { b };
+    format!("{a} or {b}? It's {won}!")
+}
+'''
+answer = '''
+fn duel(a: String, b: String) -> String {
+    let first = a.len() > b.len();
+    let won = if first { &a } else { &b };
+    format!("{a} or {b}? It's {won}!")
+}
+'''
+error = "E0382"
+edits = 1
+ban = ["clone"]
+turns = [
+  { show = "duel(\"Boo\", \"Lint\")", run = "duel(String::from(\"Boo\"), String::from(\"Lint\"))" },
+  { show = "duel(\"Gary\", \"Bo\")", run = "duel(String::from(\"Gary\"), String::from(\"Bo\"))" },
+  { show = "duel(\"Ana\", \"Bob\")", run = "duel(String::from(\"Ana\"), String::from(\"Bob\"))" },
+]
+hints = [
+  "`{ a }` gives the name away. After that, `a` or `b` is gone, and Rust doesn't even know which one.",
+  "`won` doesn't have to be the name itself. A borrow of it is enough.",
+  "`let won = if first { &a } else { &b };`",
+]
+par = 49
+win = "\"I've never won anything,\" it says. You let it keep the button it took from you."
+
+[[again]]
+of = "nope-sister"
+goal = "She wants to be refused with something else today: `E0502`. That's when somebody still reads, with a `&`, while somebody else writes. You don't have to add anything. Another order is enough."
+start = '''
+fn nope() {
+    let mut page = vec![1, 2];
+    let first = &page[0];
+    println!("{first}");
+    page.push(3);
+}
+'''
+answer = '''
+fn nope() {
+    let mut page = vec![1, 2];
+    let first = &page[0];
+    page.push(3);
+    println!("{first}");
+}
+'''
+wants = "E0502"
+hints = [
+  "As it stands, the reader is done before the writer starts. That's why it works.",
+  "Make sure that somebody still needs `first` after `page` has changed.",
+  "Swap the last two lines.",
+]
+par = 38
+win = "\"finally,\" she says, \"somebody who LISTENS.\""
+
+[[again]]
+of = "nope-sister"
+goal = "`E0505` this time: something is given away while it's still lent out. `drop(page)` throws the page away for good. Right now nobody minds, because nobody's looking at it any more. Change that."
+start = '''
+fn nope() {
+    let page = String::from("a");
+    let look = &page;
+    println!("{look}");
+    drop(page);
+}
+'''
+answer = '''
+fn nope() {
+    let page = String::from("a");
+    let look = &page;
+    drop(page);
+    println!("{look}");
+}
+'''
+wants = "E0505"
+hints = [
+  "`look` is a borrow of `page`. As long as somebody still uses `look`, nobody may give `page` away.",
+  "The last time that `look` is used has to come after the `drop`.",
+  "Swap the last two lines.",
+]
+par = 32
+win = "She crumples up the page and throws it at her brother. He says nothing. You can tell that he's impressed."
+
+[[again]]
+of = "weeder"
+goal = "Today it doesn't pull, it plants. Everybody in the row moves up by one place to the front, and the first one goes to the end: 1, 2, 3 becomes 2, 3, 1. In the last round it reaches for a neighbour that isn't there. You may change one line."
+start = '''
+fn shift(row: &mut Vec<i32>) {
+    let first = row[0];
+    let end = row.len() - 1;
+    for i in 0..row.len() {
+        row[i] = row[i + 1];
+    }
+    row[end] = first;
+}
+'''
+answer = '''
+fn shift(row: &mut Vec<i32>) {
+    let first = row[0];
+    let end = row.len() - 1;
+    for i in 0..end {
+        row[i] = row[i + 1];
+    }
+    row[end] = first;
+}
+'''
+edits = 1
+turns = [
+  { show = "shift(1 2 3)", run = "let mut r = vec![1, 2, 3]; shift(&mut r); r" },
+  { show = "shift({4..9})", run = "let mut r = vec![{4..9}]; shift(&mut r); r" },
+  { show = "shift(5 0 {2..9} 7)", run = "let mut r = vec![5, 0, {2..9}, 7]; shift(&mut r); r" },
+]
+hints = [
+  "For the last one in the row, `row[i + 1]` is past the end. It has nobody behind it.",
+  "The loop should stop one earlier. The last place gets its plant after the loop anyway.",
+  "`for i in 0..end {`",
+]
+par = 60
+win = "They've all moved up. The first one is at the end now, and complains about the view."
+
+[[again]]
+of = "weeder"
+goal = "Overnight, every plant grows by as much as its neighbour in front was tall in the evening. 1, 2, 3 becomes 1, 3, 5. But the code starts at the front, and by the time it looks at the neighbour, that one has grown already. You may change one line."
+start = '''
+fn grow(row: &mut Vec<i32>) {
+    for i in 1..row.len() {
+        row[i] += row[i - 1];
+    }
+}
+'''
+answer = '''
+fn grow(row: &mut Vec<i32>) {
+    for i in (1..row.len()).rev() {
+        row[i] += row[i - 1];
+    }
+}
+'''
+edits = 1
+turns = [
+  { show = "grow(1 2 3)", run = "let mut r = vec![1, 2, 3]; grow(&mut r); r" },
+  { show = "grow(2 2 2 {3..9})", run = "let mut r = vec![2, 2, 2, {3..9}]; grow(&mut r); r" },
+  { show = "grow(6)", run = "let mut r = vec![6]; grow(&mut r); r" },
+  { show = "grow(no plants)", run = "let mut r = vec![]; grow(&mut r); r" },
+]
+hints = [
+  "For the third plant you need the second one as it was in the evening. So the second one mustn't be touched before the third.",
+  "Go from the back. `rev()` turns a range around.",
+  "`for i in (1..row.len()).rev() {`",
+]
+par = 44
+win = "In the morning it has to look up at them. It takes off its hat."
+
+[[again]]
+of = "carbon"
+enter = "\"I've poisoned everybody,\" it says proudly. Everybody feels fine."
+goal = "Everybody in the `team` should lose 3 health. But `let mut hp = team[i]` makes a copy, even without the word `clone`: numbers copy themselves. And then only the copy gets sick. You may change two lines."
+start = '''
+fn poison(team: &mut Vec<i32>) {
+    for i in 0..team.len() {
+        let mut hp = team[i];
+        hp -= 3;
+    }
+}
+'''
+answer = '''
+fn poison(team: &mut Vec<i32>) {
+    for i in 0..team.len() {
+        team[i] -= 3;
+    }
+}
+'''
+edits = 2
+turns = [
+  { show = "poison(10 {4..9})", run = "let mut t = vec![10, {4..9}]; poison(&mut t); t" },
+  { show = "poison(3)", run = "let mut t = vec![3]; poison(&mut t); t" },
+  { show = "poison(nobody)", run = "let mut t = vec![]; poison(&mut t); t" },
+]
+hints = [
+  "`hp` is a new number with a label of its own. The team never hears about it.",
+  "Do it right there: `team[i]` is the real one.",
+  "`team[i] -= 3;`, and the line with the copy can go.",
+]
+par = 33
+win = "\"I don't feel so good,\" says somebody. Carbon has tears in its eyes. It has never been so proud."
+
+[[again]]
+of = "carbon"
+goal = "The first one in the team has earned a `title`, and it goes right behind the name: \"Bo\" and \" the Brave\" make \"Bo the Brave\". It's written very nicely, on a copy. You may change one line, and you don't need `clone`."
+start = '''
+fn honour(
+    team: &mut Vec<String>,
+    title: &str,
+) {
+    let mut first = team[0].clone();
+    first.push_str(title);
+}
+'''
+answer = '''
+fn honour(
+    team: &mut Vec<String>,
+    title: &str,
+) {
+    let first = &mut team[0];
+    first.push_str(title);
+}
+'''
+edits = 1
+turns = [
+  { show = "Bo, Ana: \" the Brave\"", run = "let mut t = [\"Bo\", \"Ana\"].map(String::from).to_vec(); honour(&mut t, \" the Brave\"); t" },
+  { show = "Lint: \", Moth\"", run = "let mut t = vec![String::from(\"Lint\")]; honour(&mut t, \", Moth\"); t" },
+  { show = "Gary: \"\"", run = "let mut t = vec![String::from(\"Gary\")]; honour(&mut t, \"\"); t" },
+]
+hints = [
+  "`first` is a second name, made from the first. The one in the team never changes.",
+  "Borrow the one in the team, with the pen.",
+  "`let first = &mut team[0];`",
+]
+par = 37
+win = "It writes its own name on a piece of paper, puts \" the Useful\" behind it, and looks at it for a long time."
+
+[[again]]
+of = "accent"
+goal = "Under a name there should be a line exactly as long as the name, so three dashes for \"Zoë\". But `len()` counts bytes, and an ë takes up two of them. `chars()` hands out whole letters, and `count()` counts what comes. You may change one line."
+start = '''
+fn line(name: &str) -> String {
+    "-".repeat(name.len())
+}
+'''
+answer = '''
+fn line(name: &str) -> String {
+    "-".repeat(name.chars().count())
+}
+'''
+edits = 1
+turns = ["line(\"Bo\")", "line(\"Zoë\")", "line(\"Søren Ångström\")", "line(\"\")"]
+hints = [
+  "For \"Bo\" it's right. For \"Zoë\" there's one dash too many. What takes up two places there?",
+  "`name.chars()` goes through the letters, and `.count()` says how many there were.",
+  "`\"-\".repeat(name.chars().count())`",
+]
+par = 26
+win = "It looks at the line under its name. Exactly as long. It has waited a long time for this."
+
+[[again]]
+of = "accent"
+goal = "Say its name backwards: \"Zoë\" becomes \"ëoZ\". The code turns the bytes around, one by one, and that makes rubbish out of every letter that takes up two of them. You may change two lines."
+start = '''
+fn back(name: &str) -> String {
+    let mut out = String::new();
+    for b in name.bytes().rev() {
+        out.push(b as char);
+    }
+    out
+}
+'''
+answer = '''
+fn back(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.chars().rev() {
+        out.push(c);
+    }
+    out
+}
+'''
+edits = 2
+turns = ["back(\"Bo\")", "back(\"Zoë\")", "back(\"éé\")", "back(\"\")"]
+hints = [
+  "`bytes()` cuts an ë into two halves. What hands out whole letters?",
+  "`name.chars().rev()` goes through the letters from the back.",
+  "`for c in name.chars().rev() { out.push(c); }`",
+]
+par = 44
+win = "\"nalÉ,\" it says, very slowly, and giggles. It has never been anybody else before."
+
+# ----------------------------------------------------------------------------- the boss
+
+[[again]]
+of = "mineotaur-gate"
+goal = "It holds out your bag. \"ONE,\" it says. `take` should take out the thing at place `at` and report what it was and how many are left: \"rope, 2 left\". Mend it. The bag is only on loan. (`bag.remove(at)` takes something out.)"
+start = '''
+fn take(
+    bag: &Vec<String>,
+    at: usize,
+) -> String {
+    let item = bag[at];
+    let left = bag.len();
+    format!("{item}, {left} left")
+}
+'''
+answer = '''
+fn take(
+    bag: &mut Vec<String>,
+    at: usize,
+) -> String {
+    let item = bag.remove(at);
+    let left = bag.len();
+    format!("{item}, {left} left")
+}
+'''
+error = "E0507"
+turns = [
+  { show = "axe rope cork, 1", run = "let mut b = [\"axe\", \"rope\", \"cork\"].map(String::from).to_vec(); let s = take(&mut b, 1); (s, b)" },
+  { show = "torch, 0", run = "let mut b = vec![String::from(\"torch\")]; let s = take(&mut b, 0); (s, b)" },
+  { show = "a b c, 2", run = "let mut b = [\"a\", \"b\", \"c\"].map(String::from).to_vec(); let s = take(&mut b, 2); (s, b)" },
+]
+hints = [
+  "`bag[at]` can't be taken away like that, because the bag still owns it.",
+  "`bag.remove(at)` takes it out. For that you need the bag with the pen.",
+  "`bag: &mut Vec<String>`, and then `let item = bag.remove(at);`",
+]
+par = 44
+win = "You took one. It counts what's left, on its fingers, and gets to a number that it doesn't like. It gets up."
+
+[[again]]
+of = "mineotaur-gate"
+goal = "It has thrown all your things on one heap. Sort them: what has more than 4 letters goes to the `right`, everything else to the `left`. Hand back both. There are three mistakes in it. The heap is yours, so nothing has to be copied."
+start = '''
+fn sort(heap: Vec<String>)
+    -> (Vec<String>, Vec<String>)
+{
+    let left = vec![];
+    let right = vec![];
+    for thing in &heap {
+        if thing.len() > 4 {
+            right.push(thing);
+        } else {
+            left.push(thing);
+        }
+    }
+    (left, right)
+}
+'''
+answer = '''
+fn sort(heap: Vec<String>)
+    -> (Vec<String>, Vec<String>)
+{
+    let mut left = vec![];
+    let mut right = vec![];
+    for thing in heap {
+        if thing.len() > 4 {
+            right.push(thing);
+        } else {
+            left.push(thing);
+        }
+    }
+    (left, right)
+}
+'''
+error = "E0308"
+ban = ["clone", "to_string", "to_owned"]
+turns = [
+  { show = "axe hammer rope", run = "sort([\"axe\", \"hammer\", \"rope\"].map(String::from).to_vec())" },
+  { show = "torch cork", run = "sort([\"torch\", \"cork\"].map(String::from).to_vec())" },
+  { show = "{2..5} buckets", run = "sort(vec![String::from(\"bucket\"); {2..5}])" },
+  { show = "nothing", run = "sort(vec![])" },
+]
+hints = [
+  "The two lists grow, so they need something. And what the loop hands out is only on loan.",
+  "`let mut left`, `let mut right`, and `for thing in heap`, without the `&`.",
+  "Once the loop gets the heap itself, every thing really moves into one of the two lists.",
+]
+par = 78
+win = "It looks at the two neat piles. It has never seen the floor before. It snorts, and gets up."
+
+[[again]]
+of = "mineotaur"
+enter = "It has found out that things can be thrown."
+goal = """
+Each round something comes `flying` at you, and you catch it. Then throw one thing back: from your `bag`, or
+the one you've just caught. The longer the name, the harder it hits, so always take the longest there is.
+Whatever you don't throw has to be in the bag afterwards. You have 6 rounds.
+"""
+start = '''
+fn throw(
+    bag: &mut Vec<String>,
+    flying: String,
+) -> String {
+    flying
+}
+'''
+answer = '''
+fn throw(
+    bag: &mut Vec<String>,
+    flying: String,
+) -> String {
+    bag.push(flying);
+    let mut best = 0;
+    for i in 0..bag.len() {
+        if bag[i].len() > bag[best].len() {
+            best = i;
+        }
+    }
+    bag.remove(best)
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss) = (20, 38);
+    begin(me, boss);
+    let (packed, comes) = match {0..2} {
+        0 => (["cork", "lantern", "umbrella"], ["boot", "cushion", "cup", "hammer", "ladder", "spoon"]),
+        1 => (["rope", "umbrella", "key"], ["cushion", "nail", "lantern", "ladder", "cup", "hammer"]),
+        _ => (["lantern", "axe", "hammer"], ["key", "umbrella", "cushion", "boot", "ladder", "nail"]),
+    };
+    let mut bag: Vec<String> = packed.map(String::from).to_vec();
+    for (i, thing) in comes.into_iter().enumerate() {
+        round(format!("Round {}. A {thing} comes flying.", i + 1));
+        let mut expected = bag.clone();
+        expected.push(thing.to_string());
+        let longest = expected.iter().map(|t| t.len()).max().unwrap();
+        let thrown = throw(&mut bag, thing.to_string());
+        called(format!("throw({thing:?}), {} in the bag", expected.len() - 1), format!("{thrown:?}"));
+        match expected.iter().position(|x| *x == thrown) {
+            Some(at) => { expected.remove(at); }
+            None => {
+                lose(format!("You don't have a {thrown:?}. It throws back its head and laughs."));
+                return;
+            }
+        }
+        let (mut a, mut b) = (bag.clone(), expected.clone());
+        a.sort();
+        b.sort();
+        if a != b {
+            lose(format!("You threw the {thrown}, but now the bag doesn't add up. What you throw must be gone, and all the rest must be in there."));
+            return;
+        }
+        let hard = thrown.len() as i32;
+        boss -= hard;
+        throw_at_foe("teapot", hard, boss.max(0), if thrown.len() == longest { format!("The {thrown} hits it right between the horns.") } else { format!("The {thrown} hits it. There was something longer in the bag.") });
+        if boss <= 0 {
+            win("It sits down. All its things are on your side now. It seems to like how much room there is.");
+            return;
+        }
+        me -= 3;
+        hurt_hero(3, me.max(0), "It charges. You nearly get away.");
+    }
+    lose(format!("There's nothing left to throw, and it still had {boss} health. Always throw the longest one."));
+}
+'''
+hints = [
+  "Put what you've caught into the bag first: `bag.push(flying);`. After that, you only have to look in one place.",
+  "Remember the place of the longest one so far: `let mut best = 0;`, and in the loop `if bag[i].len() > bag[best].len() { best = i; }`",
+  "And at the end, `bag.remove(best)` takes it out and hands it over, both at once.",
+]
+par = 76
+win = "It sits down. All its things are on your side now. It seems to like how much room there is."
+
+[[again]]
+of = "mineotaur"
+enter = "\"I'LL JUST TAKE IT, THEN,\" it says, and holds its hand over your bag."
+goal = """
+Each round it grabs what's on top of your `bag`: the last one in the list. If that's what it `wants`, it's happy,
+and you've lost it. If it gets something else, it's so angry that it hits itself. So put what it wants to the very
+bottom, as often as you have to: sometimes there are two of them. Nothing may get lost. You have 6 rounds.
+"""
+start = '''
+// `bag[i]` looks at the thing at place i.
+fn hide(
+    bag: &mut Vec<String>,
+    wants: &str,
+) {
+
+}
+'''
+answer = '''
+fn hide(
+    bag: &mut Vec<String>,
+    wants: &str,
+) {
+    let top = bag.len() - 1;
+    while bag[top] == wants {
+        let thing = bag.remove(top);
+        bag.insert(0, thing);
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut boss) = (20, 60);
+    begin(me, boss);
+    let mut rounds = [
+        (vec!["cork", "axe", "rope"], "rope"),
+        (vec!["key", "torch", "torch"], "torch"),
+        (vec!["spoon", "boot", "cup"], "spoon"),
+        (vec!["nail", "lamp"], "lamp"),
+        (vec!["cup", "rope", "boot", "boot"], "boot"),
+        (vec!["torch", "cork", "key"], "torch"),
+    ];
+    rounds.rotate_left({0..5});
+    for (i, (things, wants)) in rounds.into_iter().enumerate() {
+        round(format!("Round {}. It wants the {wants}.", i + 1));
+        let mut bag: Vec<String> = things.iter().map(|t| t.to_string()).collect();
+        let mut before = bag.clone();
+        hide(&mut bag, wants);
+        called(format!("hide({}, {wants:?})", things.join(" ")), bag.join(" "));
+        let grabbed = bag.last().cloned().unwrap_or_default();
+        before.sort();
+        bag.sort();
+        if bag != before {
+            lose("The bag doesn't add up. Somebody has hidden something so well that it's gone.".to_string());
+            return;
+        }
+        if grabbed == wants {
+            me -= 7;
+            hurt_hero(7, me.max(0), format!("It grabs the {wants}, and you with it. \"MINE.\""));
+        } else {
+            boss -= 12;
+            hurt_foe(12, boss.max(0), format!("A {grabbed}? It hits itself over the head with it."));
+        }
+        if boss <= 0 {
+            win("It sits down and looks at the last thing it grabbed. \"This isn't mine,\" it says, very quietly.");
+            return;
+        }
+        if me <= 0 {
+            break;
+        }
+    }
+    lose(format!("It has everything it wanted. It still had {boss} health."));
+}
+'''
+hints = [
+  "The top is the last place: `let top = bag.len() - 1;`. Is what's there what it wants?",
+  "`let thing = bag.remove(top);` takes it out, and `bag.insert(0, thing);` puts it to the bottom.",
+  "After that, there may be another one on top. So don't ask just once, with `if`, but take `while`.",
+]
+par = 59
+win = "It sits down and looks at the last thing it grabbed. \"This isn't mine,\" it says, very quietly."

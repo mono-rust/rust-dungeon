@@ -32,7 +32,7 @@ tenth of a second on a normal PC. It works without internet.
 
 | Where | Keys |
 | --- | --- |
-| On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `i` gear, `p` scratch pad, `?` help |
+| On the map | arrows (or WASD, or HJKL) walk, `Tab` walks to the next thing, `n` notebook, `b` bag, `i` gear, `p` scratch pad, `?` how it all works |
 | Writing code | `Ctrl+R` cast, `Ctrl+N` the next tab, `Ctrl+T` hint, `Ctrl+O` the compiler's full message, `Ctrl+Z` undo, `Esc` leave (your code is kept) |
 | In a scrap | `1` to `9` moves, `Space` ends your turn |
 | Everywhere | `F4` turns the sound off and on. On the map, `m` does too, and `Esc` has the volume |

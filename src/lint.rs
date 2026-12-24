@@ -40,6 +40,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0308", "Expected one thing, got another", "Rust needs one type here and found a different one. If it found `()`, look for a `;` that stops the value from coming out."),
     ("E0310", "Might not live long enough", "The type could hold something borrowed. Add a lifetime bound such as `T: 'static`."),
     ("E0317", "Half an if", "An `if` that hands back a value needs an `else` too."),
+    ("E0368", "Can't do that sum", "You want to change something with `+=` or `-=`, and this type can't. If it's a borrow, you mean what it leads to: put a `*` in front."),
     ("E0369", "Can't do that sum", "The type doesn't know this sign, such as `+` or `==`. For your own types, `#[derive(PartialEq)]` gives you `==`."),
     ("E0373", "It might outlive you", "A thread or closure borrows something that may be gone before it's done. Write `move` in front, so it takes the value along."),
     ("E0381", "Empty label", "The label exists, but nothing was put on it before you used it."),
