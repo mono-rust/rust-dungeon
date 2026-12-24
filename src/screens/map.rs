@@ -329,6 +329,9 @@ impl Screen for Map {
         self.light = (self.light + dt * 1.6).min(1.0);
         if let Some(dungeon) = &game.save.dungeon {
             self.near.tick(dungeon, dt);
+            for play in self.near.stir(dungeon, game.floor().scenery.wall, dt) {
+                game.sound.play(play);
+            }
         }
         self.pause -= dt;
         if self.pause > 0.0 || self.way.is_empty() {

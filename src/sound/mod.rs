@@ -3,6 +3,7 @@
 //! - `synth`   makes sounds and voices out of numbers
 //! - `noises`  the list of all sounds, and what each one is made of
 //! - `things`  which monsters are things that make a sound of their own
+//! - `places`  what you hear from far away while you walk around
 //! - `band`    the musicians: harp, flute, drums
 //! - `song`    the composer: which notes they play
 //! - `music`   keeps the music going, and fades from one piece into the next
@@ -17,12 +18,14 @@ mod device;
 mod mixer;
 mod music;
 mod noises;
+mod places;
 mod song;
 mod synth;
 pub mod things;
 
 pub use music::Air;
 pub use noises::Noise;
+pub use places::murmur;
 pub use song::Tune;
 pub use synth::{Mood, RATE, Throat};
 
@@ -62,6 +65,10 @@ impl Noise {
 impl Play {
     pub fn pitch(self, pitch: f32) -> Self {
         Self { pitch, ..self }
+    }
+
+    pub fn side(self, side: f32) -> Self {
+        Self { side, ..self }
     }
 }
 

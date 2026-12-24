@@ -79,6 +79,42 @@ The light of a lantern flickers. If it did that in every one of the 30 pictures 
 have to go to the terminal 30 times a second. `flicker` makes the clock jump in steps of a tenth of a second, and
 only the light uses it. Nobody sees the difference, and the terminal gets a third of the work.
 
+### The small ones
+
+![A cat in the hotel, and walking slippers](images/critters.png)
+
+In the cellar there are mice, a rabbit has escaped onto the stage, and in the hotel a pair of slippers walks about and
+looks for its feet. They're in `src/critters.rs`. They do nothing for you, and that's on purpose: they make a room feel
+like a place.
+
+There are twelve kinds, but only five ways of getting about, and those are an `enum`:
+
+```rust
+enum Gait {
+    Runs,
+    Flies,
+    Rolls,
+    Strolls(f32),
+    Stays,
+}
+```
+
+A button and a tomato both roll, so they share all of the code for it, bouncing off walls included. A snail, a worm and
+the slippers all stroll, and the number in `Strolls` says how fast. To add an animal, you write down where it lives, which of
+the five it is, and draw two small pictures of it in `content/map.txt`.
+
+How does a mouse know where to run? It thinks of 24 places at random, drops the ones behind a wall, and takes the one
+that's furthest away from you. It doesn't plan anything, and still looks clever. If no place is better than the one it's in, it
+stays there and hopes.
+
+They have dice of their own (`Rng`). If they used the game's dice, a mouse that turns left would change what the next
+monster does, and the tests that play whole fights couldn't rely on anything any more.
+
+Now and then you also hear something from far away: a drop of water, a cough from the seats, or the boss, who
+is asleep. That's in `src/sound/places.rs`, and the closer you are to the boss, the louder it snores.
+
+### The big picture
+
 Press `z` and you see the old drawing, two letters for every tile. It shows more of the floor, and it's still
 useful for that. The small one next to the map has a dot for every four tiles.
 

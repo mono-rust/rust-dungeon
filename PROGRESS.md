@@ -388,6 +388,15 @@ them are mended:
   moves have a picture of their own, and the word stands next to it. When a move sparks, it's twice as big.
 - **In your bag you can watch each move** before you take it along. You try it on a knight made of straw.
 
+## Polish: small life on the map (25 December 2026)
+
+- **Somebody lives there:** mice in the cellar, pigeons in the palace, loose sheets and a bookworm in the archive, a wind-up
+  mouse among the lost things, tomatoes and a snail in the kitchen, a rabbit and a dove on the stage, and slippers and a cat
+  in the hotel. They run, fly, roll or walk, and the cat only looks at you.
+- **The walls move a little:** plates ride along in the kitchen, banners sway, drops run down in the cellar, and the hotel has
+  doors with a light below them and shoes in front.
+- **You hear the place:** a drop, a cough, a creak, from the left or the right. And the boss, who snores louder the closer you get.
+
 ## The plan
 
 | Floor | About | Where it stands |
