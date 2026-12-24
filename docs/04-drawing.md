@@ -43,6 +43,8 @@ side.
 - **Being hit:** all pixels are mixed with white, and the white fades away again.
 - **Falling apart:** each pixel gets a number that looks random but is always the same for that pixel.
   Pixels with a low number go first.
+- **Blinking:** the game looks for a dark spot with white around it, and that's an eye (`src/shade.rs`). For a moment
+  it gets the colour of the skin above it. Eyes that can't be found like that are listed in `content/eyes.txt`.
 
 None of it needs a second picture.
 

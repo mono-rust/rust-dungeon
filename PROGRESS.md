@@ -323,6 +323,8 @@ them are mended:
   comes out in its own colours. Paper hats too. What you win is in a chest that can't wait to be opened.
 - **When you faint, you see the night.** Lint drags you by the collar, over a stone and past somebody who sleeps, and then
   falls asleep itself. Any key skips all of these.
+- **Everybody can blink now.** The game finds eyes by itself, but 42 of 111 monsters glow under a hood, or have no white
+  in their eyes, and just stared. `content/eyes.txt` says where to look for these.
 
 ## Ideas for later
 

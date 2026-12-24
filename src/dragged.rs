@@ -68,9 +68,7 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, t: f32) {
 
     // Somebody sleeps here, and nobody wants that to change.
     let done = (t - FROM) / PULL;
-    // It has to be one that can close its eyes.
-    let sleeps = |id: &&&str| game.sprites.get(scrap::sprite_and_name(id).0).is_some_and(|s| !s.eyes.is_empty());
-    let mobs: Vec<&&str> = scrap::mobs(game.floor().number).iter().filter(sleeps).collect();
+    let mobs = scrap::mobs(game.floor().number);
     let near = (3.4..5.2).contains(&done);
     if let Some(name) = mobs.get(game.save.faints % mobs.len().max(1)) {
         sleeper(&mut scene, scrap::sprite_and_name(name).0, middle + 2.0, near, t);

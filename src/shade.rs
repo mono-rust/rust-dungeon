@@ -135,6 +135,17 @@ impl Pixels<'_> {
         eyes
     }
 
+    /// The eye in this corner of the picture. Whatever has the colour of the lid isn't a part of it.
+    pub fn eye_in(&self, (x, y, w, h): (i32, i32, i32, i32), lid: Rgb) -> Eye {
+        let all = (y..y + h).flat_map(|y| (x..x + w).map(move |x| (x, y))).filter(|(x, y)| self.at(*x, *y).is_some_and(|c| c != lid));
+        let (mut white, mut pupil): (Vec<_>, Vec<_>) = all.partition(|(x, y)| self.at(*x, *y) == Some(WHITE));
+        if pupil.is_empty() {
+            std::mem::swap(&mut white, &mut pupil);
+        }
+        let color = pupil.first().and_then(|(x, y)| self.at(*x, *y)).unwrap_or(DARK);
+        Eye { white, pupil, color, lid }
+    }
+
     /// All pixels that hang together with this one, as long as they fit. Stops after `most`.
     fn spread(&self, from: (i32, i32), most: usize, fits: impl Fn(Rgb) -> bool) -> Vec<(i32, i32)> {
         let mut found = vec![from];
@@ -154,6 +165,12 @@ impl Pixels<'_> {
 }
 
 impl Eye {
+    /// The same eye in a mirror. `width` is how wide the whole picture is.
+    pub fn mirrored(&self, width: i32) -> Self {
+        let turn = |all: &[(i32, i32)]| all.iter().map(|(x, y)| (width - 1 - x, *y)).collect();
+        Self { white: turn(&self.white), pupil: turn(&self.pupil), ..*self }
+    }
+
     /// The pixels of this eye with their new colours. Empty if it stays as it is.
     pub fn look(&self, gaze: Gaze) -> Vec<((i32, i32), Rgb)> {
         let all = || self.white.iter().chain(&self.pupil).copied();
@@ -186,10 +203,10 @@ mod tests {
     #[test]
     fn most_monsters_have_two_eyes() {
         let sprites = pixels::load();
-        for name in ["blob", "odd-sock", "piggy-bank", "moody", "maybe", "coat", "juggler", "head-her", "head-him"] {
+        for name in ["blob", "odd-sock", "piggy-bank", "moody", "maybe", "mineotaur", "soup", "slime", "coat", "juggler", "head-her", "head-him"] {
             assert_eq!(sprites[name].eyes.len(), 2, "{name}");
         }
-        for name in ["anvil", "sword", "ram", "mineotaur", "popcorn", "net"] {
+        for name in ["anvil", "sword", "net"] {
             assert!(sprites[name].eyes.is_empty(), "{name}");
         }
     }
@@ -203,6 +220,19 @@ mod tests {
                     let dark = new.iter().filter(|(_, c)| *c == eye.color).count();
                     assert!(new.is_empty() || dark == eye.pupil.len(), "{name}: {gaze:?}");
                 }
+            }
+        }
+    }
+
+    /// Every line in `eyes.txt` points at something, and it's gone when the eye is shut.
+    #[test]
+    fn everybody_in_the_list_can_blink() {
+        let sprites = pixels::load();
+        for line in include_str!("../content/eyes.txt").lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+            let sprite = &sprites[line.split(' ').next().unwrap()];
+            let shut = sprite.looking(Gaze::Shut);
+            for eye in &sprite.eyes {
+                assert!(eye.white.iter().chain(&eye.pupil).any(|(x, y)| shut.at(*x, *y) != sprite.at(*x, *y)), "{line}");
             }
         }
     }

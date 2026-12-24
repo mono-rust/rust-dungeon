@@ -116,15 +116,9 @@ impl<'a> Scene<'a> {
     /// Only the eyes, for somebody who stands in the dark.
     pub fn eyes(&mut self, sprite: &Sprite, x: f32, ground: f32, amount: f32) {
         let (left, top) = (x - sprite.width as f32 / 2.0, ground - sprite.height as f32);
-        let mut spots: Vec<(i32, i32)> = sprite.eyes.iter().flat_map(|e| e.white.iter().chain(&e.pupil)).copied().collect();
-        if spots.is_empty() {
-            // Some have small yellow eyes. They glow all the better.
-            let glows = |(x, y): &(i32, i32)| sprite.at(*x, *y).is_some_and(|(r, g, b)| r > 220 && g > 180 && b < 150);
-            spots = (0..sprite.height as i32 / 2).flat_map(|y| (0..sprite.width as i32).map(move |x| (x, y))).filter(glows).collect();
-        }
-        for (ex, ey) in spots {
-            if let Some(color) = sprite.at(ex, ey) {
-                self.dot(left + ex as f32 + 0.5, top + ey as f32 + 0.5, color, amount);
+        for (ex, ey) in sprite.eyes.iter().flat_map(|e| e.white.iter().chain(&e.pupil)) {
+            if let Some(color) = sprite.at(*ex, *ey) {
+                self.dot(left + *ex as f32 + 0.5, top + *ey as f32 + 0.5, color, amount);
             }
         }
     }
