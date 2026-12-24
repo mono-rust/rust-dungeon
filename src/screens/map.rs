@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, arrive::Arrive, bag::Bag, camp::Camp, duel::Duel, entrance, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
+use super::{Go, Screen, bag::Bag, camp::Camp, duel::Duel, entrance, farewell, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
 use crate::closeup::{Closeup, flicker, overview};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, What, distance};
@@ -213,9 +213,7 @@ impl Map {
             What::Stairs => {
                 let next = game.save.dungeon.as_ref().map_or(1, |d| d.floor) + 1;
                 if next <= game.floors.len() {
-                    game.enter_floor(next);
-                    game.sound.play(Noise::Stairs);
-                    return Go::Swap(Box::new(Arrive::new(game)));
+                    return Go::Swap(farewell::down(next, game));
                 }
                 game.tell("Lint listens at the stairs. \"It's dark down there. They're still digging. Come back when there's a floor.\"");
                 Go::Stay

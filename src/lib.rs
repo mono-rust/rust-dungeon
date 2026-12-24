@@ -17,6 +17,7 @@ pub mod editor;
 pub mod dragged;
 pub mod entrance;
 pub mod finds;
+pub mod friends;
 pub mod game;
 pub mod gear;
 pub mod golem;

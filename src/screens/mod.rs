@@ -10,6 +10,7 @@ mod bag;
 mod camp;
 mod duel;
 mod entrance;
+mod farewell;
 mod forge;
 mod guide;
 mod lesson;

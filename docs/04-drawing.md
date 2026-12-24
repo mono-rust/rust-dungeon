@@ -188,6 +188,29 @@ colour of glowing iron into it. After three blows, the hat has its full height.
 A coat has no picture of its own, because it only changes the colours of what you wear. So there's one coat, one cape
 and one wig in `content/finds.txt`, and they get painted in the new colours.
 
+## A photo with everybody on it
+
+`src/friends.rs` draws the monsters when nobody's fighting: each of them in your notebook, all of them around you on the
+page about you, and in a row at the stairs when you leave a floor for the first time.
+
+![Everybody of floor four says goodbye](images/goodbye.png)
+
+How do you put a group in front of a camera, if you don't know who comes? The way a photographer does it:
+
+```rust
+let (big, small): (Vec<&str>, Vec<&str>) = all.iter().partition(|n| size(n).0 > 17 || size(n).1 > 17);
+```
+
+`partition` makes two lists out of one: everybody for whom the question is true, and the rest. The big ones go to the
+back. Then `zip` puts places and monsters together in pairs, like a zipper, and stops when one of the two lists is
+empty. So there's no need to count: in a small window there are fewer places, and then fewer monsters are in the picture.
+
+```rust
+for (x, name) in spots(9.0, 16.0).zip(back.drain(..)) {
+```
+
+The back row is drawn first, a bit higher up and a bit darker. That's all it takes to look further away.
+
 ## Text with colours
 
 Texts in the floor files carry small marks: `` `code` ``, «gold», ‹faded›, ⟦red⟧ and ⟨green⟩.
