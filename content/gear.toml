@@ -2478,9 +2478,9 @@ fn biggest(parts: Vec<Vec<i32>>) -> i32 {
 }
 '''
 turns = [
-  "biggest(vec![vec![3, 9], vec![7]])",
-  "biggest(vec![vec![{10..99}], vec![{10..99}, 1], vec![]])",
-  "biggest(vec![])",
+  { show = "3 and 9, then 7", run = "biggest(vec![vec![3, 9], vec![7]])" },
+  { show = "{10..99}, then {11..98} and 1", run = "biggest(vec![vec![{10..99}], vec![{11..98}, 1], vec![]])" },
+  { show = "an empty box", run = "biggest(vec![])" },
 ]
 hints = [
   "A thing that many threads change lives in an `Arc<Mutex<...>>`: `let best = Arc::new(Mutex::new(0));`",
