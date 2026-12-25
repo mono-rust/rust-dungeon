@@ -739,7 +739,22 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
-        "soup" => ["Act::Lid", "Act::Poke(0)", "Act::Poke(air.len().saturating_sub(1))", "if air.len() > 1 { Act::Lid } else { Act::Poke(0) }"].map(String::from).into(),
+        "soup" => [
+            "Act::Lid",
+            "Act::Poke(0)",
+            "Act::Poke(air.len().saturating_sub(1))",
+            "if air.len() > 1 { Act::Lid } else { Act::Poke(0) }",
+            // The lid at the right time, but then just any bubble.
+            "if air.iter().filter(|b| b.wait == 1).count() > 1 { Act::Lid } else { Act::Poke(0) }",
+            "if air.iter().filter(|b| b.wait == 1).count() > 1 { Act::Lid } else { Act::Poke(air.len().saturating_sub(1)) }",
+            "if air.iter().filter(|b| b.wait == 1).count() > 1 { Act::Lid } else { Act::Poke((0..air.len()).max_by_key(|i| air[*i].wait).unwrap_or(0)) }",
+            "if air.iter().filter(|b| b.wait == 1).count() > 1 { Act::Lid } else { Act::Poke(air.iter().position(|b| b.wait == 1).unwrap_or(0)) }",
+            // The right bubble, but never the lid.
+            "Act::Poke((0..air.len()).min_by_key(|i| air[*i].wait).unwrap_or(0))",
+            "Act::Poke((0..air.len()).max_by_key(|i| air[*i].size).unwrap_or(0))",
+        ]
+        .map(String::from)
+        .into(),
         _ if fight.start.contains("fn turn(round: i32, incoming: i32) -> i32") => {
             // A move from the forge every other round, and no look at what's coming.
             let every_other = ["parry()", "shout()", "dig_in()", "snooze()"].into_iter().filter(|s| fight.role == Role::Ring && !fight.answer.contains(s));
@@ -747,7 +762,14 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
             let with_moves: Vec<String> = with_moves.collect();
             (0..=10).map(|n| n.to_string()).chain(with_moves).chain(["incoming.min(10)", "(10 - incoming).max(0)", "if round % 2 == 0 { 0 } else { 10 }", "if round % 2 == 0 { 10 } else { 0 }"].map(String::from)).collect()
         }
-        // The golems walk, and only one way leads to the star.
+        // Only a look to the right, or the arms in the wrong order.
+        "golem-maze" if fight.number == 0 => [
+            "match right { Tile::Free => Act::Right, Tile::Wall => Act::Left }",
+            "match (right, ahead) { (_, Tile::Free) => Act::Go, (Tile::Free, _) => Act::Right, _ => Act::Left }",
+        ]
+        .map(String::from)
+        .into(),
+        // The other golems walk, and only one way leads to the star.
         _ => return Vec::new(),
     };
     // Where it says `KK`, any fixed number may be the lucky one.

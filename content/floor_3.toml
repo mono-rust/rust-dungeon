@@ -1385,7 +1385,7 @@ const ROOM: &str = "###########\n#>....#...#\n###.###.#.#\n#...#...#.#\n#.###.##
 pub fn fight() {
     golem::enter(ROOM);
     let tile = |c: char| if c == '#' { Tile::Wall } else { Tile::Free };
-    for _ in 0..90 {
+    for _ in 0..40 {
         if golem::here() == '*' {
             win("It stands in front of the star and looks back at the maze. It isn't that big.");
             return;
@@ -1399,7 +1399,7 @@ pub fn fight() {
             }
         }
     }
-    lose("After 90 moves it sits down. It has seen this corner before.");
+    lose("After 40 moves it sits down. It has seen this corner before.");
 }
 '''
 hints = [

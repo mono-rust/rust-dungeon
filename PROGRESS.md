@@ -548,9 +548,11 @@ Of the 312 problems, 307 were fine. Five weren't, and they've changed.
 - **Its third problem** is about the third kind of `self`, the one without `&`. `knot` makes one leash out of two, and both old ones are used
   up. The fight wants a `fn(Leash, Leash) -> Leash`, so borrowing one and copying its colour doesn't win (109).
 - **The Golem in the Maze** says its plan in the task now, and the work is to write it as a `match` with `_`, with the arms in the right order.
-  The maze has a dead end where the wrong order loses (110).
+  The maze has a dead end where the wrong order loses (110), and the golem gives up after 40 moves, so an answer that never looks ahead
+  doesn't make it (114).
 - **The Obedient Golem around the block** calls a function that nobody has written yet, and you write it (111).
 - **The Soup, second half,** says what to do in the task, so what's left is `filter`, `min` and `position` (112).
+  The bubbles come in another order, so whoever doesn't look for the smallest `wait` loses (113).
 
 ## The plan
 
