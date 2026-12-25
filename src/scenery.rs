@@ -84,6 +84,11 @@ impl Scenery {
         self.wall == Wall::Boxes
     }
 
+    /// Spools up to the ceiling, and none of them is tied to anything.
+    pub fn is_mill(&self) -> bool {
+        self.wall == Wall::Spools
+    }
+
     /// Where a lamp can hang that should be about `x` dots from the left. Nobody screws one onto a door or a flag.
     pub fn lamp_near(&self, x: f32) -> f32 {
         match self.wall {

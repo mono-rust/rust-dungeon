@@ -471,6 +471,8 @@ them are mended:
   all live on a shelf in your notebook, under Errors.
 - **The diary has drawings:** a monster from that floor, in pencil, on a page that was torn out.
 - One line about the bugs in the in-game guide.
+- **The mill:** loud fights shake spools off their rails, and they roll away with a thread behind them. There's fluff in the air, and
+  its monsters shut their eyes when they blink and give up in their own ways.
 
 ## The plan
 

@@ -42,7 +42,7 @@ fn own_ending(name: &str) -> Option<Ending> {
             Ending::Topples
         }
         "boo" | "shade" | "bat" | "hush" | "bathrobe" | "moody" | "accent" | "pillow" | "early-bird" | "swan" | "goose" | "mitt" | "odd-sock" | "umbrella-crowd" | "left-glove" | "mitten" | "sleepy-owl" => Ending::Flies,
-        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" | "bobbin" | "button" | "yarn" | "tangle" => Ending::Spins,
+        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" | "bobbin" | "button" | "yarn-ball" | "tangle" => Ending::Spins,
         "parcel" | "junk-mail" | "flipbook" | "guest-book" | "cookbook" | "towel" | "doormat" | "do-not-disturb" | "scribe" | "carbon" | "quickchange" | "zipper" => Ending::Folds,
         _ if name.starts_with("nope") => Ending::Flag,
         "concierge" | "mineotaur" | "hound" | "imp" | "rat" | "bellhop" | "critic" | "regular" | "extra" | "hoarder" | "heckler" | "ram" | "dragon" | "clerk" | "caterpillar" | "roller-skate" | "sheep" | "errand-mouse" | "deadlock" => Ending::Flag,

@@ -283,7 +283,8 @@ impl Stage {
     /// That was loud. In a hotel somebody minds, and in a storeroom something falls down.
     fn wakes(&mut self, weight: f32) {
         let (hotel, store) = (self.look.scenery.is_hotel(), self.look.scenery.is_storeroom());
-        if weight < 0.4 || !(hotel || store) {
+        let mill = self.look.scenery.is_mill();
+        if weight < 0.4 || !(hotel || store || mill) {
             return;
         }
         let (wide, scale) = (self.size.0, self.size.2);
@@ -292,7 +293,7 @@ impl Stage {
         if hotel {
             self.guests.wake(wide / scale, &hidden);
         } else {
-            self.shelves.shake(wide / scale, self.ground() / scale * 0.8, &hidden);
+            self.shelves.shake(wide / scale, self.ground() / scale * 0.8, &hidden, mill);
         }
     }
 
