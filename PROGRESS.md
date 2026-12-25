@@ -533,6 +533,9 @@ The ones that were still missing are in now.
   are longer than about 27 letters together, the smallest window cuts them off in the list.
 - `cargo run --example cross 8 9 10` tries the answer to each problem on the other two of the same monster. On these floors, none of them wins.
   On older floors, an answer to a later problem of the Flincher, the Golden Goose and the Golem Who Can Read also wins the first one.
+- Shortcuts that won at first don't any more. The game notes itself what the Thimble's hook looked like when your code asked, the Zipper
+  wants to see the pipe closed, and the Unused Ticket shows how long you've really slept (102, 103, 107).
+- The station master stops when the bell rings all the time, because then the clock never moves on, and Lint explains it (104).
 - The three bosses have new fights for it, and `tests/content.rs` has lazy answers for each of them. None of those wins.
 
 ## The plan

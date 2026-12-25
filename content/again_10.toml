@@ -23,6 +23,7 @@ fn trip(stops: u32) -> u32 {
 }
 '''
 error = "E0308"
+edits = 1
 need = ["run"]
 hints = [
   "`expected u32, found future`: you have the ticket, and not what it's for.",
@@ -90,7 +91,9 @@ use station::{run, wait};
 type Stops = Result<u32, String>;
 async fn ride(n: u32) -> Stops {
     wait(n).await;
-    if n > 50 { Err("too far")? }
+    if n > 50 {
+        return Err("too far".into());
+    }
     Ok(n)
 }
 '''
@@ -481,7 +484,7 @@ fn run<T>(
 }
 '''
 turns = [
-  { show = "3 times late, most: 9", run = "run(late(3, 7), 9)" },
+  { show = "8 times late, most: 9", run = "run(late(8, 7), 9)" },
   { show = "50 times late, most: 9", run = "run(late(50, 7), 9)" },
   { show = "{3..8} times late, most: 5", run = "run(late({3..8}, 7), 5)" },
   { show = "4 times late, most: 4", run = "run(late(4, 7), 4)" },

@@ -186,6 +186,8 @@ pub fn explain_panic(text: &str) -> &'static str {
         "Two borrows at the same time. `RefCell` only checks that while the program runs."
     } else if text.contains("nobody will ever ring the bell") {
         "Somebody said `Pending` and forgot to ring the bell first. That's `cx.waker().wake_by_ref()`."
+    } else if text.contains("the clock never moves on") {
+        "Somebody rings the bell each time they say `Pending`, so they're asked again at once, forever. If it's something that takes minutes, whoever finishes it has to ring."
     } else {
         "When a Rust program gets into a state it can't trust, it stops on the spot. That's called a panic."
     }

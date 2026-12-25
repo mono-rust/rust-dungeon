@@ -935,3 +935,17 @@ fn who_wins(shop: &Workshop, fight: &Fight, answers: &[String], seeds: u64) -> R
         other => Err(format!("{}: {other:?}", place(fight))),
     }
 }
+
+/// Whoever says `Pending` and rings at once is asked forever, and the clock stands still. The game says so, and doesn't
+/// only say that it takes too long.
+#[test]
+fn a_bell_that_never_stops_ringing_is_explained() {
+    let floors = content::load().unwrap();
+    let bell = floors.iter().flat_map(|f| &f.fights).find(|f| f.id == "doorbell").unwrap().problem(2);
+    let hasty = bell.answer.replace("let b = cx.waker().clone();", "cx.waker().wake_by_ref();").replace("door.bell.set(Some(b));", "");
+    assert_ne!(hasty, bell.answer);
+    let prepared = Prepared::new(&bell, &mut Rng::new(1));
+    let Verdict::Ran(run) = Workshop::open().unwrap().judge(&prepared.job(&hasty, &[])) else { panic!("it doesn't even run") };
+    let text = run.events.iter().find_map(|e| if let Event::Panic { text, .. } = e { Some(text.clone()) } else { None }).unwrap();
+    assert!(rust_dungeon::lint::explain_panic(&text).contains("rings the bell each time"), "{text}");
+}

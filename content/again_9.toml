@@ -459,7 +459,7 @@ impl Roll {
 }
 '''
 turns = [
-  { show = "9 there, cut 4", run = '{ let r = Roll { cloth: Mutex::new(9) }; r.cut(4); format!("{} left", r.cloth.left()) }' },
+  { show = "5 there, cut 5", run = '{ let r = Roll { cloth: Mutex::new(5) }; r.cut(5); format!("{} left", r.cloth.left()) }' },
   { show = "3 there, cut 5", run = '{ let r = Roll { cloth: Mutex::new(3) }; r.cut(5); format!("{} left", r.cloth.left()) }' },
   { show = "{1..6} there, cut 7", run = '{ let r = Roll { cloth: Mutex::new({1..6}) }; r.cut(7); format!("{} left", r.cloth.left()) }' },
   { show = "1 there, refill, cut 6", run = '{ let r = Roll { cloth: Mutex::new(1) }; r.refill(); r.cut(6); format!("{} left", r.cloth.left()) }' },
@@ -1079,7 +1079,7 @@ fn begin(n: i32) -> Vec<JoinHandle<i32>> {
 '''
 turns = [
   { show = "3 threads: 1, 2, 3", run = '{ mill::ready(1, 3); let all = begin(3); let n = all.len(); let sum: i32 = all.into_iter().map(|t| t.join().unwrap()).sum(); format!("{n} started, sum {sum}") }' },
-  { show = "{2..5} threads, from 10", run = '{ mill::ready(10, {2..5}); let all = begin({2..5}); let n = all.len(); let sum: i32 = all.into_iter().map(|t| t.join().unwrap()).sum(); format!("{n} started, sum {sum}") }' },
+  { show = "{4..6} threads, from 10", run = '{ mill::ready(10, {4..6}); let all = begin({4..6}); let n = all.len(); let sum: i32 = all.into_iter().map(|t| t.join().unwrap()).sum(); format!("{n} started, sum {sum}") }' },
 ]
 hints = [
   "`map` is for making something new out of each thing, and it's lazy. If you only want to do something each time, take a `for`.",

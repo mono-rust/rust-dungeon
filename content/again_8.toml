@@ -957,7 +957,7 @@ error = "E0308"
 edits = 1
 turns = [
   { show = "a skate, size {30..45}", run = "size(Rc::new({30..45}))" },
-  { show = "Bo has a ticket too", run = "{ let it = Rc::new(38); let bo = Rc::clone(&it); (size(it), *bo) }" },
+  { show = "Bo has a ticket too", run = "{ let it = Rc::new(47); let bo = Rc::clone(&it); (size(it), *bo) }" },
 ]
 hints = [
   "`expected i32, found Rc<i32>`: it's the same as with a `Box`.",
@@ -983,7 +983,7 @@ fn lend(skate: &Rc<i32>) -> Rc<i32> {
 edits = 1
 turns = [
   { show = "lend size {30..45}", run = '{ let mine = Rc::new({30..45}); let bo = lend(&mine); format!("{bo}, {} tickets", Rc::strong_count(&mine)) }' },
-  { show = "lend it twice", run = '{ let mine = Rc::new(38); let _both = (lend(&mine), lend(&mine)); Rc::strong_count(&mine) }' },
+  { show = "lend it twice", run = '{ let mine = Rc::new(47); let _both = (lend(&mine), lend(&mine)); Rc::strong_count(&mine) }' },
 ]
 hints = [
   "`Rc::new` is only for the first ticket, when the thing itself is new.",

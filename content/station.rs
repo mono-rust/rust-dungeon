@@ -52,7 +52,12 @@ pub fn run<F: Future>(job: F) -> F::Output {
     let mut job = pin!(job);
     loop {
         // Nobody is asked before the bell rings.
+        let mut in_this_minute = 0;
         while bell.0.swap(false, SeqCst) {
+            in_this_minute += 1;
+            if in_this_minute > 5000 {
+                panic!("the bell rings all the time, so the clock never moves on");
+            }
             ASKED.set(ASKED.get() + 1);
             if let Poll::Ready(done) = job.as_mut().poll(&mut cx) {
                 return done;
