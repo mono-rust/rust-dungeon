@@ -417,16 +417,16 @@ impl Noise {
             // Wind, and wheels that find every gap between the rails: ta-tam, ta-tam.
             Noise::Rush => {
                 let mut sheet = Sheet::new(&[
-                    Layer { rise: 0.35, fall: 1.2, wobble: (9.0, 0.06), ..l(Hiss, 0.0, 2.6, 900.0, 520.0, 0.8) },
-                    Layer { rise: 0.4, fall: 1.1, ..l(Hiss, 0.0, 2.5, 3200.0, 1700.0, 0.35) },
+                    Layer { rise: 0.35, fall: 1.2, wobble: (9.0, 0.06), ..l(Hiss, 0.0, 2.6, 900.0, 520.0, 0.55) },
+                    Layer { rise: 0.4, fall: 1.1, ..l(Hiss, 0.0, 2.5, 3200.0, 1700.0, 0.22) },
                     Layer { rise: 0.3, fall: 1.0, wobble: (13.0, 0.03), ..l(Triangle, 0.0, 2.4, 74.0, 58.0, 0.55) },
                 ]);
                 for i in 0..7 {
                     let loud = 1.0 - (i as f32 - 2.6).abs() * 0.19;
                     for (late, more) in [(0.0, 1.0), (0.1, 0.75)] {
                         let at = 0.16 + i as f32 * 0.31 + late;
-                        sheet.add(Layer { rise: 0.002, fall: 3.6, ..l(Sine, at, 0.1, 170.0, 84.0, loud * more * 0.8) });
-                        sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Hiss, at, 0.05, 2600.0, 1500.0, loud * more * 0.4) });
+                        sheet.add(Layer { rise: 0.002, fall: 3.6, ..l(Sine, at, 0.11, 190.0, 84.0, loud * more * 1.1) });
+                        sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Hiss, at, 0.05, 2600.0, 1500.0, loud * more * 0.7) });
                     }
                 }
                 sheet

@@ -335,10 +335,10 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
         let far = (dx * dx + dy * dy).sqrt();
         if far < 3.7 {
             let spot = [(-1.0, -1.0), (1.0, 1.0), (2.0, -1.0), (-1.0, 2.0)].contains(&(dx, dy));
-            return if spot { (206, 198, 188) } else { (250, 242, 214) };
+            return if spot { (116, 112, 102) } else { (142, 138, 118) };
         }
         if far < 6.5 && up > high * 0.3 {
-            return mix((72, 74, 112), (22, 26, 58), ((far - 3.7) / 2.8).min(1.0));
+            return mix((58, 60, 96), (22, 26, 58), ((far - 3.7) / 2.8).min(1.0));
         }
     }
     if number % 4 == 3 && up < high * 0.44 {
@@ -350,7 +350,7 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
             let red = clock.rem_euclid(17.0) < 11.0;
             return match from_top.floor() as i32 {
                 1 if dx == 0.0 => if red { (226, 82, 72) } else { (74, 36, 42) },
-                4 if dx == 0.0 => if red { (32, 60, 46) } else { (104, 206, 122) },
+                4 if dx == 0.0 => if red { (32, 60, 46) } else { (84, 180, 104) },
                 _ => (34, 32, 48),
             };
         }
