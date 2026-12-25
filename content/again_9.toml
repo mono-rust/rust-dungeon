@@ -132,7 +132,7 @@ win = "Weave, dye, weave, dye, and all of it in three-four time. The cloth comes
 [[again]]
 of = "row-of-spools"
 enter = "Today one of them has a tear, and it doesn't want to talk about it. \"It's nothing!\" it says. \"Pull me too! What could happen?\""
-goal = "One of the spools is torn. If you pull it, its thread falls over with a panic, and `join()` gives you an `Err` in place of a number. With `unwrap()`, you fall over right behind it. Count a 0 for the torn one, and go on with the others. You may change one line."
+goal = "`wind` pulls `n` spools and adds up what they bring. But one of them is torn. If you pull it, its thread falls over with a panic, and `join()` gives you an `Err` in place of a number. With `unwrap()`, you fall over right behind it. Count a 0 for the torn one, and go on with the others. You may change one line."
 hidden = '''
 mod mill {
     use std::sync::atomic::{AtomicI32, Ordering::SeqCst};
@@ -150,7 +150,7 @@ mod mill {
 use mill::pull;
 '''
 start = '''
-fn all(n: usize) -> i32 {
+fn wind(n: usize) -> i32 {
     let mut row = Vec::new();
     for _ in 0..n {
         row.push(pull());
@@ -163,7 +163,7 @@ fn all(n: usize) -> i32 {
 }
 '''
 answer = '''
-fn all(n: usize) -> i32 {
+fn wind(n: usize) -> i32 {
     let mut row = Vec::new();
     for _ in 0..n {
         row.push(pull());
@@ -177,9 +177,9 @@ fn all(n: usize) -> i32 {
 '''
 edits = 1
 turns = [
-  { show = "4, 5, 6. The 5 is torn", run = "{ mill::ready(4, 5); all(3) }" },
-  { show = "7, 8, 9. All of them hold", run = "{ mill::ready(7, 0); all(3) }" },
-  { show = "20 to 25, {20..25} is torn", run = "{ mill::ready(20, {20..25}); all(6) }" },
+  { show = "4, 5, 6. The 5 is torn", run = "{ mill::ready(4, 5); wind(3) }" },
+  { show = "7, 8, 9. All of them hold", run = "{ mill::ready(7, 0); wind(3) }" },
+  { show = "20 to 25, {20..25} is torn", run = "{ mill::ready(20, {20..25}); wind(6) }" },
 ]
 hints = [
   "`join()` gives you a `Result`: `Ok` with what the thread has brought, or `Err` if it fell over.",
@@ -767,7 +767,7 @@ win = "\"Nine, four, seven,\" it repeats. \"I'd have said that too.\" Then it sp
 [[again]]
 of = "sleepy-owl"
 enter = "It writes fast now. But then it reads out loud what it has written, with a lot of feeling. And it still sits on the lock while it does that."
-goal = "Several threads call `note` at the same time. Writing into the `book` is quick. But then `tell(n)` takes a while, and the lock is still yours, because the guard `book` stays until the end of the function. So all the others wait until you've finished telling. Give the lock back as soon as you've written, with `drop`. You may add one line."
+goal = "Several threads call `note` at the same time. Writing into the `book` is quick. But then `tell(n)` takes a while, and the lock is still yours, because the guard `book` stays until the end of the function. So all the others wait until you've finished telling. Give the lock back as soon as you've written: `drop` does that."
 given = '''
 use std::sync::Mutex;
 struct Owl { book: Mutex<Vec<i32>> }
@@ -816,7 +816,6 @@ impl Owl {
     }
 }
 '''
-edits = 1
 turns = [
   { show = "note 2, 3 and 4", run = '{ mill::ready(); let owl = Owl { book: Mutex::new(vec![]) }; std::thread::scope(|s| { for n in 2..5 { let owl = &owl; s.spawn(move || owl.note(n)); } }); let mut all = owl.book.lock().unwrap().clone(); all.sort(); format!("{all:?}, {}", mill::how()) }' },
   { show = "note {5..20}, 1 and 0", run = '{ mill::ready(); let owl = Owl { book: Mutex::new(vec![]) }; std::thread::scope(|s| { for n in [{5..20}, 1, 0] { let owl = &owl; s.spawn(move || owl.note(n)); } }); let mut all = owl.book.lock().unwrap().clone(); all.sort(); format!("{all:?}, {}", mill::how()) }' },
@@ -1341,87 +1340,101 @@ win = "\"At ease,\" you say, and it lets go. It has been waiting for somebody to
 
 [[again]]
 of = "bobbin"
-enter = "\"I've added it all up,\" it says. \"In my head.\" And what's the sum? It spins once around. \"I didn't write it down,\" it says."
-goal = "The ticket is right this time. But with the `*` in front of `mine.lock()`, you take the number out, and `n` is only a copy of it. So each thread adds its `bag` to its own copy, and then throws it away. Keep the guard in `n`, without the `*`, and add to what's behind it: `*n`."
+enter = "\"I know which one's the heaviest,\" it says. \"I've got it in my head.\" And which one is it? It spins once around. \"I didn't write it down,\" it says."
+goal = "Each thread has one `bag`, and if it's heavier than the heaviest one so far, that number should change. The ticket is right. But with the `*` in front of `mine.lock()`, you take the number out, and `n` is only a copy of it. Whatever a thread writes into its copy is gone when it's done. Keep the guard in `n`, without the `*`, and use `*n` for the number behind it."
 start = '''
-fn weigh(bags: Vec<i32>) -> i32 {
-    let sum = Arc::new(Mutex::new(0));
+fn heaviest(bags: Vec<i32>) -> i32 {
+    let top = Arc::new(Mutex::new(0));
     let mut all = Vec::new();
     for bag in bags {
-        let mine = Arc::clone(&sum);
+        let mine = Arc::clone(&top);
         all.push(thread::spawn(move || {
             let mut n =
                 *mine.lock().unwrap();
-            n += bag;
+            if bag > n { n = bag; }
         }));
     }
     for t in all { t.join().unwrap(); }
-    *sum.lock().unwrap()
+    *top.lock().unwrap()
 }
 '''
 answer = '''
-fn weigh(bags: Vec<i32>) -> i32 {
-    let sum = Arc::new(Mutex::new(0));
+fn heaviest(bags: Vec<i32>) -> i32 {
+    let top = Arc::new(Mutex::new(0));
     let mut all = Vec::new();
     for bag in bags {
-        let mine = Arc::clone(&sum);
+        let mine = Arc::clone(&top);
         all.push(thread::spawn(move || {
             let mut n =
                 mine.lock().unwrap();
-            *n += bag;
+            if bag > *n { *n = bag; }
         }));
     }
     for t in all { t.join().unwrap(); }
-    *sum.lock().unwrap()
+    *top.lock().unwrap()
 }
 '''
+need = ["spawn"]
+turns = [
+  { show = "heaviest(3, 8, 5)", run = "heaviest(vec![3, 8, 5])" },
+  { show = "heaviest({10..90}, 4, 7)", run = "heaviest(vec![{10..90}, 4, 7])" },
+]
 hints = [
   "An `i32` is copied when you take it out. Whatever you do to the copy, the one in the lock doesn't notice.",
-  "The guard is like a `&mut`: you change the thing behind it with a `*`.",
-  "`let mut n = mine.lock().unwrap();`, and then `*n += bag;`",
+  "The guard is like a `&mut`: you get at the thing behind it with a `*`.",
+  "`let mut n = mine.lock().unwrap();`, and then `if bag > *n { *n = bag; }`",
 ]
-par = 116
+par = 123
 win = "It writes it on its own belly now, where everybody can see it. When it spins, it's a very pretty pattern, and still the right number."
 
 [[again]]
 of = "bobbin"
 enter = "\"I've told them to pick up their tickets when they're there,\" it says. \"But they never get there. Is it because of the tickets?\""
-goal = "Each thread makes its own ticket, but it only does that when it's already running. To do that, it needs the `sum` in there, and `move` takes it along. So the first thread has the only one, and there's nothing left for the second. Make the ticket up here, before the thread starts."
+goal = "Each thread winds one of the `ends`, which makes it twice as long, and puts it into the shared `basket`. But it only makes its ticket when it's already running. For that it needs the `basket` in there, and `move` takes it along. So the first thread has the only one, and there's nothing left for the second. Make the ticket out here, before the thread starts."
 start = '''
-fn weigh(bags: Vec<i32>) -> i32 {
-    let sum = Arc::new(Mutex::new(0));
+fn wind(ends: Vec<i32>) -> Vec<i32> {
+    let basket =
+        Arc::new(Mutex::new(Vec::new()));
     let mut all = Vec::new();
-    for bag in bags {
+    for end in ends {
         all.push(thread::spawn(move || {
-            let mine = Arc::clone(&sum);
-            *mine.lock().unwrap() += bag;
+            let mine = Arc::clone(&basket);
+            mine.lock().unwrap()
+                .push(end * 2);
         }));
     }
     for t in all { t.join().unwrap(); }
-    *sum.lock().unwrap()
+    basket.lock().unwrap().clone()
 }
 '''
 answer = '''
-fn weigh(bags: Vec<i32>) -> i32 {
-    let sum = Arc::new(Mutex::new(0));
+fn wind(ends: Vec<i32>) -> Vec<i32> {
+    let basket =
+        Arc::new(Mutex::new(Vec::new()));
     let mut all = Vec::new();
-    for bag in bags {
-        let mine = Arc::clone(&sum);
+    for end in ends {
+        let mine = Arc::clone(&basket);
         all.push(thread::spawn(move || {
-            *mine.lock().unwrap() += bag;
+            mine.lock().unwrap()
+                .push(end * 2);
         }));
     }
     for t in all { t.join().unwrap(); }
-    *sum.lock().unwrap()
+    basket.lock().unwrap().clone()
 }
 '''
 error = "E0382"
+need = ["spawn"]
+turns = [
+  { show = "wind(3, 4, 5), sorted", run = "{ let mut all = wind(vec![3, 4, 5]); all.sort(); all }" },
+  { show = "wind({10..40}, 2), sorted", run = "{ let mut all = wind(vec![{10..40}, 2]); all.sort(); all }" },
+]
 hints = [
-  "`move` looks at every name in the closure. If `sum` stands in there, then `sum` goes along.",
+  "`move` looks at every name in the closure. If `basket` stands in there, then `basket` goes along.",
   "If only `mine` stands in there, only `mine` goes along.",
   "Move the line with `Arc::clone` up, above `all.push(...)`.",
 ]
-par = 110
+par = 124
 win = "Now they all come with a ticket in their hand. The bobbin stamps them, one by one. Nobody has asked it to, but it has a stamp."
 
 # ---------------------------------------------------------------------------------------------

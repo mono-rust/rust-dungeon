@@ -147,9 +147,9 @@ async fn tour(stations: Vec<u32>) -> u32 {
 }
 '''
 turns = [
-  { show = "2, 5, 1, 4", run = "run(tour(vec![2, 5, 1, 4]))" },
-  { show = "{5..30}, 3", run = "run(tour(vec![{5..30}, 3]))" },
-  { show = "no stations", run = "run(tour(vec![]))" },
+  { show = "2, 5, 1, 4", run = '{ let n = run(tour(vec![2, 5, 1, 4])); format!("{n}, slept {} min", clock()) }' },
+  { show = "{5..30}, 3", run = '{ let n = run(tour(vec![{5..30}, 3])); format!("{n}, slept {} min", clock()) }' },
+  { show = "no stations", run = '{ let n = run(tour(vec![])); format!("{n}, slept {} min", clock()) }' },
 ]
 hints = [
   "`futures do nothing unless you .await or poll them`: that's the warning, and that's the whole problem.",
@@ -164,28 +164,32 @@ win = "It has slept at every single station, and woken up at every single one. \
 [[again]]
 of = "twin-porters"
 enter = "\"We've both got our orders,\" says one. \"At the same time!\" says the other. They stand there, each with an order in his hand, and look at each other."
-goal = "Somebody has already tried it here: first make both futures, and only then wait for them. That looks as if both porters were on their way at once. But a future does nothing until somebody asks it, so the second one sets off when the first one's back. Wait for the two of them together."
+goal = "`bigger` lets both porters carry their pile, and says how many bags the bigger one had. Somebody has already tried to do it at the same time: first make both futures, and only then wait for them. That looks as if both porters were on their way at once. But a future does nothing until somebody asks it, so the second one sets off when the first one's back. Wait for the two of them together."
 start = '''
-async fn load(a: u32, b: u32) -> u32 {
+async fn bigger(a: u32, b: u32) -> u32 {
     let one = carry(a);
     let two = carry(b);
-    one.await + two.await
+    one.await.max(two.await)
 }
 '''
 answer = '''
-async fn load(a: u32, b: u32) -> u32 {
+async fn bigger(a: u32, b: u32) -> u32 {
     let one = carry(a);
     let two = carry(b);
     let (x, y) = both(one, two).await;
-    x + y
+    x.max(y)
 }
 '''
+turns = [
+  { show = "bigger(2, 5)", run = '{ let n = run(bigger(2, 5)); format!("{n} bags, {} min", clock()) }' },
+  { show = "bigger({4..6}, {1..3})", run = '{ let n = run(bigger({4..6}, {1..3})); format!("{n} bags, {} min", clock()) }' },
+]
 hints = [
   "In JavaScript, a promise runs as soon as you've got it. In Rust, `carry(a)` is only a plan.",
   "`both` takes the two futures, and asks both of them until both are done.",
-  "`let (x, y) = both(one, two).await;`, and then `x + y`",
+  "`let (x, y) = both(one, two).await;`, and then `x.max(y)`",
 ]
-par = 51
+par = 54
 win = "Now they really set off, both of them. One turns left and one turns right, and in front of the train they walk into each other."
 
 [[again]]
@@ -551,39 +555,46 @@ win = "\"This one!\" it calls, and jumps on. It was the one on the left. It's th
 [[again]]
 of = "carousel"
 enter = "\"I've got tickets for all of them,\" it says, and shows you a list. There are no tickets on it. There are only suitcases, and they've been standing there for a while."
-goal = "The list `jobs` is right, and so is `all`. But Rust says that a `u32` isn't a future. Look at what goes into the list: with the `.await`, each bag is already fetched there, one after the other, and only its weight lands in `jobs`. But `all` wants the futures, before anybody has waited for them. You may change one line."
+goal = "`heaviest` should fetch all the bags at once, and say how heavy the heaviest one is. The list `jobs` is right, and so is `all`. But Rust says that a `u32` isn't a future. Look at what goes into the list: with the `.await`, each bag is already fetched there, one after the other, and only its weight lands in `jobs`. But `all` wants the futures, before anybody has waited for them. You may change one line."
 start = '''
-async fn weigh(bags: Vec<u32>) -> u32 {
+async fn heaviest(bags: Vec<u32>) -> u32 {
     let mut jobs = Vec::new();
     for bag in bags {
         jobs.push(fetch(bag).await);
     }
-    all(jobs).await.iter().sum()
+    let all = all(jobs).await;
+    all.into_iter().max().unwrap_or(0)
 }
 '''
 answer = '''
-async fn weigh(bags: Vec<u32>) -> u32 {
+async fn heaviest(bags: Vec<u32>) -> u32 {
     let mut jobs = Vec::new();
     for bag in bags {
         jobs.push(fetch(bag));
     }
-    all(jobs).await.iter().sum()
+    let all = all(jobs).await;
+    all.into_iter().max().unwrap_or(0)
 }
 '''
 error = "E0277"
 edits = 1
+turns = [
+  { show = "3, 8, 5", run = '{ let n = run(heaviest(vec![3, 8, 5])); format!("{n} kg, {} min", clock()) }' },
+  { show = "{10..20}, 7, {10..20}", run = '{ let n = run(heaviest(vec![{10..20}, 7, {10..20}])); format!("{n} kg, {} min", clock()) }' },
+  { show = "no bags", run = '{ let n = run(heaviest(vec![])); format!("{n} kg, {} min", clock()) }' },
+]
 hints = [
   "There are two `.await` in here. One of them is in the right place.",
   "Whoever wants to wait for all of them at once mustn't wait for a single one before that.",
   "`jobs.push(fetch(bag));`",
 ]
-par = 55
+par = 65
 win = "All of them arrive at once, and it's so surprised that it runs backwards for a moment. The suitcases think that's great."
 
 [[again]]
 of = "carousel"
 enter = "It creaks. \"Not all of them at once,\" it groans. \"I'm not as young as I was. Three. Three's fine. Three, and then a little pause.\""
-goal = "`weigh` fetches all the bags at the same time, and the belt can't take that. It holds 3 at once at most. So always take 3 of them, wait until they're here, and only then the next 3. `bags.chunks(3)` cuts the list into pieces of 3, and the last piece may be shorter. In there, you only have the bags on loan, so it's `fetch(*bag)`."
+goal = "`by_three` adds up what all the bags weigh. But it fetches all of them at the same time, and the belt can't take that. It holds 3 at once at most. So always take 3 of them, wait until they're here, and only then the next 3. `bags.chunks(3)` cuts the list into pieces of 3, and the last piece may be shorter. In there, you only have the bags on loan, so it's `fetch(*bag)`."
 given = '''
 use station::{all, clock, run};
 // async fn fetch(bag: u32) -> u32
@@ -605,7 +616,7 @@ mod belt {
 use belt::fetch;
 '''
 start = '''
-async fn weigh(bags: Vec<u32>) -> u32 {
+async fn by_three(bags: Vec<u32>) -> u32 {
     let mut jobs = Vec::new();
     for bag in bags {
         jobs.push(fetch(bag));
@@ -614,7 +625,7 @@ async fn weigh(bags: Vec<u32>) -> u32 {
 }
 '''
 answer = '''
-async fn weigh(bags: Vec<u32>) -> u32 {
+async fn by_three(bags: Vec<u32>) -> u32 {
     let mut sum = 0;
     for three in bags.chunks(3) {
         let mut jobs = Vec::new();
@@ -629,9 +640,9 @@ async fn weigh(bags: Vec<u32>) -> u32 {
 }
 '''
 turns = [
-  { show = "4, 2, 9, 5, 1", run = '{ belt::ready(); let n = run(weigh(vec![4, 2, 9, 5, 1])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
-  { show = "7 bags, one of {10..40}", run = '{ belt::ready(); let n = run(weigh(vec![3, {10..40}, 2, 8, 1, 6, 5])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
-  { show = "2, 6", run = '{ belt::ready(); let n = run(weigh(vec![2, 6])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
+  { show = "4, 2, 9, 5, 1", run = '{ belt::ready(); let n = run(by_three(vec![4, 2, 9, 5, 1])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
+  { show = "7 bags, one of {10..40}", run = '{ belt::ready(); let n = run(by_three(vec![3, {10..40}, 2, 8, 1, 6, 5])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
+  { show = "2, 6", run = '{ belt::ready(); let n = run(by_three(vec![2, 6])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
 ]
 hints = [
   "A loop around what's already there: `for three in bags.chunks(3) { ... }`. In it you make a new list `jobs` each time, and wait for it.",
