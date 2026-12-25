@@ -2656,7 +2656,7 @@ name = "The Straw Knight"
 sprite = "straw-knight"
 skills = true
 enter = "It's stuffed with straw, and it takes this very seriously."
-goal = "`turn` says how much of your 10 strength goes into the shield, and the rest is your punch. `incoming` is how hard it hits. You have 20 health, it has 52, and there are 12 rounds. No tricks."
+goal = "`turn` gives back how much of your 10 strength goes into the shield. The rest is your punch. `incoming` is how hard it's about to hit you. The plan: a shield exactly as big as that, so nothing gets through, and all the rest still hits. You have 20 health, it has 52, and there are 12 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2685,7 +2685,7 @@ name = "Sergeant Clamp"
 sprite = "sergeant"
 skills = true
 enter = "\"You call that a stance?\" You didn't call it anything."
-goal = "It hits so hard that a shield leaves you nothing to punch with. Send the hard ones back with `parry()`: all 10 go into the shield, and it takes its own blow. But against a soft blow, a punch does more. You have 15 health, it has 70, 10 rounds."
+goal = "It hits so hard that a shield leaves you nothing to punch with. But `parry()` puts all 10 into the shield, and it takes its own blow. The plan: if `incoming` is more than 5, send it back with `parry()`. Otherwise, take a shield as big as the blow. You have 15 health, it has 70, 10 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2728,7 +2728,7 @@ name = "Hush"
 sprite = "hush"
 skills = true
 enter = "You don't hear it. You don't see it move. Then your ear hurts."
-goal = "You can't see its blows coming, so `incoming` is always 0. Only `peek()` tells you how hard this one really is. Some are soft, some are hard, so you'll want `parry()` too. You have 15 health, it has 70, 10 rounds."
+goal = "You can't see its blows coming, so `incoming` is always 0. Only `peek()` gives you the real number. The plan: ask `peek()` once and give the answer a name. Is it more than 5? Then `parry()`. Otherwise, take a shield as big as that number. You have 15 health, it has 70, 10 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2772,7 +2772,7 @@ name = "The Gate"
 sprite = "gatekeeper"
 skills = true
 enter = "It's a gate. It has been hit by better people than you, and it's still a gate."
-goal = "It's made of oak: the first 8 damage of every punch do nothing. `dig_in()` does nothing this round and saves all 10, so next round you have 20. Its blows are soft in odd rounds and hard in even ones. You have 20 health, it has 36, 10 rounds."
+goal = "It's made of oak: the first 8 damage of every punch do nothing. `dig_in()` does nothing this round and saves all 10, so next round you have 20. The plan: in odd rounds it hits softly, so save with `dig_in()`. In even rounds, take a shield as big as `incoming`, and everything else hits. You have 20 health, it has 36, 10 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2931,7 +2931,7 @@ name = "The Mime"
 sprite = "mime"
 skills = true
 enter = "It doesn't say anything. It puts both hands on a wall that isn't there, and then it does exactly what you do."
-goal = "Its blow is always as hard as your last punch, and in round 1 there was none yet. `incoming` is always 0, so you don't see it coming. `shout()` takes a whole round, with no shield and no punch. But in the next round it holds its ears: no blow, and your punch counts double. Others fall for that once, the Mime every time. `parry()` is no use: it parries too. You have 10 health, it has 100, 15 rounds."
+goal = "Its blow is as hard as your last punch, and you don't see it coming: `incoming` is always 0. `shout()` takes a whole round, but in the next one it holds its ears: no blow, and your punch counts double. The plan is a dance in three steps, over and over: `shout()`, then a shield of 0, then a shield of 10. Use `match` to find out which step it is. You have 10 health, it has 100, 15 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2965,7 +2965,7 @@ name = "The Revolving Door"
 sprite = "revolving-door"
 skills = true
 enter = "You go in, you come out again, and you're where you were. It thinks that this is very funny."
-goal = "A punch only turns it and does nothing. When you send a blow back with `parry()`, the first 10 of it do nothing either, and its blows are always 9. So make one wait: with `snooze()`, it comes one round later, together with the next one. That takes the whole round, and no blow waits twice. In some rounds nothing comes, and `foresee()` shows you when. You have 12 health, it has 22, 12 rounds."
+goal = "Only a blow that's harder than 10 hurts it when you `parry()`, and its blows are always 9. With `snooze()` a blow comes one round later, together with the next one. `foresee()` lists what's coming, and number 1 is the next round. The plan: if `incoming` is over 10, `parry()`. If this blow and the next one are over 10 together, `snooze()`. Otherwise, a shield as big as `incoming`. You have 12 health, it has 22, 12 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
