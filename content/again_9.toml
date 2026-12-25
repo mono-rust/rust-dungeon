@@ -1560,9 +1560,9 @@ of = "deadlock"
 enter = "They've brought a third spool, a yellow one. \"To make it fair,\" says the red one. \"To make it harder,\" says the blue one. Both of them are right."
 goal = """
 Each round, `turn` winds `n` yards of yarn from spool number `from` to spool number `to`. For that you lock both. The Deadlock
-wants the same two at the same moment, and it always takes the one with the smaller number first. If you begin with the other
-one, each of you has one and waits for the other, forever. So begin with the smaller number too. You have 10 health, it has 56,
-and there are 9 rounds.
+wants the same two at the same moment, to wind 1 yard of its own, and it always takes the smaller number first. If you begin
+with the other one, each of you has one and waits for the other, forever. So begin with the smaller number too. You have 10
+health, it has 56, and there are 9 rounds.
 """
 given = '''
 use std::sync::{Arc, Mutex};

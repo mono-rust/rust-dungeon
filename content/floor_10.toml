@@ -1630,7 +1630,7 @@ sprite = "delay"
 enter = "\"I'm coming,\" it calls, and puffs. \"I'm really coming now! Hold on to something!\" Lint holds on to you. Behind it, all the pillows of the night train are ready."
 goal = """
 Each round has two trains, `l` and `r`. Each of them is a future for a number of pillows, and some never come. In minute 10 the Delay
-rolls by, and you throw all the pillows that have arrived by then. Give back how many that are. So wait for both at the same time,
+rolls by, and you throw all the pillows that have arrived by then. Give back how many that is. So wait for both at the same time,
 and for each only `within` 10 minutes. If the number is wrong, or if you're late, it rolls over your foot. You have 10 health, it
 has 60, and there are 9 rounds.
 """

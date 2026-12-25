@@ -332,7 +332,7 @@ win = "Click. It's dark, and it sighs. \"You can't imagine what it's like,\" it 
 [[again]]
 of = "doorbell"
 enter = "\"I've said 'not yet',\" it says, \"and then nobody came back.\" There's a little ice on it. \"How long ago was that?\" you ask. \"Which year is it?\" it asks."
-goal = "`thaw` says how often you have to ask until the ice is gone. Each question melts a bit of it, and when there's none `left`, it's `Ready`. All of that's right. But whoever says `Pending` has to see to it that somebody asks again, and here nobody rings the bell. So the station master sleeps forever. You may add one line."
+goal = "`thaw` says how often you have to ask until the ice is gone. Each question melts a bit of it, and when there's none `left`, it's `Ready`. All of that's right. But whoever says `Pending` has to see to it that somebody asks again, and here nobody rings the bell. So the station master gives up and stops the program. You may add one line."
 start = '''
 fn thaw(mut left: u32) -> u32 {
     let mut asked = 0;
@@ -594,7 +594,7 @@ win = "All of them arrive at once, and it's so surprised that it runs backwards 
 [[again]]
 of = "carousel"
 enter = "It creaks. \"Not all of them at once,\" it groans. \"I'm not as young as I was. Three. Three's fine. Three, and then a little pause.\""
-goal = "`by_three` adds up what all the bags weigh. But it fetches all of them at the same time, and the belt can't take that. It holds 3 at once at most. So always take 3 of them, wait until they're here, and only then the next 3. `bags.chunks(3)` cuts the list into pieces of 3, and the last piece may be shorter. In there, you only have the bags on loan, so it's `fetch(*bag)`."
+goal = "`by_three` adds up what all the bags weigh. But it fetches all of them at the same time, and the belt can't take that. It never holds more than 3 at once. So always take 3 of them, wait until they're here, and only then the next 3. `bags.chunks(3)` cuts the list into pieces of 3, and the last piece may be shorter. In there, you only have the bags on loan, so it's `fetch(*bag)`."
 given = '''
 use station::{all, clock, run};
 // async fn fetch(bag: u32) -> u32
@@ -1018,7 +1018,7 @@ win = "It punches a second hole right into the first one. You can't see it. \"No
 [[again]]
 of = "nope-conductor"
 enter = "It wants to see your ticket. You give it a biscuit. It looks at it from both sides, and tries to punch a hole in it. \"Nope,\" it says, with its mouth full."
-goal = "Here you win by breaking the code: Rust has to refuse it with `E0277`. You get that, for example, when there's an `.await` behind something that isn't a future. Right now, `ticket` is one. Make a plain number out of it."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0277`. You get that, for example, when there's an `.await` behind something that isn't a future. Right now, `ticket` is a future. Make a plain number out of it."
 given = ""
 start = '''
 async fn control() {
@@ -1390,7 +1390,7 @@ enter = "\"You've got help?\" it asks, and it looks along the platform. Whistles
 goal = """
 Each round there's a whole list of `trains`, sometimes many and sometimes none. Each of them is a future for a number of
 pillows, and some never come. In minute 10 the Delay rolls by, and you throw all the pillows that have arrived by then. Give
-back how many that are. If the number is wrong, or if you're late, it rolls over your foot. You have 10 health, it has 60, and
+back how many that is. If the number is wrong, or if you're late, it rolls over your foot. You have 10 health, it has 60, and
 there are 10 rounds.
 """
 given = '''
