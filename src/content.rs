@@ -494,7 +494,7 @@ const FILES: &[&str] = &[
 ];
 
 /// The other problems of the monsters, floor by floor.
-pub(crate) const AGAIN: &[&str] = &[include_str!("../content/again_1.toml"), include_str!("../content/again_2.toml"), include_str!("../content/again_3.toml"), include_str!("../content/again_4.toml"), include_str!("../content/again_5.toml"), include_str!("../content/again_6.toml"), include_str!("../content/again_7.toml"), include_str!("../content/again_8.toml")];
+pub(crate) const AGAIN: &[&str] = &[include_str!("../content/again_1.toml"), include_str!("../content/again_2.toml"), include_str!("../content/again_3.toml"), include_str!("../content/again_4.toml"), include_str!("../content/again_5.toml"), include_str!("../content/again_6.toml"), include_str!("../content/again_7.toml"), include_str!("../content/again_8.toml"), include_str!("../content/again_9.toml")];
 
 /// The little films of `films.txt`, by name.
 fn films() -> BTreeMap<&'static str, &'static str> {

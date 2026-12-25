@@ -1,0 +1,1792 @@
+# The other problems of the monsters on floor 9. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- spawn
+
+[[again]]
+of = "humming-loom"
+enter = "\"I'm finished!\" it calls after you every evening, as soon as you've closed the door. It has never been true."
+goal = "`evening` starts a thread that weaves, and meanwhile you hum. So far so good. But when you're done humming, you go home, and nobody waits for the weaving. It's cut off in the middle of the cloth. Keep the handle that `spawn` gives you, hum, and then wait for the thread."
+given = '''
+use std::thread;
+// weave() and hum() take a while.
+'''
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, Instant};
+    static BUSY: AtomicUsize = AtomicUsize::new(0);
+    static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    static DONE: AtomicUsize = AtomicUsize::new(0);
+    pub fn ready() { MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); DONE.store(0, SeqCst); }
+    fn takes_a_while() {
+        let now = BUSY.fetch_add(1, SeqCst) + 1;
+        MOST.fetch_max(now, SeqCst);
+        let start = Instant::now();
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 2 { PATIENCE.store(0, SeqCst); }
+        std::thread::sleep(Duration::from_millis(2));
+        BUSY.fetch_sub(1, SeqCst);
+    }
+    // The cloth takes longer than the tune.
+    pub fn weave() { takes_a_while(); std::thread::sleep(Duration::from_millis(60)); DONE.fetch_add(1, SeqCst); }
+    pub fn hum() { takes_a_while(); }
+    pub fn how(all: usize) -> &'static str {
+        if DONE.load(SeqCst) < all { "not finished" } else if MOST.load(SeqCst) < 2 { "done, no tune" } else { "done" }
+    }
+}
+use mill::{weave, hum};
+'''
+start = '''
+fn evening() {
+    thread::spawn(|| weave());
+    hum();
+}
+'''
+answer = '''
+fn evening() {
+    let loom = thread::spawn(|| weave());
+    hum();
+    loom.join().unwrap();
+}
+'''
+turns = [
+  { show = "one evening", run = "{ mill::ready(); evening(); mill::how(1) }" },
+  { show = "{2..4} evenings", run = "{ mill::ready(); for _ in 0..{2..4} { evening(); } mill::how({2..4}) }" },
+]
+hints = [
+  "`spawn` gives you a handle, and here nobody keeps it. Give it a name with `let`.",
+  "Wait at the very end. If you wait before you hum, it's one after the other again.",
+  "`let loom = thread::spawn(|| weave());`, then `hum();`, and then `loom.join().unwrap();`",
+]
+par = 33
+win = "For the first time, there's a whole cloth on the loom when you put out the light. \"I'm finished,\" it says, and then it listens to how that sounds."
+
+[[again]]
+of = "humming-loom"
+enter = "It has learned something new: it can dye what it has woven. \"But then I can't hum for even longer,\" it says, and lets its shuttle hang."
+goal = "`weave()` gives back the cloth, which is a number here, and `dye(cloth)` gives it back in colour. Both take a while, and `hum()` does too. The dyeing has to wait for the weaving. But the humming doesn't have to wait for anybody. So let one thread do the first two, one after the other, and hum meanwhile."
+given = '''
+use std::thread;
+// weave() and hum() give back an i32.
+// So does dye(cloth: i32).
+'''
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, Instant};
+    static HUMMING: AtomicBool = AtomicBool::new(false);
+    static STEPS: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    static CLOTH: AtomicI32 = AtomicI32::new(0);
+    pub fn ready(cloth: i32) { CLOTH.store(cloth, SeqCst); HUMMING.store(false, SeqCst); STEPS.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
+    // Waits until it's so. Whoever has waited in vain once won't do it again.
+    fn wait(it: impl Fn() -> bool) -> bool {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && !it() { std::thread::sleep(Duration::from_millis(1)); }
+        let good = it();
+        if !good { PATIENCE.store(0, SeqCst); }
+        good
+    }
+    fn with_a_tune() { if wait(|| HUMMING.load(SeqCst)) { STEPS.fetch_add(1, SeqCst); } }
+    pub fn weave() -> i32 { with_a_tune(); CLOTH.load(SeqCst) }
+    pub fn dye(cloth: i32) -> i32 { with_a_tune(); cloth * 10 }
+    pub fn hum() -> i32 { HUMMING.store(true, SeqCst); wait(|| STEPS.load(SeqCst) >= 2); HUMMING.store(false, SeqCst); 7 }
+    pub fn how() -> &'static str { match STEPS.load(SeqCst) { 0 => "one after the other", 1 => "but dyed too late", _ => "at the same time" } }
+}
+use mill::{weave, dye, hum};
+'''
+start = '''
+fn evening() -> i32 {
+    let cloth = weave();
+    let cloth = dye(cloth);
+    let tune = hum();
+    cloth + tune
+}
+'''
+answer = '''
+fn evening() -> i32 {
+    let loom = thread::spawn(|| {
+        let cloth = weave();
+        dye(cloth)
+    });
+    let tune = hum();
+    loom.join().unwrap() + tune
+}
+'''
+turns = [
+  { show = "a cloth of 4", run = '{ mill::ready(4); let sum = evening(); format!("{sum}, {}", mill::how()) }' },
+  { show = "a cloth of {5..9}", run = '{ mill::ready({5..9}); let sum = evening(); format!("{sum}, {}", mill::how()) }' },
+]
+hints = [
+  "A closure can have as many lines as you like: `thread::spawn(|| { ... })`. In there, one line comes after the other, as always.",
+  "What the last line of the closure gives back is what you get from `join()`. So `dye(cloth)` goes there, without a semicolon.",
+  "Then hum, and at the end `loom.join().unwrap() + tune`.",
+]
+par = 49
+win = "Weave, dye, weave, dye, and all of it in three-four time. The cloth comes out in stripes. It says that's the chorus."
+
+# ----------------------------------------------------------------------------- join
+
+[[again]]
+of = "row-of-spools"
+enter = "Today one of them has a tear, and it doesn't want to talk about it. \"It's nothing!\" it says. \"Pull me too! What could happen?\""
+goal = "One of the spools is torn. If you pull it, its thread falls over with a panic, and `join()` gives you an `Err` in place of a number. With `unwrap()`, you fall over right behind it. Count a 0 for the torn one, and go on with the others. You may change one line."
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicI32, Ordering::SeqCst};
+    static NEXT: AtomicI32 = AtomicI32::new(0);
+    static TORN: AtomicI32 = AtomicI32::new(0);
+    pub fn ready(first: i32, torn: i32) { NEXT.store(first, SeqCst); TORN.store(torn, SeqCst); }
+    pub fn pull() -> std::thread::JoinHandle<i32> {
+        let mine = NEXT.fetch_add(1, SeqCst);
+        std::thread::spawn(move || {
+            if mine == TORN.load(SeqCst) { panic!("rrrip"); }
+            mine
+        })
+    }
+}
+use mill::pull;
+'''
+start = '''
+fn all(n: usize) -> i32 {
+    let mut row = Vec::new();
+    for _ in 0..n {
+        row.push(pull());
+    }
+    let mut sum = 0;
+    for one in row {
+        sum += one.join().unwrap();
+    }
+    sum
+}
+'''
+answer = '''
+fn all(n: usize) -> i32 {
+    let mut row = Vec::new();
+    for _ in 0..n {
+        row.push(pull());
+    }
+    let mut sum = 0;
+    for one in row {
+        sum += one.join().unwrap_or(0);
+    }
+    sum
+}
+'''
+edits = 1
+turns = [
+  { show = "4, 5, 6. The 5 is torn", run = "{ mill::ready(4, 5); all(3) }" },
+  { show = "7, 8, 9. All of them hold", run = "{ mill::ready(7, 0); all(3) }" },
+  { show = "20 to 25, {20..25} is torn", run = "{ mill::ready(20, {20..25}); all(6) }" },
+]
+hints = [
+  "`join()` gives you a `Result`: `Ok` with what the thread has brought, or `Err` if it fell over.",
+  "You know a brother of `unwrap()` that has something ready for the bad case.",
+  "`sum += one.join().unwrap_or(0);`",
+]
+par = 64
+win = "Rrrip. Everybody's quiet for a moment. \"I told you that it's nothing,\" says the torn one. The others put a plaster on it."
+
+[[again]]
+of = "row-of-spools"
+enter = "\"You've pulled us already!\" they shout. \"Now you've got to wait for us!\" \"I'm waiting,\" you say. \"No,\" they say. \"You're only looking.\""
+goal = "`all` pulls `n` spools, and gives back a list of what they bring. The first loop is right. But the second one goes over `&row`, and there it's only lent a handle each time. `join` wants to have it: whoever has waited for a thread is done with its handle. So the loop has to take the handles out of the list. You may change one line."
+start = '''
+fn all(n: usize) -> Vec<i32> {
+    let mut row = Vec::new();
+    for _ in 0..n {
+        row.push(pull());
+    }
+    let mut out = Vec::new();
+    for one in &row {
+        out.push(one.join().unwrap());
+    }
+    out
+}
+'''
+answer = '''
+fn all(n: usize) -> Vec<i32> {
+    let mut row = Vec::new();
+    for _ in 0..n {
+        row.push(pull());
+    }
+    let mut out = Vec::new();
+    for one in row {
+        out.push(one.join().unwrap());
+    }
+    out
+}
+'''
+error = "E0507"
+edits = 1
+turns = [
+  { show = "3 spools: 4, 5, 6", run = "{ mill::ready(4, 3); all(3) }" },
+  { show = "2 spools, from {10..50}", run = "{ mill::ready({10..50}, 2); all(2) }" },
+]
+hints = [
+  "`cannot move out of *one`: you've got a loan in your hand, and `join` wants the thing itself.",
+  "A `for` over `&row` lends you one after the other. A `for` over `row` gives them to you, and then the list is used up.",
+  "`for one in row {`",
+]
+par = 73
+win = "Now you've really waited, and they can tell. They roll over to you, all three of them, and lean on your boot."
+
+# ----------------------------------------------------------------------------- carry
+
+[[again]]
+of = "errand-mouse"
+enter = "It snatches the list out of your hand and runs. \"Got it!\" it calls, from two floors further down. And now nobody up here knows what's on it."
+goal = "In a thread of its own, the mouse counts what's on the `list`. After that, the list should still hang on your wall, so `errand` gives back both. But with `move`, the mouse takes the list along, and then it isn't yours any more. Write a copy with `clone()` before the mouse starts, and let it take that one."
+given = '''
+use std::thread;
+'''
+start = '''
+fn errand(list: Vec<String>)
+    -> (usize, Vec<String>)
+{
+    let mouse = thread::spawn(move || {
+        list.len()
+    });
+    (mouse.join().unwrap(), list)
+}
+'''
+answer = '''
+fn errand(list: Vec<String>)
+    -> (usize, Vec<String>)
+{
+    let copy = list.clone();
+    let mouse = thread::spawn(move || {
+        copy.len()
+    });
+    (mouse.join().unwrap(), list)
+}
+'''
+error = "E0382"
+need = ["spawn"]
+turns = [
+  { show = "red, blue", run = '{ let list = ["red", "blue"].map(String::from).to_vec(); let (n, list) = errand(list); format!("{n}: {}", list.join(", ")) }' },
+  { show = "tea, jam, no. {10..99}", run = '{ let list = ["tea", "jam", "no. {10..99}"].map(String::from).to_vec(); let (n, list) = errand(list); format!("{n}: {}", list.join(", ")) }' },
+]
+hints = [
+  "`move` takes everything along that's used in the closure. So the closure shouldn't use `list`.",
+  "One new line, before the thread: `let copy = list.clone();`",
+  "And in the thread: `copy.len()`. The `list` stays where it is.",
+]
+par = 61
+win = "The mouse has its list, and you have yours. It has drawn a small mouse on the back of its own, so that nobody mixes them up."
+
+[[again]]
+of = "errand-mouse"
+enter = "\"I've tidied up your list,\" it says. \"From A to Z! It took me all morning!\" \"Lovely,\" you say. \"And where is it?\" It looks into its bag, and then at you."
+goal = "The mouse takes the `list` along and puts it in order. But what has moved into a thread stays in there, unless the closure gives it back. Whatever stands in its last line, without a semicolon, comes out of `join()`. So let the closure give back the `list`, and let `tidy` give you what `join()` brings."
+given = '''
+use std::thread;
+'''
+start = '''
+fn tidy(mut list: Vec<String>)
+    -> Vec<String>
+{
+    let mouse = thread::spawn(move || {
+        list.sort();
+    });
+    mouse.join().unwrap();
+    list
+}
+'''
+answer = '''
+fn tidy(mut list: Vec<String>)
+    -> Vec<String>
+{
+    let mouse = thread::spawn(move || {
+        list.sort();
+        list
+    });
+    mouse.join().unwrap()
+}
+'''
+error = "E0382"
+need = ["spawn"]
+turns = [
+  { show = "wool, blue, red", run = '{ let list = ["wool", "blue", "red"].map(String::from).to_vec(); tidy(list).join(", ") }' },
+  { show = "tea, no. {10..99}, jam", run = '{ let list = ["tea", "no. {10..99}", "jam"].map(String::from).to_vec(); tidy(list).join(", ") }' },
+]
+hints = [
+  "The mouse owns the list now. If you want it back, the mouse has to hand it over.",
+  "In the closure, after the `sort`, one more line: `list`, without a semicolon.",
+  "And then the last line of the function is only `mouse.join().unwrap()`.",
+]
+par = 47
+win = "It holds the list up with both paws, from A to Z. There's a new line at the very top: \"a croissant\"."
+
+# ----------------------------------------------------------------------------- send
+
+[[again]]
+of = "speaking-tube"
+enter = "Two people want to shout into it, one from the left and one from the right. It has only got the one mouth. It opens it as wide as it can."
+goal = "Two threads should each send one number into the same pipe. But the first one takes the only `tx` along, and then there's none left for the second. Before it starts, make another `tx` with `tx.clone()`, and give it that one. Whatever you put into it comes out of the same pipe."
+given = '''
+use std::{sync::mpsc::Sender, thread};
+'''
+start = '''
+fn both(a: i32, b: i32, tx: Sender<i32>) {
+    let left = thread::spawn(move || {
+        tx.send(a).unwrap();
+    });
+    let right = thread::spawn(move || {
+        tx.send(b).unwrap();
+    });
+    left.join().unwrap();
+    right.join().unwrap();
+}
+'''
+answer = '''
+fn both(a: i32, b: i32, tx: Sender<i32>) {
+    let other = tx.clone();
+    let left = thread::spawn(move || {
+        other.send(a).unwrap();
+    });
+    let right = thread::spawn(move || {
+        tx.send(b).unwrap();
+    });
+    left.join().unwrap();
+    right.join().unwrap();
+}
+'''
+error = "E0382"
+need = ["spawn"]
+turns = [
+  { show = "both(3, 8, tx)", run = "{ let (tx, rx) = std::sync::mpsc::channel(); both(3, 8, tx); let mut all: Vec<i32> = rx.iter().collect(); all.sort(); all }" },
+  { show = "both({10..99}, 7, tx)", run = "{ let (tx, rx) = std::sync::mpsc::channel(); both({10..99}, 7, tx); let mut all: Vec<i32> = rx.iter().collect(); all.sort(); all }" },
+]
+hints = [
+  "A pipe has one end at the bottom, `rx`. But at the top it can have as many as you like.",
+  "At the very beginning: `let other = tx.clone();`",
+  "In the first thread, it's `other.send(a).unwrap();` then.",
+]
+par = 97
+win = "BOTH OF YOU, it says upstairs, and it's never been so loud. Somebody drops the other plate."
+
+[[again]]
+of = "speaking-tube"
+enter = "\"Is anybody up there?\" it asks, and it doesn't wait for an answer. It just goes on talking. Once it did that for a whole week. They were on holiday."
+goal = "`call` sends one word after the other up the pipe, and gives back how many got through. But if nobody's up there any more, `send` gives you an `Err`, and your `unwrap()` makes a panic out of it. In that case, stop, and say how many got through until then."
+given = '''
+use std::sync::mpsc::SyncSender;
+// Works like a Sender. But it waits until
+// somebody has taken the word.
+'''
+start = '''
+fn call(
+    words: Vec<String>,
+    tx: SyncSender<String>,
+) -> usize {
+    let mut n = 0;
+    for word in words {
+        tx.send(word).unwrap();
+        n += 1;
+    }
+    n
+}
+'''
+answer = '''
+fn call(
+    words: Vec<String>,
+    tx: SyncSender<String>,
+) -> usize {
+    let mut n = 0;
+    for word in words {
+        if tx.send(word).is_err() {
+            break;
+        }
+        n += 1;
+    }
+    n
+}
+'''
+turns = [
+  { show = "3 words, all are heard", run = '{ let (tx, rx) = std::sync::mpsc::sync_channel(0); let ear = std::thread::spawn(move || rx.iter().count()); let n = call(vec![String::from("hm"); 3], tx); let _ = ear.join(); n }' },
+  { show = "9 words, {2..7} are heard", run = '{ let (tx, rx) = std::sync::mpsc::sync_channel(0); let ear = std::thread::spawn(move || rx.iter().take({2..7}).count()); let n = call(vec![String::from("hm"); 9], tx); let _ = ear.join(); n }' },
+  { show = "4 words, nobody's there", run = '{ let (tx, rx) = std::sync::mpsc::sync_channel(0); drop(rx); call(vec![String::from("hm"); 4], tx) }' },
+]
+hints = [
+  "`send` gives back a `Result`. `Ok` means that somebody has taken it, and `Err` that the other end is gone.",
+  "Ask it with `is_err()`, in place of the `unwrap()`.",
+  "`if tx.send(word).is_err() { break; }`, and the `n += 1;` after that.",
+]
+par = 53
+win = "It stops in the middle of a word, and listens. Nothing. \"Then I'll tell you,\" it says, and tells you. It's a good story."
+
+# ----------------------------------------------------------------------------- lock
+
+[[again]]
+of = "shared-scissors"
+enter = "There's a big roll of cloth next to them now, for when the small one runs out. \"But don't let go of me,\" they say. \"You know who's standing behind you.\""
+goal = "If there isn't enough cloth, `cut` calls `refill`, which puts 10 more on the roll. But `refill` asks for the lock, and you've still got it: it waits for you, and you wait for it, forever. You don't need its help. As long as you have the guard, the cloth is yours, so put the 10 on it yourself. And don't let go in between, or the mouse cuts off its 2."
+given = '''
+// The mill's Mutex works like the one
+// in std. But a mouse waits behind you.
+struct Roll { cloth: Mutex<i32> }
+impl Roll {
+    fn refill(&self) {
+        *self.cloth.lock().unwrap() += 10;
+    }
+}
+'''
+start = '''
+impl Roll {
+    fn cut(&self, n: i32) {
+        let mut cloth =
+            self.cloth.lock().unwrap();
+        if *cloth < n {
+            self.refill();
+        }
+        *cloth -= n;
+    }
+}
+'''
+answer = '''
+impl Roll {
+    fn cut(&self, n: i32) {
+        let mut cloth =
+            self.cloth.lock().unwrap();
+        if *cloth < n {
+            *cloth += 10;
+        }
+        *cloth -= n;
+    }
+}
+'''
+turns = [
+  { show = "9 there, cut 4", run = '{ let r = Roll { cloth: Mutex::new(9) }; r.cut(4); format!("{} left", r.cloth.left()) }' },
+  { show = "3 there, cut 5", run = '{ let r = Roll { cloth: Mutex::new(3) }; r.cut(5); format!("{} left", r.cloth.left()) }' },
+  { show = "{1..6} there, cut 7", run = '{ let r = Roll { cloth: Mutex::new({1..6}) }; r.cut(7); format!("{} left", r.cloth.left()) }' },
+  { show = "1 there, refill, cut 6", run = '{ let r = Roll { cloth: Mutex::new(1) }; r.refill(); r.cut(6); format!("{} left", r.cloth.left()) }' },
+]
+hints = [
+  "A lock doesn't look at who you are. If you've got it, and you ask for it once more, you wait for yourself.",
+  "What does `refill` do with the cloth? You can do the same with your own guard.",
+  "`*cloth += 10;` in place of `self.refill();`",
+]
+par = 49
+win = "Snip. You've held on to them the whole time. The mouse taps its foot. It gets its two inches at the end, and not one moment earlier."
+
+[[again]]
+of = "shared-scissors"
+enter = "Next to the hook there's a list now: who's next? The scissors read it out loud, over and over. While they read, nobody can write on it."
+goal = "`next` takes the last name off the list, and puts it at the front, for another turn. But the lock from the `if let` line stays until the last curly bracket, and in there you ask for it again. So you wait for yourself. Take the name out before that, in a line of its own with `let`. Then the lock is free again after the semicolon."
+given = '''
+// The mill's Mutex works like the one
+// in std. If you'd wait for yourself,
+// it tells you.
+struct Queue { list: Mutex<Vec<String>> }
+'''
+hidden = '''
+struct Mutex<T>(std::sync::Mutex<T>);
+impl<T> Mutex<T> {
+    fn new(t: T) -> Self { Self(std::sync::Mutex::new(t)) }
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, T>, String> { self.0.try_lock().map_err(|_| "you'd wait for yourself, forever".to_string()) }
+}
+'''
+start = '''
+impl Queue {
+    fn next(&self) {
+        if let Some(name) =
+            self.list.lock().unwrap().pop()
+        {
+            self.list.lock().unwrap()
+                .insert(0, name);
+        }
+    }
+}
+'''
+answer = '''
+impl Queue {
+    fn next(&self) {
+        let last = self.list.lock()
+            .unwrap().pop();
+        if let Some(name) = last {
+            self.list.lock().unwrap()
+                .insert(0, name);
+        }
+    }
+}
+'''
+turns = [
+  { show = "Mo, Bo, Lu", run = '{ let q = Queue { list: Mutex::new(["Mo", "Bo", "Lu"].map(String::from).to_vec()) }; q.next(); let all = q.list.lock().unwrap().join(", "); all }' },
+  { show = "Al, Bo, {10..99}, twice", run = '{ let q = Queue { list: Mutex::new(["Al", "Bo", "{10..99}"].map(String::from).to_vec()) }; q.next(); q.next(); let all = q.list.lock().unwrap().join(", "); all }' },
+  { show = "nobody's on the list", run = '{ let q = Queue { list: Mutex::new(vec![]) }; q.next(); let n = q.list.lock().unwrap().len(); format!("{n} names") }' },
+]
+hints = [
+  "In an `if let`, a `match` or a `while let`, the guard from the first line stays until the whole thing is over. You don't see it, but it's there.",
+  "In a `let` line, it only stays until the semicolon: `let last = self.list.lock().unwrap().pop();`",
+  "And after that: `if let Some(name) = last { ... }`",
+]
+par = 60
+win = "\"Lu, Mo, Bo,\" they read out. Then they're quiet, and let somebody write. It's the mouse. It writes itself down three times."
+
+# ----------------------------------------------------------------------------- arc
+
+[[again]]
+of = "sheep"
+enter = "\"We've brought tickets,\" says the first one, and holds up three pink ones. \"From upstairs,\" says the second. \"The nice ones,\" says the third."
+goal = "The sheep have `Rc` tickets from the floor above. But an `Rc` may not go into another thread: it counts its tickets in a way that goes wrong when two threads do it at once. So Rust refuses it. An `Arc` can do the same things, and it may go along. Put `Arc` wherever it says `Rc`. The first line changes too: `Arc` is in `std::sync`."
+given = '''
+use std::{sync::Mutex, thread};
+'''
+start = '''
+use std::rc::Rc;
+
+fn shear(n: i32) -> i32 {
+    let basket = Rc::new(Mutex::new(1));
+    let mine = Rc::clone(&basket);
+    let sheep = thread::spawn(move || {
+        *mine.lock().unwrap() += n;
+    });
+    sheep.join().unwrap();
+    *basket.lock().unwrap()
+}
+'''
+answer = '''
+use std::sync::Arc;
+
+fn shear(n: i32) -> i32 {
+    let basket = Arc::new(Mutex::new(1));
+    let mine = Arc::clone(&basket);
+    let sheep = thread::spawn(move || {
+        *mine.lock().unwrap() += n;
+    });
+    sheep.join().unwrap();
+    *basket.lock().unwrap()
+}
+'''
+error = "E0277"
+need = ["spawn", "Arc"]
+turns = [
+  { show = "shear(4)", run = "shear(4)" },
+  { show = "shear({10..90})", run = "shear({10..90})" },
+]
+hints = [
+  "`Rc<Mutex<i32>> cannot be sent between threads safely`: that's the whole story, in one line.",
+  "`use std::sync::Arc;` in place of the first line.",
+  "Then `Arc::new(...)` and `Arc::clone(&basket)`. Nothing else changes.",
+]
+par = 90
+win = "They hand in the pink tickets, and get grey ones. \"They're thicker,\" says the first. \"You can sit on them,\" says the third, and does."
+
+[[again]]
+of = "sheep"
+enter = "\"It says on the basket that you should ask before you put something in,\" says the first one. \"We've all asked,\" says the second. \"At the same time,\" says the third."
+goal = "The tickets are right: each sheep has its own `Arc`. But the basket itself is a `RefCell`, and it's only made for one thread. If two of them ask it at the same moment, it can't tell them apart. So Rust refuses it. What you need in there is a `Mutex`: it lets one after the other in. Swap it, and ask it with `lock()`."
+given = '''
+use std::{sync::Arc, thread};
+'''
+start = '''
+use std::cell::RefCell;
+
+fn shear(wool: Vec<i32>) -> i32 {
+    let basket = Arc::new(RefCell::new(0));
+    let mut all = Vec::new();
+    for n in wool {
+        let mine = Arc::clone(&basket);
+        all.push(thread::spawn(move || {
+            *mine.borrow_mut() += n;
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *basket.borrow()
+}
+'''
+answer = '''
+use std::sync::Mutex;
+
+fn shear(wool: Vec<i32>) -> i32 {
+    let basket = Arc::new(Mutex::new(0));
+    let mut all = Vec::new();
+    for n in wool {
+        let mine = Arc::clone(&basket);
+        all.push(thread::spawn(move || {
+            *mine.lock().unwrap() += n;
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *basket.lock().unwrap()
+}
+'''
+error = "E0277"
+need = ["spawn", "Mutex"]
+turns = [
+  { show = "shear(2, 3, 4)", run = "shear(vec![2, 3, 4])" },
+  { show = "shear({10..90}, 5)", run = "shear(vec![{10..90}, 5])" },
+  { show = "no sheep", run = "shear(vec![])" },
+]
+hints = [
+  "For one thread, it's `Rc<RefCell<T>>`. For several, it's `Arc<Mutex<T>>`. Both parts have to change, and here one is still missing.",
+  "`use std::sync::Mutex;` on top, and `Mutex::new(0)` in the basket.",
+  "`borrow_mut()` and `borrow()` both become `lock().unwrap()`. The `*` in front stays.",
+]
+par = 117
+win = "One after the other, they put their wool in. The second one says \"after you\" to itself. It takes a moment until it notices."
+
+# ---------------------------------------------------------------------------------------------
+# The elites.
+
+[[again]]
+of = "dye-vat"
+enter = "\"Paler than yesterday!\" it bubbles. \"All of them! Dip them in again! And don't take all night, I've got a sauce on.\""
+goal = "`dip(part)` takes a while, and makes each colour in its part brighter by 1. Two threads should do that together. But both of them want to change the whole list, and Rust doesn't lend it to two people for writing. Give each one a half of its own: `colors.split_at_mut(half)` gives you two halves, and you may change both."
+given = '''
+use std::thread;
+// dip(&mut [i32]) takes a while.
+'''
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, Instant};
+    static BUSY: AtomicUsize = AtomicUsize::new(0);
+    static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    static LONGEST: AtomicUsize = AtomicUsize::new(0);
+    pub fn ready() { MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); LONGEST.store(0, SeqCst); }
+    pub fn dip(part: &mut [i32]) {
+        LONGEST.fetch_max(part.len(), SeqCst);
+        let now = BUSY.fetch_add(1, SeqCst) + 1;
+        MOST.fetch_max(now, SeqCst);
+        let start = Instant::now();
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 2 { PATIENCE.store(0, SeqCst); }
+        std::thread::sleep(Duration::from_millis(4));
+        BUSY.fetch_sub(1, SeqCst);
+        for color in part { *color += 1; }
+    }
+    pub fn how(all: usize) -> &'static str {
+        if MOST.load(SeqCst) < 2 { "all alone" } else if LONGEST.load(SeqCst) > all.div_ceil(2) { "not in halves" } else { "together" }
+    }
+}
+use mill::dip;
+'''
+start = '''
+fn brighten(colors: &mut [i32]) {
+    thread::scope(|s| {
+        s.spawn(|| dip(colors));
+        s.spawn(|| dip(colors));
+    });
+}
+'''
+answer = '''
+fn brighten(colors: &mut [i32]) {
+    let half = colors.len() / 2;
+    let (a, b) = colors.split_at_mut(half);
+    thread::scope(|s| {
+        s.spawn(|| dip(a));
+        s.spawn(|| dip(b));
+    });
+}
+'''
+error = "E0499"
+turns = [
+  { show = "5, 6, 7", run = '{ mill::ready(); let mut all = [5, 6, 7]; brighten(&mut all); format!("{all:?}, {}", mill::how(3)) }' },
+  { show = "1, {20..90}, 3, 8", run = '{ mill::ready(); let mut all = [1, {20..90}, 3, 8]; brighten(&mut all); format!("{all:?}, {}", mill::how(4)) }' },
+]
+hints = [
+  "One `&mut` at a time, that hasn't changed. But two halves are two different things, and each may have its own.",
+  "Before the `scope`: `let (a, b) = colors.split_at_mut(colors.len() / 2);`",
+  "Then one thread gets `dip(a)`, and the other one `dip(b)`.",
+]
+par = 71
+win = "It tastes it. \"Hm,\" it says. That's the best that anybody has ever got out of it."
+
+[[again]]
+of = "dye-vat"
+enter = "\"Bowls!\" it bubbles. \"One for each floor! Look into each of them, and tell me the brightest. And don't you dare to pour them together!\""
+goal = "`look(bowl)` takes a while, and gives back the brightest colour in that bowl. `each` looks into one bowl after the other. Start a thread for each of them, all in one `thread::scope`, and keep the handles in a list. Then `join` them, one after the other, and give back what they've brought, in the same order as the bowls."
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, Instant};
+    static BUSY: AtomicUsize = AtomicUsize::new(0);
+    static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    static WANT: AtomicUsize = AtomicUsize::new(0);
+    pub fn ready(want: usize) { WANT.store(want, SeqCst); MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
+    pub fn look(part: &[i32]) -> i32 {
+        let now = BUSY.fetch_add(1, SeqCst) + 1;
+        MOST.fetch_max(now, SeqCst);
+        let start = Instant::now();
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < WANT.load(SeqCst) { PATIENCE.store(0, SeqCst); }
+        std::thread::sleep(Duration::from_millis(4));
+        BUSY.fetch_sub(1, SeqCst);
+        part.iter().copied().max().unwrap_or(0)
+    }
+    pub fn how() -> &'static str { if MOST.load(SeqCst) >= WANT.load(SeqCst) { "all at once" } else { "one by one" } }
+}
+use mill::look;
+'''
+start = '''
+fn each(bowls: &[Vec<i32>]) -> Vec<i32> {
+    let mut out = Vec::new();
+    for bowl in bowls {
+        out.push(look(bowl));
+    }
+    out
+}
+'''
+answer = '''
+fn each(bowls: &[Vec<i32>]) -> Vec<i32> {
+    thread::scope(|s| {
+        let mut all = Vec::new();
+        for bowl in bowls {
+            all.push(s.spawn(|| {
+                look(bowl)
+            }));
+        }
+        let mut out = Vec::new();
+        for one in all {
+            out.push(one.join().unwrap());
+        }
+        out
+    })
+}
+'''
+turns = [
+  { show = "3 bowls", run = '{ mill::ready(3); let all = each(&[vec![3, 9], vec![4], vec![2, 7, 1]]); format!("{all:?}, {}", mill::how()) }' },
+  { show = "2 bowls, one up to {20..90}", run = '{ mill::ready(2); let all = each(&[vec![5, {20..90}, 8], vec![6, 2]]); format!("{all:?}, {}", mill::how()) }' },
+]
+hints = [
+  "It's the row of spools once more, only in a `scope`. So you need two loops: one that starts them, and one that waits.",
+  "The first one: `all.push(s.spawn(|| look(bowl)));`",
+  "The second one: `for one in all { out.push(one.join().unwrap()); }`. And `out` is the last line in the `scope`.",
+]
+par = 96
+win = "\"Nine, four, seven,\" it repeats. \"I'd have said that too.\" Then it spits a yellow dot on your right sleeve, so that both of them match."
+
+[[again]]
+of = "sleepy-owl"
+enter = "It writes fast now. But then it reads out loud what it has written, with a lot of feeling. And it still sits on the lock while it does that."
+goal = "Several threads call `note` at the same time. Writing into the `book` is quick. But then `tell(n)` takes a while, and the lock is still yours, because the guard `book` stays until the end of the function. So all the others wait until you've finished telling. Give the lock back as soon as you've written, with `drop`. You may add one line."
+given = '''
+use std::sync::Mutex;
+struct Owl { book: Mutex<Vec<i32>> }
+// tell(n) takes a while.
+'''
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, Instant};
+    static BUSY: AtomicUsize = AtomicUsize::new(0);
+    static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    pub fn ready() { MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
+    pub fn tell(_n: i32) {
+        let now = BUSY.fetch_add(1, SeqCst) + 1;
+        MOST.fetch_max(now, SeqCst);
+        let start = Instant::now();
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 3 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 3 { PATIENCE.store(0, SeqCst); }
+        std::thread::sleep(Duration::from_millis(4));
+        BUSY.fetch_sub(1, SeqCst);
+    }
+    pub fn how() -> &'static str { if MOST.load(SeqCst) >= 3 { "all at once" } else { "one after the other" } }
+}
+use mill::tell;
+'''
+start = '''
+impl Owl {
+    fn note(&self, n: i32) {
+        let mut book =
+            self.book.lock().unwrap();
+        book.push(n);
+        tell(n);
+    }
+}
+'''
+answer = '''
+impl Owl {
+    fn note(&self, n: i32) {
+        let mut book =
+            self.book.lock().unwrap();
+        book.push(n);
+        drop(book);
+        tell(n);
+    }
+}
+'''
+edits = 1
+turns = [
+  { show = "note 2, 3 and 4", run = '{ mill::ready(); let owl = Owl { book: Mutex::new(vec![]) }; std::thread::scope(|s| { for n in 2..5 { let owl = &owl; s.spawn(move || owl.note(n)); } }); let mut all = owl.book.lock().unwrap().clone(); all.sort(); format!("{all:?}, {}", mill::how()) }' },
+  { show = "note {5..20}, 1 and 0", run = '{ mill::ready(); let owl = Owl { book: Mutex::new(vec![]) }; std::thread::scope(|s| { for n in [{5..20}, 1, 0] { let owl = &owl; s.spawn(move || owl.note(n)); } }); let mut all = owl.book.lock().unwrap().clone(); all.sort(); format!("{all:?}, {}", mill::how()) }' },
+]
+hints = [
+  "The lock is free again when the guard is gone. And the guard is what you've called `book`.",
+  "After the `push`, nobody needs the book any more. So that's the place.",
+  "`drop(book);`, between the `push` and `tell(n);`",
+]
+par = 49
+win = "It writes, moves over, and tells it to the window. Behind it, three others are writing already. It doesn't notice. It's at the good part."
+
+[[again]]
+of = "sleepy-owl"
+enter = "They've all come to read today. Each of them takes the book to the window, sits down with it, and sighs. The others get to see only backs."
+goal = "Several threads call `study` at the same time. `dream(book)` takes a while. As long as you read in the book itself, you've got the lock, and nobody else can read. So copy it first, with `clone()`, in a line of its own. Then the lock is free after the semicolon, and everybody dreams over their own copy."
+given = '''
+use std::sync::Mutex;
+struct Owl { book: Mutex<Vec<i32>> }
+// dream(&[i32]) gives back an i32.
+'''
+hidden = '''
+mod mill {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::time::{Duration, Instant};
+    static BUSY: AtomicUsize = AtomicUsize::new(0);
+    static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    pub fn ready() { MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
+    pub fn dream(pages: &[i32]) -> i32 {
+        let now = BUSY.fetch_add(1, SeqCst) + 1;
+        MOST.fetch_max(now, SeqCst);
+        let start = Instant::now();
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 3 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 3 { PATIENCE.store(0, SeqCst); }
+        std::thread::sleep(Duration::from_millis(4));
+        BUSY.fetch_sub(1, SeqCst);
+        pages.iter().sum()
+    }
+    pub fn how() -> &'static str { if MOST.load(SeqCst) >= 3 { "all at once" } else { "one after the other" } }
+}
+use mill::dream;
+'''
+start = '''
+impl Owl {
+    fn study(&self) -> i32 {
+        let book =
+            self.book.lock().unwrap();
+        dream(&book)
+    }
+}
+'''
+answer = '''
+impl Owl {
+    fn study(&self) -> i32 {
+        let copy = self.book.lock()
+            .unwrap().clone();
+        dream(&copy)
+    }
+}
+'''
+turns = [
+  { show = "2, 3, 4 in the book", run = '{ mill::ready(); let owl = Owl { book: Mutex::new(vec![2, 3, 4]) }; let sums: Vec<i32> = std::thread::scope(|s| { let all: Vec<_> = (0..3).map(|_| s.spawn(|| owl.study())).collect(); all.into_iter().map(|t| t.join().unwrap()).collect() }); format!("{}, {}", if sums[0] == sums[1] && sums[1] == sums[2] { sums[0] } else { -1 }, mill::how()) }' },
+  { show = "{10..90} and 5 in the book", run = '{ mill::ready(); let owl = Owl { book: Mutex::new(vec![{10..90}, 5]) }; let sums: Vec<i32> = std::thread::scope(|s| { let all: Vec<_> = (0..3).map(|_| s.spawn(|| owl.study())).collect(); all.into_iter().map(|t| t.join().unwrap()).collect() }); format!("{}, {}", if sums[0] == sums[1] && sums[1] == sums[2] { sums[0] } else { -1 }, mill::how()) }' },
+]
+hints = [
+  "Put `.clone()` behind the `unwrap()`, and you get a new `Vec` with the same numbers. That one is yours, and it doesn't need a lock.",
+  "It has to be a line of its own. In `dream(&self.book.lock().unwrap().clone())`, the guard would stay until `dream` is done.",
+  "`let copy = self.book.lock().unwrap().clone();`, and then `dream(&copy)`.",
+]
+par = 38
+win = "Everybody has a copy now, and there aren't enough windows. The owl has gone to sleep on the real one. Nobody minds."
+
+# ---------------------------------------------------------------------------------------------
+# The golem.
+
+[[again]]
+of = "golem-line"
+enter = "The string is so long that you can't see who's at the other end. The golem has put its tin can down. It points at you, and then at its ear, and shakes its head."
+goal = "This time you listen for the golem. Letters come out of the pipe `rx`, and for each one you move it: `g` is `step()`, `r` is `right()` and `l` is `left()`. If anything else comes, do nothing: that's only somebody coughing. Go on until the line is dead. Right now you listen once, and hang up."
+map = '''
+########
+#*..####
+###.####
+###..###
+####^###
+########
+'''
+given = '''
+use std::sync::mpsc::Receiver;
+'''
+hidden = '''
+fn step() { golem::step(); }
+fn right() { golem::turn(1); }
+fn left() { golem::turn(3); }
+'''
+start = '''
+fn listen(rx: Receiver<char>) {
+    match rx.recv().unwrap() {
+        'g' => step(),
+        'r' => right(),
+        _ => left(),
+    }
+}
+'''
+answer = '''
+fn listen(rx: Receiver<char>) {
+    for letter in rx {
+        match letter {
+            'g' => step(),
+            'r' => right(),
+            'l' => left(),
+            _ => {}
+        }
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let rooms = [
+        ("########\n#*..####\n###.####\n###..###\n####^###\n########", "glhgrgghlgg"),
+        ("#######\n#v.####\n#..*###\n#.#####\n#######", "gghrrgrghg"),
+    ];
+    for (room, letters) in rooms {
+        round(format!("{} letters come down the line.", letters.len()));
+        golem::enter(room);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let far_away = std::thread::spawn(move || {
+            for letter in letters.chars() {
+                if tx.send(letter).is_err() {
+                    return;
+                }
+            }
+        });
+        listen(rx);
+        let _ = far_away.join();
+        called("listen(rx)", format!("heard: {letters}"));
+        golem::check();
+        say("It stands on the star, and waves. At the other end of the string, somebody coughs once more.");
+    }
+    win("It wants to know who that was, at the other end. You follow the string. It ends in the golem's other tin can.");
+}
+'''
+hints = [
+  "`recv()` gives you one letter. If you want all of them until the pipe is closed, there's a loop for that.",
+  "`for letter in rx { match letter { ... } }`",
+  "`'l'` gets a line of its own, and the last one is for everything else: `_ => {}`",
+]
+par = 44
+win = "It wants to know who that was, at the other end. You follow the string. It ends in the golem's other tin can."
+
+[[again]]
+of = "golem-line"
+enter = "It has got a second string. One is for talking, and one for listening. It holds a tin can to its ear and one to its mouth, and now it hasn't got a hand free."
+goal = "Now the golem asks, and you answer. Through `ear`, it tells you each time whether the way in front of it is free: `true` or `false`. For each of its questions, it wants one letter on the `line`: `g` for a step if it's free, and `r` for a turn to the right if it isn't. On the star, it hangs up. Right now you answer only once."
+map = '''
+#######
+#>...##
+####.##
+#*##.##
+#....##
+#######
+'''
+given = '''
+use std::sync::mpsc::{Receiver, Sender};
+'''
+start = '''
+fn guide(
+    ear: Receiver<bool>,
+    line: Sender<char>,
+) {
+    let free = ear.recv().unwrap();
+    if free {
+        line.send('g').unwrap();
+    }
+}
+'''
+answer = '''
+fn guide(
+    ear: Receiver<bool>,
+    line: Sender<char>,
+) {
+    for free in ear {
+        if free {
+            line.send('g').unwrap();
+        } else {
+            line.send('r').unwrap();
+        }
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    use std::{sync::mpsc, thread, time::{Duration, Instant}};
+    let rooms = ["#######\n#>...##\n####.##\n#*##.##\n#....##\n#######", "#######\n##^####\n##.####\n#*.####\n#######"];
+    for (i, room) in rooms.into_iter().enumerate() {
+        round(["A long way round.", "It looks at a wall."][i]);
+        golem::enter(room);
+        let (ask, ear) = mpsc::channel();
+        let (line, answers) = mpsc::channel();
+        let you = thread::spawn(move || guide(ear, line));
+        let mut asked = 0;
+        while golem::here() != '*' {
+            let free = golem::ahead() != '#';
+            asked += 1;
+            let letter = if asked > 60 || ask.send(free).is_err() { None } else { answers.recv_timeout(Duration::from_millis(400)).ok() };
+            match letter {
+                Some('g') => golem::step(),
+                Some('r') => golem::turn(1),
+                Some(other) => say(format!("\"{other}?\" says the golem. It doesn't know that one, so it scratches its head.")),
+                None if asked > 60 => return lose("It has asked sixty times now, and it's tired of asking. It sits down on the string."),
+                None => return lose(format!("\"Free? {free}!\" it says into its tin can, and waits. Nobody answers. It'll wait until the string rots.")),
+            }
+        }
+        called("guide(ear, line)", format!("{asked} questions, {asked} answers"));
+        // It hangs up. Whoever's still on the line then hasn't noticed.
+        drop(ask);
+        let start = Instant::now();
+        while !you.is_finished() && start.elapsed() < Duration::from_millis(400) { thread::sleep(Duration::from_millis(1)); }
+        if !you.is_finished() || answers.try_recv().is_ok() {
+            return lose("It has hung up, and you still go on talking. That scares it a little.");
+        }
+        if you.join().is_err() {
+            return lose("It has hung up, and you fall over. `recv()` gives you an `Err` then, and a loop with `for` would just end.");
+        }
+        say("It stands on the star, and hangs up. You can hear it in both tin cans: click, click.");
+    }
+    win("It puts down both tin cans, and has its hands free again. The first thing that it does with them is to shake yours. For a long time.");
+}
+'''
+hints = [
+  "The golem asks until it's there, and then it hangs up. So: a loop over everything that comes out of `ear`.",
+  "`for free in ear { ... }`, and in there exactly one letter each time.",
+  "`if free { line.send('g').unwrap(); } else { line.send('r').unwrap(); }`",
+]
+par = 54
+win = "It puts down both tin cans, and has its hands free again. The first thing that it does with them is to shake yours. For a long time."
+
+# ---------------------------------------------------------------------------------------------
+# The strays.
+
+[[again]]
+of = "tangle"
+enter = "\"On your marks!\" it calls. \"Get set!\" And then it waits. Nobody has ever told it that there's a third one."
+goal = "`begin` should start `n` threads with `pull()`, and give back all the handles. Somebody else will wait for them later. But nothing starts, and the list stays empty: `map` only writes down what it would do, and nobody ever asks it to. Rust has noticed that too. Make it really happen."
+start = '''
+fn begin(n: i32) -> Vec<JoinHandle<i32>> {
+    let mut all = Vec::new();
+    (0..n).map(|_| all.push(pull()));
+    all
+}
+'''
+answer = '''
+fn begin(n: i32) -> Vec<JoinHandle<i32>> {
+    let mut all = Vec::new();
+    for _ in 0..n {
+        all.push(pull());
+    }
+    all
+}
+'''
+turns = [
+  { show = "3 threads: 1, 2, 3", run = '{ mill::ready(1, 3); let all = begin(3); let n = all.len(); let sum: i32 = all.into_iter().map(|t| t.join().unwrap()).sum(); format!("{n} started, sum {sum}") }' },
+  { show = "{2..5} threads, from 10", run = '{ mill::ready(10, {2..5}); let all = begin({2..5}); let n = all.len(); let sum: i32 = all.into_iter().map(|t| t.join().unwrap()).sum(); format!("{n} started, sum {sum}") }' },
+]
+hints = [
+  "`map` is for making something new out of each thing, and it's lazy. If you only want to do something each time, take a `for`.",
+  "`for _ in 0..n { all.push(pull()); }`",
+  "Or stay with `map` and let it collect the handles: `(0..n).map(|_| pull()).collect()`. Then you don't need `all` at all.",
+]
+par = 45
+win = "\"GO!\" it shouts, and is so proud of the word that it says it a few more times. Everybody has long gone."
+
+[[again]]
+of = "tangle"
+enter = "\"I've tied everything together,\" it says. \"In one go! That's faster!\" It's a very neat knot. Nobody's moving in there."
+goal = "`highest` starts `n` threads, and gives back the biggest number that they bring. It's all one chain, and a chain takes one thing after the other through all of its lines: start one, wait for it, and only then start the next. Make it collect all of the handles first. You may add two lines."
+start = '''
+fn highest(n: i32) -> i32 {
+    (0..n)
+        .map(|_| pull())
+        .map(|t| t.join().unwrap())
+        .max()
+        .unwrap_or(0)
+}
+'''
+answer = '''
+fn highest(n: i32) -> i32 {
+    (0..n)
+        .map(|_| pull())
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|t| t.join().unwrap())
+        .max()
+        .unwrap_or(0)
+}
+'''
+edits = 2
+turns = [
+  { show = "3 threads: 1, 2, 3", run = '{ mill::ready(1, 3); let n = highest(3); format!("{n}, {}", mill::how()) }' },
+  { show = "4 threads, from {10..50}", run = '{ mill::ready({10..50}, 4); let n = highest(4); format!("{n}, {}", mill::how()) }' },
+]
+hints = [
+  "All of them have to be started before the first `join()`. So something has to stand between the two `map` lines that asks for all of them.",
+  "That's `collect`. In the middle of a chain, it needs to be told what it should make: `.collect::<Vec<_>>()`",
+  "Then you've got a `Vec`, and with `.into_iter()` the chain goes on.",
+]
+par = 66
+win = "You pull at one end, and it comes apart into four threads that lie side by side. \"Oh,\" they say. \"There you are.\""
+
+[[again]]
+of = "nope-parrot"
+enter = "It has got hold of a word, and it doesn't let go. \"MINE!\" it screams. \"NOPE! MINE!\" Lint asks very politely whether it could have it back."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0382`. You get that when you use something that isn't yours any more. Right now, the bird has a copy, and you print your own `word` at the end. Let the bird take the `word` itself along."
+start = '''
+fn squawk(word: String) {
+    let copy = word.clone();
+    let bird = thread::spawn(move || {
+        println!("{copy}! {copy}!");
+    });
+    bird.join().unwrap();
+    println!("{word}?");
+}
+'''
+answer = '''
+fn squawk(word: String) {
+    let bird = thread::spawn(move || {
+        println!("{word}! {word}!");
+    });
+    bird.join().unwrap();
+    println!("{word}?");
+}
+'''
+wants = "E0382"
+hints = [
+  "`move` takes along what's used in the closure. So it depends on which name stands in there.",
+  "Print the `word` in the thread, in place of the `copy`. The last line stays as it is.",
+  "`println!(\"{word}! {word}!\");`",
+]
+par = 42
+win = "\"VALUE BORROWED HERE AFTER MOVE!\" it screams. Then it gives the word back to Lint, a bit wet, and looks at the ceiling."
+
+[[again]]
+of = "nope-parrot"
+enter = "It sits on a library book. \"NOPE!\" it screams, whenever somebody asks when it's going to bring it back. It was due in the spring."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0521`. You get that when something that was only lent to your function goes into a thread, because the thread may keep it for longer. The `word` is only borrowed here, and right now the bird has a `String` of its own. Let it take the borrowed one."
+start = '''
+fn squawk(word: &str) {
+    let mine = word.to_string();
+    let bird = thread::spawn(move || {
+        println!("{mine}! {mine}!");
+    });
+    bird.join().unwrap();
+}
+'''
+answer = '''
+fn squawk(word: &str) {
+    let bird = thread::spawn(move || {
+        println!("{word}! {word}!");
+    });
+    bird.join().unwrap();
+}
+'''
+wants = "E0521"
+hints = [
+  "`mine` belongs to the bird. `word` belongs to somebody else, who wants to have it back.",
+  "With `move`, only the loan goes into the thread. That's exactly what Rust doesn't allow.",
+  "Print the `word` in the thread: `println!(\"{word}! {word}!\");`",
+]
+par = 38
+win = "\"BORROWED DATA ESCAPES!\" it screams, and it really does: the book slides off the perch and falls into Lint's arms. The fine is two shards."
+
+[[again]]
+of = "zipper"
+enter = "\"One of my teeth is only borrowed,\" it says. \"That's why I can't close.\" It sounds as if somebody has told it that a long time ago."
+goal = "In a `thread::scope`, a thread may borrow. So this one only borrows the `tx`: it sends all of its numbers, and then it's done, but the `tx` still lies up here. So the pipe never closes, and `rx.iter()` waits forever. Make the thread take the `tx` along, and then it's gone when the thread is. You may change one line."
+start = '''
+fn zip(n: i32) -> i32 {
+    let (tx, rx) = mpsc::channel();
+    thread::scope(|s| {
+        s.spawn(|| {
+            for i in 1..=n {
+                tx.send(i).unwrap();
+            }
+        });
+        rx.iter().sum()
+    })
+}
+'''
+answer = '''
+fn zip(n: i32) -> i32 {
+    let (tx, rx) = mpsc::channel();
+    thread::scope(|s| {
+        s.spawn(move || {
+            for i in 1..=n {
+                tx.send(i).unwrap();
+            }
+        });
+        rx.iter().sum()
+    })
+}
+'''
+edits = 1
+turns = [
+  { show = "zip(3)", run = "zip(3)" },
+  { show = "zip({4..9})", run = "zip({4..9})" },
+]
+hints = [
+  "There's one word that makes a closure take along whatever it uses. You know it from the errand mouse.",
+  "In a `scope` you don't have to write it. But you may, and here it makes a difference.",
+  "`s.spawn(move || {`",
+]
+par = 73
+win = "Zzzip! \"So it was mine all along,\" it says, through closed teeth. It comes out as \"mmf mmf mmmf\"."
+
+[[again]]
+of = "zipper"
+enter = "It has a list of all its teeth, and it goes through it with one finger. It doesn't have a finger. You don't ask."
+goal = "The list `all` has one `tx` for each tooth. But the loop goes over `&all`, so it only borrows them, and gives each thread one more copy. At the end, all the ones in the list are still there, and the pipe never closes. Let the loop take them out of the list. You may change one line."
+start = '''
+fn zip(n: usize) -> i32 {
+    let (tx, rx) = mpsc::channel();
+    let all = vec![tx; n];
+    for tx in &all {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            tx.send(1).unwrap();
+        });
+    }
+    rx.iter().sum()
+}
+'''
+answer = '''
+fn zip(n: usize) -> i32 {
+    let (tx, rx) = mpsc::channel();
+    let all = vec![tx; n];
+    for tx in all {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            tx.send(1).unwrap();
+        });
+    }
+    rx.iter().sum()
+}
+'''
+edits = 1
+turns = [
+  { show = "zip(3)", run = "zip(3)" },
+  { show = "zip({4..9})", run = "zip({4..9})" },
+]
+hints = [
+  "A `for` over `&all` leaves the list as it is. A `for` over `all` takes one after the other out, until there's nothing left.",
+  "Whatever the loop has taken out is gone at the end of its round, if nobody has kept it.",
+  "`for tx in all {`",
+]
+par = 79
+win = "One tooth after the other, and the last one goes click. It's so proud that it opens up again at once, to show you how it did it."
+
+[[again]]
+of = "thimble"
+enter = "\"I've been standing guard!\" it reports. \"For how long?\" you ask. It thinks. \"From that bracket to that one,\" it says."
+goal = "`busy` takes the lock, and then it looks whether it's taken. That should be `true`, since you've got it yourself. The guard has a proper name this time. But it only lives as long as the curly brackets around it, so it's gone before you look. Take the inner brackets away. You may change two lines."
+start = '''
+fn busy(hook: &Mutex<i32>) -> bool {
+    {
+        let _mine = hook.lock().unwrap();
+    }
+    hook.try_lock().is_err()
+}
+'''
+answer = '''
+fn busy(hook: &Mutex<i32>) -> bool {
+    let _mine = hook.lock().unwrap();
+    hook.try_lock().is_err()
+}
+'''
+edits = 2
+hints = [
+  "Whatever you make inside of curly brackets is thrown away at the closing one. A guard too, and then the lock is free.",
+  "The line in the middle is right. It only stands in the wrong place.",
+  "Take out the line with `{`, and the one with `}` that belongs to it.",
+]
+par = 37
+win = "It stands guard now from the first line to the last. In the evening you have to tell it that it can stop. It salutes, and falls over."
+
+[[again]]
+of = "thimble"
+enter = "It hasn't moved for three days. \"I'm guarding,\" it says. \"What?\" you ask. \"I don't know any more,\" it says. \"But nobody has got past me.\""
+goal = "`wind` adds 1 to the number on the hook, and then it looks whether the hook's free for the next one. That should be `true`. But you've still got it yourself: the guard `mine` stays until the end of the function. Let go of it as soon as you're done. You may add one line."
+start = '''
+fn wind(hook: &Mutex<i32>) -> bool {
+    let mut mine = hook.lock().unwrap();
+    *mine += 1;
+    hook.try_lock().is_ok()
+}
+'''
+answer = '''
+fn wind(hook: &Mutex<i32>) -> bool {
+    let mut mine = hook.lock().unwrap();
+    *mine += 1;
+    drop(mine);
+    hook.try_lock().is_ok()
+}
+'''
+edits = 1
+turns = [
+  { show = "4 on it, wind(hook)", run = '{ let hook = Mutex::new(4); let free = wind(&hook); let n = *hook.lock().unwrap(); format!("{free}, now {n}") }' },
+  { show = "{10..90} on it, wind(hook)", run = '{ let hook = Mutex::new({10..90}); let free = wind(&hook); let n = *hook.lock().unwrap(); format!("{free}, now {n}") }' },
+]
+hints = [
+  "The hook is free when the guard is gone. The guard is called `mine`.",
+  "There's a function that takes something from you and throws it away.",
+  "`drop(mine);`, right after the `+= 1`.",
+]
+par = 48
+win = "\"At ease,\" you say, and it lets go. It has been waiting for somebody to say that. It sits down, and it's half as tall."
+
+[[again]]
+of = "bobbin"
+enter = "\"I've added it all up,\" it says. \"In my head.\" And what's the sum? It spins once around. \"I didn't write it down,\" it says."
+goal = "The ticket is right this time. But with the `*` in front of `mine.lock()`, you take the number out, and `n` is only a copy of it. So each thread adds its `bag` to its own copy, and then throws it away. Keep the guard in `n`, without the `*`, and add to what's behind it: `*n`."
+start = '''
+fn weigh(bags: Vec<i32>) -> i32 {
+    let sum = Arc::new(Mutex::new(0));
+    let mut all = Vec::new();
+    for bag in bags {
+        let mine = Arc::clone(&sum);
+        all.push(thread::spawn(move || {
+            let mut n =
+                *mine.lock().unwrap();
+            n += bag;
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *sum.lock().unwrap()
+}
+'''
+answer = '''
+fn weigh(bags: Vec<i32>) -> i32 {
+    let sum = Arc::new(Mutex::new(0));
+    let mut all = Vec::new();
+    for bag in bags {
+        let mine = Arc::clone(&sum);
+        all.push(thread::spawn(move || {
+            let mut n =
+                mine.lock().unwrap();
+            *n += bag;
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *sum.lock().unwrap()
+}
+'''
+hints = [
+  "An `i32` is copied when you take it out. Whatever you do to the copy, the one in the lock doesn't notice.",
+  "The guard is like a `&mut`: you change the thing behind it with a `*`.",
+  "`let mut n = mine.lock().unwrap();`, and then `*n += bag;`",
+]
+par = 116
+win = "It writes it on its own belly now, where everybody can see it. When it spins, it's a very pretty pattern, and still the right number."
+
+[[again]]
+of = "bobbin"
+enter = "\"I've told them to pick up their tickets when they're there,\" it says. \"But they never get there. Is it because of the tickets?\""
+goal = "Each thread makes its own ticket, but it only does that when it's already running. To do that, it needs the `sum` in there, and `move` takes it along. So the first thread has the only one, and there's nothing left for the second. Make the ticket up here, before the thread starts."
+start = '''
+fn weigh(bags: Vec<i32>) -> i32 {
+    let sum = Arc::new(Mutex::new(0));
+    let mut all = Vec::new();
+    for bag in bags {
+        all.push(thread::spawn(move || {
+            let mine = Arc::clone(&sum);
+            *mine.lock().unwrap() += bag;
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *sum.lock().unwrap()
+}
+'''
+answer = '''
+fn weigh(bags: Vec<i32>) -> i32 {
+    let sum = Arc::new(Mutex::new(0));
+    let mut all = Vec::new();
+    for bag in bags {
+        let mine = Arc::clone(&sum);
+        all.push(thread::spawn(move || {
+            *mine.lock().unwrap() += bag;
+        }));
+    }
+    for t in all { t.join().unwrap(); }
+    *sum.lock().unwrap()
+}
+'''
+error = "E0382"
+hints = [
+  "`move` looks at every name in the closure. If `sum` stands in there, then `sum` goes along.",
+  "If only `mine` stands in there, only `mine` goes along.",
+  "Move the line with `Arc::clone` up, above `all.push(...)`.",
+]
+par = 110
+win = "Now they all come with a ticket in their hand. The bobbin stamps them, one by one. Nobody has asked it to, but it has a stamp."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[again]]
+of = "deadlock-table"
+enter = "\"We don't trust lists,\" says the red one. \"We want to hear it,\" says the blue one. \"All of them into one pipe,\" they say. Then they both hold their ear to it."
+goal = "`add(&part)` adds up one part of the list, and that takes a while. The sums already go through a pipe, but it's one part after the other. Start a thread for each part, which does the adding and sends its sum. Each one needs a `tx` of its own for that. The end is right: the last `tx` is dropped, and then everything that came out is added up."
+given = '''
+use std::{sync::mpsc, thread};
+// add(&[i32]) -> i32 takes a while.
+'''
+start = '''
+fn total(parts: Vec<Vec<i32>>) -> i32 {
+    let (tx, rx) = mpsc::channel();
+    for part in parts {
+        tx.send(add(&part)).unwrap();
+    }
+    drop(tx);
+    rx.iter().sum()
+}
+'''
+answer = '''
+fn total(parts: Vec<Vec<i32>>) -> i32 {
+    let (tx, rx) = mpsc::channel();
+    for part in parts {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            tx.send(add(&part)).unwrap();
+        });
+    }
+    drop(tx);
+    rx.iter().sum()
+}
+'''
+need = ["send"]
+hints = [
+  "You've done this with the zipper: a loop, and in it a new `tx` and a new thread.",
+  "First `let tx = tx.clone();`, and then `thread::spawn(move || { ... });`",
+  "In the thread stands the line that's already there: `tx.send(add(&part)).unwrap();`",
+]
+par = 84
+win = "They listen until the pipe is quiet. \"I heard it first,\" says the red one. \"But I heard it better,\" says the blue one."
+
+[[again]]
+of = "deadlock-table"
+enter = "\"There are two of us,\" says the red one. \"So it takes two,\" says the blue one. \"Not one, and not seven.\" They nod, and bump their foreheads together."
+goal = "Today the mill has only two pairs of hands, so a thread for each part is too many. Cut the list in two: `parts.split_off(half)` takes off the back half, and gives it to you as a list of its own. One thread adds up that one with `pile`, and at the same time you do what's left."
+given = '''
+use std::thread;
+// add(&[i32]) -> i32 takes a while.
+fn pile(parts: &[Vec<i32>]) -> i32 {
+    parts.iter().map(|p| add(p)).sum()
+}
+'''
+hidden = '''
+mod mill {
+    use std::{collections::HashMap, sync::{Condvar, Mutex}, thread::{self, ThreadId}, time::Duration};
+    // Who has done how many parts, and whether two have ever been busy at once.
+    struct Day { hands: Option<HashMap<ThreadId, usize>>, busy: usize, most: usize, patient: bool }
+    static DAY: Mutex<Day> = Mutex::new(Day { hands: None, busy: 0, most: 0, patient: true });
+    static NEWS: Condvar = Condvar::new();
+    pub fn ready() { let mut day = DAY.lock().unwrap(); day.hands = None; day.most = 0; day.patient = true; }
+    pub fn add(part: &[i32]) -> i32 {
+        let mut day = DAY.lock().unwrap();
+        *day.hands.get_or_insert_default().entry(thread::current().id()).or_default() += 1;
+        day.busy += 1;
+        day.most = day.most.max(day.busy);
+        NEWS.notify_all();
+        if day.patient {
+            // The first one waits for a second one, but not forever.
+            let (back, late) = NEWS.wait_timeout_while(day, Duration::from_millis(500), |d| d.most < 2 && d.patient).unwrap();
+            day = back;
+            if late.timed_out() { day.patient = false; NEWS.notify_all(); }
+        }
+        day.busy -= 1;
+        part.iter().sum()
+    }
+    pub fn how(parts: usize) -> &'static str {
+        let day = DAY.lock().unwrap();
+        let hands = day.hands.as_ref();
+        match hands.map_or(0, |h| h.len()) {
+            0 | 1 => "one after the other",
+            2 if day.most < 2 => "one after the other",
+            2 if hands.is_some_and(|h| h.values().any(|n| *n > parts.div_ceil(2))) => "but not in halves",
+            2 => "with two pairs",
+            _ => "too many hands",
+        }
+    }
+}
+use mill::add;
+'''
+start = '''
+fn total(mut parts: Vec<Vec<i32>>) -> i32 {
+    pile(&parts)
+}
+'''
+answer = '''
+fn total(mut parts: Vec<Vec<i32>>) -> i32 {
+    let half = parts.len() / 2;
+    let back = parts.split_off(half);
+    let help = thread::spawn(move || {
+        pile(&back)
+    });
+    let front = pile(&parts);
+    front + help.join().unwrap()
+}
+'''
+turns = [
+  { show = "4 parts", run = '{ mill::ready(); let sum = total(vec![vec![1, 2], vec![30], vec![4], vec![5]]); format!("{sum}, {}", mill::how(4)) }' },
+  { show = "6 parts, one with {10..99}", run = '{ mill::ready(); let sum = total(vec![vec![{10..99}], vec![1], vec![], vec![2, 3], vec![1], vec![4]]); format!("{sum}, {}", mill::how(6)) }' },
+]
+hints = [
+  "`let back = parts.split_off(parts.len() / 2);` Now `parts` is the front half, and `back` is the other one.",
+  "The thread takes `back` along: `let help = thread::spawn(move || pile(&back));`",
+  "Then do your own half, `pile(&parts)`, and only after that `help.join().unwrap()`.",
+]
+par = 77
+win = "\"Two,\" says the red one, and holds up a hand. \"Two,\" says the blue one, and holds up the other. It's the first time they agree on something."
+
+[[again]]
+of = "deadlock"
+enter = "They've brought a third spool, a yellow one. \"To make it fair,\" says the red one. \"To make it harder,\" says the blue one. Both of them are right."
+goal = """
+Each round, `turn` winds `n` yards of yarn from spool number `from` to spool number `to`. For that you lock both. The Deadlock
+wants the same two at the same moment, and it always takes the one with the smaller number first. If you begin with the other
+one, each of you has one and waits for the other, forever. So begin with the smaller number too. You have 10 health, it has 56,
+and there are 9 rounds.
+"""
+given = '''
+use std::sync::{Arc, Mutex};
+type Spool = Arc<Mutex<i32>>;
+struct Me { all: Vec<Spool> }
+'''
+start = '''
+impl Me {
+    fn turn(
+        &self,
+        from: usize,
+        to: usize,
+        n: i32,
+    ) {
+        let mut a =
+            self.all[from].lock().unwrap();
+        let mut b =
+            self.all[to].lock().unwrap();
+        *a -= n;
+        *b += n;
+    }
+}
+'''
+answer = '''
+impl Me {
+    fn turn(
+        &self,
+        from: usize,
+        to: usize,
+        n: i32,
+    ) {
+        let low = from.min(to);
+        let high = from.max(to);
+        let mut a =
+            self.all[low].lock().unwrap();
+        let mut b =
+            self.all[high].lock().unwrap();
+        if from < to {
+            *a -= n;
+            *b += n;
+        } else {
+            *a += n;
+            *b -= n;
+        }
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    use std::{sync::mpsc, thread, time::Duration};
+    let (mut me, mut lock) = (10, 56);
+    begin(me, lock);
+    let ways = match {0..2} {
+        0 => [(0, 1), (2, 0), (1, 2), (1, 0), (2, 1), (0, 2), (1, 0), (0, 1), (2, 1)],
+        1 => [(2, 1), (0, 2), (1, 0), (0, 1), (1, 2), (2, 0), (0, 1), (2, 1), (1, 0)],
+        _ => [(1, 2), (1, 0), (0, 2), (2, 1), (2, 0), (0, 1), (2, 0), (1, 2), (0, 1)],
+    };
+    let all: Vec<Spool> = (0..3).map(|_| Arc::new(Mutex::new(50))).collect();
+    let fighter = Me { all: all.iter().map(Arc::clone).collect() };
+    let mut want = [50, 50, 50];
+    for (i, (from, to)) in ways.into_iter().enumerate() {
+        let n = 3 + (i as i32 * 5 + {1..4}) % 7;
+        stage::looks("deadlock");
+        round(format!("Round {}. {n} yards of yarn, from spool {from} to spool {to}.", i + 1));
+        // Its own thread: it takes the smaller one, works a little, and then it wants the other one.
+        let (low, high) = (from.min(to), from.max(to));
+        let (its_low, its_high) = (Arc::clone(&all[low]), Arc::clone(&all[high]));
+        let (ready, go) = mpsc::channel();
+        let it = thread::spawn(move || {
+            let mut a = its_low.lock().unwrap_or_else(|e| e.into_inner());
+            let _ = ready.send(());
+            thread::sleep(Duration::from_millis(25));
+            for _ in 0..50 {
+                if let Ok(mut b) = its_high.try_lock() {
+                    *a -= 1;
+                    *b += 1;
+                    return true;
+                }
+                thread::sleep(Duration::from_millis(2));
+            }
+            false
+        });
+        let _ = go.recv();
+        fighter.turn(from, to, n);
+        let got_both = it.join().unwrap_or(false);
+        want[from] -= n;
+        want[to] += n;
+        want[low] -= got_both as i32;
+        want[high] += got_both as i32;
+        let now: Vec<i32> = all.iter().map(|s| *s.lock().unwrap()).collect();
+        called(format!("turn({from}, {to}, {n})"), format!("{now:?}"));
+        if !got_both {
+            stage::looks("deadlock-stuck");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("You've got {high}, it's got {low}, and nobody moves. It gets bored in the end, and boxes your ears with both arms."));
+        } else if now != want {
+            me -= 5;
+            hurt_hero(5, me.max(0), "\"That isn't right,\" say both of them, and count again. Then they're angry.");
+            for (spool, n) in all.iter().zip(want) {
+                *spool.lock().unwrap() = n;
+            }
+        } else {
+            lock -= 7;
+            throw_at_foe("yarn", 7, lock.max(0), "It gets out of step, and a ball of yarn hits it right between the heads.");
+        }
+        if lock <= 0 {
+            win("Click. The yellow spool rolls out between them, and both of them look after it. Then they look at each other. \"You could have said something,\" they say.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up wrapped in yarn, and some of it's yellow. It still had {lock} health."));
+            return;
+        }
+    }
+    lose(format!("The bell rings, and everybody goes home, in two directions. It still had {lock} health."));
+}
+'''
+hints = [
+  "`from.min(to)` is the smaller number, and `from.max(to)` the bigger one. Those two decide who's locked first.",
+  "But the yarn still goes from `from` to `to`. If `from` is the smaller one, it goes one way, and otherwise the other.",
+  "`if from < to { *a -= n; *b += n; }`, and in the `else` the other way round.",
+]
+par = 111
+win = "Click. The yellow spool rolls out between them, and both of them look after it. Then they look at each other. \"You could have said something,\" they say."
+
+[[again]]
+of = "deadlock"
+enter = "\"We'll count for you,\" they offer. \"You only have to wait.\" They smile. \"And we only have to wait for you.\""
+goal = """
+Each round, `turn` takes `n` yards off the `red` spool, but never more than there are. Then `ask(&self.red)` lets the Deadlock
+count what's left: it starts a thread and gives you its handle. What it brings back goes into `blue`. But to count, it needs
+the lock of the red spool. You've still got that, and you're waiting for it. So let go before you ask. You have 10 health, it
+has 56, and there are 9 rounds.
+"""
+given = '''
+use std::sync::{Arc, Mutex};
+type Spool = Arc<Mutex<i32>>;
+struct Me { red: Spool, blue: Spool }
+// ask(&Spool) -> JoinHandle<i32>
+'''
+hidden = '''
+mod counter {
+    use std::{sync::atomic::{AtomicUsize, Ordering::SeqCst}, thread, time::Duration};
+    pub static ASKED: AtomicUsize = AtomicUsize::new(0);
+    pub static STUCK: AtomicUsize = AtomicUsize::new(0);
+    pub fn ask(spool: &super::Spool) -> thread::JoinHandle<i32> {
+        ASKED.fetch_add(1, SeqCst);
+        let spool = super::Arc::clone(spool);
+        thread::spawn(move || {
+            for _ in 0..50 {
+                if let Ok(yarn) = spool.try_lock() { return *yarn; }
+                thread::sleep(Duration::from_millis(2));
+            }
+            STUCK.fetch_add(1, SeqCst);
+            0
+        })
+    }
+}
+use counter::ask;
+'''
+start = '''
+impl Me {
+    fn turn(&self, n: i32) {
+        let mut red =
+            self.red.lock().unwrap();
+        *red -= n;
+        let it = ask(&self.red);
+        let left = it.join().unwrap();
+        *self.blue.lock().unwrap() = left;
+    }
+}
+'''
+answer = '''
+impl Me {
+    fn turn(&self, n: i32) {
+        let mut red =
+            self.red.lock().unwrap();
+        *red -= n.min(*red);
+        drop(red);
+        let it = ask(&self.red);
+        let left = it.join().unwrap();
+        *self.blue.lock().unwrap() = left;
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let (mut me, mut lock) = (10, 56);
+    begin(me, lock);
+    // How much is on the red spool, and how much it should lose.
+    let rounds = match {0..2} {
+        0 => [(20, 6), (9, 12), (14, 5), (7, 7), (30, 11), (4, 13), (18, 9), (25, 3), (6, 10)],
+        1 => [(8, 15), (22, 4), (13, 13), (17, 8), (5, 9), (28, 7), (12, 6), (3, 11), (19, 2)],
+        _ => [(16, 3), (24, 10), (6, 8), (11, 4), (9, 9), (2, 14), (27, 5), (15, 12), (10, 17)],
+    };
+    let (red, blue): (Spool, Spool) = (Arc::new(Mutex::new(0)), Arc::new(Mutex::new(0)));
+    let fighter = Me { red: Arc::clone(&red), blue: Arc::clone(&blue) };
+    for (i, (there, n)) in rounds.into_iter().enumerate() {
+        let there = there + {1..4} * 10 * (there > n) as i32;
+        *red.lock().unwrap() = there;
+        *blue.lock().unwrap() = -1;
+        counter::ASKED.store(0, SeqCst);
+        counter::STUCK.store(0, SeqCst);
+        stage::looks("deadlock");
+        round(format!("Round {}. {there} yards on the red spool, and {n} should come off.", i + 1));
+        fighter.turn(n);
+        let now = (*red.lock().unwrap(), *blue.lock().unwrap());
+        called(format!("turn({n})"), format!("red {}, blue {}", now.0, now.1));
+        let left = (there - n).max(0);
+        if counter::STUCK.load(SeqCst) > 0 {
+            stage::looks("deadlock-stuck");
+            me -= 5;
+            hurt_hero(5, me.max(0), "It waits for the red spool, and you've got that. You wait for it. It gets bored in the end, and boxes your ears with both arms.");
+        } else if counter::ASKED.load(SeqCst) == 0 {
+            me -= 5;
+            hurt_hero(5, me.max(0), "\"We wanted to count,\" say both of them. You didn't ask. They're hurt, and then you are too.");
+        } else if now != (left, left) {
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("\"{left} on both of them, that would have been right,\" they say, and then they're angry."));
+        } else {
+            lock -= 7;
+            throw_at_foe("yarn", 7, lock.max(0), "It's still counting when the ball of yarn hits it right between the heads.");
+        }
+        if lock <= 0 {
+            win("Click. \"Nobody has ever let go first,\" says the red one, very quietly. \"No,\" says the blue one. \"It's quite nice.\"");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up wrapped in yarn. It's warm in there. It still had {lock} health."));
+            return;
+        }
+    }
+    lose(format!("The bell rings, and everybody goes home, in two directions. It still had {lock} health."));
+}
+'''
+hints = [
+  "The guard `red` stays until the end of the function, and you wait before that. So it has to go earlier.",
+  "Never more than there are: `n.min(*red)` is the smaller one of the two.",
+  "`*red -= n.min(*red);`, then `drop(red);`, and only then `ask`.",
+]
+par = 87
+win = "Click. \"Nobody has ever let go first,\" says the red one, very quietly. \"No,\" says the blue one. \"It's quite nice.\""

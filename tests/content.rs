@@ -445,6 +445,28 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "deadlock" if fight.number == 1 => [
+            "",
+            "let mut b = self.all[to].lock().unwrap(); let mut a = self.all[from].lock().unwrap(); *a -= n; *b += n;",
+            "let mut a = self.all[from.min(to)].lock().unwrap(); let mut b = self.all[from.max(to)].lock().unwrap(); *a -= n; *b += n;",
+            "let mut a = self.all[from.min(to)].lock().unwrap(); let mut b = self.all[from.max(to)].lock().unwrap(); *a += n; *b -= n;",
+            "let mut a = self.all[from.max(to)].lock().unwrap(); let mut b = self.all[from.min(to)].lock().unwrap(); *a += n; *b -= n;",
+            "if from < to { let mut a = self.all[from].lock().unwrap(); let mut b = self.all[to].lock().unwrap(); *a -= n; *b += n; }",
+        ]
+        .map(String::from)
+        .into(),
+        "deadlock" if fight.number == 2 => [
+            "",
+            "let _ = ask(&self.red);",
+            "let left = ask(&self.red).join().unwrap(); *self.blue.lock().unwrap() = left;",
+            "*self.red.lock().unwrap() -= n; let left = ask(&self.red).join().unwrap(); *self.blue.lock().unwrap() = left;",
+            "let mut red = self.red.lock().unwrap(); *red -= n.min(*red); let left = ask(&self.red).join().unwrap(); *self.blue.lock().unwrap() = left;",
+            "let mut red = self.red.lock().unwrap(); *red -= n.min(*red); *self.blue.lock().unwrap() = *red;",
+            "let left = ask(&self.red).join().unwrap(); *self.red.lock().unwrap() -= n.min(left); *self.blue.lock().unwrap() = left;",
+            "*self.red.lock().unwrap() = 0; let left = ask(&self.red).join().unwrap(); *self.blue.lock().unwrap() = left;",
+        ]
+        .map(String::from)
+        .into(),
         "dragon" if fight.number == 0 => [
             // Turning it down at any other heat than 10 is wrong too.
             "let mut stove = self.stove.borrow_mut(); if stove.heat < 9 { return Act::Throw; } stove.heat = 0; Act::Duck",
