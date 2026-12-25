@@ -508,6 +508,18 @@ them are mended:
 - Fixed: the picture of a new move in the window after a win was cut into pieces, and the stars now wait until whoever lost has
   left.
 
+## Round 18: floor ten once more, with no hurry (25 December 2026)
+
+- Every fight of floor ten was played again in the smallest window. Names of calls and results are shorter, so none of them is cut off there.
+- **What a tall monster is up to stands on a dark plate now** (`on_a_plate` in `src/screens/scrap.rs`). The hourglass reached up into its own
+  words, and nobody could read them.
+- **The compiler speaks first.** A monster that wants to see a certain word (`need`) only says so when your answer would win without
+  it. Before, it gave the word away before you had seen the error (92).
+- Lint knows what it means when everybody waits and nobody rings (94). The Cold Bell counts how often it was asked (93), and nobody
+  beats the Sleepyhead without waiting (97).
+- On floor nine, threads get half a second to meet each other instead of 60 ms. On a very busy computer, a right answer had lost once.
+  A wrong one isn't much slower: after the first thread has waited in vain, the others don't wait any more.
+
 ## The plan
 
 | Floor | About | Where it stands |
@@ -523,7 +535,8 @@ Async starts from zero, like every floor. The game has only the standard library
 
 The game can be played from the first floor to its end. It's a pause, and there's more to come. Whoever goes on finds it like this:
 
-- **All ten floors are in**, and every monster on floors one to seven has three problems.
+- **All ten floors are in**, with their graphics, sounds and an ending. Every monster on floors one to seven has three problems. Nothing is half done,
+  and everything from `polish` is in `build`.
 - **Next, small:** two more problems for each monster on floors eight, nine and ten (`content/again_8.toml` and so on, 32 a floor). Until then,
   they ask the same one again.
 - **Nobody has tried yet:** the game on Windows and on macOS, the sounds on real speakers, and a whole evening with somebody who's new to Rust.
