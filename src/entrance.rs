@@ -125,6 +125,7 @@ impl Come {
                 (0.0, Noise::Toot.loud(0.45)),
                 (0.35, Noise::Chug.loud(0.7).pitch(1.2)),
                 (0.9, Noise::Chug.loud(1.1).pitch(0.9)),
+                (0.8, Noise::Flutter.loud(0.7)),
                 (1.0, Noise::Brakes.loud(1.0)),
                 (1.85, Noise::Steam.loud(1.2)),
             ]),
@@ -303,6 +304,20 @@ fn steam(scene: &mut Scene, home: f32, boss: &Sprite, t: f32) {
         let size = (0.8 + age * 2.2) as i32;
         for (dx, dy) in (-size..=size).flat_map(|dx| (-size..=size).map(move |dy| (dx, dy))).filter(|(dx, dy)| dx * dx + dy * dy <= size * size + 1) {
             scene.dot(x + dx as f32, y + dy as f32, if dy < 0 { (236, 236, 244) } else { (176, 178, 200) }, (1.0 - age) * 0.55);
+        }
+    }
+    // The wind that it pushes along: old tickets, and they turn over in the air.
+    for n in 0..9 {
+        let age = (t - 0.7 - n as f32 * 0.11) / 1.15;
+        if (0.0..1.0).contains(&age) {
+            let x = home + 34.0 - age * (62.0 + own(n, 8) * 30.0);
+            let y = scene.ground - 3.0 - own(n, 9) * 17.0 - (age * PI).sin() * 5.0 + (age * 14.0 + n as f32).sin() * 1.4;
+            let turned = (age * 17.0 + n as f32).sin();
+            let color = [(238, 226, 196), (232, 168, 150), (176, 206, 226)][n as usize % 3];
+            for d in -1..=1 {
+                scene.dot(x + d as f32, y + d as f32 * turned, color, 0.9);
+                scene.dot(x + d as f32, y + d as f32 * turned + 1.0, color, turned.abs() * 0.8);
+            }
         }
     }
     for n in 0..26 {
