@@ -69,6 +69,11 @@ mod dungeon {
             };
             let line = info.location().filter(|l| l.file().ends_with("spell.rs")).map_or(0, |l| l.line());
             if let Ok(mut last) = LAST_PANIC.lock() {
+                // Behind the `join` of a thread that fell over, an `unwrap` only says "Any { .. }".
+                // What the thread itself said is worth more.
+                if text.contains("on an `Err` value: Any {") && !last.0.is_empty() {
+                    return;
+                }
                 *last = (text, line);
             }
         }));
@@ -80,6 +85,7 @@ mod dungeon {
         for (show, yours, wanted) in turns {
             send("turn", &[show]);
             let wanted = wanted();
+            LAST_PANIC.lock().unwrap().0.clear();
             let got = std::panic::catch_unwind(yours);
             send_path();
             match got {

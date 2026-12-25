@@ -606,3 +606,28 @@ eeeeeeee
 ewwwwwwE
 eeeeeeeE
 EEEEEEEE
+
+# Somebody has dropped it.
+map-yarn full
+.rrr..
+rRrRr.
+rrRrr.
+rRrRr.
+.rrr.r
+
+map-yarn-step full
+.rrr..
+rrRrr.
+rRrRr.
+rrRrr.
+.rrrr.
+
+mini-yarn full
+.r.
+rRr
+.rr
+
+mini-yarn-step full
+.r.
+rrR
+rr.

@@ -50,6 +50,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("I couldn't save your adventure: {trouble}");
         eprintln!("Your player folder is {}", player::folder().unwrap_or_default().display());
     }
+    if let Some(news) = game.where_it_went() {
+        println!("{news}");
+    }
     Ok(result?)
 }
 

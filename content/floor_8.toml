@@ -23,9 +23,9 @@ ranks = [
 [[lesson]]
 id = "box"
 title = "A ticket for a box"
-remember = "`Box::new(thing)` puts it into the big store room, the heap, and you keep a small ticket for it. The ticket always has the same size, whatever's in the box."
+remember = "`Box::new(thing)` puts it into the big storeroom, the heap, and you keep a small ticket for it. The ticket always has the same size, whatever's in the box."
 words = [
-  ["heap", "the big store room in memory: there's room for things of any size, and you need a ticket to find them again"],
+  ["heap", "the big storeroom in memory: there's room for things of any size, and you need a ticket to find them again"],
   ["Box", "a ticket for one thing on the heap. Whoever has the ticket owns the thing"],
 ]
 docs = [
@@ -87,7 +87,7 @@ prints = "8 bytes"
   say = "One word is new: `Box`. In a `Wrapped` there's no parcel any more. There's only a ticket that says where to find one."
   lines = [3]
   [[lesson.beat.step]]
-  say = "`Box::new(small)` carries the small parcel into the store room and gives you the ticket. That store room is called the heap."
+  say = "`Box::new(small)` carries the small parcel into the storeroom and gives you the ticket. That storeroom is called the heap."
   lines = [6, 7]
   art = "@boxed"
   [[lesson.beat.step]]
@@ -118,7 +118,7 @@ error = "E0382"
 [[lesson.beat]]
 kind = "try"
 say = """
-A long shelf: every box says which one stands next to it, and the last one says `None`. But a `Shelf` with a whole `Shelf` in
+A row of shelves: each one says which one comes next, and the last one says `None`. But a `Shelf` with a whole `Shelf` in
 it would have to be endless. Put the next one in a `Box`, in the struct, and down there where it's made.
 """
 code = '''
@@ -173,7 +173,8 @@ prints = "70"
 [[lesson.more]]
 say = """
 You've met it before, on the sixth floor: `Box<dyn Actor>`. Different actors have different sizes, so a list can't hold the
-actors themselves. It can hold tickets. When do you need a `Box`? Mostly in these two cases: a type that contains itself, and
+actors themselves. It can hold tickets. (These are 16 bytes, because they also
+say who's in the box. But all of them are the same size.) When do you need a `Box`? Mostly in these two cases: a type that contains itself, and
 a trait where you only find out later who it is.
 """
 
@@ -567,7 +568,7 @@ prints = "umbrella 2\n1"
 
 [[lesson.beat]]
 kind = "point"
-say = "Rust refuses this one. Three people, two tickets. In which line does somebody take the last ticket away?"
+say = "Rust refuses this one. Three people, two tickets. In which line does Ida lose her own ticket?"
 code = '''
 use std::rc::Rc;
 
@@ -617,7 +618,7 @@ fn main() {
     println!("{} {}", bo.name, Rc::strong_count(&map));
 }
 '''
-done = "One map, three tickets. With a hundred players it would still be one map. On a server that's the difference between a few kilobytes and none left."
+done = "One map, three tickets. With a hundred players it would still be one map. On a server, that decides whether it takes a few kilobytes or all the memory there is."
 
 [[lesson.more]]
 say = """
@@ -643,7 +644,7 @@ get it wrong. For that there's a bigger sister, `Arc`. You'll meet her one floor
 [[lesson]]
 id = "cell"
 title = "Ask at the counter"
-remember = "A `RefCell` checks the rule of borrowing only while the program runs: `borrow()` to look, `borrow_mut()` to change. If somebody still has it, the program stops with a panic."
+remember = "A `RefCell` checks the rule of borrowing only while the program runs: `borrow()` to look, `borrow_mut()` to change. If that breaks the rule, the program stops with a panic."
 words = [
   ["RefCell", "a counter where you ask for a thing: to look at it, or to change it"],
 ]
@@ -735,7 +736,7 @@ prints = "3"
 kind = "try"
 say = """
 This one compiles, and then it stops with a panic: `look` is still there while somebody wants to write. Let `look` go before
-that. You can do it with one word, or with one line less.
+that. You can `drop` it, or you can do without `look`.
 """
 code = '''
 use std::cell::RefCell;
@@ -1179,7 +1180,7 @@ lesson = "shared"
 name = "The Jukebox"
 sprite = "jukebox"
 enter = "It has a hundred songs, and it knows the beginning of all of them. \"One coin,\" it hums. \"I don't mind whose.\""
-goal = "Two guests pay from the same purse. `pair` makes both of them: each gets a ticket for one new purse with `coins` in it. `pay` takes the `price` out of it and says `true`. If there isn't enough in there, it takes nothing and says `false`. At the moment, each of them has a purse of their own."
+goal = "Two guests pay from the same purse. `pair` makes both of them: both get a ticket for the same new purse, with `coins` in it. `pay` takes the `price` out of it and says `true`. If there isn't enough in there, it takes nothing and says `false`. At the moment, each of them has a purse of their own."
 given = '''
 use std::{cell::RefCell, rc::Rc};
 struct Guest { purse: Rc<RefCell<i32>> }
@@ -1220,7 +1221,7 @@ impl Guest {
 '''
 turns = [
   { show = "10 coins: a 6, b 6", run = '{ let (a, b) = pair(10); (a.pay(6), b.pay(6)) }' },
-  { show = "10 coins: a 6, b 4, a 1", run = '{ let (a, b) = pair(10); (a.pay(6), b.pay(4), a.pay(1)) }' },
+  { show = "10: a 6, b 6, b 4, a 1", run = '{ let (a, b) = pair(10); (a.pay(6), b.pay(6), b.pay(4), a.pay(1)) }' },
   { show = "{20..29}: b 20, what's left?", run = '{ let (a, b) = pair({20..29}); b.pay(20); let left = *a.purse.borrow(); left }' },
 ]
 hints = [
@@ -1522,7 +1523,7 @@ after = "rc"
 name = "The Roller Skate"
 sprite = "roller-skate"
 enter = "One skate, and it's fast. \"Two people have asked for me,\" it says. \"I can't be in two places. I've tried.\""
-goal = "`both` should give out two tickets for the same skate. But the first line gives the only ticket away, and for the second line there's none left. Make a new one in the first line, with `Rc::clone`. You may change one line."
+goal = "`both` should give out two tickets for the same skate. But line 2 gives the only ticket away, and for line 3 there's none left. Make a new one in line 2, with `Rc::clone`. You may change one line."
 given = '''
 use std::rc::Rc;
 '''
@@ -1546,7 +1547,7 @@ turns = [
   { show = "size {30..45}", run = '{ let [a, b] = both(Rc::new({30..45})); format!("{a} and {b}, {} tickets", Rc::strong_count(&a)) }' },
 ]
 hints = [
-  "The second line may keep the old ticket. It's the last one who needs it.",
+  "Line 3 may keep the old ticket. It's the last one who needs it.",
   "`Rc::clone` only wants to look at a ticket: `Rc::clone(&skate)`",
   "`let left = Rc::clone(&skate);`",
 ]
@@ -1560,7 +1561,7 @@ after = "cell"
 name = "The Yo-Yo"
 sprite = "yo-yo"
 enter = "Down. Up. Down. Up. \"I'd like to talk to you,\" it says, on the way past, \"but it's al\", and then it's gone again, \"ways the same!\""
-goal = "`up` makes the `string` 1 longer and gives back how long it is then. It compiles, but it stops with a panic: `long` still has the pen when the third line asks for it again. Give it back in time. You may change or add one line."
+goal = "`up` makes the `string` 1 longer and gives back how long it is then. It compiles, but it stops with a panic: `long` still has the pen when line 4 asks for it again. Give it back in time. You may change or add one line."
 given = '''
 use std::cell::RefCell;
 '''
@@ -1587,7 +1588,7 @@ turns = [
   { show = "from 0, three times", run = '{ let s = RefCell::new(0); up(&s); up(&s); up(&s); let end = *s.borrow(); end }' },
 ]
 hints = [
-  "`now` is a number, and that's a copy. After the second line, nobody needs `long` any more.",
+  "`now` is a number, and that's a copy. After line 3, nobody needs `long` any more.",
   "But it stays until the `}`, if you don't do anything about it. There's a word for that.",
   "`drop(long);`, right behind `let now = *long;`",
 ]

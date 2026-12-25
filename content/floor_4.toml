@@ -769,7 +769,7 @@ prints = "Ok(5)\ntrue"
   say = "`add` is that cook. It wants two numbers out of two texts, and it has no idea what to do if one of them isn't a number. How should it know?"
   lines = [3]
   [[lesson.beat.step]]
-  say = "`ParseIntError` is the note that `parse` writes. `use` fetches that name from Rust's own store room, the standard library, so that you can write it down here."
+  say = "`ParseIntError` is the note that `parse` writes. `use` fetches that name from Rust's own storeroom, the standard library, so that you can write it down here."
   lines = [1]
   [[lesson.beat.step]]
   say = "So there's a `?` behind the box. If it's `Ok`, you get what's in it, a plain number, and on you go."

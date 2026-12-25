@@ -138,10 +138,10 @@ right there. That only works if there is never any doubt about who the owner is.
 """
 [[lesson.more]]
 say = """
-Handing over is cheap. The text itself stays where it is in the store room. Only the little note
+Handing over is cheap. The text itself stays where it is in the storeroom. Only the little note
 that says where it is changes hands.
 
-Numbers, `true` and `false`, and single letters don't live in the store room at all. They are
+Numbers, `true` and `false`, and single letters don't live in the storeroom at all. They are
 copied instead, and Rust calls such types `Copy`. A function can also hand something back, and then
 you own it again.
 """
@@ -587,7 +587,7 @@ prints = "sword and sword"
            └───────┘
 '''
   [[lesson.beat.step]]
-  say = "`.clone()` walks to the store room, makes room for a second sword, and copies every bit of it. Now there are two, with one owner each."
+  say = "`.clone()` walks to the storeroom, makes room for a second sword, and copies every bit of it. Now there are two, with one owner each."
   lines = [3]
   art = '''
    «you» ───▶ ┌───────┐

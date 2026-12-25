@@ -21,8 +21,18 @@ pub const LANDS: f32 = 2.4;
 pub const BOX: Rgb = (24, 19, 32);
 
 /// One metal for each floor. After the last one it starts again with copper.
-const METALS: [Rgb; 8] =
-    [(206, 124, 76), (198, 206, 222), (246, 200, 84), (98, 200, 134), (232, 88, 98), (182, 124, 236), (100, 154, 244), (246, 238, 230)];
+const METALS: [Rgb; 10] = [
+    (206, 124, 76),
+    (198, 206, 222),
+    (246, 200, 84),
+    (98, 200, 134),
+    (232, 88, 98),
+    (182, 124, 236),
+    (100, 154, 244),
+    (246, 238, 230),
+    (244, 150, 196),
+    (112, 226, 232),
+];
 
 pub struct Medal {
     pub metal: Rgb,

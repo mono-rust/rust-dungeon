@@ -154,6 +154,12 @@ pub struct Game {
     pub trouble: Option<String>,
     /// How the save file looked when we last had it.
     pub(crate) seen: Option<Seen>,
+    /// What was in it then.
+    pub(crate) known: String,
+    /// Our own adventure, as it was when we last wrote or opened it.
+    pub(crate) stored: String,
+    /// Somebody put another save there while we were playing. This is where ours goes now.
+    pub(crate) aside: Option<PathBuf>,
     /// Lines at the bottom of the map, newest last.
     pub news: Vec<String>,
     /// The last questions in scraps, so the same one doesn't come back at once.
@@ -165,6 +171,7 @@ impl Game {
     pub fn new(path: Option<PathBuf>, rng: Rng) -> Result<Self, String> {
         let Opened { save, notice } = path.as_deref().map_or_else(|| Ok(Opened::default()), player::open)?;
         let seen = path.as_deref().and_then(player::look);
+        let known = path.as_deref().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
         let floors = content::load()?;
         let mut game = Self {
             sound: Speaker::new(path.as_ref().map(|p| p.with_file_name("sound.json"))),
@@ -182,10 +189,14 @@ impl Game {
             notice,
             trouble: None,
             seen,
+            known,
+            stored: String::new(),
+            aside: None,
             news: Vec::new(),
             recent_calls: VecDeque::new(),
         };
         game.make_it_fit();
+        game.stored = serde_json::to_string(&game.save).unwrap_or_default();
         game.back_up_at_the_start();
         Ok(game)
     }

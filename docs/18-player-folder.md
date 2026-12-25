@@ -30,12 +30,19 @@ old place and none in the new one, `move_in` copies it over when the game starts
 
 ## A backup, by hand
 
-Quit the game, copy the folder, done. To put it back, quit the game and put your copy in the same place. Nothing in
+Quit the game, copy the folder, done. To put it back, quit the game, give the folder that's there another name, and
+put your copy in its place. Nothing in
 there knows which computer it's on, so that also works on another one.
 
-What if somebody puts a copy back while the game is still running? The game notices, because it remembers how big the
-file was and when it was written (`Seen`). Before it saves again, it puts a copy of the new file into `backups/yours`,
-and says so.
+What if somebody puts a copy back while the game is still running? Or opens the game in two windows? The game notices,
+because it remembers how big the file was, when it was written (`Seen`), and what was in it. From then on that file
+isn't ours any more:
+
+- **On the first screen**, nobody's in the middle of anything. So the game opens the new file at once, and says so.
+- **In the middle of the game**, it leaves the new file alone. The adventure that's running moves over to
+  `backups/yours`, into one file that's written again and again. You hear about it when it happens, and once more in the
+  terminal after you quit. The next time, the game starts with the file that you put there.
+- **If nothing has happened since the last save**, there's nothing to keep, so it does nothing.
 
 ## Saving so that nothing breaks
 

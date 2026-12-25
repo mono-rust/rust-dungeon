@@ -30,6 +30,8 @@ pub struct Title {
     choice: usize,
     /// Asking whether to really throw the old adventure away.
     sure: bool,
+    /// Seconds since we last looked into the player folder.
+    looked: f32,
 }
 
 impl Title {
@@ -67,6 +69,16 @@ impl Screen for Title {
 
     fn has_a_mark(&self) -> bool {
         true
+    }
+
+    /// Now and then it looks into the player folder: perhaps you've just put a copy back.
+    fn tick(&mut self, game: &mut Game, dt: f32) -> Go {
+        self.looked += dt;
+        if self.looked >= 1.0 && !self.sure && game.notice.is_none() {
+            self.looked = 0.0;
+            game.open_another_save();
+        }
+        Go::Stay
     }
 
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {

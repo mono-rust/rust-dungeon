@@ -57,7 +57,8 @@ Everything you have (floors, moves, gear, stars, rank, code and playtime) is in 
 `Rust Dungeon`, so on Windows it's `C:\Users\<your name>\Rust Dungeon`.
 
 - **Make a backup:** quit the game and copy that folder to a safe place.
-- **Put it back,** also on another computer: quit the game, and put your copy in the same place with the same name.
+- **Put it back,** also on another computer: quit the game. If there's a `Rust Dungeon` already, give it another name. Then put
+  your copy there.
 
 The game makes backups by itself too. "Your player folder" on the first screen shows them, and you can go back to an
 earlier one. [How it's kept safe](docs/18-player-folder.md) is in the guide.
@@ -91,10 +92,11 @@ quiet, and everything else works the same.
 
 ![Things to wear, all won with Rust](docs/images/gear.png)
 
-So far there are eight floors: variables and functions, then ownership, then structs, enums and `match`, then
+So far there are nine floors: variables and functions, then ownership, then structs, enums and `match`, then
 things that may be missing or go wrong (`Option`, `Result` and `?`), then many things at once (lists, closures and
 iterators), then abilities that different things can share (traits and generics), then how long a borrow may last
-(lifetimes), and then boxes and things with several owners (`Box`, `Drop`, `Rc` and `RefCell`). More are being dug.
+(lifetimes), then boxes and things with several owners (`Box`, `Drop`, `Rc` and `RefCell`), and then doing several things
+at the same time (threads, channels, `Mutex` and `Arc`). More are being dug.
 
 ## Learn from the code
 

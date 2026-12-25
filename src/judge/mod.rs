@@ -174,9 +174,24 @@ fn judge(base: &Path, job: &Job) -> Verdict {
     }
 }
 
-/// The program that goes around your code. Your code stays in its own file, so that the line
-/// numbers in the compiler's messages are the line numbers you see in the editor.
+/// A small runtime for `async`. Rust itself brings none along.
+const STATION: &str = include_str!("../../content/station.rs");
+
+/// The program that goes around your code, and the station, if somebody wants to go there.
 fn wrap(job: &Job) -> (String, String) {
+    let (spell, mut main) = go_around(job);
+    let says = |what: &str| spell.contains(what) || main.contains(what);
+    if says("station::") && !says("mod station") {
+        // The first lines are about the file itself, and they may only stand at the very top of one.
+        let station: String = STATION.lines().filter(|l| !l.starts_with("//!")).map(|l| format!("{l}\n")).collect();
+        main += &format!("#[allow(warnings)] mod station {{\n{station}}}\n");
+    }
+    (spell, main)
+}
+
+/// Your code stays in its own file, so that the line
+/// numbers in the compiler's messages are the line numbers you see in the editor.
+fn go_around(job: &Job) -> (String, String) {
     let top = "#![allow(dead_code, unused_imports, unused_macros)]\n";
     match job {
         Job::Program(code) => (code.clone(), format!("{top}include!(\"spell.rs\");\n{HARNESS}")),
@@ -331,7 +346,17 @@ fn run(program: &Path) -> std::io::Result<(Vec<Event>, End)> {
         None => End::TooSlow,
         Some(s) if s.code() == Some(77) => End::TooMuchMemory,
         Some(_) if complaint.contains("overflowed its stack") => End::StackOverflow,
-        Some(s) if s.success() && (finished || complaint.is_empty()) => End::Finished,
+        Some(s) if s.success() => {
+            if !finished && let Some((text, line)) = read_panic(&complaint) {
+                // Only a thread fell over, and `main` went on. In a terminal you'd see the message
+                // of the thread before whatever `main` says about it.
+                events.insert(0, Event::Panic { text, line, wanted: String::new() });
+            } else if !finished {
+                // What a plain program says with `eprintln!`.
+                events.extend(complaint.lines().map(|line| Event::Printed(line.to_string())));
+            }
+            End::Finished
+        }
         Some(s) => {
             // A plain program (a lesson example) that panicked: turn it into a panic event.
             if let Some((text, line)) = read_panic(&complaint) {
@@ -524,6 +549,19 @@ mod tests {
         assert_eq!(run.events, [Event::Printed("4".into())]);
         let run = ran(shop.judge(&Job::Program("fn main() {\n    let v = vec![1];\n    println!(\"{}\", v[v.len()]);\n}".into())));
         assert!(matches!(&run.events[0], Event::Panic { line: 3, text, .. } if text.contains("index out of bounds")));
+        let run = ran(shop.judge(&Job::Program("fn main() { println!(\"a\"); eprintln!(\"b\"); }".into())));
+        assert_eq!((run.events, run.end), (vec![Event::Printed("a".into()), Event::Printed("b".into())], End::Finished));
+    }
+
+    #[test]
+    fn a_thread_that_falls_over_says_why() {
+        let shop = Workshop::open().unwrap();
+        let run = ran(shop.judge(&Job::Program("fn main() {\n    let t = std::thread::spawn(|| panic!(\"ow\"));\n    println!(\"{}\", t.join().is_err());\n}".into())));
+        assert_eq!((run.events, run.end), (vec![Event::Panic { text: "ow".into(), line: 2, wanted: String::new() }, Event::Printed("true".into())], End::Finished));
+        // In a fight, the message of the thread says more than that of the `unwrap` behind its `join`.
+        let code = "fn strike(n: i32) -> i32 {\n    std::thread::spawn(move || {\n        if n == 2 { panic!(\"ow\") }\n        n * 2\n    }).join().unwrap()\n}";
+        let run = ran(duel(code, &["strike(2)", "strike(3)"]));
+        assert_eq!(run.events[1], Event::Panic { text: "ow".into(), line: 3, wanted: "4".into() });
     }
 
     #[test]

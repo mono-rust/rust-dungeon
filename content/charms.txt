@@ -501,3 +501,70 @@ yyyywyyyy
 ..yyyyy..
 .yyy.yyy.
 .y.....y.
+
+# A second pair of hands.
+charm-spawn full
+.f.f.f...
+.fffff.f.
+.fffffff.
+..fffff..
+..Fffff..
+...rrr...
+..rrrrr..
+..rrrrr..
+
+# A checkered flag: everybody's back.
+charm-join full
+nwwkkwwkk
+nwwkkwwkk
+nkkwwkkww
+nkkwwkkww
+nwwkkwwkk
+nwwkkwwkk
+n........
+n........
+n........
+
+# A bag, and off with it.
+charm-carry full
+...nnn...
+..n...n..
+.nnnnnnn.
+nnnnnnnnn
+nn1yyy1nn
+nnn1y1nnn
+nnnnnnnnn
+.NNNNNNN.
+
+# A piece of pipe, and something comes out.
+charm-send full
+.........
+9999999..
+8ggggg8..
+8888888.y
+8888888yy
+9999999.y
+9999999..
+.........
+
+# A padlock.
+charm-lock full
+..99999..
+.99...99.
+.9.....9.
+.9.....9.
+yyyyyyyyy
+yyyykyyyy
+yyykkkyyy
+yyyykyyyy
+YYYYYYYYY
+
+# Two hands, and each of them has the same ticket.
+charm-arc full
+ff.....ff
+ffyyyyyff
+fyywwwyyf
+.yywkwyy.
+fyywwwyyf
+ffyyyyyff
+ff.....ff

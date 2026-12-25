@@ -418,6 +418,16 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         "semicolossus" if fight.number == 2 => ["KK", "incoming as i32", "if round % 3 == 0 { 0 } else { incoming as i32 }", "if round > KK { 0 } else { 10 }", "if round > 6 { 0 } else { 7 }", "if incoming > 7.0 { 10 } else { 0 }", "if round >= 7 { 0 } else { incoming as i32 - 2 }"]
             .map(String::from)
             .into(),
+        "deadlock" if fight.number == 0 => [
+            "",
+            "let mut blue = self.blue.lock().unwrap(); let mut red = self.red.lock().unwrap(); let way = if to_blue { 1 } else { -1 }; *red -= n * way; *blue += n * way;",
+            "let mut red = self.red.lock().unwrap(); let mut blue = self.blue.lock().unwrap(); *red -= n; *blue += n;",
+            "let mut red = self.red.lock().unwrap(); let mut blue = self.blue.lock().unwrap(); *red += n; *blue -= n;",
+            "if to_blue { let mut red = self.red.lock().unwrap(); let mut blue = self.blue.lock().unwrap(); *red -= n; *blue += n; }",
+            "let _red = self.red.lock().unwrap(); let _blue = self.blue.lock().unwrap();",
+        ]
+        .map(String::from)
+        .into(),
         "dragon" if fight.number == 0 => [
             // Turning it down at any other heat than 10 is wrong too.
             "let mut stove = self.stove.borrow_mut(); if stove.heat < 9 { return Act::Throw; } stove.heat = 0; Act::Duck",
@@ -776,13 +786,14 @@ fn a_lazy_answer_beats_nobody() {
         // And a golem that walks into a wall ends its whole program, so it goes alone.
         let many = match fight.role {
             Role::Golem => 1,
-            Role::Ring => 4,
+            // These really wait for each other, and that takes a while.
+            _ if fight.id == "deadlock" => 1,
             _ => 4,
         };
         jobs.extend(answers.chunks(many).map(|some| (fight.clone(), some.to_vec())));
     }
     check_all(jobs, |shop, (fight, answers)| {
-        let bad = who_wins(shop, fight, answers, SEEDS)?;
+        let bad = who_wins(shop, fight, answers, if fight.id == "deadlock" { 4 } else { SEEDS })?;
         if bad.is_empty() { Ok(()) } else { Err(format!("{}:\n{}", place(fight), bad.join("\n"))) }
     });
 }
@@ -821,7 +832,7 @@ fn who_wins(shop: &Workshop, fight: &Fight, answers: &[String], seeds: u64) -> R
                 }
             }
             if run.end != End::Finished || now + 1 != answers.len() {
-                return Err(format!("{}: only came to {now}: {:?}", place(fight), run.end));
+                return Err(format!("{}: only came to {now} of {answers:#?}: {:?}", place(fight), run.end));
             }
             let bad: Vec<String> = wins.iter().zip(answers).filter(|(w, _)| **w > 0).map(|(w, a)| format!("  `{a}` wins {w} of {seeds}")).collect();
             Ok(bad)

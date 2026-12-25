@@ -34,6 +34,8 @@ pub enum Kind {
     Glove,
     /// A box, until you come too close. Then it has feet.
     Crate,
+    /// Somebody has dropped a ball of yarn, and now it's off.
+    Yarn,
 }
 
 /// How somebody gets from here to there.
@@ -63,6 +65,7 @@ impl Kind {
             Wall::Curtains => &[Kind::Rabbit, Kind::Dove],
             Wall::Wallpaper => &[Kind::Slippers, Kind::Cat],
             Wall::Boxes => &[Kind::Glove, Kind::Crate, Kind::Pigeon],
+            Wall::Spools => &[Kind::Yarn, Kind::Mouse, Kind::Yarn, Kind::Button],
         }
     }
 
@@ -70,7 +73,7 @@ impl Kind {
         match self {
             Kind::Mouse | Kind::Rabbit | Kind::Crate => Gait::Runs,
             Kind::Pigeon | Kind::Dove => Gait::Flies,
-            Kind::Sheet | Kind::Button | Kind::Tomato => Gait::Rolls,
+            Kind::Sheet | Kind::Button | Kind::Tomato | Kind::Yarn => Gait::Rolls,
             Kind::Worm => Gait::Strolls(0.5),
             Kind::Snail => Gait::Strolls(0.16),
             Kind::Toy => Gait::Strolls(1.7),
@@ -95,6 +98,7 @@ impl Kind {
             Kind::Slippers => "slippers",
             Kind::Cat => "cat",
             Kind::Glove => "glove",
+            Kind::Yarn => "yarn",
             Kind::Crate => "crate",
         }
     }
@@ -118,7 +122,7 @@ impl Kind {
             Kind::Tomato => Some(Noise::Land.loud(0.3).pitch(1.8)),
             Kind::Cat => Some(Noise::Purr.loud(0.8)),
             Kind::Crate => Some(Noise::Rattle.loud(0.6).pitch(1.2)),
-            Kind::Worm | Kind::Snail | Kind::Toy | Kind::Slippers | Kind::Glove => None,
+            Kind::Worm | Kind::Snail | Kind::Toy | Kind::Slippers | Kind::Glove | Kind::Yarn => None,
         }
     }
 }

@@ -135,8 +135,21 @@ pub fn specks(wall: Wall, wide: f32, high: f32, clock: f32) -> Vec<Speck> {
                 }
             }
         }
+        // Fluff, and a bit of yarn that nobody holds on to any more.
+        Wall::Spools => {
+            motes(&mut dot, wide, high, clock, (224, 196, 206), 0.34);
+            for i in 0..(wide / 46.0) as i32 + 1 {
+                let (t, n) = turn(clock, i, 12.0);
+                let (x, y) = (wide * own(n, i, 1) + (t * 0.8).sin() * 4.0, t / 9.0 * high);
+                let color = [(214, 92, 110), (92, 158, 206), (224, 178, 84), (126, 186, 110)][(n + i as u32) as usize % 4];
+                for d in 0..11 {
+                    let bend = ((d as f32 * 0.7 + t * 2.2).sin() * 1.7).round();
+                    dot(x + d as f32, y + bend, color, if t < 9.0 { 0.6 } else { (10.5 - t) / 1.5 * 0.6 });
+                }
+            }
+        }
         // Everywhere else there's at least dust in the light.
-        Wall::Columns => motes(&mut dot, wide, high, clock, (236, 206, 140), 0.42),
+        _ => motes(&mut dot, wide, high, clock, (236, 206, 140), 0.42),
     }
     all
 }
@@ -188,7 +201,7 @@ pub fn draw(canvas: &mut Canvas, wall: Wall, size: (f32, f32), scale: f32, clock
 mod tests {
     use super::*;
 
-    const ALL: [Wall; 8] = [Wall::Stones, Wall::Columns, Wall::Shelves, Wall::Hooks, Wall::Tiles, Wall::Curtains, Wall::Wallpaper, Wall::Boxes];
+    const ALL: [Wall; 9] = [Wall::Spools, Wall::Stones, Wall::Columns, Wall::Shelves, Wall::Hooks, Wall::Tiles, Wall::Curtains, Wall::Wallpaper, Wall::Boxes];
 
     #[test]
     fn there_is_something_in_the_air_everywhere_but_not_much() {
