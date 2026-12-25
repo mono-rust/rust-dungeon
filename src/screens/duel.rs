@@ -301,6 +301,9 @@ impl Duel {
                 if !as_wanted {
                     game.sound.play(Noise::Fizzle);
                     self.stage.code_refused();
+                    if let Some(code) = &problems[0].code {
+                        self.stage.bug(code, new.contains(code));
+                    }
                 }
                 if !new.is_empty() {
                     game.sound.play(Noise::Shard);
@@ -933,6 +936,23 @@ impl Duel {
         buf.set_line(area.right().saturating_sub(health.width() as u16 + 1), area.y, &health, area.width);
     }
 
+    /// Rows that the list below the fighters needs, with one free one.
+    fn list_rows(&self) -> u16 {
+        if self.is_forge { 6 } else { self.turns.len() as u16 + u16::from(!self.turns.is_empty()) }
+    }
+
+    /// How wide the fighters may be while you write. In a big window they're bigger, as long as the code keeps what it
+    /// needs, and never more than about half of it all.
+    fn stage_width(&self, game: &Game, area: Rect) -> u16 {
+        let fight = self.fight();
+        let longest = [&fight.start, &fight.given, &fight.answer].iter().flat_map(|t| t.lines()).map(|l| l.chars().count()).max().unwrap_or(0);
+        let code = (longest as u16 + 10).clamp(72, 110);
+        let most = area.width.saturating_sub(code).min(area.width * 11 / 20);
+        let sprite = game.sprite(&fight.sprite);
+        let high = area.height.saturating_sub(self.list_rows());
+        [4, 3, 2].iter().map(|size| Stage::needs(sprite, *size)).find(|(w, h)| *w <= most && *h <= high).map_or(most.min(48), |(w, _)| w)
+    }
+
     /// Where you write: the monster on the left, your code on the right, the task below.
     fn draw_desk(&mut self, game: &Game, buf: &mut Buffer, area: Rect, two: bool) {
         let side_by_side = area.width >= 116;
@@ -968,6 +988,8 @@ impl Duel {
             // You have to count its tiles, so it gets as much as your code can do without.
             let most = area.width.saturating_sub(64).min(area.width * 9 / 20).max(wide);
             wide = self.room.width(most, body.height).max(wide);
+        } else {
+            wide = self.stage_width(game, body).max(wide);
         }
         let left = Rect { width: wide, ..body };
         let right = Rect { x: body.x + wide, width: body.width - wide, ..body };
@@ -1058,7 +1080,8 @@ impl Duel {
         if !self.room.is_empty() {
             return self.room.draw(&game.sprites, game.floor().scenery, buf, area, game.clock);
         }
-        let high = (game.sprite(&self.fight().sprite).rows() + 2).min(area.height.saturating_sub(4));
+        // Everything that the list below doesn't need. If there isn't enough for both, the list gets four rows.
+        let high = (game.sprite(&self.fight().sprite).rows() + 2).min(area.height.saturating_sub(4)).max(area.height.saturating_sub(self.list_rows()));
         let scene = Rect::new(area.x, area.y, area.width, high);
         self.stage.draw(&game.sprites, buf, scene, 0);
         let y = scene.bottom();

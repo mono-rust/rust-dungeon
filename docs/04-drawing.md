@@ -211,6 +211,33 @@ for (x, name) in spots(9.0, 16.0).zip(back.drain(..)) {
 
 The back row is drawn first, a bit higher up and a bit darker. That's all it takes to look further away.
 
+## Pictures that nobody drew
+
+Every compiler error has a bug of its own. `E0382` always looks the same, and there's no picture of it anywhere:
+
+![Thirty bugs](images/bugs.png)
+
+`src/bugs.rs` makes them. First it turns the code into a number, and the number into five choices:
+
+```rust
+[own(1) % BODIES.len(), own(2) % 6, main, (main + 2 + own(4) % 5) % COLORS.len(), own(5) % 3]
+```
+
+That's a body, a pattern, two colours and the length of the feelers. The body is a list of eight numbers, how wide it is in
+each row. Because the same row is drawn to the left and to the right, it's always the same on both sides, and that's most
+of what makes something look alive. The `%` keeps each choice inside its list, however big the number is.
+
+The drawings in the diary are the opposite: there is a picture, but not that one.
+
+![Two pages of the diary](images/diary.png)
+
+`src/sketch.rs` takes the picture of a monster and asks for every dot how a pencil would do it. The edge becomes a line, dark
+places are filled in, and in between there are thin strokes, which are nothing more than this:
+
+```rust
+if (x + y).rem_euclid(3) == 0 { 0.34 } else { 0.06 }
+```
+
 ## Somebody who waits for you
 
 You spend most of your time in this game writing code, and the monster stands next to it. `src/company.rs` is about what

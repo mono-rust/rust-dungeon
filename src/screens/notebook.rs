@@ -1,6 +1,7 @@
 //! Your notebook: the ideas you've read about, the errors you've met, and the spells you wrote.
 
 use super::{Go, Screen, duel::Duel, go_on, lesson, open_page, promotion::what_is_next, reader::Reader};
+use crate::bugs;
 use crate::charm;
 use crate::content::{DOCS_HOME, Role};
 use crate::friends;
@@ -10,6 +11,7 @@ use crate::sound::{Mood, Noise, Throat, things};
 use crate::paint::{self, bold, fg};
 use crate::rank;
 use crate::rewards;
+use crate::sketch;
 use ratatui::{
     buffer::Buffer,
     crossterm::event::{KeyCode, KeyEvent},
@@ -26,11 +28,13 @@ pub struct Notebook {
     /// How long you've been looking at this line, and whether it has said hello.
     since: f32,
     greeted: bool,
+    /// The line you were on before this one.
+    before: usize,
 }
 
 impl Notebook {
     pub fn new() -> Self {
-        Self { tab: 0, at: 0, scroll: 0, since: 0.0, greeted: false }
+        Self { tab: 0, at: 0, scroll: 0, since: 0.0, greeted: false, before: 0 }
     }
 
     /// The names on the left side of the open tab: (id, what to show).
@@ -81,6 +85,15 @@ impl Notebook {
         let free = page.height.saturating_sub(words + 1);
         let area = |high: u16| Rect::new(page.x, page.bottom() - high, page.width, high);
         match self.tab {
+            1 if free >= 13 => {
+                let codes: Vec<String> = game.save.errors.keys().cloned().collect();
+                bugs::shelf(game, buf, area(free.min(40)), &codes, bugs::slide(self.before as f32, self.at as f32, self.since));
+            }
+            3 if free >= 12 => {
+                if let Some((floor, page)) = place_of(id) {
+                    sketch::draw(game, buf, area(free.min(34)), floor, page);
+                }
+            }
             0 if free >= 7 => charm::portrait(game, buf, area(free.min(16)), id),
             2 => {
                 let Some((floor, fight)) = game.floors.iter().find_map(|f| f.fights.iter().find(|x| x.id == id).map(|x| (f, x))) else { return };
@@ -125,8 +138,7 @@ impl Notebook {
                 lines
             }
             3 => {
-                let place = id.split_once('/').and_then(|(f, p)| Some((f.parse::<usize>().ok()?, p.parse::<usize>().ok()?)));
-                let text = place.and_then(|(f, p)| game.floors.get(f - 1)?.pages.get(p).cloned()).unwrap_or_default();
+                let text = place_of(id).and_then(|(f, p)| game.floors.get(f - 1)?.pages.get(p).cloned()).unwrap_or_default();
                 paint::wrap(&text, width, fg(paint::TEXT))
             }
             4 => match id {
@@ -147,6 +159,12 @@ impl Notebook {
             }
         }
     }
+}
+
+/// The floor and the number of a page of the diary.
+fn place_of(id: &str) -> Option<(usize, usize)> {
+    let (floor, page) = id.split_once('/')?;
+    Some((floor.parse().ok()?, page.parse().ok()?))
 }
 
 /// Everything about you that can be counted.
@@ -193,18 +211,18 @@ impl Screen for Notebook {
 
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
         let rows = self.rows(game);
-        (self.since, self.greeted) = (0.0, false);
+        (self.since, self.greeted, self.before) = (0.0, false, self.at);
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 'n') => return Go::Close,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
                 game.sound.play(Noise::Page);
                 self.tab = (self.tab + 1) % TABS.len();
-                (self.at, self.scroll) = (0, 0);
+                (self.at, self.scroll, self.before) = (0, 0, 0);
             }
             KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
                 game.sound.play(Noise::Page);
                 self.tab = (self.tab + TABS.len() - 1) % TABS.len();
-                (self.at, self.scroll) = (0, 0);
+                (self.at, self.scroll, self.before) = (0, 0, 0);
             }
             KeyCode::Up | KeyCode::Char('k') if !rows.is_empty() => self.at = (self.at + rows.len() - 1) % rows.len(),
             KeyCode::Down | KeyCode::Char('j') if !rows.is_empty() => self.at = (self.at + 1) % rows.len(),
@@ -285,7 +303,13 @@ impl Screen for Notebook {
                     "Somebody was here before you, and kept a diary. The pages are all over the place.",
                     "",
                 ][self.tab];
-                paint::write(buf, page, paint::wrap(text, page.width, fg(paint::SOFT)));
+                let lines = paint::wrap(text, page.width, fg(paint::SOFT));
+                let free = page.height.saturating_sub(lines.len() as u16 + 1);
+                if self.tab == 1 && free >= 13 {
+                    let high = free.min(40);
+                    bugs::shelf(game, buf, Rect::new(page.x, page.bottom() - high, page.width, high), &[], 0.0);
+                }
+                paint::write(buf, page, lines);
             }
         }
         let footer = Rect::new(area.x, area.bottom() - 1, area.width, 1);
