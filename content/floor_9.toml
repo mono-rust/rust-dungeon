@@ -940,18 +940,21 @@ use std::thread;
 '''
 hidden = '''
 mod mill {
-    use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicI32, AtomicU64, AtomicUsize, Ordering::SeqCst};
     use std::time::{Duration, Instant};
     static BUSY: AtomicUsize = AtomicUsize::new(0);
     static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
     static CLOTH: AtomicI32 = AtomicI32::new(0);
     static TUNE: AtomicI32 = AtomicI32::new(0);
-    pub fn ready(cloth: i32, tune: i32) { CLOTH.store(cloth, SeqCst); TUNE.store(tune, SeqCst); MOST.store(0, SeqCst); }
+    pub fn ready(cloth: i32, tune: i32) { CLOTH.store(cloth, SeqCst); TUNE.store(tune, SeqCst); MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
     pub fn takes_a_while() {
         let now = BUSY.fetch_add(1, SeqCst) + 1;
         MOST.fetch_max(now, SeqCst);
         let start = Instant::now();
-        while start.elapsed() < Duration::from_millis(60) && MOST.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(1)); }
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 2 { PATIENCE.store(0, SeqCst); }
         std::thread::sleep(Duration::from_millis(4));
         BUSY.fetch_sub(1, SeqCst);
     }
@@ -1001,20 +1004,23 @@ use std::thread::JoinHandle;
 '''
 hidden = '''
 mod mill {
-    use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicI32, AtomicU64, AtomicUsize, Ordering::SeqCst};
     use std::time::{Duration, Instant};
     static BUSY: AtomicUsize = AtomicUsize::new(0);
     static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
     static WANT: AtomicUsize = AtomicUsize::new(0);
     static NEXT: AtomicI32 = AtomicI32::new(0);
-    pub fn ready(first: i32, want: usize) { NEXT.store(first, SeqCst); WANT.store(want, SeqCst); MOST.store(0, SeqCst); }
+    pub fn ready(first: i32, want: usize) { NEXT.store(first, SeqCst); WANT.store(want, SeqCst); MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
     pub fn pull() -> std::thread::JoinHandle<i32> {
         let mine = NEXT.fetch_add(1, SeqCst);
         std::thread::spawn(move || {
             let now = BUSY.fetch_add(1, SeqCst) + 1;
             MOST.fetch_max(now, SeqCst);
             let start = Instant::now();
-            while start.elapsed() < Duration::from_millis(60) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+            // One of them waits long for the others, and then nobody does any more.
+            while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+            if MOST.load(SeqCst) < WANT.load(SeqCst) { PATIENCE.store(0, SeqCst); }
             std::thread::sleep(Duration::from_millis(4));
             BUSY.fetch_sub(1, SeqCst);
             mine
@@ -1281,18 +1287,21 @@ use std::thread;
 '''
 hidden = '''
 mod mill {
-    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
     use std::time::{Duration, Instant};
     static BUSY: AtomicUsize = AtomicUsize::new(0);
     static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
     static LONGEST: AtomicUsize = AtomicUsize::new(0);
-    pub fn ready() { MOST.store(0, SeqCst); LONGEST.store(0, SeqCst); }
+    pub fn ready() { MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); LONGEST.store(0, SeqCst); }
     pub fn look(part: &[i32]) -> i32 {
         LONGEST.fetch_max(part.len(), SeqCst);
         let now = BUSY.fetch_add(1, SeqCst) + 1;
         MOST.fetch_max(now, SeqCst);
         let start = Instant::now();
-        while start.elapsed() < Duration::from_millis(60) && MOST.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(1)); }
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 2 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 2 { PATIENCE.store(0, SeqCst); }
         std::thread::sleep(Duration::from_millis(4));
         BUSY.fetch_sub(1, SeqCst);
         part.iter().copied().max().unwrap_or(0)
@@ -1346,16 +1355,19 @@ struct Owl { book: Mutex<Vec<i32>> }
 '''
 hidden = '''
 mod mill {
-    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
     use std::time::{Duration, Instant};
     static BUSY: AtomicUsize = AtomicUsize::new(0);
     static MOST: AtomicUsize = AtomicUsize::new(0);
-    pub fn ready() { MOST.store(0, SeqCst); }
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
+    pub fn ready() { MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
     pub fn think(n: i32) -> i32 {
         let now = BUSY.fetch_add(1, SeqCst) + 1;
         MOST.fetch_max(now, SeqCst);
         let start = Instant::now();
-        while start.elapsed() < Duration::from_millis(60) && MOST.load(SeqCst) < 3 { std::thread::sleep(Duration::from_millis(1)); }
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < 3 { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < 3 { PATIENCE.store(0, SeqCst); }
         std::thread::sleep(Duration::from_millis(4));
         BUSY.fetch_sub(1, SeqCst);
         n * n
@@ -1506,20 +1518,23 @@ use std::thread::JoinHandle;
 '''
 hidden = '''
 mod mill {
-    use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicI32, AtomicU64, AtomicUsize, Ordering::SeqCst};
     use std::time::{Duration, Instant};
     static BUSY: AtomicUsize = AtomicUsize::new(0);
     static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
     static WANT: AtomicUsize = AtomicUsize::new(0);
     static NEXT: AtomicI32 = AtomicI32::new(0);
-    pub fn ready(first: i32, want: usize) { NEXT.store(first, SeqCst); WANT.store(want, SeqCst); MOST.store(0, SeqCst); }
+    pub fn ready(first: i32, want: usize) { NEXT.store(first, SeqCst); WANT.store(want, SeqCst); MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
     pub fn pull() -> std::thread::JoinHandle<i32> {
         let mine = NEXT.fetch_add(1, SeqCst);
         std::thread::spawn(move || {
             let now = BUSY.fetch_add(1, SeqCst) + 1;
             MOST.fetch_max(now, SeqCst);
             let start = Instant::now();
-            while start.elapsed() < Duration::from_millis(60) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+            // One of them waits long for the others, and then nobody does any more.
+            while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+            if MOST.load(SeqCst) < WANT.load(SeqCst) { PATIENCE.store(0, SeqCst); }
             std::thread::sleep(Duration::from_millis(4));
             BUSY.fetch_sub(1, SeqCst);
             mine
@@ -1750,17 +1765,20 @@ use std::thread;
 '''
 hidden = '''
 mod mill {
-    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
     use std::time::{Duration, Instant};
     static BUSY: AtomicUsize = AtomicUsize::new(0);
     static MOST: AtomicUsize = AtomicUsize::new(0);
+    static PATIENCE: AtomicU64 = AtomicU64::new(500);
     static WANT: AtomicUsize = AtomicUsize::new(0);
-    pub fn ready(want: usize) { WANT.store(want, SeqCst); MOST.store(0, SeqCst); }
+    pub fn ready(want: usize) { WANT.store(want, SeqCst); MOST.store(0, SeqCst); PATIENCE.store(500, SeqCst); }
     pub fn add(part: &[i32]) -> i32 {
         let now = BUSY.fetch_add(1, SeqCst) + 1;
         MOST.fetch_max(now, SeqCst);
         let start = Instant::now();
-        while start.elapsed() < Duration::from_millis(60) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+        // One of them waits long for the others, and then nobody does any more.
+        while start.elapsed() < Duration::from_millis(PATIENCE.load(SeqCst)) && MOST.load(SeqCst) < WANT.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)); }
+        if MOST.load(SeqCst) < WANT.load(SeqCst) { PATIENCE.store(0, SeqCst); }
         std::thread::sleep(Duration::from_millis(4));
         BUSY.fetch_sub(1, SeqCst);
         part.iter().sum()
