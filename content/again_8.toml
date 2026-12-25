@@ -33,7 +33,7 @@ edits = 1
 turns = [
   { show = "a key in a tin", run = '{ let key = Crate { what: "key".into(), inside: None }; let tin = Crate { what: "tin".into(), inside: Some(Box::new(key)) }; open(tin).what }' },
   { show = "only a tin", run = '{ let tin = Crate { what: "tin".into(), inside: None }; open(tin).what }' },
-  { show = "{10..99} in a tin in a bag", run = '{ let it = Crate { what: "no. {10..99}".into(), inside: None }; let tin = Crate { what: "tin".into(), inside: Some(Box::new(it)) }; let bag = Crate { what: "bag".into(), inside: Some(Box::new(tin)) }; open(open(bag)).what }' },
+  { show = "open 2x: {10..99} in tin in bag", run = '{ let it = Crate { what: "no. {10..99}".into(), inside: None }; let tin = Crate { what: "tin".into(), inside: Some(Box::new(it)) }; let bag = Crate { what: "bag".into(), inside: Some(Box::new(tin)) }; open(open(bag)).what }' },
 ]
 hints = [
   "`expected Crate, found Box<Crate>`: you have the ticket in your hand, and you should give back the thing.",
@@ -212,7 +212,7 @@ turns = [
 hints = [
   "You don't have to turn anything off. It's only about the order in which they're made.",
   "What goes last has to be made first.",
-  "Swap the first two lines.",
+  "Swap the two lines with `let`.",
 ]
 par = 31
 win = "Click. You find your bed. Click. \"See?\" says the light in the hall, in the dark. \"That's how you do it.\""
@@ -302,7 +302,7 @@ win = "\"Oh,\" they say, and six feet move over to the other umbrella. It's the 
 [[again]]
 of = "umbrella"
 enter = "It has stopped raining. \"Whoever's last folds me up,\" says the umbrella. Six feet look at each other, and nobody wants to be last."
-goal = "`fold` gives your ticket back. `Rc::try_unwrap(mine)` takes it, and if it was the last one, you get `Ok` with the umbrella itself in it. Otherwise it's an `Err`. If you were the last one, give back the umbrella, and otherwise `still in use`. Right now it tries to hand over the ticket as if it were the umbrella."
+goal = "With `fold`, you hand in your ticket. `Rc::try_unwrap(mine)` takes it, and if it was the last one, you get `Ok` with the umbrella itself in it. Otherwise it's an `Err`. If you were the last one, give back the umbrella, and otherwise `still in use`. Right now it tries to hand over the ticket as if it were the umbrella."
 given = '''
 use std::rc::Rc;
 '''
@@ -338,7 +338,7 @@ win = "Whoosh, click. It's folded, and it goes under somebody's arm. In that mom
 [[again]]
 of = "clerk"
 enter = "The pigeon has a new stamp, and she's proud of it. \"I count every stamp,\" she says. \"Nobody else does. I'm not allowed to change, they say. HA!\""
-goal = "Each time somebody calls `stamp`, the desk should count one more and give back the new number. But `stamp` only gets a `&self`, so it may not change a plain number. Put `stamps` into a `Cell<i32>`, in the struct. From a `Cell` you take the number with `get()`, and you put in the new one with `set(...)`."
+goal = "Each time somebody calls `stamp`, the desk should count one more and give back the new number. But `stamp` only gets a `&self`, so it may not change a plain number. Put `stamps` into a `Cell<i32>`, in the struct. A `Cell` gives you a copy of the number with `get()`, and you put in the new one with `set(...)`."
 given = '''
 use std::cell::Cell;
 '''
@@ -509,7 +509,7 @@ win = "You take three coins out of your purse, and put them back in. The jukebox
 [[again]]
 of = "caterpillar"
 enter = "It stands on a scale, or at least its first parcel does. The other parcels hang down over the edge. \"Three grams,\" it says. \"I've lost weight!\""
-goal = "`total` says how heavy the whole chain is, from `p` to the last parcel. Right now only the first one gets weighed. If there's a next one, its whole rest counts too: `total` can work that out itself. The last one is the one whose `next` is `None`."
+goal = "`total` says how heavy the whole chain is, from `p` to the last parcel. Right now only the first one gets weighed. If there's a next one, everything from there on counts too: `total` can work that out itself. The last one is the one whose `next` is `None`."
 start = '''
 fn total(p: &Parcel) -> i32 {
     p.grams
@@ -616,7 +616,7 @@ win = "It snows and snows. The tiny you comes out of the door, with a hat and a 
 [[again]]
 of = "snow-globe"
 enter = "The tiny you stands in front of the house, with its mouth wide open. It's trying to catch a flake. You know how that feels."
-goal = "`catch` takes the last flake out of the list and gives back how high it was. If there's none, it's 0. It looks right, and it still stops with a panic: `match` keeps hold of what's between it and its brackets, up to the last `}`. So the look at the flakes is still there when somebody asks for the pen. Do it without that."
+goal = "`catch` takes the last flake out of the list and gives back how high it was. If there's none, it's 0. It looks right, and it still stops with a panic: `match` holds on to what's between it and its first `{`, and only lets go at the last `}`. So the look at the flakes is still there when somebody asks for the pen. Do it without that."
 start = '''
 fn catch(g: &Globe) -> i32 {
     match g.flakes.borrow().last() {
@@ -839,7 +839,7 @@ win = "It stretches all five fingers, and the box falls off. \"Eight!\" it says.
 [[again]]
 of = "left-glove"
 enter = "\"I've stopped looking,\" it says. \"I'm making one myself now. How do you do that, a second one?\" It looks at the box that it came in."
-goal = "`pair` should give back two boxes with the same text in them. But there's only one box, and in line 2 it moves over to `right`. After that, `left` has nothing left. Ask the box for a copy: then it makes a second one, with a copy of everything that's in it. You may change one line."
+goal = "`pair` should give back two boxes with the same text in them. But there's only one box, and in line 4 it moves over to `right`. After that, `left` has nothing left. Ask the box for a copy: then it makes a second one, with a copy of everything that's in it. You may change one line."
 given = ""
 start = '''
 fn pair(left: Box<String>)
@@ -874,7 +874,7 @@ win = "Two left gloves. They shake hands, or they try to. \"It's not quite right
 [[again]]
 of = "melting-cone"
 enter = "\"I've only just got here!\" it calls. Then it's gone, and there's a puddle. Then it comes back in. \"I've only just got here!\""
-goal = "The cone melts in line 1, before anybody has had a lick. It should only go at the end. `let _ = ...` means: I don't want it, throw it away at once. A name such as `_cone` is something else: that one keeps it until the `}`, and the `_` only tells Rust that you'll never use the name. You may change one line."
+goal = "The cone melts in line 2, before anybody has had a lick. It should only go at the end. `let _ = ...` means: I don't want it, throw it away at once. A name such as `_cone` is something else: that one keeps it until the `}`, and the `_` only tells Rust that you'll never use the name. You may change one line."
 start = '''
 fn eat() {
     let _ = Cone;
@@ -1086,7 +1086,7 @@ win = "\"Seven,\" she says, and nods. \"It has always been seven.\" You look at 
 [[again]]
 of = "nope-grandma"
 enter = "She holds a ball of wool, and so does everybody else in the family: it's the same one. \"Take it,\" she says. \"Go on. Try.\""
-goal = "Here you win by breaking the code: Rust has to refuse it with `E0507`. You get that when you try to carry something out of a place that it doesn't belong to you alone. `to_string()` only makes a copy, so that's allowed. Take the text itself out of the `Rc` instead, with a `*`."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0507`. You get that when you try to carry something out of a place that doesn't belong to you alone. `to_string()` only makes a copy, so that's allowed. Take the text itself out of the `Rc` instead, with a `*`."
 given = '''
 use std::rc::Rc;
 '''
@@ -1141,7 +1141,7 @@ fn pick_up(
 turns = [
   { show = "3 things: the boot", run = '{ let mut all: Vec<Rc<String>> = ["hat", "boot", "key"].map(|t| Rc::new(t.to_string())).to_vec(); let it = pick_up(&mut all, "boot").unwrap(); format!("{it}, {} ticket", Rc::strong_count(&it)) }' },
   { show = "two things: no. {10..99}", run = '{ let mut all: Vec<Rc<String>> = ["no. {10..99}", "hat"].map(|t| Rc::new(t.to_string())).to_vec(); let it = pick_up(&mut all, "no. {10..99}").unwrap(); let left = all.iter().map(|t| t.as_str()).collect::<Vec<_>>().join(", "); format!("{it}, left: {left}") }' },
-  { show = "hat, key: a boot?", run = '{ let mut all: Vec<Rc<String>> = ["hat", "key"].map(|t| Rc::new(t.to_string())).to_vec(); let none = pick_up(&mut all, "boot").is_none(); (none, all.len()) }' },
+  { show = "hat, key: a boot?", run = '{ let mut all: Vec<Rc<String>> = ["hat", "key"].map(|t| Rc::new(t.to_string())).to_vec(); let it = pick_up(&mut all, "boot"); format!("{it:?}, {} left", all.len()) }' },
 ]
 hints = [
   "`find` gives you a borrow of the thing. `position` works in the same way, but it gives you the place in the list, a number.",

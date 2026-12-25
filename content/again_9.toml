@@ -519,7 +519,7 @@ turns = [
   { show = "nobody's on the list", run = '{ let q = Queue { list: Mutex::new(vec![]) }; q.next(); let n = q.list.lock().unwrap().len(); format!("{n} names") }' },
 ]
 hints = [
-  "In an `if let`, a `match` or a `while let`, the guard from the first line stays until the whole thing is over. You don't see it, but it's there.",
+  "If you lock something behind an `if let`, a `match` or a `while let`, the guard stays until the last `}` that belongs to it. You don't see it, but it's there.",
   "In a `let` line, it only stays until the semicolon: `let last = self.list.lock().unwrap().pop();`",
   "And after that: `if let Some(name) = last { ... }`",
 ]
@@ -531,7 +531,7 @@ win = "\"Lu, Mo, Bo,\" they read out. Then they're quiet, and let somebody write
 [[again]]
 of = "sheep"
 enter = "\"We've brought tickets,\" says the first one, and holds up three pink ones. \"From upstairs,\" says the second. \"The nice ones,\" says the third."
-goal = "The sheep have `Rc` tickets from the floor above. But an `Rc` may not go into another thread: it counts its tickets in a way that goes wrong when two threads do it at once. So Rust refuses it. An `Arc` can do the same things, and it may go along. Put `Arc` wherever it says `Rc`. The first line changes too: `Arc` is in `std::sync`."
+goal = "The sheep have `Rc` tickets from the floor above. But an `Rc` may not go into another thread: it counts its tickets in a way that goes wrong when two threads do it at once. So Rust refuses it. An `Arc` can do the same things, and it may go along. Put `Arc` wherever it says `Rc`. Line 1 changes too: `Arc` is in `std::sync`."
 given = '''
 use std::{sync::Mutex, thread};
 '''
@@ -569,7 +569,7 @@ turns = [
 ]
 hints = [
   "`Rc<Mutex<i32>> cannot be sent between threads safely`: that's the whole story, in one line.",
-  "`use std::sync::Arc;` in place of the first line.",
+  "`use std::sync::Arc;` in place of line 1.",
   "Then `Arc::new(...)` and `Arc::clone(&basket)`. Nothing else changes.",
 ]
 par = 90
@@ -1279,28 +1279,32 @@ win = "One tooth after the other, and the last one goes click. It's so proud tha
 [[again]]
 of = "thimble"
 enter = "\"I've been standing guard!\" it reports. \"For how long?\" you ask. It thinks. \"From that bracket to that one,\" it says."
-goal = "`busy` takes the lock, and then it looks whether it's taken. That should be `true`, since you've got it yourself. The guard has a proper name this time. But it only lives as long as the curly brackets around it, so it's gone before you look. Take the inner brackets away. You may change two lines."
+goal = "`peek` reads the number on the hook, and then it looks whether the hook's taken. That should be `true`, because you should still have it. But the guard `mine` only lives as long as the curly brackets around it. Only a copy of the number gets out of there, and the lock is free again. Do without the inner brackets, and keep the guard until the end."
 start = '''
-fn busy(hook: &Mutex<i32>) -> bool {
-    {
-        let _mine = hook.lock().unwrap();
-    }
-    hook.try_lock().is_err()
+fn peek(hook: &Mutex<i32>) -> (i32, bool) {
+    let n = {
+        let mine = hook.lock().unwrap();
+        *mine
+    };
+    (n, hook.try_lock().is_err())
 }
 '''
 answer = '''
-fn busy(hook: &Mutex<i32>) -> bool {
-    let _mine = hook.lock().unwrap();
-    hook.try_lock().is_err()
+fn peek(hook: &Mutex<i32>) -> (i32, bool) {
+    let mine = hook.lock().unwrap();
+    (*mine, hook.try_lock().is_err())
 }
 '''
-edits = 2
+turns = [
+  { show = "4 on it, peek(hook)", run = "{ let hook = Mutex::new(4); peek(&hook) }" },
+  { show = "{10..90} on it, peek(hook)", run = "{ let hook = Mutex::new({10..90}); peek(&hook) }" },
+]
 hints = [
   "Whatever you make inside of curly brackets is thrown away at the closing one. A guard too, and then the lock is free.",
-  "The line in the middle is right. It only stands in the wrong place.",
-  "Take out the line with `{`, and the one with `}` that belongs to it.",
+  "Without the brackets, `mine` stays until the end of the function. And the number is `*mine`.",
+  "`let mine = hook.lock().unwrap();`, and then `(*mine, hook.try_lock().is_err())`",
 ]
-par = 37
+par = 46
 win = "It stands guard now from the first line to the last. In the evening you have to tell it that it can stop. It salutes, and falls over."
 
 [[again]]
