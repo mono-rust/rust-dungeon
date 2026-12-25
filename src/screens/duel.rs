@@ -5,6 +5,7 @@
 
 use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, pad::Pad, treasure};
 use crate::content::{Fight, Role};
+use crate::endings;
 use crate::editor::Editor;
 use crate::game::{FIRST_BLADE, Game, Stars};
 use crate::golem::Walk;
@@ -579,7 +580,8 @@ impl Duel {
             self.stage.foe_dies(0, &game.sprites);
         }
         self.stage.cheer();
-        self.won_for = 0.0;
+        // Some take a while to leave. The stars wait until the stage is empty, or nobody would see it.
+        self.won_for = if self.is_forge { 0.0 } else { (0.9 - endings::seconds(endings::ending(&self.fight().sprite))).min(0.0) };
         let last = self.part + 1 == self.stages.len();
         game.sound.play(if self.fight().role == Role::Boss && last { Noise::FloorDone } else { Noise::Win });
         let text = self.judged.clone();
