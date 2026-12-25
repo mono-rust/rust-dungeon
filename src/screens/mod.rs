@@ -9,6 +9,7 @@ mod arrive;
 mod bag;
 mod camp;
 mod duel;
+mod ending;
 mod entrance;
 mod farewell;
 mod forge;

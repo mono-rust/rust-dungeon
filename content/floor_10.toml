@@ -15,6 +15,13 @@ pages = [
   "Day 103. I've bought a ticket. I sat on the bench with it all night, and nothing happened. In the morning they told me, very kindly, that I have to give it to somebody.",
   "Day 104. My train is late. I don't mind any more. I've got a bench, and I've got a lamp, and I've written everything down. If you're reading this, look up.",
 ]
+ending = [
+  "Wren sits up and looks for the hat. \"A hundred and four days,\" says Wren. \"I wrote down every mistake that I made, so that somebody else can make new ones.\" Then they look at your notebook. \"May I?\"",
+  "You swap: your notebook, their diary. For a while, nobody says anything. \"You've got things in here that I never understood,\" says Wren. Lint flies round the lamp and is so proud that it forgets to say so.",
+  "And then it comes in, forty years late and exactly on time. Everybody has come to see it, even those who can't walk. Now Lint remembers its line. \"All aboard!\" it shouts. It has practised for that all its life.",
+  "You sit by the window. \"So what do we do up there?\" asks Wren. You think of something that you'd like to build, something small, in Rust. \"That,\" says Wren. \"Let's do that.\"",
+  "The dungeon stays open. Your friends are still down there, with new problems every time, and the night train goes whenever you like. Thank you for playing.",
+]
 ranks = [
   { name = "Patient Traveller", says = "\"You wait better than anybody I know,\" says Lint. \"You do something else meanwhile, and it doesn't count as waiting any more.\"" },
   { name = "Station Master", says = "\"All the way down,\" says Lint, and for once there's nothing to correct." },
@@ -1320,7 +1327,7 @@ after = "await"
 name = "The Golem at the Barrier"
 sprite = "semicolossus"
 enter = "It stands in front of the rails with a small flag. It has read all the signs. It has read them so often that it doesn't dare to do anything any more."
-goal = "`step()`, `right()` and `barrier()` are futures here, so nothing happens before you `.await` them. Send the golem three steps ahead, let it turn right, and go one step. Then it stands in front of the barrier. `barrier()` is done when that goes up. After that, it's two more steps to the star."
+goal = "`step()`, `turn()` and `barrier()` are futures here, so nothing happens before you `.await` them. Send the golem three steps ahead, let it turn right, and go one step. Then it stands in front of the barrier. `barrier()` is done when that goes up. After that, it's two more steps to the star."
 map = '''
 #######
 #>...##
@@ -1330,12 +1337,12 @@ map = '''
 #######
 '''
 given = '''
-// step(), right() and barrier() are all
+// step(), turn() and barrier() are all
 // async, and each of them takes a while.
 '''
 hidden = '''
 async fn step() { station::wait(1).await; golem::step(); }
-async fn right() { station::wait(1).await; golem::turn(1); }
+async fn turn() { station::wait(1).await; golem::turn(1); }
 async fn barrier() {
     while station::clock() < 12 { station::wait(1).await; }
     if golem::ahead() == 'A' { golem::put_ahead('.'); }
@@ -1353,7 +1360,7 @@ async fn guide() {
     for _ in 0..3 {
         step().await;
     }
-    right().await;
+    turn().await;
     step().await;
     barrier().await;
     step().await;
@@ -1372,7 +1379,7 @@ pub fn fight() {
 '''
 hints = [
   "`step();` alone is only a ticket for a step. What's missing at the end of it?",
-  "In the `for`: `step().await;`. Then it goes on below the loop: `right().await;`, and `step().await;`",
+  "In the `for`: `step().await;`. Then it goes on below the loop: `turn().await;`, and `step().await;`",
   "Now it's at the barrier: `barrier().await;`, and then `step().await;` twice.",
 ]
 par = 51

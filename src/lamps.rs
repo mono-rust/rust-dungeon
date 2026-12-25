@@ -57,7 +57,7 @@ pub fn draw(canvas: &mut Canvas, wall: Wall, at: (f32, f32), scale: f32, clock: 
             row(-4, 0, 0, IRON);
             row(-3, -1, 1, IRON);
             for (dy, half) in [(-2, 1), (-1, 2), (0, 2), (1, 2), (2, 1)] {
-                let light = if out { (110, 104, 112) } else if half == 2 && dy == 0 { (255, 250, 226) } else { (250, 232, 178) };
+                let light = if out { (168, 144, 112) } else if half == 2 && dy == 0 { (255, 250, 226) } else { (250, 232, 178) };
                 row(dy, -half, half, light);
             }
             row(3, 0, 0, IRON);

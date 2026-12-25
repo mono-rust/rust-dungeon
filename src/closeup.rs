@@ -789,6 +789,7 @@ impl View<'_> {
             What::Scribble(_) => ("something scratched".into(), paint::SOFT),
             What::Page(_) => ("a page".into(), paint::GOLD),
             What::Hole => ("a hole, very deep".into(), paint::SOFT),
+            What::Stairs if self.game.floor().number == self.game.floors.len() => ("platform 9".into(), paint::GREEN),
             What::Stairs => ("the stairs down".into(), paint::GREEN),
         }
     }

@@ -6,6 +6,7 @@
 
 use crate::content::{Fight, Turn};
 use crate::gear;
+use crate::judge;
 use crate::tokens::{self, Kind, tokenize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -268,7 +269,7 @@ fn without_the_games_own(code: &str, fight: &Fight) -> String {
     let doors: String = gear::SKILLS.iter().map(|(id, _)| gear::door(id)).collect();
     let own = [fight.given.as_str(), &fight.hidden, &stand_ins, &doors];
     let own: Vec<Vec<&str>> = own.iter().flat_map(|text| tokens::items(text).into_iter().map(|r| meaning(&text[r]))).collect();
-    let names: Vec<String> = [&fight.given, &fight.hidden].iter().flat_map(|text| tokens::items(text).into_iter().filter_map(|r| tokens::name(&text[r]))).collect();
+    let names: Vec<String> = [&fight.given, &fight.hidden].iter().flat_map(|text| tokens::items(text).into_iter().filter_map(|r| tokens::name(&text[r]))).chain(["mod station".to_string()]).collect();
     without(code, |item| own.contains(&meaning(item)) || tokens::name(item).is_some_and(|n| names.contains(&n)))
 }
 
@@ -297,6 +298,9 @@ const GOLEM: &[(&str, &str)] = &[
     ("fn go(", "fn go(_steps: i32) {}"),
     ("fn left(", "fn left() {}"),
     ("fn right(", "fn right() {}"),
+    ("async fn step()", "async fn step() {}"),
+    ("async fn turn()", "async fn turn() {}"),
+    ("async fn barrier()", "async fn barrier() {}"),
 ];
 
 /// A file to start with: the task, what the monster brings along, and the starting code.
@@ -344,6 +348,9 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
     }
     if !stand_ins.is_empty() {
         out += &format!("\n// Stand-ins for your skills, so that your editor knows them. In a fight, the real ones take over.\n{stand_ins}");
+    }
+    if out.contains("station::") {
+        out += &format!("\n// The station of floor ten, so that this file works by itself. It's a small runtime, and you may read it.\n{}", judge::station());
     }
     out
 }
@@ -464,7 +471,7 @@ mod tests {
     fn a_starting_file_with_the_answer_in_it_compiles_by_itself() {
         let folder = Folder::new("alone");
         let all = everything();
-        let brings: Vec<&Fight> = all.iter().filter(|f| !f.hidden.trim().is_empty() && f.wants.is_none()).collect();
+        let brings: Vec<&Fight> = all.iter().filter(|f| (!f.hidden.trim().is_empty() || f.given.contains("station::")) && f.wants.is_none()).collect();
         assert!(brings.len() > 10);
         crate::side_by_side(brings, |f| {
             let prepared = Prepared::new(f, &mut Rng::new(1));

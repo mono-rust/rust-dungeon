@@ -177,14 +177,19 @@ fn judge(base: &Path, job: &Job) -> Verdict {
 /// A small runtime for `async`. Rust itself brings none along.
 const STATION: &str = include_str!("../../content/station.rs");
 
+/// The same as a module, to put next to a program.
+pub fn station() -> String {
+    // The first lines are about the file itself, and they may only stand at the very top of one.
+    let inside: String = STATION.lines().filter(|l| !l.starts_with("//!")).map(|l| format!("{l}\n")).collect();
+    format!("#[allow(warnings)]\nmod station {{\n{inside}}}\n")
+}
+
 /// The program that goes around your code, and the station, if somebody wants to go there.
 fn wrap(job: &Job) -> (String, String) {
     let (spell, mut main) = go_around(job);
     let says = |what: &str| spell.contains(what) || main.contains(what);
     if says("station::") && !says("mod station") {
-        // The first lines are about the file itself, and they may only stand at the very top of one.
-        let station: String = STATION.lines().filter(|l| !l.starts_with("//!")).map(|l| format!("{l}\n")).collect();
-        main += &format!("#[allow(warnings)] mod station {{\n{station}}}\n");
+        main += &station();
     }
     (spell, main)
 }

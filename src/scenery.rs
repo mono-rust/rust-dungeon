@@ -328,7 +328,7 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
             return match () {
                 _ if far > 2.9 => mix(iron, (0, 0, 0), 0.3),
                 _ if hand => (24, 20, 34),
-                _ => mix((214, 206, 180), (30, 26, 50), 0.42),
+                _ => mix((214, 206, 180), (30, 26, 50), 0.46),
             };
         }
         if dx.abs() < 0.5 && dy < 0.0 {
@@ -347,7 +347,7 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
         let window = part.rem_euclid(5.0) > 1.6 && (2.0 + body * 0.42..2.0 + body * 0.82).contains(&up);
         let paint = [(96, 44, 58), (44, 66, 92), (60, 82, 62)][car as usize % 3];
         // Somebody's asleep behind one of them.
-        return if window && dice(car * 5 + (part / 5.0) as i32, 9) % 5 > 0 { (206, 168, 96) } else { paint };
+        return if window && dice(car * 5 + (part / 5.0) as i32, 9) % 5 > 0 { (182, 142, 76) } else { paint };
     }
     // Hills, and above them the sky.
     let hill = high * (0.2 + 0.05 * (x * 0.07).sin() + 0.03 * (x * 0.19 + 1.0).sin());
@@ -358,7 +358,7 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     let star = dice(x as i32 * 3 + 1, y as i32 * 7 + 2);
     if star.is_multiple_of(41) {
         let blink = 0.5 + 0.5 * (clock * 1.3 + star as f32).sin();
-        return mix(sky, (226, 226, 240), 0.25 + 0.35 * blink);
+        return mix(sky, (226, 226, 240), 0.2 + 0.3 * blink);
     }
     sky
 }

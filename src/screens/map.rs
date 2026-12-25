@@ -1,6 +1,6 @@
 //! Walking around with a lantern.
 
-use super::{Go, Screen, bag::Bag, camp::Camp, duel::Duel, entrance, farewell, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
+use super::{Go, Screen, bag::Bag, camp::Camp, duel::Duel, ending::Ending, entrance, farewell, forge::Forge, guide::Guide, lesson::Lesson, notebook::Notebook, pad::PadScreen, promotion, scrap::Scrap, wardrobe::Wardrobe};
 use crate::closeup::{Closeup, flicker, overview};
 use crate::content::Role;
 use crate::dungeon::{Dungeon, HEIGHT, LIGHT, Pos, Thing, Tile, What, distance};
@@ -215,8 +215,8 @@ impl Map {
                 if next <= game.floors.len() {
                     return Go::Swap(farewell::down(next, game));
                 }
-                game.tell("Lint listens at the stairs. \"It's dark down there. They're still digging. Come back when there's a floor.\"");
-                Go::Stay
+                // There's no floor below this one. There's a train.
+                Go::Swap(Box::new(Ending::new(game)))
             }
         }
     }
@@ -225,7 +225,8 @@ impl Map {
     fn goal(game: &Game) -> Option<(Pos, String)> {
         let dungeon = game.save.dungeon.as_ref()?;
         if let Some(stairs) = dungeon.find(&What::Stairs) {
-            return Some((stairs.at, "Take the stairs down.".into()));
+            let last = game.floor().number == game.floors.len();
+            return Some((stairs.at, if last { "Go to platform 9. Wren is waiting." } else { "Take the stairs down." }.into()));
         }
         let floor = game.floor();
         for lesson in &floor.lessons {

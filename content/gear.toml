@@ -3019,7 +3019,7 @@ role = "forge"
 name = "Station cap"
 sprite = "anvil"
 enter = "The forge has got a needle, some red cloth, and a very big book about sewing. It holds the book the wrong way round."
-goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top and the brim, and gives back all the stitches, and how late it is then. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
+goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top in `a` minutes and the brim in `b`, and gives back two numbers: all the stitches, and how late it is then. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
 given = '''
 use station::{both, clock, wait};
 async fn sew(minutes: u32) -> u32 {
@@ -3028,17 +3028,17 @@ async fn sew(minutes: u32) -> u32 {
 }
 '''
 start = '''
-async fn cap(top: u32, brim: u32) -> (u32, u32) {
-    let a = sew(top).await;
-    let b = sew(brim).await;
-    (a + b, clock())
+async fn cap(a: u32, b: u32) -> [u32; 2] {
+    let top = sew(a).await;
+    let brim = sew(b).await;
+    [top + brim, clock()]
 }
 '''
 answer = '''
-async fn cap(top: u32, brim: u32) -> (u32, u32) {
-    let (a, b) =
-        both(sew(top), sew(brim)).await;
-    (a + b, clock())
+async fn cap(a: u32, b: u32) -> [u32; 2] {
+    let (top, brim) =
+        both(sew(a), sew(b)).await;
+    [top + brim, clock()]
 }
 '''
 turns = [
@@ -3048,8 +3048,8 @@ turns = [
 ]
 hints = [
   "Two times `.await` in a row means one after the other. You need one `.await` for both.",
-  "`both(sew(top), sew(brim)).await` gives you a pair.",
-  "`let (a, b) = both(sew(top), sew(brim)).await;`",
+  "`both(sew(a), sew(b)).await` gives you a pair.",
+  "`let (top, brim) = both(sew(a), sew(b)).await;`",
 ]
 par = 51
 win = "It sits a little too low, so you have to lift your chin to see anything. That's how station masters do it."
@@ -3091,8 +3091,8 @@ answer = '''
 async fn waves(trains: Vec<u32>) -> u32 {
     let mut seen = 0;
     for t in trains {
-        let got = within(5, train(t)).await;
-        if got.is_some() {
+        let got = within(5, train(t));
+        if got.await.is_some() {
             seen += 1;
         }
     }

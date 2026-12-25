@@ -35,7 +35,7 @@ pub(super) fn what_is_next(game: &Game) -> String {
     match game.to_next_rank() {
         Some(1) => "One more idea until the next rank.".into(),
         Some(n) => format!("{n} more ideas until the next one."),
-        None => "There's nothing above this yet. They're still digging.".into(),
+        None => "There's no rank above this one. You've got them all.".into(),
     }
 }
 

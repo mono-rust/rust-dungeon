@@ -25,6 +25,9 @@ pub struct Floor {
     /// Pages from the diary of somebody who was here before you.
     #[serde(default)]
     pub pages: Vec<String>,
+    /// How the adventure ends. Only the last floor has this: what's said, one entry for each picture in `ending.rs`.
+    #[serde(default)]
+    pub ending: Vec<String>,
     /// What they call you after some of the lessons here, and after all of them.
     pub ranks: Vec<Rank>,
     #[serde(rename = "lesson")]

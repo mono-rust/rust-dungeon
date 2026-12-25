@@ -8,8 +8,10 @@
 //! Nothing here decides who wins. The rules (`scrap.rs`) and your code (`judge`) do that first,
 //! and then the stage plays it back.
 
+use crate::casting::{Casting, Spots};
 use crate::charm::{self, Charm};
 use crate::company::{Company, Heard};
+use crate::draught;
 use crate::dust::Dust;
 use crate::endings::{self, Ending};
 use crate::guests::Guests;
@@ -93,6 +95,12 @@ const LANDS: f32 = 0.30;
 const OVER: f32 = 0.62;
 /// What feet kick up.
 const DUST: Rgb = (176, 158, 156);
+/// The light of code that compiles.
+const CODE_LIGHT: Rgb = (142, 236, 244);
+/// Your hand when you hold the blade up, seen from the shoulder.
+const HIGH: (f32, f32) = (1.5, -3.5);
+/// From your feet to your neck.
+const HERO_NECK: f32 = 8.0;
 
 struct Hero {
     act: Act,
@@ -175,11 +183,18 @@ pub struct Stage {
     dust: Dust,
     /// The Rust word that you're using right now, as a picture.
     charm: Option<Charm>,
+    /// Your code on its way into your blade, while the compiler reads it.
+    casting: Option<Casting>,
+    /// How much of your code's light is in the blade, from 0.0 to 1.0.
+    charge: f32,
     /// In a theatre: where the big light points, as a part of the width.
     spot: f32,
     /// In a hotel: whoever can't sleep because of you.
     guests: Guests,
     shelves: Shelves,
+    /// How far you are between two beats of your heart, from 0.0 to 1.0, and in your breath.
+    beat: f32,
+    breath: f32,
     shake: f32,
     /// A hit stops time for a blink. You don't see it, but you feel it.
     freeze: f32,
@@ -206,9 +221,13 @@ impl Stage {
             bubbles: Vec::new(),
             dust: Dust::default(),
             charm: None,
+            casting: None,
+            charge: 0.0,
             spot: 0.5,
             guests: Guests::default(),
             shelves: Shelves::default(),
+            beat: 0.0,
+            breath: 0.0,
             shake: 0.0,
             freeze: 0.0,
             clock: 0.0,
@@ -294,9 +313,26 @@ impl Stage {
         self.sparks.push(Spark { x, y, vx: side * 14.0 * scale, vy: -6.0 * scale, age: 0.0, life: 0.55, color: (150, 226, 236), heavy: false });
     }
 
+    /// The compiler starts to read, and your code comes flying.
+    pub fn cast(&mut self, code: &str) {
+        self.casting = Some(Casting::new(code));
+    }
+
+    /// It compiles. All of it is in your blade now, and there it stays until you've won.
+    pub fn code_accepted(&mut self) {
+        if let Some(casting) = &mut self.casting {
+            casting.ends(true);
+            self.noise(0.18, Noise::Spark.loud(0.7).pitch(1.3), -0.4);
+        }
+    }
+
     /// Your code doesn't compile.
     pub fn code_refused(&mut self) {
         self.company.get_or_insert_default().refused();
+        if let Some(casting) = &mut self.casting {
+            casting.ends(false);
+            self.noise(0.42, Noise::Rattle.loud(0.4).pitch(1.4), -0.4);
+        }
     }
 
     /// Nothing happens for `dt` seconds. That's hard for a monster.
@@ -573,6 +609,12 @@ impl Stage {
 
     pub fn go_down(&mut self) {
         self.land_hero_blow();
+        // Whoever presses a key to go faster gets here before the last blow does. It still counts, or it would
+        // land later and put you back on your feet.
+        let late: Vec<Blow> = self.foes.iter_mut().filter_map(|f| f.leap.as_mut()?.1.take()).collect();
+        for blow in late {
+            self.hero_is_hit(blow);
+        }
         self.noise(0.0, Noise::Land, -0.4);
         self.noise(0.25, Noise::Down, 0.0);
         (self.hero.act, self.hero.t) = (Act::Down, 0.0);
@@ -588,6 +630,17 @@ impl Stage {
 
     pub fn set_hero_health(&mut self, part: f32) {
         self.hero.health = part;
+    }
+
+    /// How close you are to falling over, from 0.0 to 1.0. As long as you have a third of your health, it's nothing.
+    fn danger(&self) -> f32 {
+        let over = matches!(self.hero.act, Act::Cheer | Act::Down) || self.hero.health <= 0.0 || (0..self.foes.len()).all(|i| self.is_dead(i));
+        if over { 0.0 } else { smooth(((0.36 - self.hero.shown) / 0.2).clamp(0.0, 1.0)) }
+    }
+
+    /// The same for the music, in three steps.
+    pub fn dread(&self) -> f32 {
+        (self.danger() * 2.0).round() / 2.0 * 0.85
     }
 
     pub fn hero_health(&self) -> f32 {
@@ -608,6 +661,12 @@ impl Stage {
         self.clock += dt;
         for (wait, _) in &mut self.noises {
             *wait -= dt;
+        }
+        self.tick_heart(dt);
+        let scenery = self.look.scenery;
+        let (wide, high) = (self.size.0 / self.size.2, self.size.1 / self.size.2 - 2.0);
+        if let Some(part) = draught::drips(scenery.wall, wide, high, self.clock - dt, self.clock) {
+            self.noise(0.0, Noise::Drip.loud(0.35), part - 0.5);
         }
         let ease = (dt * 9.0).min(1.0);
         self.hero.shown += (self.hero.health - self.hero.shown) * ease;
@@ -632,6 +691,7 @@ impl Stage {
             charm.t += dt;
         }
         self.charm.take_if(|c| c.t >= charm::GONE);
+        self.tick_casting(dt);
         self.floats.retain(|f| f.age < 1.0);
         if self.freeze > 0.0 {
             self.freeze -= dt;
@@ -675,6 +735,39 @@ impl Stage {
         self.tick_hero(dt);
         for i in 0..self.foes.len() {
             self.tick_foe(i, dt);
+        }
+    }
+
+    /// When it gets serious, you breathe faster, and you hear your own heart.
+    fn tick_heart(&mut self, dt: f32) {
+        let danger = self.danger();
+        self.breath += dt * (2.2 + 2.6 * danger);
+        if danger == 0.0 {
+            self.beat = 0.0;
+            return;
+        }
+        if self.beat == 0.0 {
+            self.noise(0.0, Noise::Heart.loud(0.5 + 0.5 * danger), -0.2);
+        }
+        self.beat += dt / (1.15 - 0.35 * danger);
+        if self.beat >= 1.0 {
+            self.beat = 0.0;
+        }
+    }
+
+    fn tick_casting(&mut self, dt: f32) {
+        // After the last hit there's nobody left who needs it.
+        if self.foes.iter().all(|f| f.crumble > 0.0 || f.walk > 0.0) {
+            self.charge = (self.charge - dt * 1.2).max(0.0);
+        }
+        let Some(casting) = &mut self.casting else { return };
+        let play = casting.tick(dt);
+        self.charge = casting.charge();
+        if casting.is_over() {
+            self.casting = None;
+        }
+        if let Some(play) = play {
+            self.noise(0.0, play, -0.3);
         }
     }
 
@@ -918,6 +1011,7 @@ impl Stage {
             .unwrap_or(1.0);
         self.size = (canvas.w as f32, canvas.h as f32, scale);
         self.draw_hall(&mut canvas);
+        draught::draw(&mut canvas, self.look.scenery.wall, (self.size.0, self.size.1 - scale * 2.0), scale, self.clock);
         self.guests.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
         self.shelves.draw(&mut canvas, sprites, self.ground() + 1.0, scale);
         self.dust.draw_behind(&mut canvas, scale);
@@ -941,7 +1035,16 @@ impl Stage {
         self.draw_spit(&mut canvas, sprites);
         self.draw_breath(&mut canvas, sprites);
         let word = self.draw_charm(&mut canvas, sprites);
+        self.draw_danger(&mut canvas);
+        if let Some((far, light)) = self.casting.as_ref().and_then(Casting::ring) {
+            let (blade, far) = (self.blade(), far * scale);
+            for i in 0..(far * 7.0) as i32 {
+                let angle = i as f32 / (far * 7.0) * 2.0 * PI;
+                canvas.dot(blade.0 + angle.cos() * far, blade.1 + angle.sin() * far, scale, CODE_LIGHT, light);
+            }
+        }
         canvas.show(buf, area);
+        self.draw_letters(buf, area, top);
         if let Some((x, y)) = word
             && let Some(charm) = &self.charm
         {
@@ -980,6 +1083,28 @@ impl Stage {
             let left = (area.x + x as u16).saturating_sub(wide / 2).clamp(area.x, area.right().saturating_sub(wide).max(area.x));
             let line = Line::styled(format!(" {} ", f.text), paint::bold(f.color).bg(paint::NIGHT));
             buf.set_line(left, area.y + row.min(area.height - 1), &line, wide.min(area.width));
+        }
+    }
+
+    /// The edges get dark and red, in the rhythm of your heart.
+    fn draw_danger(&self, canvas: &mut Canvas) {
+        let danger = self.danger();
+        if danger < 0.02 {
+            return;
+        }
+        let (w, h, scale) = self.size;
+        let thump = |at: f32| if self.beat < at { 0.0 } else { (-(self.beat - at) * 6.0).exp() };
+        let strength = danger * (0.34 + 0.3 * (thump(0.0) + 0.7 * thump(0.2)));
+        for y in 0..canvas.h {
+            for x in 0..canvas.w {
+                // In the same big dots as everything else.
+                let part = |v: i32, all: f32| (((v as f32 / scale).floor() + 0.5) * scale / all * 2.0 - 1.0).abs();
+                let edge = (part(x, w).powi(4) + part(y, h).powi(4)).powf(0.25);
+                let amount = ((edge - 0.62) / 0.42).clamp(0.0, 1.0);
+                if amount > 0.0 {
+                    canvas.blend(x, y, mix((150, 26, 40), (44, 6, 20), amount), amount * strength);
+                }
+            }
         }
     }
 
@@ -1107,6 +1232,11 @@ impl Stage {
             place.tint = ((242, 145, 61), 0.18 + 0.12 * (self.clock * 9.0).sin());
         } else if foe.calm > 0.0 {
             place.tall = 0.88;
+        } else if self.casts() && foe.voice != "anvil" {
+            // It has seen this before, and gets smaller the longer it takes.
+            place.tall *= 1.0 - 0.13 * self.charge;
+            place.wide *= 1.0 + 0.05 * self.charge;
+            place.x += (self.clock * 34.0).sin() * 0.45 * scale * self.charge;
         }
         if foe.flash > 0.0 {
             // Squashed for a moment, and white all over.
@@ -1118,7 +1248,7 @@ impl Stage {
         place.crumble = crumbled;
         let gaze = match () {
             _ if foe.flash > 0.15 || foe.calm > 0.0 || foe.crumble > 0.0 => Gaze::Shut,
-            _ if foe.leap.is_some() || foe.windup > 0.0 => Gaze::Left,
+            _ if foe.leap.is_some() || foe.windup > 0.0 || self.casts() => Gaze::Left,
             _ => posture.and_then(|p| p.gaze).unwrap_or(gaze(own_clock)),
         };
         let looking = sprite.looking(gaze);
@@ -1156,8 +1286,25 @@ impl Stage {
                 }
             }
         }
+        if foe.crumble == 0.0 && foe.voice != "anvil" && foe.shown < 0.3 {
+            self.draw_sweat(canvas, (place.x, place.ground - sprite.height as f32 * place.tall * scale), sprite.width as f32 * 0.42, own_clock);
+        }
         if foe.guard > 0.0 && foe.crumble == 0.0 {
             self.arc(canvas, (place.x, self.ground() - 8.0 * scale), PI, (sprite.width as f32 * 0.5 + 3.0) * scale, (85, 150, 238), 0.3 + foe.guard * 0.5);
+        }
+    }
+
+    /// This is getting hard. Drops jump off a forehead, left and right.
+    fn draw_sweat(&self, canvas: &mut Canvas, top: (f32, f32), wide: f32, clock: f32) {
+        let scale = self.size.2;
+        for (side, late) in [(-1.0, 0.0), (1.0, 0.55), (-1.0, 0.8)] {
+            let t = (clock * 0.8 + late).fract() / 0.45;
+            if t < 1.0 {
+                let (x, y) = (side * (wide * 0.75 + t * 3.5), 2.5 - (t * PI * 0.8).sin() * 3.2 + t * 3.0);
+                for (dy, color) in [(0.0, (206, 238, 250)), (1.0, (120, 190, 226))] {
+                    canvas.dot(top.0 + x * scale, top.1 + (y + dy) * scale, scale, color, (1.0 - t * t) * 0.95);
+                }
+            }
         }
     }
 
@@ -1252,13 +1399,17 @@ impl Stage {
         let t = hero.t;
 
         // Which body, where the hand is (seen from the shoulder), and how the weapon lies in it.
-        let breath = (self.clock * 2.2).sin();
-        let act = if self.shows_shield && matches!(hero.act, Act::Idle) { Act::Brace } else { hero.act };
+        let breath = self.breath.sin();
+        let casts = self.casts();
+        let act = if self.shows_shield && !casts && matches!(hero.act, Act::Idle) { Act::Brace } else { hero.act };
         let (mut body, mut hand, mut angle) = ("body-stand", (3.5, 1.5 + breath * 0.3), -1.05 + breath * 0.06);
         // From where to where the blade has just been, for the streak of light behind it.
         let mut streak: Option<(f32, f32, f32)> = None;
         let mut lift = 0.0;
         match act {
+            Act::Idle if casts => {
+                (hand, angle) = (HIGH, -PI / 2.0 + (self.clock * 31.0).sin() * 0.05 * self.charge);
+            }
             Act::Idle => {
                 let (turned, reach) = self.scribble();
                 angle += turned + 1.05;
@@ -1362,7 +1513,9 @@ impl Stage {
             self.draw_streak(canvas, palm, from, to, strength);
         }
         if let Some(weapon) = sprites.get(&look.weapon) {
-            canvas.turned(weapon, (1.5, weapon.height as f32 / 2.0), palm, angle, scale, &repaint);
+            let light = self.charge * (0.42 + 0.14 * (self.clock * 7.0).sin());
+            self.draw_glow(canvas, palm, angle, light);
+            canvas.turned(weapon, (1.5, weapon.height as f32 / 2.0), palm, angle, scale, &|c| mix(repaint(c), CODE_LIGHT, light));
         }
         canvas.line(shoulder, palm, 2.0 * scale * 0.9, mix(repaint((44, 90, 94)), hurt.0, hurt.1));
         canvas.dot(palm.0, palm.1, 2.0 * scale * 0.9, mix((234, 182, 142), hurt.0, hurt.1), 1.0);
@@ -1372,7 +1525,61 @@ impl Stage {
         if hero.guard > 0.0 {
             self.arc(canvas, (x, ground - 8.0 * scale), 0.0, 11.0 * scale, (123, 228, 228), 0.25 + hero.guard * 0.6);
         }
+        if self.danger() > 0.3 && matches!(act, Act::Idle) {
+            self.draw_sweat(canvas, (x, neck - 9.0 * scale), 6.0, self.clock);
+        }
         self.draw_moth(canvas, sprites, x, ground);
+    }
+
+    /// You hold your blade up, and your code flies into it.
+    fn casts(&self) -> bool {
+        matches!(self.hero.act, Act::Idle) && self.casting.as_ref().is_some_and(Casting::holds)
+    }
+
+    /// The light around a blade that's full of code.
+    fn draw_glow(&self, canvas: &mut Canvas, palm: (f32, f32), angle: f32, light: f32) {
+        if light < 0.02 {
+            return;
+        }
+        let (scale, along) = (self.size.2, (angle.cos(), angle.sin()));
+        let far = 13.0 * scale;
+        for y in (palm.1 - far) as i32..=(palm.1 + far) as i32 {
+            for x in (palm.0 - far) as i32..=(palm.0 + far) as i32 {
+                let (dx, dy) = (x as f32 + 0.5 - palm.0, y as f32 + 0.5 - palm.1);
+                // How far it is to the nearest spot of the blade.
+                let on = (dx * along.0 + dy * along.1).clamp(3.0 * scale, 10.0 * scale);
+                let away = (dx - on * along.0).hypot(dy - on * along.1) / scale;
+                if away < 4.0 {
+                    canvas.blend(x, y, CODE_LIGHT, light * 0.7 * (1.0 - away / 4.0).powi(2));
+                }
+            }
+        }
+    }
+
+    /// Your code in the air. Letters are letters: they go on top of the picture, and keep its colours behind them.
+    fn draw_letters(&self, buf: &mut Buffer, area: Rect, top: u16) {
+        let Some(casting) = &self.casting else { return };
+        let (w, h, scale) = self.size;
+        let spots = Spots { door: (w + 1.0, h * 0.24), blade: self.blade(), ground: h - scale * 1.2, scale };
+        for letter in casting.letters(spots) {
+            let (x, row) = (letter.x.round(), (letter.y / 2.0).floor());
+            if x < 0.0 || x >= area.width as f32 || row < top as f32 || row >= area.height as f32 {
+                continue;
+            }
+            let cell = &mut buf[(area.x + x as u16, area.y + row as u16)];
+            if let (Color::Rgb(r, g, b), Color::Rgb(r2, g2, b2)) = (if cell.symbol() == "▀" { cell.fg } else { cell.bg }, cell.bg) {
+                // A bit darker, so that you can read it in front of anybody.
+                let behind = mix(mix((r, g, b), (r2, g2, b2), 0.5), (16, 12, 24), 0.55 * letter.there);
+                let color = mix(behind, letter.color, letter.there);
+                cell.set_char(letter.char).set_fg(Color::Rgb(color.0, color.1, color.2)).set_bg(Color::Rgb(behind.0, behind.1, behind.2));
+            }
+        }
+    }
+
+    /// The middle of your blade when you hold it up.
+    fn blade(&self) -> (f32, f32) {
+        let scale = self.size.2;
+        (self.hero_home() + (1.5 + HIGH.0) * scale, self.ground() + 1.0 - (HERO_NECK - 2.5 - HIGH.1 + 6.5) * scale)
     }
 
     /// Lint, who won't fight, but won't leave either.
@@ -1409,7 +1616,9 @@ impl Stage {
                     let inner = 0.9 - 0.75 * along;
                     if out > inner {
                         let bright = (out - inner) / (1.0 - inner);
-                        canvas.blend(x, y, mix((244, 178, 92), (255, 252, 236), bright), strength * (0.35 + 0.65 * bright) * (0.3 + 0.7 * along) * 1.25);
+                        let warm = mix((244, 178, 92), (255, 252, 236), bright);
+                        let color = mix(warm, mix((66, 178, 206), (236, 254, 255), bright), self.charge);
+                        canvas.blend(x, y, color, strength * (0.35 + 0.65 * bright) * (0.3 + 0.7 * along) * 1.25);
                     }
                 }
             }
@@ -1614,6 +1823,54 @@ mod tests {
         assert_eq!(stage.hero.health, 0.5);
     }
 
+    #[test]
+    fn who_falls_down_stays_down() {
+        let mut stage = Stage::new(Look::plain("head-her"), &["blob"]);
+        stage.foe_attacks(0, blow(0.0, false));
+        stage.go_down();
+        wait(&mut stage, 2.0);
+        assert_eq!((stage.hero.act, stage.hero.health), (Act::Down, 0.0));
+    }
+
+    #[test]
+    fn you_hear_your_heart_only_when_it_matters() {
+        let mut stage = Stage::new(Look::plain("head-her"), &["blob"]);
+        let beats = |stage: &Stage| stage.noises.iter().filter(|(_, p)| p.noise == Noise::Heart).count();
+        wait(&mut stage, 3.0);
+        assert_eq!((beats(&stage), stage.dread()), (0, 0.0));
+        stage.set_hero_health(0.1);
+        wait(&mut stage, 3.0);
+        assert!((2..=5).contains(&beats(&stage)), "{}", beats(&stage));
+        assert!(stage.dread() > 0.8);
+        // As soon as nobody's there any more, you can breathe.
+        stage.foe_dies(0, &pixels::load());
+        stage.hush();
+        wait(&mut stage, 2.0);
+        assert_eq!((beats(&stage), stage.dread()), (0, 0.0));
+    }
+
+    #[test]
+    fn your_own_letters_fly_and_the_blade_keeps_the_light() {
+        let sprites = pixels::load();
+        let area = Rect::new(0, 0, 38, 12);
+        let letters = |stage: &mut Stage| {
+            let mut buf = Buffer::empty(area);
+            stage.draw(&sprites, &mut buf, area, 0);
+            buf.content.iter().filter(|c| "fnstrike(){}72".contains(c.symbol())).count()
+        };
+        let mut stage = Stage::new(Look::plain("head-her"), &["blob"]);
+        assert_eq!(letters(&mut stage), 0);
+        stage.cast("fn strike() { 72 }");
+        wait(&mut stage, 1.5);
+        assert!(letters(&mut stage) > 5);
+        stage.code_accepted();
+        wait(&mut stage, 1.0);
+        assert_eq!((letters(&mut stage), stage.charge), (0, 1.0));
+        stage.foe_dies(0, &sprites);
+        wait(&mut stage, 1.5);
+        assert_eq!(stage.charge, 0.0);
+    }
+
     /// Every pose, every way to hit, every monster, in windows of every size.
     #[test]
     fn it_can_always_be_drawn() {
@@ -1632,6 +1889,13 @@ mod tests {
                         stage.draw(&sprites, &mut buf, area, 1);
                     }
                 }
+                stage.cast("fn a() { 1 }");
+                wait(&mut stage, 1.2);
+                stage.draw(&sprites, &mut buf, area, 1);
+                stage.code_refused();
+                wait(&mut stage, 0.3);
+                stage.draw(&sprites, &mut buf, area, 1);
+                stage.set_hero_health(0.1);
                 stage.foe_splits(0);
                 stage.foe_dies(1, &sprites);
                 stage.foe_winds_up(0);

@@ -654,7 +654,7 @@ impl Screen for Scrap {
             Phase::Choose | Phase::Asking(_) => 0.45,
             Phase::Showing => 0.8,
         };
-        Some(Air { tune: Tune::Fight(game.floor().number as u32), heat })
+        Some(Air { tune: Tune::Fight(game.floor().number as u32), heat, far: self.stage.dread() })
     }
 
     fn veil(&self) -> Veil {
