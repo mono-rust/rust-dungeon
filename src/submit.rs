@@ -298,6 +298,8 @@ const GOLEM: &[(&str, &str)] = &[
     ("fn go(", "fn go(_steps: i32) {}"),
     ("fn left(", "fn left() {}"),
     ("fn right(", "fn right() {}"),
+    ("fn step()", "fn step() {}"),
+    ("fn turn()", "fn turn() {}"),
     ("async fn step()", "async fn step() {}"),
     ("async fn turn()", "async fn turn() {}"),
     ("async fn barrier()", "async fn barrier() {}"),
@@ -341,7 +343,7 @@ pub fn starter(fight: &Fight, turns: &[(String, String)]) -> String {
     }
     let hidden = hidden.trim();
     if hidden.contains("golem::") {
-        let all: String = GOLEM.iter().filter(|(real, _)| hidden.contains(real)).map(|(_, code)| format!("{code}\n")).collect();
+        let all: String = GOLEM.iter().filter(|(real, _)| hidden.lines().any(|l| l.trim_start().starts_with(real))).map(|(_, code)| format!("{code}\n")).collect();
         out += &format!("\n// So that your editor knows them. In its room, the golem really walks.\n{all}");
     } else if !hidden.is_empty() {
         out += &format!("\n// The game's own code, so that this file works by itself.\n{hidden}\n");
