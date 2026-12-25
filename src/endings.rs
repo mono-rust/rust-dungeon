@@ -35,17 +35,17 @@ pub const ALL: [Ending; 8] =
 fn own_ending(name: &str) -> Option<Ending> {
     Some(match name {
         "anvil" | "piggy-bank" | "egg" | "mole" | "structopus" | "semicolossus" | "drawers" => Ending::Crumbles,
-        "popcorn" | "puffer" | "hiccup" | "gulp" | "blob" | "corker" | "overspill" | "dough" | "soap" | "crumb" | "dumplings" | "peas" | "popper" | "last-light" | "doorbell" | "pincushion" | "yarn-ball" | "tangle" | "dozer" => Ending::Pops,
-        "ink" | "slime" | "soup" | "leech" | "mould" | "fuzz" | "toad" | "upside-cake" | "onion" | "worm" | "melting-cone" => Ending::Melts,
+        "popcorn" | "puffer" | "hiccup" | "gulp" | "blob" | "corker" | "overspill" | "dough" | "soap" | "crumb" | "dumplings" | "peas" | "popper" | "last-light" | "pincushion" | "doorbell" | "dozer" => Ending::Pops,
+        "ink" | "slime" | "soup" | "leech" | "mould" | "fuzz" | "toad" | "upside-cake" | "onion" | "worm" | "melting-cone" | "dye-vat" => Ending::Melts,
         "knight" | "sergeant" | "straw-knight" | "telephone" | "fridge" | "suitcase" | "padlock" | "alarm-clock" | "minibar" | "lift" | "toaster" | "kettle" | "maybe"
-        | "gatekeeper" | "walkie" | "bucket" | "timer" | "room-service" | "horse" | "coat" | "spotlight" | "trapdoor" | "sieve" | "stamp" | "ham" | "drumroll" | "beetle" | "jukebox" | "moving-box" | "echo-shell" | "vending-machine" | "ticket-machine" | "departure-board" | "signal" | "signal-green" | "night-bus" | "dye-vat" | "thimble" | "loudspeaker" | "speaking-tube" => {
+        | "gatekeeper" | "walkie" | "bucket" | "timer" | "room-service" | "horse" | "coat" | "spotlight" | "trapdoor" | "sieve" | "stamp" | "ham" | "drumroll" | "beetle" | "jukebox" | "moving-box" | "echo-shell" | "loom" | "speaking-tube" | "thimble" | "scissors" | "vending-machine" | "ticket-machine" | "departure-board" | "signal" | "signal-green" | "night-bus" | "loudspeaker" => {
             Ending::Topples
         }
-        "boo" | "shade" | "bat" | "hush" | "bathrobe" | "moody" | "accent" | "pillow" | "early-bird" | "swan" | "goose" | "three-pigeons" | "sleepy-owl" | "mitt" | "odd-sock" | "umbrella-crowd" | "left-glove" | "mitten" => Ending::Flies,
-        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" | "carousel" | "hourglass" | "button" | "spools" | "bobbin" => Ending::Spins,
-        "parcel" | "junk-mail" | "flipbook" | "guest-book" | "cookbook" | "towel" | "doormat" | "do-not-disturb" | "scribe" | "carbon" | "quickchange" | "paper-ticket" => Ending::Folds,
+        "boo" | "shade" | "bat" | "hush" | "bathrobe" | "moody" | "accent" | "pillow" | "early-bird" | "swan" | "goose" | "mitt" | "odd-sock" | "umbrella-crowd" | "left-glove" | "mitten" | "sleepy-owl" | "three-pigeons" => Ending::Flies,
+        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" | "bobbin" | "button" | "yarn-ball" | "tangle" | "carousel" | "hourglass" => Ending::Spins,
+        "parcel" | "junk-mail" | "flipbook" | "guest-book" | "cookbook" | "towel" | "doormat" | "do-not-disturb" | "scribe" | "carbon" | "quickchange" | "zipper" | "paper-ticket" => Ending::Folds,
         _ if name.starts_with("nope") => Ending::Flag,
-        "concierge" | "mineotaur" | "hound" | "imp" | "rat" | "bellhop" | "critic" | "regular" | "extra" | "hoarder" | "heckler" | "ram" | "dragon" | "clerk" | "caterpillar" | "roller-skate" | "delay" | "deadlock" | "twin-porters" | "sleepyhead" | "cap" | "sheep" | "errand-mouse" => Ending::Flag,
+        "concierge" | "mineotaur" | "hound" | "imp" | "rat" | "bellhop" | "critic" | "regular" | "extra" | "hoarder" | "heckler" | "ram" | "dragon" | "clerk" | "caterpillar" | "roller-skate" | "sheep" | "errand-mouse" | "deadlock" | "delay" | "twin-porters" | "sleepyhead" | "cap" => Ending::Flag,
         _ => return None,
     })
 }

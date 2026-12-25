@@ -1,4 +1,5 @@
-//! In the storeroom, everything stands on shelves up to the ceiling. If a fight gets loud, something falls down.
+//! In the storeroom, everything stands on shelves up to the ceiling, and in the mill there's spool above spool. If a fight
+//! gets loud, something falls down.
 //!
 //! What falls lies there until the fight is over. Nobody picks it up, because everybody is busy.
 
@@ -6,8 +7,11 @@ use crate::pixels::{Canvas, Place, Sprite};
 use std::collections::HashMap;
 use std::f32::consts::PI;
 
-/// What stands up there, and how well it bounces.
-const THINGS: [(&str, f32); 7] = [("fall-boot", 0.25), ("fall-ball", 0.75), ("fall-hat", 0.12), ("map-crate", 0.2), ("fall-duck", 0.5), ("map-glove", 0.1), ("fall-book", 0.15)];
+/// What stands up there, and how well it bounces. The last few hang in the mill, and they all roll away.
+const THINGS: [(&str, f32); 12] = [("fall-boot", 0.25), ("fall-ball", 0.75), ("fall-hat", 0.12), ("map-crate", 0.2), ("fall-duck", 0.5), ("map-glove", 0.1), ("fall-book", 0.15), ("fall-spool", 0.35), ("map-button", 0.6),
+    ("fall-spool-blue", 0.35), ("map-yarn", 0.5), ("fall-spool-gold", 0.35)];
+/// Where the mill begins in that list.
+const MILL: usize = 7;
 /// When there's no more room on the ground.
 const MOST: usize = 7;
 /// Dots a second, more every second.
@@ -22,6 +26,8 @@ struct Fallen {
     up: f32,
     along: f32,
     t: f32,
+    /// Where it came down first. From there, a thread runs after it.
+    from: Option<f32>,
 }
 
 #[derive(Debug, Default)]
@@ -33,7 +39,7 @@ pub struct Shelves {
 impl Shelves {
     /// Something falls from `high` dots above the ground. `wide` is the picture, and nothing falls onto `hidden`, because
     /// nobody would see it there.
-    pub fn shake(&mut self, wide: f32, high: f32, hidden: &[f32]) {
+    pub fn shake(&mut self, wide: f32, high: f32, hidden: &[f32], mill: bool) {
         if self.fallen.len() >= MOST {
             return;
         }
@@ -45,8 +51,9 @@ impl Shelves {
             if hidden.iter().any(|h| near(*h, 9.0)) || self.fallen.iter().any(|f| near(f.x, 7.0)) {
                 continue;
             }
-            let what = (self.count * 5 + self.fallen.len()) % THINGS.len();
-            self.fallen.push(Fallen { what, x, high, up: 0.0, along: if self.count.is_multiple_of(2) { 3.0 } else { -3.0 }, t: 0.0 });
+            let (first, all) = if mill { (MILL, THINGS.len() - MILL) } else { (0, MILL) };
+            let what = first + (self.count * 5 + self.fallen.len()) % all;
+            self.fallen.push(Fallen { what, x, high, up: 0.0, along: if self.count.is_multiple_of(2) { 3.0 } else { -3.0 } * if mill { 4.0 } else { 1.0 }, t: 0.0, from: None });
             return;
         }
     }
@@ -57,12 +64,18 @@ impl Shelves {
         for one in &mut self.fallen {
             one.t += dt;
             if one.high == 0.0 && one.up == 0.0 {
+                // Whatever is round rolls on for a while.
+                if one.what >= MILL {
+                    one.along *= 1.0 - (dt * 1.1).min(1.0);
+                    one.x += one.along * dt;
+                }
                 continue;
             }
             one.up -= PULL * dt;
             one.high += one.up * dt;
             if one.high <= 0.0 {
                 let hard = -one.up;
+                one.from.get_or_insert(one.x);
                 heard.push((hard / 90.0).min(1.0));
                 (one.high, one.up) = (0.0, if hard > 14.0 { hard * THINGS[one.what].1 } else { 0.0 });
             }
@@ -78,9 +91,17 @@ impl Shelves {
                 canvas.dot((one.x + dx as f32) * scale, ground - scale * 0.5, scale, (6, 4, 10), 0.4 / (1.0 + one.high * 0.1));
             }
             let at = (one.x * scale, ground - one.high * scale);
-            if one.high > 0.5 {
+            let rolls = one.what >= MILL;
+            if let Some(from) = one.from.filter(|_| rolls) {
+                let (a, b) = (from.min(one.x) as i32, from.max(one.x) as i32);
+                for x in a..=b {
+                    let bend = if (x / 2) % 3 == 0 { 1.0 } else { 0.0 };
+                    canvas.dot(x as f32 * scale, ground - (0.5 + bend) * scale, scale, sprite.main, 0.75);
+                }
+            }
+            if one.high > 0.5 || (rolls && one.along.abs() > 1.0) {
                 let middle = (sprite.width as f32 / 2.0, sprite.height as f32 / 2.0);
-                canvas.turned(sprite, middle, (at.0, at.1 - middle.1 * scale), (one.t * 1.6).min(PI), scale, &|c| c);
+                canvas.turned(sprite, middle, (at.0, at.1 - middle.1 * scale), if rolls { one.x * 0.4 } else { (one.t * 1.6).min(PI) }, scale, &|c| c);
             } else {
                 let mut place = Place::new(at.0, at.1, scale);
                 place.tint = ((18, 10, 26), 0.28);
@@ -98,7 +119,7 @@ mod tests {
     fn what_falls_stays_down_and_there_is_never_too_much_of_it() {
         let mut shelves = Shelves::default();
         for _ in 0..30 {
-            shelves.shake(110.0, 30.0, &[20.0, 80.0]);
+            shelves.shake(110.0, 30.0, &[20.0, 80.0], false);
             for _ in 0..60 {
                 shelves.tick(0.033);
             }

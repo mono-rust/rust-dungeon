@@ -241,6 +241,9 @@ show = """
 «Diary»   pages that somebody lost down here
 «You»     your ranks, and all that you can count
 """
+after = """
+Every error has a bug of its own. It crawls out of your code when that doesn't compile. A new one goes into a jar, and you find it under «Errors».
+"""
 
 [[entry]]
 title = "Your player folder"

@@ -8,6 +8,7 @@
 //! Nothing here decides who wins. The rules (`scrap.rs`) and your code (`judge`) do that first,
 //! and then the stage plays it back.
 
+use crate::bugs::Crawler;
 use crate::casting::{Casting, Spots};
 use crate::charm::{self, Charm};
 use crate::company::{Company, Heard};
@@ -185,6 +186,8 @@ pub struct Stage {
     charm: Option<Charm>,
     /// Your code on its way into your blade, while the compiler reads it.
     casting: Option<Casting>,
+    /// What crawled out of code that didn't compile.
+    bug: Option<Crawler>,
     /// How much of your code's light is in the blade, from 0.0 to 1.0.
     charge: f32,
     /// In a theatre: where the big light points, as a part of the width.
@@ -222,6 +225,7 @@ impl Stage {
             dust: Dust::default(),
             charm: None,
             casting: None,
+            bug: None,
             charge: 0.0,
             spot: 0.5,
             guests: Guests::default(),
@@ -279,7 +283,8 @@ impl Stage {
     /// That was loud. In a hotel somebody minds, and in a storeroom something falls down.
     fn wakes(&mut self, weight: f32) {
         let (hotel, store) = (self.look.scenery.is_hotel(), self.look.scenery.is_storeroom());
-        if weight < 0.4 || !(hotel || store) {
+        let mill = self.look.scenery.is_mill();
+        if weight < 0.4 || !(hotel || store || mill) {
             return;
         }
         let (wide, scale) = (self.size.0, self.size.2);
@@ -288,7 +293,7 @@ impl Stage {
         if hotel {
             self.guests.wake(wide / scale, &hidden);
         } else {
-            self.shelves.shake(wide / scale, self.ground() / scale * 0.8, &hidden);
+            self.shelves.shake(wide / scale, self.ground() / scale * 0.8, &hidden, mill);
         }
     }
 
@@ -304,6 +309,9 @@ impl Stage {
     pub fn you_type(&mut self) {
         if self.company.get_or_insert_default().key() && self.foe_is_somebody() {
             self.over_foe(0, "!", paint::GOLD);
+        }
+        if let Some(bug) = &mut self.bug {
+            bug.hurry();
         }
         // You write in the air with your blade, and it leaves a bit of light there.
         let (angle, reach) = self.scribble();
@@ -333,6 +341,11 @@ impl Stage {
             casting.ends(false);
             self.noise(0.42, Noise::Rattle.loud(0.4).pitch(1.4), -0.4);
         }
+    }
+
+    /// The bug of this error gets out, and up the wall. If it's a new one, it goes into a jar.
+    pub fn bug(&mut self, code: &str, new: bool) {
+        self.bug = Some(Crawler::new(code, new, self.size.1 / self.size.2));
     }
 
     /// Nothing happens for `dt` seconds. That's hard for a monster.
@@ -692,6 +705,11 @@ impl Stage {
         }
         self.charm.take_if(|c| c.t >= charm::GONE);
         self.tick_casting(dt);
+        if let Some(play) = self.bug.as_mut().and_then(|b| b.tick(dt)) {
+            self.noise(0.0, play, 0.1);
+        }
+        let above = self.size.1 / self.size.2;
+        self.bug.take_if(|b| b.is_gone(above));
         self.floats.retain(|f| f.age < 1.0);
         if self.freeze > 0.0 {
             self.freeze -= dt;
@@ -981,6 +999,11 @@ impl Stage {
         (left + slot * (i as f32 + 0.5)).min(self.size.0 - self.foes[i].wide * self.size.2 / 2.0)
     }
 
+    /// How many cells a fight against one of them needs, if everybody should be `size` times as big.
+    pub fn needs(sprite: &Sprite, size: u16) -> (u16, u16) {
+        ((sprite.width as u16 + 24) * size, ((sprite.height.max(16) as u16 + 1) * size).div_ceil(2) + 1)
+    }
+
     /// The cells above foe number `i`, for its name and its health.
     pub fn foe_slot(&self, i: usize, area: Rect) -> Rect {
         let left = self.hero_home() + 11.0 * self.size.2;
@@ -1015,6 +1038,10 @@ impl Stage {
         self.guests.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
         self.shelves.draw(&mut canvas, sprites, self.ground() + 1.0, scale);
         self.dust.draw_behind(&mut canvas, scale);
+        if let Some(bug) = &self.bug {
+            let (from, to) = (self.hero_home(), if self.foes.is_empty() { self.size.0 } else { self.foe_home(0) });
+            bug.draw(&mut canvas, sprites, ((from + to) / 2.0).round(), self.ground() + 1.0, scale);
+        }
         let sway = if self.shake > 0.0 { (self.clock * 75.0).sin() * self.shake * 3.0 * scale } else { 0.0 };
         self.draw_doubles(&mut canvas, sprites);
         for i in 0..self.foes.len() {
@@ -1584,6 +1611,9 @@ impl Stage {
 
     /// Lint, who won't fight, but won't leave either.
     fn draw_moth(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>, x: f32, ground: f32) {
+        if self.bug.as_ref().is_some_and(Crawler::has_lint) {
+            return;
+        }
         let scale = self.size.2;
         let up = (self.clock * 14.0).sin() > 0.0;
         let Some(moth) = sprites.get(if up { "moth-up" } else { "moth-down" }) else { return };

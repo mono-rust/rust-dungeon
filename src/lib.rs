@@ -9,6 +9,7 @@
 
 pub mod again;
 pub mod arrival;
+pub mod bugs;
 pub mod campfire;
 pub mod casting;
 pub mod charm;
@@ -47,6 +48,7 @@ pub mod scrap;
 pub mod screens;
 pub mod shade;
 pub mod shelves;
+pub mod sketch;
 pub mod sound;
 pub mod spell;
 pub mod stage;

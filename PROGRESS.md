@@ -464,6 +464,17 @@ them are mended:
 - **Every place has its own air:** drops in the cellar, dust in the light, paper in the archive, a lost balloon, steam, gold
   paper on the stage, sleep in the hotel, and feathers in the storeroom.
 
+## Polish: bugs in jars (25 December 2026)
+
+- **The fighters are bigger while you write**, as far as the window allows: twice as big from about 160 columns on. The place under
+  them that used to be black shows more of the room.
+- **Every compiler error has a bug of its own.** It crawls out of code that doesn't compile. Lint puts a new one in a jar, and they
+  all live on a shelf in your notebook, under Errors.
+- **The diary has drawings:** a monster from that floor, in pencil, on a page that was torn out.
+- One line about the bugs in the in-game guide.
+- **The mill:** loud fights shake spools off their rails, and they roll away with a thread behind them. There's fluff in the air, and
+  its monsters shut their eyes when they blink and give up in their own ways.
+
 ## Round 17: floor ten, The Night Station, and the end (25 December 2026)
 
 - Six lessons on async: a ticket isn't a journey (`async`), sit down and let the others work (`.await`), two pots and one cook (`both`), ten minutes and

@@ -41,6 +41,11 @@ pub struct Effect {
 }
 
 impl Sprite {
+    /// A picture that nobody has drawn: dot by dot, row after row.
+    pub fn from_dots(width: usize, height: usize, dots: Vec<Option<Rgb>>) -> Self {
+        Self::new(width, height, dots)
+    }
+
     fn new(width: usize, height: usize, pixels: Vec<Option<Rgb>>) -> Self {
         let shape = Pixels { width: width as i32, height: height as i32, all: &pixels };
         let (light, eyes) = (shape.light(), shape.eyes());

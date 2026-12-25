@@ -99,6 +99,21 @@ fn a_wrong_answer_and_a_crash_can_be_told_apart() {
 }
 
 #[test]
+fn a_new_error_is_put_in_a_jar_and_an_old_one_only_chirps() {
+    let mut ear = Ear::new(5, |game| screens::fight(game.floors[0].fights[0].clone(), game));
+    for jars in [1, 0] {
+        ear.game.sound.listen();
+        ear.cast("fn strike(shell: i32) -> i32 { sword }");
+        ear.until(Noise::Fizzle);
+        for _ in 0..160 {
+            ear.tick(0.05);
+        }
+        let count = |noise| ear.game.sound.heard().iter().filter(|p| p.noise == noise).count();
+        assert_eq!((count(Noise::Chirp), count(Noise::Clink)), (1, jars));
+    }
+}
+
+#[test]
 fn a_scrap_is_heard_to_its_end() {
     let mut ear = Ear::new(3, |game| {
         for rune in ["let", "mut", "for"] {

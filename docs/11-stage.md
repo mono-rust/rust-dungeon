@@ -91,6 +91,18 @@ A letter on the screen can show two pixels, see chapter 4. With things flying ov
 messy to do that letter by letter. So a fight is first painted on a `Canvas`, a plain list of colours, from
 the back to the front: wall, monster, you, sparks. Then the finished picture goes to the screen at once.
 
+## As big as your window allows
+
+While you write, the fighters stand next to your code. In a big window they're two or three times as big, but never at the
+cost of your code. `stage_width` in `src/screens/duel.rs` tries the sizes one after the other, the biggest first:
+
+```rust
+[4, 3, 2].iter().map(|size| Stage::needs(sprite, *size)).find(|(w, h)| *w <= most && *h <= high)
+```
+
+`most` is what's left when the longest line of code has its place. If nothing fits, `find` gives back `None`, and they stay
+small.
+
 ## Your code flies into your blade
 
 ![Letters on their way into a sword](images/casting.png)
@@ -108,7 +120,9 @@ let (char, color) = self.letters[n % self.letters.len()];
 Every `GAP` seconds one letter starts, and it flies for `FLIES` seconds. The `%` is what makes it endless: after the last letter
 comes the first one again, however slow your computer is.
 
-If your code compiles, the blade keeps its light until you've won. If it doesn't, all of it falls out and lies on the floor.
+If your code compiles, the blade keeps its light until you've won. If it doesn't, all of it falls out and lies on the floor,
+and the bug of that error crawls out and up the wall. If you've never met it, Lint puts it in a jar. How the bugs are made is in
+chapter 4.
 
 ## Air
 

@@ -593,6 +593,30 @@ fall-hat full
 ..yyyyy..
 ppppppppp
 
+fall-spool full
+nnnnn
+.rRr.
+.RrR.
+.rRr.
+.RrR.
+nnnnn
+
+fall-spool-blue full
+nnnnn
+.bBb.
+.BbB.
+.bBb.
+.BbB.
+nnnnn
+
+fall-spool-gold full
+nnnnn
+.yYy.
+.YyY.
+.yYy.
+.YyY.
+nnnnn
+
 fall-duck full
 ...yy...
 ..yykyoo
