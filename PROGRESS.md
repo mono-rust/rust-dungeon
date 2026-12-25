@@ -509,8 +509,6 @@ The game can be played from the first floor to its end. It's a pause, and there'
 - **All ten floors are in**, and every monster on floors one to seven has three problems.
 - **Next, small:** two more problems for each monster on floors eight, nine and ten (`content/again_8.toml` and so on, 32 a floor). Until then,
   they ask the same one again.
-- **Next, small:** six opponents in the ring ask for the right tactic more than for Rust (row 70 of the checks): the Straw Knight, Sergeant Clamp, Hush, The Gate,
-  The Mime and The Revolving Door. Say the tactic in the task, and let the piece from the forge bring a Rust idea along.
 - **Nobody has tried yet:** the game on Windows and on macOS, the sounds on real speakers, and a whole evening with somebody who's new to Rust.
 
 What the Rust Book has that the game doesn't (chapter numbers of the 2024 edition):

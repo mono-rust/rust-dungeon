@@ -3103,9 +3103,9 @@ async fn waves(trains: Vec<u32>) -> u32 {
 }
 '''
 turns = [
-  { show = "waves([3, 9, 5])", run = '{ let n = run(waves(vec![3, 9, 5])); format!("{n}, minute {}", clock()) }' },
-  { show = "waves([{1..4}, {1..4}])", run = '{ let n = run(waves(vec![{1..4}, {1..4}])); format!("{n}, minute {}", clock()) }' },
-  { show = "waves([{6..90}, {2..5}, 500])", run = '{ let n = run(waves(vec![{6..90}, {2..5}, 500])); format!("{n}, minute {}", clock()) }' },
+  { show = "waves([3, 9, 5])", run = '{ let n = run(waves(vec![3, 9, 5])); format!("{n}, {} min", clock()) }' },
+  { show = "waves([{1..4}, {1..4}])", run = '{ let n = run(waves(vec![{1..4}, {1..4}])); format!("{n}, {} min", clock()) }' },
+  { show = "waves([{6..90}, {2..5}, 500])", run = '{ let n = run(waves(vec![{6..90}, {2..5}, 500])); format!("{n}, {} min", clock()) }' },
 ]
 hints = [
   "`within(5, train(t)).await` waits for 5 minutes at most, and gives you an `Option`.",
