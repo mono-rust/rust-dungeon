@@ -347,7 +347,7 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
         let window = part.rem_euclid(5.0) > 1.6 && (2.0 + body * 0.42..2.0 + body * 0.82).contains(&up);
         let paint = [(96, 44, 58), (44, 66, 92), (60, 82, 62)][car as usize % 3];
         // Somebody's asleep behind one of them.
-        return if window && dice(car * 5 + (part / 5.0) as i32, 9) % 5 > 0 { (182, 142, 76) } else { paint };
+        return if window && !dice(car * 5 + (part / 5.0) as i32, 9).is_multiple_of(5) { (182, 142, 76) } else { paint };
     }
     // Hills, and above them the sky.
     let hill = high * (0.2 + 0.05 * (x * 0.07).sin() + 0.03 * (x * 0.19 + 1.0).sin());

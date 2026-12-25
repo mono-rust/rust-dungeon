@@ -491,6 +491,27 @@ them are mended:
 Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and
 "Read more" says what a big one such as Tokio does on top of that.
 
+## Paused on 25 December 2026, not finished
+
+The game can be played from the first floor to its end. It's a pause, and there's more to come. Whoever goes on finds it like this:
+
+- **All ten floors are in**, and every monster on floors one to seven has three problems.
+- **Next, small:** two more problems for each monster on floors eight, nine and ten (`content/again_8.toml` and so on, 32 a floor). Until then,
+  they ask the same one again.
+- **Next, small:** six opponents in the ring ask for the right tactic more than for Rust (row 70 of the checks): the Straw Knight, Sergeant Clamp, Hush, The Gate,
+  The Mime and The Revolving Door. Say the tactic in the task, and let the piece from the forge bring a Rust idea along.
+- **Nobody has tried yet:** the game on Windows and on macOS, the sounds on real speakers, and a whole evening with somebody who's new to Rust.
+
+What the Rust Book has that the game doesn't (chapter numbers of the 2024 edition):
+
+| Chapters | About | A thought for the dungeon |
+| --- | --- | --- |
+| 18 | Trait objects, and object orientation in Rust | floor six has `dyn` already, but not what you can build with it |
+| 19 | All the places for patterns: guards, `@`, `..`, nested ones | floor three has the easy half |
+| 20 | Advanced: `unsafe`, more about traits and types, macros | an attic with signs that say "do not touch" |
+| 21 | A small web server | a last project, one room for each part of it |
+| 7, 11, 14 | Modules, tests, Cargo | the game has said little about these so far. They fit into "Your file" better than into a fight |
+
 ## Ideas for later
 
 - More little films for the lessons on the first four floors.

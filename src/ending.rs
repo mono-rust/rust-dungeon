@@ -203,7 +203,7 @@ fn train(scene: &mut Scene, nose: f32, wide: f32, you_are_in_it: bool) {
                 let row = y - top as i32;
                 let color = match row {
                     _ if part < 1.0 => Some((20, 16, 28)),
-                    0 if part < 3.0 || part > CAR - 3.0 => None,
+                    0 if !(3.0..=CAR - 3.0).contains(&part) => None,
                     0 | 1 => Some((74, 70, 92)),
                     4..=14 if window => (!over).then_some(mix(light, (190, 130, 90), (row - 4) as f32 / 14.0)),
                     3 | 15 if window => Some((168, 118, 70)),

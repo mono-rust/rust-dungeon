@@ -374,7 +374,7 @@ fn main() {
 '''
 options = ["minute 7", "minute 4", "minute 3"]
 right = "Right, minute 7. Line 4 and line 5 only buy tickets. The toast doesn't start before line 7, and by then the egg is already on the plate."
-wrong = "It's minute 7! Line 4 and line 5 only buy tickets. The toast doesn't start before line 7, and by then the egg is already on the plate. A thread would have started at once."
+wrong = "It's minute 7. Line 4 and line 5 only buy tickets. The toast starts in line 7, and by then the egg is done. A thread would have started at once."
 prints = "minute 7"
 
 [[lesson.beat]]
@@ -548,7 +548,6 @@ kind = "point"
 say = "Somebody gives up on this errand after 10 minutes. In which line does it stand at that moment?"
 code = '''
 use station::{run, wait, within};
-
 async fn errand() {
     wait(4).await;
     println!("bread");
@@ -557,13 +556,11 @@ async fn errand() {
     wait(4).await;
     println!("home");
 }
-fn main() {
-    run(within(10, errand()));
-}
+fn main() { run(within(10, errand())); }
 '''
-line = 8
-right = "Yes. 4 and 4 is 8, so bread and milk are bought. In line 8 it waits until minute 12, and that's too long. A future can only be dropped where it waits. So at each `.await`, ask yourself: is it all right if it ends here?"
-wrong = "It's line 8. 4 and 4 is 8, so bread and milk are bought. There it waits until minute 12, and that's too long. A future can only be dropped where it waits. So at each `.await`, ask yourself: is it all right if it ends here?"
+line = 7
+right = "Yes. 4 and 4 is 8, so bread and milk are bought. In line 7 it waits until minute 12, and that's too long. A future can only be dropped where it waits. So at each `.await`, ask yourself: is it all right if it ends here?"
+wrong = "It's line 7. 4 and 4 is 8, so bread and milk are bought. There it waits until minute 12, and that's too long. A future can only be dropped where it waits. So at each `.await`, ask yourself: is it all right if it ends here?"
 prints = "bread\nmilk"
 
 [[lesson.beat]]
@@ -665,16 +662,13 @@ prints = "2 more\n1 more\nsoft"
 kind = "watch"
 code = '''
 use std::{future::poll_fn, task::Poll};
-
 fn main() {
     let mut asked = 0;
     let train = poll_fn(|cx| {
         asked += 1;
-        if asked < 4 {
-            cx.waker().wake_by_ref();
-            return Poll::Pending;
-        }
-        Poll::Ready(asked)
+        if asked == 4 { return Poll::Ready(asked); }
+        cx.waker().wake_by_ref();
+        Poll::Pending
     });
     println!("ready, asked {} times", station::run(train));
 }
@@ -682,36 +676,33 @@ fn main() {
 prints = "ready, asked 4 times"
   [[lesson.beat.step]]
   say = "`Poll` is an `enum`, and it looks like an `Option`: `Pending` is \"nothing yet\", and `Ready(4)` has the thing in it."
-  lines = [9, 11]
+  lines = [6, 8]
   [[lesson.beat.step]]
   say = "The bell is in `cx`. `wake_by_ref()` rings it: ask me again. Here it rings at once. Usually somebody else does that later."
-  lines = [8]
+  lines = [7]
   art = "@bell"
   [[lesson.beat.step]]
   say = "The fourth time it's ready. `run` takes the 4 out of the `Ready` and gives it to you. After that, nobody may ask this future again."
-  lines = [11, 13]
+  lines = [6, 10]
 
 [[lesson.beat]]
 kind = "point"
-say = "This one never gets done. The station master sits there, and everybody sleeps. In which line does it say \"not yet\", without a word about the bell?"
+say = "Everybody sleeps, and nobody ever wakes up. In which line does the guest say \"not yet\", without a word about the bell?"
 code = '''
 use std::{future::poll_fn, task::Poll};
-
 fn main() {
-    let mut tired = true;
+    let mut asked = 0;
     let guest = poll_fn(|_cx| {
-        if tired {
-            tired = false;
-            return Poll::Pending;
-        }
+        asked += 1;
+        if asked == 1 { return Poll::Pending; }
         Poll::Ready("good morning")
     });
     println!("{}", station::run(guest));
 }
 '''
-line = 8
+line = 6
 right = "Yes. Whoever says `Pending` and doesn't tell the bell is never asked again. In a real program you'd wait forever, without any message. Here, the station master notices, and stops the program."
-wrong = "It's line 8. Whoever says `Pending` and doesn't tell the bell is never asked again. In a real program you'd wait forever, without any message. Here, the station master notices, and stops the program."
+wrong = "It's line 6. Whoever says `Pending` and doesn't tell the bell is never asked again. In a real program you'd wait forever, without any message. Here, the station master notices, and stops the program."
 prints = "panic: everybody's waiting, and nobody will ever ring the bell"
 
 [[lesson.beat]]
@@ -721,10 +712,10 @@ code = '''
 use std::{future::poll_fn, task::Poll};
 
 fn main() {
-    let mut tired = true;
+    let mut asked = 0;
     let guest = poll_fn(|cx| {
-        if tired {
-            tired = false;
+        asked += 1;
+        if asked == 1 {
             return Poll::Pending;
         }
         Poll::Ready("good morning")
@@ -737,10 +728,10 @@ answer = '''
 use std::{future::poll_fn, task::Poll};
 
 fn main() {
-    let mut tired = true;
+    let mut asked = 0;
     let guest = poll_fn(|cx| {
-        if tired {
-            tired = false;
+        asked += 1;
+        if asked == 1 {
             cx.waker().wake_by_ref();
             return Poll::Pending;
         }
@@ -835,7 +826,6 @@ prints = "asked 3 times"
 kind = "watch"
 code = '''
 use std::{pin::pin, task::{Context, Poll, Waker}};
-
 fn run<T>(job: impl Future<Output = T>) -> T {
     let mut job = pin!(job);
     let mut cx = Context::from_waker(Waker::noop());
@@ -844,21 +834,19 @@ fn run<T>(job: impl Future<Output = T>) -> T {
         if let Poll::Ready(done) = answer { return done; }
     }
 }
-fn main() {
-    println!("{}", run(async { 40 + 2 }));
-}
+fn main() { println!("{}", run(async { 40 + 2 })) }
 '''
 prints = "42"
   [[lesson.beat.step]]
   say = "That's a whole runtime. It takes any future at all, whatever comes out in the end. So it's a `T`, as in the theatre."
-  lines = [3]
+  lines = [2]
   [[lesson.beat.step]]
   say = "`pin!` nails the future down. From now on nobody moves it. And `cx` needs a bell. `Waker::noop()` is one that makes no sound."
-  lines = [4, 5]
+  lines = [3, 4]
   art = "@pinned"
   [[lesson.beat.step]]
   say = "And then: ask, ask, ask. `as_mut()` lends it out for one question at a time. When it says `Ready`, the loop is over, and so is the work."
-  lines = [6, 7, 8]
+  lines = [5, 6, 7]
   art = "@asks"
 
 [[lesson.beat]]
