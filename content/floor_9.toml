@@ -1649,6 +1649,8 @@ fn zip(n: i32) -> i32 {
 }
 '''
 edits = 1
+ban = ["take"]
+need = ["iter"]
 turns = [
   { show = "zip(3)", run = "zip(3)" },
   { show = "zip({4..9})", run = "zip({4..9})" },
@@ -1670,7 +1672,21 @@ sprite = "thimble"
 enter = "It's a helmet, it says. For a very small knight. \"I'm guarding the scissors,\" it says. Behind it, somebody carries them away."
 goal = "`busy` takes the lock, and then it looks whether it's taken. That should be `true`, since you've got it yourself. But line 2 gives the lock back at once: a `_` alone keeps nothing. Give the guard a name, one that begins with `_`, so that Rust doesn't complain. You may change one line."
 given = '''
-use std::sync::Mutex;
+// A Mutex, like the one in std::sync
+'''
+hidden = '''
+// The one from std, and it remembers what the last one who looked has seen.
+struct Mutex<T> { it: std::sync::Mutex<T>, seen: std::cell::Cell<&'static str> }
+impl<T> Mutex<T> {
+    fn new(t: T) -> Self { Self { it: std::sync::Mutex::new(t), seen: std::cell::Cell::new("nobody looked") } }
+    fn lock(&self) -> std::sync::LockResult<std::sync::MutexGuard<'_, T>> { self.it.lock() }
+    fn try_lock(&self) -> std::sync::TryLockResult<std::sync::MutexGuard<'_, T>> {
+        let guard = self.it.try_lock();
+        self.seen.set(if guard.is_ok() { "free" } else { "taken" });
+        guard
+    }
+    fn seen(&self) -> &'static str { self.seen.get() }
+}
 '''
 start = '''
 fn busy(hook: &Mutex<i32>) -> bool {
@@ -1686,8 +1702,8 @@ fn busy(hook: &Mutex<i32>) -> bool {
 '''
 edits = 1
 turns = [
-  { show = "busy(hook)", run = "{ let hook = Mutex::new({1..9}); busy(&hook) }" },
-  { show = "and afterwards, is it free?", run = "{ let hook = Mutex::new(1); let was = busy(&hook); (was, hook.try_lock().is_ok()) }" },
+  { show = "busy(hook)", run = '{ let hook = Mutex::new({1..9}); let was = busy(&hook); format!("{was}: {}", hook.seen()) }' },
+  { show = "busy(hook), and after that?", run = '{ let hook = Mutex::new(1); busy(&hook); drop(hook.try_lock()); hook.seen() }' },
 ]
 hints = [
   "`let _ = ...` means: I don't want it. So the guard is dropped in the same line.",

@@ -355,7 +355,7 @@ fn both(a: i32, b: i32, tx: Sender<i32>) {
 }
 '''
 error = "E0382"
-need = ["spawn"]
+need = ["spawn", "clone"]
 turns = [
   { show = "both(3, 8, tx)", run = "{ let (tx, rx) = std::sync::mpsc::channel(); both(3, 8, tx); let mut all: Vec<i32> = rx.iter().collect(); all.sort(); all }" },
   { show = "both({10..99}, 7, tx)", run = "{ let (tx, rx) = std::sync::mpsc::channel(); both({10..99}, 7, tx); let mut all: Vec<i32> = rx.iter().collect(); all.sort(); all }" },
@@ -1219,6 +1219,8 @@ fn zip(n: i32) -> i32 {
 }
 '''
 edits = 1
+ban = ["take"]
+need = ["iter"]
 turns = [
   { show = "zip(3)", run = "zip(3)" },
   { show = "zip({4..9})", run = "zip({4..9})" },
@@ -1262,6 +1264,8 @@ fn zip(n: usize) -> i32 {
 }
 '''
 edits = 1
+ban = ["take"]
+need = ["iter"]
 turns = [
   { show = "zip(3)", run = "zip(3)" },
   { show = "zip({4..9})", run = "zip({4..9})" },
@@ -1294,8 +1298,8 @@ fn peek(hook: &Mutex<i32>) -> (i32, bool) {
 }
 '''
 turns = [
-  { show = "4 on it, peek(hook)", run = "{ let hook = Mutex::new(4); peek(&hook) }" },
-  { show = "{10..90} on it, peek(hook)", run = "{ let hook = Mutex::new({10..90}); peek(&hook) }" },
+  { show = "4 on it, peek(hook)", run = '{ let hook = Mutex::new(4); let (n, taken) = peek(&hook); format!("{n}, {taken}: {}", hook.seen()) }' },
+  { show = "{10..90} on it, peek(hook)", run = '{ let hook = Mutex::new({10..90}); let (n, taken) = peek(&hook); format!("{n}, {taken}: {}", hook.seen()) }' },
 ]
 hints = [
   "Whatever you make inside of curly brackets is thrown away at the closing one. A guard too, and then the lock is free.",
@@ -1326,8 +1330,8 @@ fn wind(hook: &Mutex<i32>) -> bool {
 '''
 edits = 1
 turns = [
-  { show = "4 on it, wind(hook)", run = '{ let hook = Mutex::new(4); let free = wind(&hook); let n = *hook.lock().unwrap(); format!("{free}, now {n}") }' },
-  { show = "{10..90} on it, wind(hook)", run = '{ let hook = Mutex::new({10..90}); let free = wind(&hook); let n = *hook.lock().unwrap(); format!("{free}, now {n}") }' },
+  { show = "4 on it, wind(hook)", run = '{ let hook = Mutex::new(4); let free = wind(&hook); let n = *hook.lock().unwrap(); format!("{free}: {}, now {n}", hook.seen()) }' },
+  { show = "{10..90} on it, wind(hook)", run = '{ let hook = Mutex::new({10..90}); let free = wind(&hook); let n = *hook.lock().unwrap(); format!("{free}: {}, now {n}", hook.seen()) }' },
 ]
 hints = [
   "The hook is free when the guard is gone. The guard is called `mine`.",

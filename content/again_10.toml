@@ -362,9 +362,9 @@ fn thaw(mut left: u32) -> u32 {
 '''
 edits = 1
 turns = [
-  { show = "thaw(3)", run = "thaw(3)" },
-  { show = "thaw({5..20})", run = "thaw({5..20})" },
-  { show = "thaw(0)", run = "thaw(0)" },
+  { show = "thaw(3)", run = '{ let n = thaw(3); format!("{n}, asked {}x", station::asked()) }' },
+  { show = "thaw({5..20})", run = '{ let n = thaw({5..20}); format!("{n}, asked {}x", station::asked()) }' },
+  { show = "thaw(0)", run = '{ let n = thaw(0); format!("{n}, asked {}x", station::asked()) }' },
 ]
 hints = [
   "The bell is in `cx`, and Rust has noticed that nobody uses that.",
@@ -977,8 +977,8 @@ fn nap(a: u32, b: u32) -> u32 {
 error = "E0728"
 need = ["run"]
 turns = [
-  { show = "nap(3, 4)", run = "nap(3, 4)" },
-  { show = "nap({5..40}, 2)", run = "nap({5..40}, 2)" },
+  { show = "nap(3, 4)", run = '{ let n = nap(3, 4); format!("{n}, slept {} min", clock()) }' },
+  { show = "nap({5..40}, 2)", run = '{ let n = nap({5..40}, 2); format!("{n}, slept {} min", clock()) }' },
 ]
 hints = [
   "An `async` block is a future, and you can write it wherever you need one: `async { ... }`",
