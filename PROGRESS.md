@@ -538,6 +538,20 @@ The ones that were still missing are in now.
 - The station master stops when the bell rings all the time, because then the clock never moves on, and Lint explains it (104).
 - The three bosses have new fights for it, and `tests/content.rs` has lazy answers for each of them. None of those wins.
 
+## Round 20: is every puzzle really about Rust? (25 December 2026)
+
+One more look at floors one to six: a puzzle there should be hard because of Rust, not because of how a game works.
+Of the 312 problems, 307 were fine. Five weren't, and they've changed.
+
+- **The Short-Sighted Hound, first problem:** it was about finding your way on a map. Now it's about what `self` is: `run` has `&self`, wants to
+  change the hound, and needs `&mut self` (108).
+- **Its third problem** is about the third kind of `self`, the one without `&`. `knot` makes one leash out of two, and both old ones are used
+  up. The fight wants a `fn(Leash, Leash) -> Leash`, so borrowing one and copying its colour doesn't win (109).
+- **The Golem in the Maze** says its plan in the task now, and the work is to write it as a `match` with `_`, with the arms in the right order.
+  The maze has a dead end where the wrong order loses (110).
+- **The Obedient Golem around the block** calls a function that nobody has written yet, and you write it (111).
+- **The Soup, second half,** says what to do in the task, so what's left is `filter`, `min` and `position` (112).
+
 ## The plan
 
 | Floor | About | Where it stands |

@@ -473,7 +473,7 @@ win = "It has hidden behind the radiator. That's where they never clean."
 [[again]]
 of = "golem-stairs"
 enter = "The golem has been standing in the corner since you last saw it, with its face to the wall. It thought that was part of it."
-goal = "This time it goes around the block. Every side of it is `size` tiles long, and one of them is walled up. Walk it along the other three, and turn right at every corner. At the end of the third side, there's the star. It does what you write, all of it, and nothing else."
+goal = "This time it goes around the block, along three sides. `walk` is done already: it calls `side` three times. But nobody has written `side` yet, and that's your part. It gets the `size`, goes ahead that many tiles, and then turns right, so that the golem is ready for the next side."
 map = '''
 ######
 #>...#
@@ -484,18 +484,25 @@ map = '''
 '''
 start = '''
 fn walk(size: i32) {
-    go(size);
-    right();
+    side(size);
+    side(size);
+    side(size);
 }
 '''
 answer = '''
+fn side(size: i32) {
+    go(size);
+    right();
+}
+
 fn walk(size: i32) {
-    for _ in 0..3 {
-        go(size);
-        right();
-    }
+    side(size);
+    side(size);
+    side(size);
 }
 '''
+error = "E0425"
+need = ["side"]
 arena = '''
 fn room(size: usize) -> String {
     let mut rows = vec![vec!['#'; size + 3]; size + 3];
@@ -521,11 +528,11 @@ pub fn fight() {
 }
 '''
 hints = [
-  "The start goes along one side and turns. That's a third of the way.",
-  "The same two lines, three times. So they belong into a loop.",
-  "`for _ in 0..3 { go(size); right(); }`",
+  "A function of your own, above `walk` or below it. Its first line looks like the one of `walk`, only with another name.",
+  "What goes in is the `size`, a whole number: `fn side(size: i32) { ... }`",
+  "In it, `go(size);`, and then `right();`",
 ]
-par = 26
+par = 42
 
 [[again]]
 of = "golem-stairs"

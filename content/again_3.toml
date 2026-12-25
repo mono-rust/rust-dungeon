@@ -740,57 +740,54 @@ win = "It has found you, three steps away. It's so happy that it runs right past
 
 [[again]]
 of = "hound"
-enter = "It only wants to play. It weighs as much as a piano."
-goal = "Run! `flee` says where you should stand next: one step away from the `dog`, in `x` and in `y`. If it's level with you in one of them, that one stays. But the room only goes from 0 to 9, and in a corner you have to stop. `n.clamp(0, 9)` keeps a number between those two."
+enter = "It brings you its leash. Then it brings you another one. It weighs as much as a piano, so one of them won't be enough."
+goal = "`knot` is missing, and you write all of it. It ties a leash and an `other` one together, and gives back one long `Leash`. That one is as long as both together, but 1 shorter, because of the knot, and it has the `color` of the one `knot` was called on. The two old ones are used up. So `knot` has to take them, not borrow them, the way `drink` took the potion."
 start = '''
-#[derive(Debug)]
-struct Pos {
-    x: i32,
-    y: i32,
+struct Leash {
+    color: String,
+    len: i32,
 }
 
-impl Pos {
-    fn flee(&self, dog: &Pos) -> Pos {
-        let dx = (dog.x - self.x).signum();
-        let dy = (dog.y - self.y).signum();
-        Pos {
-            x: self.x + dx,
-            y: self.y + dy,
-        }
+impl Leash {
+    fn reaches(&self, far: i32) -> bool {
+        self.len >= far
     }
+
+    // Here's where `knot` goes.
 }
 '''
+error = "E0599"
 answer = '''
-#[derive(Debug)]
-struct Pos {
-    x: i32,
-    y: i32,
+struct Leash {
+    color: String,
+    len: i32,
 }
 
-impl Pos {
-    fn flee(&self, dog: &Pos) -> Pos {
-        let dx = (self.x - dog.x).signum();
-        let dy = (self.y - dog.y).signum();
-        Pos {
-            x: (self.x + dx).clamp(0, 9),
-            y: (self.y + dy).clamp(0, 9),
-        }
+impl Leash {
+    fn reaches(&self, far: i32) -> bool {
+        self.len >= far
+    }
+
+    fn knot(self, other: Leash) -> Leash {
+        let len = self.len + other.len - 1;
+        Leash { color: self.color, len }
     }
 }
 '''
+ban = ["clone"]
 turns = [
-  { show = "you (4, 4), it (6, 5)", run = "Pos { x: 4, y: 4 }.flee(&Pos { x: 6, y: 5 })" },
-  { show = "you (4, 4), it (1, 4)", run = "Pos { x: 4, y: 4 }.flee(&Pos { x: 1, y: 4 })" },
-  { show = "you (0, 9), it ({1..5}, 7)", run = "Pos { x: 0, y: 9 }.flee(&Pos { x: {1..5}, y: 7 })" },
-  { show = "you (8, 3), it (2, 9), 5x", run = "let h = Pos { x: 2, y: 9 }; let mut you = Pos { x: 8, y: 3 }; for _ in 0..5 { you = you.flee(&h); } you" },
+  { show = "red 5, blue 4", run = "let l = Leash { color: \"red\".into(), len: 5 }.knot(Leash { color: \"blue\".into(), len: 4 }); (l.len, l.color)" },
+  { show = "8 far? 9 far?", run = "let l = Leash { color: \"red\".into(), len: 5 }.knot(Leash { color: \"blue\".into(), len: 4 }); (l.reaches(8), l.reaches(9))" },
+  { show = "green {3..8}, red 2", run = "let l = Leash { color: \"green\".into(), len: {3..8} }.knot(Leash { color: \"red\".into(), len: 2 }); (l.len, l.color)" },
+  { show = "pink 3, red 3, blue 3", run = "let l = |color: &str| Leash { color: color.into(), len: 3 }; let knot: fn(Leash, Leash) -> Leash = Leash::knot; knot(knot(l(\"pink\"), l(\"red\")), l(\"blue\")).len" },
 ]
 hints = [
-  "Right now you're running straight into its arms. `signum()` is 1, 0 or -1, and here it points towards the dog.",
-  "Swap the two in the subtraction: `(self.x - dog.x).signum()` points away from it.",
-  "And at the end, don't go through the wall: `(self.x + dx).clamp(0, 9)`",
+  "There are three kinds: `&self` looks, `&mut self` changes, and `self` alone takes the whole thing. You want to take the `color` out of the old leash and put it into the new one, so it has to be yours.",
+  "The first line: `fn knot(self, other: Leash) -> Leash {`",
+  "In it, a new leash: `Leash { color: self.color, len: self.len + other.len - 1 }`",
 ]
-par = 107
-win = "You're in the corner, and it's right in front of you. It puts a very wet ball down on your foot."
+par = 70
+win = "It runs to the very end of the long leash, and stops there, surprised. Nobody has ever let it go that far. Then it runs back and puts a very wet ball down on your foot."
 
 # ----------------------------------------------------------------------------- the golem
 

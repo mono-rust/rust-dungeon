@@ -1415,9 +1415,10 @@ name = "The Soup"
 sprite = "soup"
 enter = "Now it's really boiling. Big bubbles come drifting over to you, and there's a number on each of them."
 goal = """
-`air` is what floats around. `Poke(i)` sends bubble number i back into the pot, and that hurts it, `size` hard. The
-others come closer, and one with a `wait` of 1 bursts this round, right over you. `Lid` hurts nobody, but nothing
-gets through. So poke the one that bursts next. And if two burst at once, you can only poke one. You have 12 rounds.
+`air` is what floats around. A bubble with a `wait` of 1 bursts this round, right over you. If there's more than one of those,
+take the `Lid`: it hurts nobody, but nothing gets through. Otherwise, `Poke(i)` the one with the smallest `wait`, where `i` is its
+place in the list. That sends it back into the pot, and hurts the Soup `size` hard. If there's nothing in the air, take the `Lid`
+too. You have 12 rounds.
 """
 given = '''
 struct Bubble { size: i32, wait: i32 }
@@ -1521,7 +1522,7 @@ pub fn fight() {
 }
 '''
 hints = [
-  "One thing after the other. First the one from before: which one has the smallest `wait`? `air.iter().map(|b| b.wait).min()` gives you that number, and `position` finds the bubble.",
+  "One thing after the other. First: which one has the smallest `wait`? `air.iter().map(|b| b.wait).min()` gives you that number, and `position` finds the bubble.",
   "`position(|b| Some(b.wait) == min)` gives you the place in a box. If there isn't any, take the lid.",
   "And at the very top: `air.iter().filter(|b| b.wait == 1).count()`. If that's more than 1, `return Act::Lid;`",
 ]
