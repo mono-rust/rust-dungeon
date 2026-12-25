@@ -504,7 +504,8 @@ fn nope_wants_its_own_error() {
 fn the_compiler_comes_before_the_word_that_a_monster_wants_to_see() {
     let mut robot = Robot::new(7, 100, 30);
     let another_way = "fn miles(hours: u32) -> u32 {\n    let ticket = std::future::ready(hours * 60);\n    run(ticket)\n}";
-    for (id, code, says) in [("ticket-machine", "", "E0277"), ("paper-ticket", another_way, "That would work")] {
+    let nobody_travels = "async fn trip(a: u32, b: u32) -> u32 {\n    a + b\n}";
+    for (id, code, says) in [("ticket-machine", "", "E0277"), ("paper-ticket", another_way, "That would work"), ("sleepyhead", nobody_travels, "That would work")] {
         let fight = robot.game.fight(id).unwrap().clone();
         robot.pile = Pile::new(rust_dungeon::screens::fight(fight, &mut robot.game));
         if !code.is_empty() {
