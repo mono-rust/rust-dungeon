@@ -460,6 +460,31 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "dragon" if fight.number == 1 => [
+            "None",
+            "Some(KK)",
+            "self.pile.borrow_mut().pop()",
+            "self.pile.borrow().iter().max().copied()",
+            "let mut pile = self.pile.borrow_mut(); if pile.is_empty() { None } else { Some(pile.remove(0)) }",
+            "let mut pile = self.pile.borrow_mut(); pile.sort(); if pile.is_empty() { None } else { Some(pile.remove(0)) }",
+            "let mut pile = self.pile.borrow_mut(); pile.sort(); let best = pile.pop(); pile.clear(); best",
+            "let mut pile = self.pile.borrow_mut(); pile.sort(); Some(pile.pop().unwrap_or(0))",
+        ]
+        .map(String::from)
+        .into(),
+        "dragon" if fight.number == 2 => [
+            "Act::Throw",
+            "Act::Duck",
+            "self.stove.borrow_mut().rounds += 1; Act::Throw",
+            "self.stove.borrow_mut().rounds = 0; Act::Duck",
+            "let mut stove = self.stove.borrow_mut(); stove.rounds += 1; if stove.rounds < KK { return Act::Throw; } stove.rounds = 0; Act::Duck",
+            "let mut stove = self.stove.borrow_mut(); stove.rounds += 1; if stove.rounds <= stove.every { return Act::Throw; } stove.rounds = 0; Act::Duck",
+            "let mut stove = self.stove.borrow_mut(); stove.rounds += 1; if stove.rounds < stove.every { Act::Throw } else { Act::Duck }",
+            "let mut stove = self.stove.borrow_mut(); stove.rounds += 1; if stove.rounds != stove.every { return Act::Throw; } stove.rounds = 0; Act::Duck",
+            "let stove = self.stove.borrow(); if stove.rounds + 1 < stove.every { Act::Throw } else { Act::Duck }",
+        ]
+        .map(String::from)
+        .into(),
         "concierge" if fight.number == 1 => [
             "self.night",
             "\"duck\"",

@@ -1,0 +1,1397 @@
+# The other problems of the monsters on floor 8. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- box
+
+[[again]]
+of = "moving-box"
+enter = "It's lying on its side now, and something rolls about in it. \"I'm a present,\" it says. \"I think. Nobody has ever opened me to the end.\""
+goal = "`open` gives you the crate that's inside of `c`. If there's nothing in it, you get `c` itself back. But `inner` isn't a crate, it's a `Box` with a crate in it, and Rust complains about that. A `*` in front of it takes out what's in the box. You may change one line."
+given = '''
+struct Crate {
+    what: String,
+    inside: Option<Box<Crate>>,
+}
+'''
+start = '''
+fn open(c: Crate) -> Crate {
+    match c.inside {
+        Some(inner) => inner,
+        None => c,
+    }
+}
+'''
+answer = '''
+fn open(c: Crate) -> Crate {
+    match c.inside {
+        Some(inner) => *inner,
+        None => c,
+    }
+}
+'''
+error = "E0308"
+edits = 1
+turns = [
+  { show = "a key in a tin", run = '{ let key = Crate { what: "key".into(), inside: None }; let tin = Crate { what: "tin".into(), inside: Some(Box::new(key)) }; open(tin).what }' },
+  { show = "only a tin", run = '{ let tin = Crate { what: "tin".into(), inside: None }; open(tin).what }' },
+  { show = "{10..99} in a tin in a bag", run = '{ let it = Crate { what: "no. {10..99}".into(), inside: None }; let tin = Crate { what: "tin".into(), inside: Some(Box::new(it)) }; let bag = Crate { what: "bag".into(), inside: Some(Box::new(tin)) }; open(open(bag)).what }' },
+]
+hints = [
+  "`expected Crate, found Box<Crate>`: you have the ticket in your hand, and you should give back the thing.",
+  "With `*` you go to where the ticket points. And because the box is yours, you may take out what's there.",
+  "`Some(inner) => *inner,`",
+]
+par = 28
+win = "There's a smaller box in it. \"Happy birthday!\" says the small one. It isn't anybody's birthday. Everybody claps anyway."
+
+[[again]]
+of = "moving-box"
+enter = "Around it lie a bag, a tin, a sock and a key. \"We're moving,\" it says. \"And we've only got one car. So everybody into everybody!\""
+goal = "`pack` puts things into one another: the first of the `names` is on the outside, the last one in the very middle. The loop begins with the last one, and that's right. But so far, nothing gets packed into anything. Each new crate should have `now` inside of it, and after that the new `now` is a `Box` with this crate in it."
+given = '''
+struct Crate {
+    what: String,
+    inside: Option<Box<Crate>>,
+}
+'''
+start = '''
+fn pack(names: &[&str])
+    -> Option<Box<Crate>>
+{
+    let mut now = None;
+    for name in names.iter().rev() {
+        let what = name.to_string();
+        let inside = None;
+        now = Some(Crate { what, inside });
+    }
+    now
+}
+'''
+answer = '''
+fn pack(names: &[&str])
+    -> Option<Box<Crate>>
+{
+    let mut now = None;
+    for name in names.iter().rev() {
+        let what = name.to_string();
+        let inside = now;
+        let c = Crate { what, inside };
+        now = Some(Box::new(c));
+    }
+    now
+}
+'''
+error = "E0308"
+turns = [
+  { show = "bag, tin, key", run = '{ let (mut c, mut out) = (pack(&["bag", "tin", "key"]), vec![]); while let Some(b) = c { out.push(b.what); c = b.inside; } out.join(" > ") }' },
+  { show = "sock, no. {10..99}", run = '{ let (mut c, mut out) = (pack(&["sock", "no. {10..99}"]), vec![]); while let Some(b) = c { out.push(b.what); c = b.inside; } out.join(" > ") }' },
+  { show = "nothing to pack", run = "pack(&[]).is_none()" },
+]
+hints = [
+  "`now` is what's packed so far. In the first round that's `None`, so the last thing has nothing in it.",
+  "It goes into the new crate: `let inside = now;`. That gives `now` away, but you put something new into it right after that.",
+  "`now = Some(Box::new(c));`",
+]
+par = 78
+win = "Everything's in everything, and the bag is on the outside. It's exactly as big as before. \"And who drives?\" asks a voice from the very middle."
+
+# ----------------------------------------------------------------------------- nest
+
+[[again]]
+of = "dolly"
+enter = "\"How many of us are there?\" she asks. \"I say ten.\" \"Three!\" somebody calls from inside. \"I can't count,\" says a third voice, very quietly."
+goal = "`count` says how many dolls there are, all in all. `Small` is one, with nobody in her. But `Around` always says 2, even if there are nine of them in there. She's one herself, and the rest is whatever the `inner` one counts. Let `count` ask itself about that."
+start = '''
+fn count(doll: &Doll) -> u32 {
+    match doll {
+        Doll::Small(_) => 1,
+        Doll::Around(_, inner) => 2,
+    }
+}
+'''
+answer = '''
+fn count(doll: &Doll) -> u32 {
+    match doll {
+        Doll::Small(_) => 1,
+        Doll::Around(_, inner) => {
+            1 + count(inner)
+        }
+    }
+}
+'''
+turns = [
+  { show = "only Mia", run = '{ let mia = Doll::Small("Mia".into()); count(&mia) }' },
+  { show = "Olga, and Mia in her", run = '{ let mia = Doll::Small("Mia".into()); let olga = Doll::Around("Olga".into(), Box::new(mia)); count(&olga) }' },
+  { show = "{3..9} dolls, one in one", run = '{ let mut doll = Doll::Small("Pip".into()); for i in 2..={3..9} { doll = Doll::Around(format!("no. {i}"), Box::new(doll)); } count(&doll) }' },
+]
+hints = [
+  "Each doll only has to count one: herself. For the rest she asks the one inside.",
+  "The one who can answer that is `count`, with `inner` in place of `doll`.",
+  "`Doll::Around(_, inner) => 1 + count(inner)`",
+]
+par = 42
+win = "\"One!\" says the smallest. \"Two!\" says the next one. It goes on like that up to the outside, and the biggest one is very surprised."
+
+[[again]]
+of = "dolly"
+enter = "She has come apart, and there are halves of dolls everywhere. \"Would you write down who we are?\" she asks. \"From the big one to the small one. Before we get mixed up.\""
+goal = "`names` takes the whole doll apart and gives back all the names in a list: first hers, then the ones from inside. Right now it stops after the first one. This time the doll belongs to you, there's no `&`. So `inner` is a `Box`, and with `*inner` you get the doll that's in it."
+start = '''
+fn names(doll: Doll) -> Vec<String> {
+    match doll {
+        Doll::Small(name) => vec![name],
+        Doll::Around(name, inner) => {
+            let mut all = vec![name];
+            all
+        }
+    }
+}
+'''
+answer = '''
+fn names(doll: Doll) -> Vec<String> {
+    match doll {
+        Doll::Small(name) => vec![name],
+        Doll::Around(name, inner) => {
+            let mut all = vec![name];
+            all.extend(names(*inner));
+            all
+        }
+    }
+}
+'''
+turns = [
+  { show = "only Mia", run = 'names(Doll::Small("Mia".into())).join(", ")' },
+  { show = "Olga, and Mia in her", run = '{ let mia = Doll::Small("Mia".into()); names(Doll::Around("Olga".into(), Box::new(mia))).join(", ") }' },
+  { show = "Olga, no. {10..99}, Mia", run = '{ let mia = Doll::Small("Mia".into()); let two = Doll::Around("no. {10..99}".into(), Box::new(mia)); names(Doll::Around("Olga".into(), Box::new(two))).join(", ") }' },
+]
+hints = [
+  "`names` can take the inner one apart too. That gives you a list with the rest of the names.",
+  "`all.extend(list)` puts everything from another list at the end of `all`.",
+  "`all.extend(names(*inner));`, between the `let` and the last line.",
+]
+par = 62
+win = "She reads the list, and puts herself back together, one after the other. \"I didn't know that there's a Mia,\" says the biggest one. \"Hello, Mia.\""
+
+# ----------------------------------------------------------------------------- drop
+
+[[again]]
+of = "last-light"
+enter = "Now there are two of them, and they're arguing. \"You first!\" \"No, you! Somebody has to shine for them on the way to bed!\""
+goal = "`night` turns on two lights, and when it's over, both of them go off by themselves. Whatever was made last goes first, so the hall goes dark while you're still looking for your bed. The light in the hall should go off after the one in the `room`."
+given = '''
+// light("hall") turns on a Light. When
+// it goes away, it notes "hall off".
+'''
+hidden = '''
+thread_local! { static LOG: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) }; }
+fn note(text: impl Into<String>) { LOG.with_borrow_mut(|log| log.push(text.into())); }
+fn log() -> String { LOG.take().join(", ") }
+struct Light(String);
+impl Drop for Light {
+    fn drop(&mut self) { note(format!("{} off", self.0)); }
+}
+fn light(place: &str) -> Light { Light(place.into()) }
+'''
+start = '''
+fn night(room: &str) {
+    let _room = light(room);
+    let _hall = light("hall");
+    note("good night");
+}
+'''
+answer = '''
+fn night(room: &str) {
+    let _hall = light("hall");
+    let _room = light(room);
+    note("good night");
+}
+'''
+turns = [
+  { show = "night(\"attic\")", run = '{ night("attic"); log() }' },
+  { show = "night(\"room {10..99}\")", run = '{ night("room {10..99}"); log() }' },
+]
+hints = [
+  "You don't have to turn anything off. It's only about the order in which they're made.",
+  "What goes last has to be made first.",
+  "Swap the first two lines.",
+]
+par = 31
+win = "Click. You find your bed. Click. \"See?\" says the light in the hall, in the dark. \"That's how you do it.\""
+
+[[again]]
+of = "last-light"
+enter = "\"They've left,\" it says. \"Hours ago! And I'm still shining, for a chair and a dead plant. Does nobody think of me before the shop closes?\""
+goal = "A `Room` has a `light`, or it has none: that's the `Option`. The light only goes off when it goes away, and right now that's when the whole room goes. `leave` should turn it off at once. For that, you only have to put something else into the field: whatever was in there goes away right then."
+given = '''
+struct Room { light: Option<Light> }
+// When a Light goes, it notes "hall off".
+'''
+hidden = '''
+thread_local! { static LOG: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) }; }
+fn note(text: impl Into<String>) { LOG.with_borrow_mut(|log| log.push(text.into())); }
+fn log() -> String { LOG.take().join(", ") }
+struct Light(String);
+impl Drop for Light {
+    fn drop(&mut self) { note(format!("{} off", self.0)); }
+}
+fn room(place: &str) -> Room { Room { light: Some(Light(place.into())) } }
+'''
+start = '''
+impl Room {
+    fn leave(&mut self) {
+        // The light goes off here.
+    }
+}
+'''
+answer = '''
+impl Room {
+    fn leave(&mut self) {
+        self.light = None;
+    }
+}
+'''
+turns = [
+  { show = "leave, and then \"bye\"", run = '{ let mut hall = room("hall"); hall.leave(); note("bye"); drop(hall); log() }' },
+  { show = "leave room {10..99} twice", run = '{ let mut it = room("room {10..99}"); it.leave(); it.leave(); note("bye"); drop(it); log() }' },
+  { show = "nobody leaves", run = '{ let hall = room("hall"); note("bye"); drop(hall); log() }' },
+]
+hints = [
+  "You don't write a `drop` here. The light knows what to do. It only has to go.",
+  "`self.light` is an `Option`. Which of its two values has no light in it?",
+  "`self.light = None;`",
+]
+par = 19
+win = "Click, and it's off. The plant moves a leaf. It isn't dead at all, it was only waiting for the dark."
+
+# ----------------------------------------------------------------------------- rc
+
+[[again]]
+of = "umbrella"
+enter = "There are two umbrellas now, and both of them are red. \"That one's ours!\" \"No, THAT one's ours!\" Twelve feet are getting wet."
+goal = "`same` should say if `a` and `b` are tickets for one and the same umbrella. But `==` goes to where the tickets point, and only compares what it finds there. So two red umbrellas count as one. `Rc::ptr_eq` asks the right question: do both of them point to the same place? You may change one line."
+given = '''
+use std::rc::Rc;
+'''
+start = '''
+fn same(a: &Rc<String>, b: &Rc<String>)
+    -> bool
+{
+    a == b
+}
+'''
+answer = '''
+fn same(a: &Rc<String>, b: &Rc<String>)
+    -> bool
+{
+    Rc::ptr_eq(a, b)
+}
+'''
+edits = 1
+turns = [
+  { show = "two tickets for one", run = '{ let red = Rc::new(String::from("red")); same(&red, &Rc::clone(&red)) }' },
+  { show = "two that are both red", run = '{ let red = Rc::new(String::from("red")); same(&red, &Rc::new(String::from("red"))) }' },
+  { show = "a red one and a blue one", run = '{ let red = Rc::new(String::from("red")); same(&red, &Rc::new(String::from("blue"))) }' },
+]
+hints = [
+  "`==` is a good question for the color. Here you want to know something about the tickets.",
+  "It's called in the same way as `Rc::clone`: with `Rc::` in front, and it only wants to look, so it takes borrows. `a` and `b` are borrows already.",
+  "`Rc::ptr_eq(a, b)`",
+]
+par = 31
+win = "\"Oh,\" they say, and six feet move over to the other umbrella. It's the wrong one, but now everybody has room."
+
+[[again]]
+of = "umbrella"
+enter = "It has stopped raining. \"Whoever's last folds me up,\" says the umbrella. Six feet look at each other, and nobody wants to be last."
+goal = "`fold` gives your ticket back. `Rc::try_unwrap(mine)` takes it, and if it was the last one, you get `Ok` with the umbrella itself in it. Otherwise it's an `Err`. If you were the last one, give back the umbrella, and otherwise `still in use`. Right now it tries to hand over the ticket as if it were the umbrella."
+given = '''
+use std::rc::Rc;
+'''
+start = '''
+fn fold(mine: Rc<String>) -> String {
+    mine
+}
+'''
+answer = '''
+fn fold(mine: Rc<String>) -> String {
+    match Rc::try_unwrap(mine) {
+        Ok(umbrella) => umbrella,
+        Err(_) => "still in use".into(),
+    }
+}
+'''
+error = "E0308"
+turns = [
+  { show = "yours is the only one", run = '{ let red = Rc::new(String::from("red")); fold(red) }' },
+  { show = "Bo has one too", run = '{ let red = Rc::new(String::from("red")); let _bo = Rc::clone(&red); fold(red) }' },
+  { show = "first Bo, then you", run = '{ let it = Rc::new(String::from("no. {10..99}")); let bo = Rc::clone(&it); let first = fold(bo); format!("{first}, {}", fold(it)) }' },
+]
+hints = [
+  "`Rc::try_unwrap(mine)` gives you a `Result`, and for that you have `match`.",
+  "Two arms: `Ok(umbrella)` and `Err(_)`. In the second one there's only your ticket, and you don't need it any more.",
+  "`Ok(umbrella) => umbrella,` and `Err(_) => \"still in use\".into(),`",
+]
+par = 40
+win = "Whoosh, click. It's folded, and it goes under somebody's arm. In that moment it starts to rain again."
+
+# ----------------------------------------------------------------------------- cell
+
+[[again]]
+of = "clerk"
+enter = "The pigeon has a new stamp, and she's proud of it. \"I count every stamp,\" she says. \"Nobody else does. I'm not allowed to change, they say. HA!\""
+goal = "Each time somebody calls `stamp`, the desk should count one more and give back the new number. But `stamp` only gets a `&self`, so it may not change a plain number. Put `stamps` into a `Cell<i32>`, in the struct. From a `Cell` you take the number with `get()`, and you put in the new one with `set(...)`."
+given = '''
+use std::cell::Cell;
+'''
+start = '''
+struct Desk { stamps: i32 }
+
+impl Desk {
+    fn stamp(&self) -> i32 {
+        self.stamps += 1;
+        self.stamps
+    }
+}
+'''
+answer = '''
+struct Desk { stamps: Cell<i32> }
+
+impl Desk {
+    fn stamp(&self) -> i32 {
+        let now = self.stamps.get() + 1;
+        self.stamps.set(now);
+        now
+    }
+}
+'''
+error = "E0594"
+turns = [
+  { show = "a new desk: once", run = "{ let d = Desk { stamps: Cell::new(0) }; d.stamp() }" },
+  { show = "from {10..90}: three times", run = "{ let d = Desk { stamps: Cell::new({10..90}) }; [d.stamp(), d.stamp(), d.stamp()] }" },
+]
+hints = [
+  "First the struct: `stamps: Cell<i32>`. The `Cell` itself never changes, only what's in it. So a `&self` is enough.",
+  "Then in `stamp`: get the old number, add 1, and put it back in.",
+  "`let now = self.stamps.get() + 1;`, then `self.stamps.set(now);`, and give back `now`.",
+]
+par = 47
+win = "STAMP! \"Four thousand and one,\" she says. STAMP! \"Four thousand and two.\" She could go on like that all day, and she does."
+
+[[again]]
+of = "clerk"
+enter = "Somebody is standing at the counter, reading the queue from the top to the bottom. Very slowly. \"One moment,\" says the pigeon. \"ONE MOMENT!\""
+goal = "`join` puts a name at the end of the `queue` and says `true`. But if somebody's looking at the queue just then, `borrow_mut()` stops the whole program. Ask politely, with `try_borrow_mut()`: it gives you `Ok` with the queue, or an `Err` if somebody else has it. If it's an `Err`, only say `false`."
+start = '''
+impl Desk {
+    fn join(&self, name: &str) -> bool {
+        let mut queue =
+            self.queue.borrow_mut();
+        queue.push(name.into());
+        true
+    }
+}
+'''
+answer = '''
+impl Desk {
+    fn join(&self, name: &str) -> bool {
+        let Ok(mut queue) =
+            self.queue.try_borrow_mut()
+            else { return false };
+        queue.push(name.into());
+        true
+    }
+}
+'''
+turns = [
+  { show = "Ida joins", run = '{ let d = Desk { queue: RefCell::new(vec![]) }; let ok = d.join("Ida"); (ok, d.queue.take().join(", ")) }' },
+  { show = "somebody's looking", run = '{ let d = Desk { queue: RefCell::new(vec!["Bo".into()]) }; let look = d.queue.borrow(); (d.join("no. {10..99}"), look.len()) }' },
+  { show = "they look, then they go", run = '{ let d = Desk { queue: RefCell::new(vec!["Bo".into()]) }; let look = d.queue.borrow(); let first = d.join("Ida"); drop(look); (first, d.join("Ida"), d.queue.take().join(", ")) }' },
+]
+hints = [
+  "What you get is a `Result`. So first look at which of the two it is: `match`, `if let` or `let ... else`.",
+  "`if let Ok(mut queue) = self.queue.try_borrow_mut()`: in there, you have the queue, and you can `push` as before.",
+  "`let Ok(mut queue) = self.queue.try_borrow_mut() else { return false };`, and the rest can stay as it is.",
+]
+par = 51
+win = "\"One moment,\" says the pigeon, for the first time in a friendly voice. Everybody waits. It isn't even a long moment."
+
+# ----------------------------------------------------------------------------- shared
+
+[[again]]
+of = "jukebox"
+enter = "Now there's a small thing with a button on every table. \"Wish for something!\" it hums. You press the button. Nothing happens. \"Not THAT way,\" it hums."
+goal = "On each table there's a `Remote`, and with it you can wish for a song from far away: `wish` puts it at the end of the list `songs`. That only works if the remote and the jukebox share one list. But `remote` copies the list into a new one. Give it a ticket for the same list, and then write `wish`."
+given = '''
+use std::{cell::RefCell, rc::Rc};
+type Songs = Rc<RefCell<Vec<String>>>;
+struct Jukebox { songs: Songs }
+struct Remote { songs: Songs }
+'''
+start = '''
+impl Jukebox {
+    fn remote(&self) -> Remote {
+        let all = self.songs.borrow();
+        let copy = all.clone();
+        let songs = RefCell::new(copy);
+        Remote { songs: Rc::new(songs) }
+    }
+}
+
+impl Remote {
+    fn wish(&self, song: &str) {}
+}
+'''
+answer = '''
+impl Jukebox {
+    fn remote(&self) -> Remote {
+        let songs = Rc::clone(&self.songs);
+        Remote { songs }
+    }
+}
+
+impl Remote {
+    fn wish(&self, song: &str) {
+        let mut all =
+            self.songs.borrow_mut();
+        all.push(song.into());
+    }
+}
+'''
+turns = [
+  { show = "one wish: Waltz", run = '{ let j = Jukebox { songs: Songs::default() }; j.remote().wish("Waltz"); j.songs.take().join(", ") }' },
+  { show = "two tables, two wishes", run = '{ let j = Jukebox { songs: Rc::new(RefCell::new(vec!["Hum".into()])) }; let (a, b) = (j.remote(), j.remote()); a.wish("Waltz"); b.wish("Polka"); j.songs.take().join(", ") }' },
+  { show = "song {10..99}: who sees it?", run = '{ let j = Jukebox { songs: Songs::default() }; let (a, b) = (j.remote(), j.remote()); a.wish("song {10..99}"); let seen = b.songs.borrow().join(", "); seen }' },
+]
+hints = [
+  "`self.songs` is a ticket already. For the remote you only need one more of them: `Rc::clone(&self.songs)`",
+  "In `wish`: ask for the pen with `self.songs.borrow_mut()`, and then `push`.",
+  "`self.songs.borrow_mut().push(song.into());`",
+]
+par = 71
+win = "It plays a waltz, and then a polka, and then both of them at once, because two tables pressed at the same time. It sounds wonderful."
+
+[[again]]
+of = "jukebox"
+enter = "\"I give change now!\" it hums, and rattles. \"From one purse into the other. It's quite simple. Only yesterday somebody wanted to pay themselves.\""
+goal = "`give` takes `n` coins out of `from` and puts them into `to`. It works, until somebody gives something to themselves. Then `from` and `to` are two tickets for the same purse, and for the second pen there's a panic. Never have both pens at the same time: give the first one back before you ask for the second."
+given = '''
+use std::{cell::RefCell, rc::Rc};
+type Purse = Rc<RefCell<i32>>;
+'''
+start = '''
+fn give(from: &Purse, to: &Purse, n: i32) {
+    let mut a = from.borrow_mut();
+    let mut b = to.borrow_mut();
+    *a -= n;
+    *b += n;
+}
+'''
+answer = '''
+fn give(from: &Purse, to: &Purse, n: i32) {
+    *from.borrow_mut() -= n;
+    *to.borrow_mut() += n;
+}
+'''
+turns = [
+  { show = "10 and 1: a gives b 4", run = '{ let (a, b) = (Rc::new(RefCell::new(10)), Rc::new(RefCell::new(1))); give(&a, &b, 4); (a.take(), b.take()) }' },
+  { show = "{20..60} and 5: b gives a 5", run = '{ let (a, b) = (Rc::new(RefCell::new({20..60})), Rc::new(RefCell::new(5))); give(&b, &a, 5); (a.take(), b.take()) }' },
+  { show = "{10..99}: a gives a 3", run = '{ let a: Purse = Rc::new(RefCell::new({10..99})); give(&a, &Rc::clone(&a), 3); a.take() }' },
+]
+hints = [
+  "`a` keeps its pen until the `}`. So when `b` asks, it's still gone.",
+  "Without the two `let`, each pen is only there for one line.",
+  "`*from.borrow_mut() -= n;`, and in the next line `*to.borrow_mut() += n;`",
+]
+par = 37
+win = "You take three coins out of your purse, and put them back in. The jukebox rings, blinks, and plays a fanfare for that."
+
+# ----------------------------------------------------------------------------- the elites
+
+[[again]]
+of = "caterpillar"
+enter = "It stands on a scale, or at least its first parcel does. The other parcels hang down over the edge. \"Three grams,\" it says. \"I've lost weight!\""
+goal = "`total` says how heavy the whole chain is, from `p` to the last parcel. Right now only the first one gets weighed. If there's a next one, its whole rest counts too: `total` can work that out itself. The last one is the one whose `next` is `None`."
+start = '''
+fn total(p: &Parcel) -> i32 {
+    p.grams
+}
+'''
+answer = '''
+fn total(p: &Parcel) -> i32 {
+    match &p.next {
+        Some(n) => p.grams + total(n),
+        None => p.grams,
+    }
+}
+'''
+turns = [
+  { show = "only one: {3..9}", run = 'total(&Parcel { grams: {3..9}, next: None })' },
+  { show = "5, 7, 2", run = '{ let mut p = Parcel { grams: 2, next: None }; for grams in [7, 5] { p = Parcel { grams, next: Some(Box::new(p)) }; } total(&p) }' },
+  { show = "{10..99}, 1, 1, 4", run = '{ let mut p = Parcel { grams: 4, next: None }; for grams in [1, 1, {10..99}] { p = Parcel { grams, next: Some(Box::new(p)) }; } total(&p) }' },
+]
+hints = [
+  "Two cases again: `match &p.next`. The `&` is important, because you may only look at the parcels.",
+  "With `None` it's the last one, and only its own `grams` count.",
+  "`Some(n) => p.grams + total(n)`",
+]
+par = 38
+win = "\"All of me?\" it says, and looks at the number for a long time. Then it winds itself round the scale, twice, and falls asleep."
+
+[[again]]
+of = "caterpillar"
+enter = "\"The last one's for you,\" it says. \"The very last one! Not all of them. The post office always takes all of them.\" You can see that this hurts."
+goal = "`unhook` takes the last parcel off the chain and gives back its `grams`. Right now, everything behind the first one is gone at once. If the next one has a `next` too, it isn't the last. Then `unhook` can go on with that one. The first one always stays: if there's nothing behind it, give back `None`."
+start = '''
+fn unhook(p: &mut Parcel) -> Option<i32> {
+    let last = p.next.take()?;
+    Some(last.grams)
+}
+'''
+answer = '''
+fn unhook(p: &mut Parcel) -> Option<i32> {
+    let next = p.next.as_mut()?;
+    if next.next.is_some() {
+        return unhook(next);
+    }
+    let last = p.next.take()?;
+    Some(last.grams)
+}
+'''
+turns = [
+  { show = "5, 7, {10..99}: once", run = '{ let mut p = Parcel { grams: {10..99}, next: None }; for grams in [7, 5] { p = Parcel { grams, next: Some(Box::new(p)) }; } let off = unhook(&mut p); let (mut left, mut here) = (1, &p); while let Some(n) = &here.next { left += 1; here = n; } format!("{off:?}, {left} left") }' },
+  { show = "5, 7, 2: three times", run = '{ let mut p = Parcel { grams: 2, next: None }; for grams in [7, 5] { p = Parcel { grams, next: Some(Box::new(p)) }; } [unhook(&mut p), unhook(&mut p), unhook(&mut p)] }' },
+  { show = "only one", run = 'unhook(&mut Parcel { grams: 5, next: None })' },
+]
+hints = [
+  "What's there already is right for a chain of two. For a longer one, you have to look first: does the next one have a `next`?",
+  "`p.next.as_mut()?` lends you the next parcel to change it, and leaves with `None` if there isn't one.",
+  "`let next = p.next.as_mut()?;`, and then `if next.next.is_some() { return unhook(next); }`, before the two old lines.",
+]
+par = 62
+win = "It gives you a very small parcel. There's a sock in it, and it's yours. You've been missing it for years."
+
+[[again]]
+of = "snow-globe"
+enter = "The snow has all come down. The tiny you in the window looks out, and then up. \"More,\" it says. You can't hear it, but you can see it."
+goal = "`snow` lets new flakes fall until there are `n` of them in the air, each from a height of 9. Then it gives back how many there are. If there are enough already, none are added. `count` is there already, but it asks for the flakes too. And while `all` still has the pen, nobody gets to look: that's the panic."
+given = '''
+use std::cell::RefCell;
+struct Globe { flakes: RefCell<Vec<i32>> }
+fn count(globe: &Globe) -> usize {
+    globe.flakes.borrow().len()
+}
+'''
+start = '''
+fn snow(globe: &Globe, n: usize) -> usize {
+    let mut all =
+        globe.flakes.borrow_mut();
+    while count(globe) < n {
+        all.push(9);
+    }
+    count(globe)
+}
+'''
+answer = '''
+fn snow(globe: &Globe, n: usize) -> usize {
+    while count(globe) < n {
+        let mut all =
+            globe.flakes.borrow_mut();
+        all.push(9);
+    }
+    count(globe)
+}
+'''
+turns = [
+  { show = "4 and 2, until it's 5", run = '{ let g = Globe { flakes: RefCell::new(vec![4, 2]) }; (snow(&g, 5), g.flakes.take()) }' },
+  { show = "none, until it's {6..30}", run = '{ let g = Globe { flakes: RefCell::new(vec![]) }; (snow(&g, {6..30}), g.flakes.take().len()) }' },
+  { show = "3 flakes, 2 are enough", run = '{ let g = Globe { flakes: RefCell::new(vec![1, 2, 3]) }; (snow(&g, 2), g.flakes.take()) }' },
+]
+hints = [
+  "Only the `push` needs the pen. `count` needs it to be back on the counter.",
+  "So ask for it in the loop, right before you use it. At the end of the round it goes back by itself.",
+  "`globe.flakes.borrow_mut().push(9);` does it in one line.",
+]
+par = 48
+win = "It snows and snows. The tiny you comes out of the door, with a hat and a carrot. You both know what happens now."
+
+[[again]]
+of = "snow-globe"
+enter = "The tiny you stands in front of the house, with its mouth wide open. It's trying to catch a flake. You know how that feels."
+goal = "`catch` takes the last flake out of the list and gives back how high it was. If there's none, it's 0. It looks right, and it still stops with a panic: `match` keeps hold of what's between it and its brackets, up to the last `}`. So the look at the flakes is still there when somebody asks for the pen. Do it without that."
+start = '''
+fn catch(g: &Globe) -> i32 {
+    match g.flakes.borrow().last() {
+        Some(flake) => {
+            let h = *flake;
+            g.flakes.borrow_mut().pop();
+            h
+        }
+        None => 0,
+    }
+}
+'''
+answer = '''
+fn catch(g: &Globe) -> i32 {
+    let mut all =
+        g.flakes.borrow_mut();
+    all.pop().unwrap_or(0)
+}
+'''
+turns = [
+  { show = "3, 1, {4..9}: once", run = '{ let g = Globe { flakes: RefCell::new(vec![3, 1, {4..9}]) }; (catch(&g), g.flakes.take()) }' },
+  { show = "3, 8: three times", run = '{ let g = Globe { flakes: RefCell::new(vec![3, 8]) }; [catch(&g), catch(&g), catch(&g)] }' },
+]
+hints = [
+  "One way: copy the last one out first, in a line of its own. `let last = g.flakes.borrow().last().copied();`. Behind the semicolon, the look is over.",
+  "A shorter way: `pop()` takes the last one out and gives it to you, both in one. So you only need the pen, and only once.",
+  "`g.flakes.borrow_mut().pop()` is an `Option`, and for `None` there's `unwrap_or(0)`.",
+]
+par = 34
+win = "It has one! It closes its mouth, and it looks very happy. Far above, something cold lands on your own nose."
+
+# ----------------------------------------------------------------------------- the golem
+
+[[again]]
+of = "golem-chain"
+enter = "Somebody has written it a way with a way in it, with a way in that. It has opened it once. Now it doesn't dare to blink."
+goal = "A `Plan` is one of three things: `End`, `Go` with a number of steps and the plan for after that, or `Turn` with the plan for after that. `walk` does what the plan says, with `step()` and `turn()` (to the right). But it stops after the first thing. When it's done with that, `walk` has to go on with `then`."
+given = '''
+enum Plan {
+    End,
+    Go(usize, Box<Plan>),
+    Turn(Box<Plan>),
+}
+'''
+hidden = '''
+fn step() { golem::step(); }
+fn turn() { golem::turn(1); }
+'''
+start = '''
+fn walk(plan: &Plan) {
+    match plan {
+        Plan::End => {}
+        Plan::Go(steps, then) => {
+            for _ in 0..*steps {
+                step();
+            }
+        }
+        Plan::Turn(then) => turn(),
+    }
+}
+'''
+answer = '''
+fn walk(plan: &Plan) {
+    match plan {
+        Plan::End => {}
+        Plan::Go(steps, then) => {
+            for _ in 0..*steps {
+                step();
+            }
+            walk(then);
+        }
+        Plan::Turn(then) => {
+            turn();
+            walk(then);
+        }
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let rooms = [
+        ("########\n#>..####\n###.####\n###...##\n#####*##\n########", "2r2rrr2r1"),
+        ("#######\n#>...##\n####.##\n#*...##\n#######", "3r2r3"),
+    ];
+    for (room, way) in rooms {
+        round(format!("A plan with {} things in it, one in the other.", way.len()));
+        golem::enter(room);
+        let mut plan = Plan::End;
+        for c in way.chars().rev() {
+            plan = match c.to_digit(10) {
+                Some(n) => Plan::Go(n as usize, Box::new(plan)),
+                None => Plan::Turn(Box::new(plan)),
+            };
+        }
+        walk(&plan);
+        golem::check();
+        say("It stands on the star, and looks for the end of the plan. There's nothing in it, and that's fine.");
+    }
+    win("It folds the plan up again, from the inside to the outside. Now it's as small as a stamp, and it eats it.");
+}
+'''
+hints = [
+  "In `then` there's a plan again, and you already have somebody who can walk a plan.",
+  "In `Go`, behind the `for`: `walk(then);`",
+  "`Turn` needs curly brackets now, because it has two things to do: `turn();` and `walk(then);`",
+]
+par = 67
+win = "It folds the plan up again, from the inside to the outside. Now it's as small as a stamp, and it eats it."
+
+[[again]]
+of = "golem-chain"
+enter = "The treasure hunt lies on the floor, and the golem has walked it once. Backwards. \"Whoever hung that up,\" says Lint, \"began with the last note.\""
+goal = "The notes hang in the wrong order: the last one is at the front. `flip` turns the chain round. It takes one note after the other off the `plan`, and hangs everything that's `done` behind it. The loop is there, but nothing gets hung on yet. `then.take()` takes out what's in there, and leaves `None`."
+given = '''
+type Plan = Option<Box<Note>>;
+struct Note {
+    go: usize,
+    turns: usize,
+    then: Plan,
+}
+'''
+start = '''
+fn flip(mut plan: Plan) -> Plan {
+    let mut done = None;
+    while let Some(mut note) = plan {
+        plan = note.then;
+        done = Some(note);
+    }
+    done
+}
+'''
+answer = '''
+fn flip(mut plan: Plan) -> Plan {
+    let mut done = None;
+    while let Some(mut note) = plan {
+        plan = note.then.take();
+        note.then = done;
+        done = Some(note);
+    }
+    done
+}
+'''
+error = "E0382"
+arena = '''
+pub fn fight() {
+    let rooms: [(&str, &[(usize, usize)]); 2] = [
+        ("########\n#>..####\n###.####\n###...##\n#####*##\n########", &[(2, 1), (2, 3), (2, 1), (1, 0)]),
+        ("#######\n#>...##\n####.##\n#*...##\n#######", &[(3, 1), (2, 1), (3, 0)]),
+    ];
+    for (room, hunt) in rooms {
+        round(format!("{} notes, and the last one's at the front.", hunt.len()));
+        golem::enter(room);
+        let mut plan = None;
+        for &(go, turns) in hunt {
+            plan = Some(Box::new(Note { go, turns, then: plan }));
+        }
+        let mut plan = flip(plan);
+        let mut read = 0;
+        while let Some(note) = plan {
+            read += 1;
+            called("next note", format!("go {}, turn {}x", note.go, note.turns));
+            for _ in 0..note.go {
+                golem::step();
+            }
+            if note.turns > 0 {
+                golem::turn(note.turns);
+            }
+            plan = note.then;
+        }
+        if read < hunt.len() {
+            lose(format!("It has read {read} of {} notes. The others are gone. It looks under the shelf, but they aren't there.", hunt.len()));
+            return;
+        }
+        golem::check();
+        say("It stands on the star, and holds up the last note. It's the right one this time.");
+    }
+    win("It hangs all the notes back up, in the right order. Then it takes a step back, and hangs one of them a bit straighter.");
+}
+'''
+hints = [
+  "`plan = note.then` moves `then` out of the note, and then the note isn't whole any more. `note.then.take()` leaves a `None` in there.",
+  "Before the note becomes the new `done`, the old `done` has to hang behind it.",
+  "In the middle: `note.then = done;`",
+]
+par = 53
+win = "It hangs all the notes back up, in the right order. Then it takes a step back, and hangs one of them a bit straighter."
+
+# ----------------------------------------------------------------------------- the strays
+
+[[again]]
+of = "left-glove"
+enter = "It lies in a small box with a number on it, and only one finger looks out. \"I've grown,\" it says. \"Would somebody please change the number?\""
+goal = "`grow` makes the `size` one bigger and gives it back. But `size` isn't a number, it's a box with a number in it, and you can't add 1 to a box. With a `*` in front you get to the number, just like in the last line. You may change one line."
+given = ""
+start = '''
+fn grow(mut size: Box<i32>) -> i32 {
+    size += 1;
+    *size
+}
+'''
+answer = '''
+fn grow(mut size: Box<i32>) -> i32 {
+    *size += 1;
+    *size
+}
+'''
+error = "E0368"
+edits = 1
+turns = [
+  { show = "from {5..12}", run = "grow(Box::new({5..12}))" },
+  { show = "from 7", run = "grow(Box::new(7))" },
+]
+hints = [
+  "The last line shows how it's done: `*size` is the number that's in the box.",
+  "`*size += 1;`",
+]
+par = 22
+win = "It stretches all five fingers, and the box falls off. \"Eight!\" it says. \"That's nearly a foot!\""
+
+[[again]]
+of = "left-glove"
+enter = "\"I've stopped looking,\" it says. \"I'm making one myself now. How do you do that, a second one?\" It looks at the box that it came in."
+goal = "`pair` should give back two boxes with the same text in them. But there's only one box, and in line 2 it moves over to `right`. After that, `left` has nothing left. Ask the box for a copy: then it makes a second one, with a copy of everything that's in it. You may change one line."
+given = ""
+start = '''
+fn pair(left: Box<String>)
+    -> [Box<String>; 2]
+{
+    let right = left;
+    [left, right]
+}
+'''
+answer = '''
+fn pair(left: Box<String>)
+    -> [Box<String>; 2]
+{
+    let right = left.clone();
+    [left, right]
+}
+'''
+error = "E0382"
+edits = 1
+turns = [
+  { show = "a glove, no. {10..99}", run = '{ let [a, b] = pair(Box::new("no. {10..99}".into())); format!("{a} and {b}") }' },
+  { show = "then one turns blue", run = '{ let [a, mut b] = pair(Box::new("red".into())); *b = "blue".into(); format!("{a} and {b}") }' },
+]
+hints = [
+  "A box has one owner, always. If you want two, somebody has to make a second one.",
+  "It's the same word as for a `String`.",
+  "`let right = left.clone();`",
+]
+par = 35
+win = "Two left gloves. They shake hands, or they try to. \"It's not quite right,\" says one of them. \"But it's nice,\" says the other one."
+
+[[again]]
+of = "melting-cone"
+enter = "\"I've only just got here!\" it calls. Then it's gone, and there's a puddle. Then it comes back in. \"I've only just got here!\""
+goal = "The cone melts in line 1, before anybody has had a lick. It should only go at the end. `let _ = ...` means: I don't want it, throw it away at once. A name such as `_cone` is something else: that one keeps it until the `}`, and the `_` only tells Rust that you'll never use the name. You may change one line."
+start = '''
+fn eat() {
+    let _ = Cone;
+    note("lick");
+    note("lick again");
+}
+'''
+answer = '''
+fn eat() {
+    let _cone = Cone;
+    note("lick");
+    note("lick again");
+}
+'''
+edits = 1
+turns = [
+  { show = "eat()", run = "{ eat(); log() }" },
+]
+hints = [
+  "A `_` alone isn't a name. Nothing's kept in it.",
+  "`let _cone = Cone;`",
+]
+par = 21
+win = "Lick, lick. Splat. \"That was the best afternoon of my life,\" says the puddle. It was about four seconds."
+
+[[again]]
+of = "melting-cone"
+enter = "\"Would you carry me out?\" it asks. \"The last one who did that had very warm hands.\" There's a trail of drops that leads to the door."
+goal = "`carry` should take the cone to the door, and only after that you lick. But `carry` gets the whole cone, and at its `}` the cone melts in there. Only lend it: then it's still yours when `carry` is over. Both sides have to know that, the one who gives and the one who takes. You may change two lines."
+start = '''
+fn carry(_cone: Cone) {
+    note("door");
+}
+
+fn eat() {
+    let cone = Cone;
+    carry(cone);
+    note("lick");
+}
+'''
+answer = '''
+fn carry(_cone: &Cone) {
+    note("door");
+}
+
+fn eat() {
+    let cone = Cone;
+    carry(&cone);
+    note("lick");
+}
+'''
+edits = 2
+turns = [
+  { show = "eat()", run = "{ eat(); log() }" },
+]
+hints = [
+  "Whoever owns it takes it along when they go. Whoever only borrows it gives it back.",
+  "It's one sign, once in `carry(...)` and once in front of the type.",
+  "`fn carry(_cone: &Cone)` and `carry(&cone);`",
+]
+par = 37
+win = "You're outside, and it's still there, all three scoops. \"The sun,\" it whispers. Splat."
+
+[[again]]
+of = "roller-skate"
+enter = "\"What size am I?\" it asks, while it rolls past. \"It's written on me. But when I look at it, I fall over.\""
+goal = "`size` should give back the number that the ticket is for. But it gives back the ticket itself, and that's not an `i32`. With a `*` in front, you go to where the ticket points. A number can simply be copied from there. You may change one line."
+start = '''
+fn size(skate: Rc<i32>) -> i32 {
+    skate
+}
+'''
+answer = '''
+fn size(skate: Rc<i32>) -> i32 {
+    *skate
+}
+'''
+error = "E0308"
+edits = 1
+turns = [
+  { show = "a skate, size {30..45}", run = "size(Rc::new({30..45}))" },
+  { show = "Bo has a ticket too", run = "{ let it = Rc::new(38); let bo = Rc::clone(&it); (size(it), *bo) }" },
+]
+hints = [
+  "`expected i32, found Rc<i32>`: it's the same as with a `Box`.",
+  "`*skate`",
+]
+par = 16
+win = "You read it out loud. \"That big?\" it says. It's so proud that it forgets to roll away."
+
+[[again]]
+of = "roller-skate"
+enter = "Now there are two skates, and they look the same. \"That's not me,\" says the one. \"That's not me either,\" says the other one."
+goal = "`lend` should give somebody a second ticket for the skate, so that it belongs to both of them. But `Rc::new` makes a whole new skate of the same size, with a ticket of its own. Then the old one still has only one owner. Make a new ticket for the old skate. You may change one line."
+start = '''
+fn lend(skate: &Rc<i32>) -> Rc<i32> {
+    Rc::new(**skate)
+}
+'''
+answer = '''
+fn lend(skate: &Rc<i32>) -> Rc<i32> {
+    Rc::clone(skate)
+}
+'''
+edits = 1
+turns = [
+  { show = "lend size {30..45}", run = '{ let mine = Rc::new({30..45}); let bo = lend(&mine); format!("{bo}, {} tickets", Rc::strong_count(&mine)) }' },
+  { show = "lend it twice", run = '{ let mine = Rc::new(38); let _both = (lend(&mine), lend(&mine)); Rc::strong_count(&mine) }' },
+]
+hints = [
+  "`Rc::new` is only for the first ticket, when the thing itself is new.",
+  "`skate` is a borrow of a ticket already, and that's all that `Rc::clone` needs.",
+  "`Rc::clone(skate)`",
+]
+par = 24
+win = "\"It WAS me!\" they both say, and then there's only one of them. It rolls round the shelf and is very relieved."
+
+[[again]]
+of = "yo-yo"
+enter = "It has a small counter now, where the string is tied on. \"Forty-one,\" it says on the way down. \"Forty,\" it says on the way up. \"Something's wrong.\""
+goal = "The length of the `string` is in a `Cell` this time. You can't look into that with a `*`, because a `Cell` never lends anything out. But it gives you a copy of what's in it, if you ask with `get()`. You may change one line."
+given = '''
+use std::cell::Cell;
+'''
+start = '''
+fn up(string: &Cell<i32>) -> i32 {
+    let now = *string + 1;
+    string.set(now);
+    now
+}
+'''
+answer = '''
+fn up(string: &Cell<i32>) -> i32 {
+    let now = string.get() + 1;
+    string.set(now);
+    now
+}
+'''
+error = "E0369"
+edits = 1
+turns = [
+  { show = "up from {10..60}", run = "up(&Cell::new({10..60}))" },
+  { show = "from 0, three times", run = "{ let s = Cell::new(0); up(&s); up(&s); up(&s); s.get() }" },
+]
+hints = [
+  "`set` puts something in, and it's there already. The other half is called `get`.",
+  "`let now = string.get() + 1;`",
+]
+par = 34
+win = "\"Forty-two!\" it says, down there. \"Forty-three!\" it says, up here. It has never been so far away from itself."
+
+[[again]]
+of = "yo-yo"
+enter = "\"I only want to have a look,\" it says, and then it's gone. \"And change something,\" it says, when it's back. \"Only a small thing.\""
+goal = "`up` makes the `string` 1 longer, and gives back how long it is then. But in line 2 it only asks if it may look: `borrow()`. For a change you have to ask for the pen, and that's another word. The last line is right, that one only looks. You may change one line."
+start = '''
+fn up(string: &RefCell<i32>) -> i32 {
+    *string.borrow() += 1;
+    *string.borrow()
+}
+'''
+answer = '''
+fn up(string: &RefCell<i32>) -> i32 {
+    *string.borrow_mut() += 1;
+    *string.borrow()
+}
+'''
+error = "E0594"
+edits = 1
+turns = [
+  { show = "up from {10..60}", run = "up(&RefCell::new({10..60}))" },
+  { show = "from 0, three times", run = "{ let s = RefCell::new(0); up(&s); up(&s); up(&s) }" },
+]
+hints = [
+  "Like with `&` and `&mut`: one is for looking, the other one for changing.",
+  "`*string.borrow_mut() += 1;`",
+]
+par = 30
+win = "It has changed something. Neither of you can see what. It's very pleased with it."
+
+[[again]]
+of = "nope-grandma"
+enter = "She has started on the next sleeve. \"I've got seven stitches on this needle,\" she says. \"And it stays at seven. Say that to your friend with the `Cell`.\""
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0594`. You get that when you assign something to a place that you may only look at. Right now, the number is in a `Cell`, and that one allows it. Put the plain number into the `Rc`, and then try to assign an 8 to it, through the `*`."
+given = '''
+use std::{cell::Cell, rc::Rc};
+'''
+start = '''
+fn nope() {
+    let stitches = Rc::new(Cell::new(7));
+    stitches.set(8);
+}
+'''
+answer = '''
+fn nope() {
+    let stitches = Rc::new(7);
+    *stitches = 8;
+}
+'''
+wants = "E0594"
+hints = [
+  "Without the `Cell`, there's no `set` any more. An assignment has a `=` in it.",
+  "`*stitches` is the number that the ticket is for. And in an `Rc`, nobody may change it.",
+  "`let stitches = Rc::new(7);` and `*stitches = 8;`",
+]
+par = 21
+win = "\"Seven,\" she says, and nods. \"It has always been seven.\" You look at the sleeve. There are at least forty."
+
+[[again]]
+of = "nope-grandma"
+enter = "She holds a ball of wool, and so does everybody else in the family: it's the same one. \"Take it,\" she says. \"Go on. Try.\""
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0507`. You get that when you try to carry something out of a place that it doesn't belong to you alone. `to_string()` only makes a copy, so that's allowed. Take the text itself out of the `Rc` instead, with a `*`."
+given = '''
+use std::rc::Rc;
+'''
+start = '''
+fn nope() -> String {
+    let wool = String::from("red wool");
+    let bag = Rc::new(wool);
+    bag.to_string()
+}
+'''
+answer = '''
+fn nope() -> String {
+    let wool = String::from("red wool");
+    let bag = Rc::new(wool);
+    *bag
+}
+'''
+wants = "E0507"
+hints = [
+  "With a number, a `*` would only make a copy. But a `String` would have to move out, and there could be other tickets for it.",
+  "The last line gives something back. Let it be the text itself: `*bag`",
+]
+par = 30
+win = "You pull, and the whole family pulls back. She laughs so much that she drops a stitch. It's the first one since the war with the moths."
+
+# ----------------------------------------------------------------------------- the boss, first half
+
+[[again]]
+of = "dragon-tickets"
+enter = "\"Somebody has come,\" says the dragon. It sounds surprised. \"Not for me. But they want their boot back, and I've been lying on it. Would you?\""
+goal = "`pick_up` looks for the thing called `what` in the list `all`, takes it off the list, and gives it back. If it isn't there, it's `None`. Right now you only get a second ticket for it, and the thing still lies on the list. `position` tells you where something is, and `remove` takes it out from there and gives it to you."
+start = '''
+fn pick_up(
+    all: &mut Vec<Rc<String>>,
+    what: &str,
+) -> Option<Rc<String>> {
+    let it = all.iter()
+        .find(|t| t.as_str() == what)?;
+    Some(Rc::clone(it))
+}
+'''
+answer = '''
+fn pick_up(
+    all: &mut Vec<Rc<String>>,
+    what: &str,
+) -> Option<Rc<String>> {
+    let at = all.iter()
+        .position(|t| t.as_str() == what)?;
+    Some(all.remove(at))
+}
+'''
+turns = [
+  { show = "3 things: the boot", run = '{ let mut all: Vec<Rc<String>> = ["hat", "boot", "key"].map(|t| Rc::new(t.to_string())).to_vec(); let it = pick_up(&mut all, "boot").unwrap(); format!("{it}, {} ticket", Rc::strong_count(&it)) }' },
+  { show = "two things: no. {10..99}", run = '{ let mut all: Vec<Rc<String>> = ["no. {10..99}", "hat"].map(|t| Rc::new(t.to_string())).to_vec(); let it = pick_up(&mut all, "no. {10..99}").unwrap(); let left = all.iter().map(|t| t.as_str()).collect::<Vec<_>>().join(", "); format!("{it}, left: {left}") }' },
+  { show = "hat, key: a boot?", run = '{ let mut all: Vec<Rc<String>> = ["hat", "key"].map(|t| Rc::new(t.to_string())).to_vec(); let none = pick_up(&mut all, "boot").is_none(); (none, all.len()) }' },
+]
+hints = [
+  "`find` gives you a borrow of the thing. `position` works in the same way, but it gives you the place in the list, a number.",
+  "With that number, `all.remove(at)` takes the ticket out of the list, and it's yours. So you don't need a `clone`.",
+  "`let at = all.iter().position(|t| t.as_str() == what)?;`, and then `Some(all.remove(at))`",
+]
+par = 63
+win = "It lifts one claw, very carefully, and there's the boot. It's quite flat now. \"One less,\" says the dragon. It's hard to say if that's good."
+
+[[again]]
+of = "dragon-tickets"
+enter = "\"They all said that they'd come back,\" it says, and shows you a long list. \"I don't keep anybody here. I only want to know who's still out there.\""
+goal = "On the list there are weak tickets: they know where somebody is, but they don't keep them here. `upgrade()` makes a real ticket out of one, as an `Option`: `None` means that this one is gone. `waiting` gives back the names of all those who are still there. Right now it stops with a panic as soon as one of them is gone."
+given = '''
+use std::rc::Weak;
+'''
+start = '''
+fn waiting(all: &[Weak<String>])
+    -> Vec<String>
+{
+    all.iter()
+        .map(|w| w.upgrade().unwrap())
+        .map(|name| name.to_string())
+        .collect()
+}
+'''
+answer = '''
+fn waiting(all: &[Weak<String>])
+    -> Vec<String>
+{
+    all.iter()
+        .filter_map(|w| w.upgrade())
+        .map(|name| name.to_string())
+        .collect()
+}
+'''
+turns = [
+  { show = "both are there", run = '{ use std::rc::Rc; let (a, b) = (Rc::new(String::from("Ida")), Rc::new(String::from("Bo"))); waiting(&[Rc::downgrade(&a), Rc::downgrade(&b)]).join(", ") }' },
+  { show = "Ida is gone", run = '{ use std::rc::Rc; let (a, b) = (Rc::new(String::from("Ida")), Rc::new(String::from("Bo no. {10..99}"))); let list = [Rc::downgrade(&a), Rc::downgrade(&b)]; drop(a); waiting(&list).join(", ") }' },
+  { show = "nobody's left", run = '{ use std::rc::Rc; let a = Rc::new(String::from("Ida")); let list = [Rc::downgrade(&a)]; drop(a); waiting(&list).len() }' },
+]
+hints = [
+  "`unwrap` is only good if there's always something in it. Here you want to leave out the ones with nothing in them.",
+  "You know `filter_map` from the kitchen: it keeps what's in a `Some`, already unpacked, and leaves out every `None`.",
+  "`.filter_map(|w| w.upgrade())` in place of the first `.map`",
+]
+par = 53
+win = "\"Bo,\" it reads. \"Bo's still there.\" It lies very still for a while. \"It's getting warm in here,\" it says then. \"Is it getting warm in here?\""
+
+# ----------------------------------------------------------------------------- the boss, second half
+
+[[again]]
+of = "dragon"
+enter = "It sneezes, and a pillow flies out of the hoard, and then three more. \"Take them!\" it calls. \"Quick! When there are none left, it's going to get hot!\""
+goal = """
+The `pile` of pillows is shared: the dragon drops new ones on it, and you take them away. Each round, take the heaviest one
+out of the pile and give it back in a `Some`: that's the one you throw. Leave the others where they are. If the pile is
+empty, it breathes fire. Then give back `None`, and you duck. A pillow that isn't the heaviest comes flying back. You have
+10 health, it has 50, and there are 12 rounds.
+"""
+given = '''
+use std::{cell::RefCell, rc::Rc};
+struct Me { pile: Rc<RefCell<Vec<i32>>> }
+'''
+start = '''
+impl Me {
+    fn turn(&self) -> Option<i32> {
+        self.pile.borrow().last().copied()
+    }
+}
+'''
+answer = '''
+impl Me {
+    fn turn(&self) -> Option<i32> {
+        let mut pile =
+            self.pile.borrow_mut();
+        pile.sort();
+        pile.pop()
+    }
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut dragon) = (10, 50);
+    begin(me, dragon);
+    let falls: [&[i32]; 12] = match {0..2} {
+        0 => [&[6, 3], &[], &[], &[4, 7, 5], &[], &[], &[], &[8, 2, 9], &[6], &[], &[], &[7, 5]],
+        1 => [&[7], &[], &[5, 8, 4], &[], &[], &[], &[9, 3], &[4, 6], &[], &[], &[], &[8, 7]],
+        _ => [&[2, 9, 5], &[], &[], &[], &[6, 4], &[7], &[], &[], &[], &[8, 5], &[], &[9, 6]],
+    };
+    let pile = Rc::new(RefCell::new(Vec::new()));
+    let fighter = Me { pile: Rc::clone(&pile) };
+    for (i, new) in falls.into_iter().enumerate() {
+        pile.borrow_mut().extend(new);
+        let mut there = pile.borrow().clone();
+        there.sort();
+        let fire = there.is_empty();
+        stage::looks(if fire { "dragon-fire" } else { "dragon" });
+        round(if fire { format!("Round {}. No pillow left. It takes a deep breath!", i + 1) } else { format!("Round {}. Pillows on the pile: {:?}.", i + 1, pile.borrow()) });
+        let act = fighter.turn();
+        called("turn()", format!("{act:?}"));
+        let best = there.pop();
+        let mut now = pile.borrow().clone();
+        now.sort();
+        match act {
+            None if fire => {
+                stage::looks("dragon");
+                dodge("over you", "The flame goes over your head, and the pile smells of toast.");
+            }
+            None => say("You duck behind the pillows. It looks at you, and then at the pillows, and then at you."),
+            Some(n) if fire => {
+                me -= 6;
+                hurt_hero(6, me.max(0), format!("You throw a pillow of {n} that doesn't exist. The fire does."));
+            }
+            Some(_) if act != best => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "It catches that one with two claws, and throws it back. It was too light.");
+            }
+            Some(_) if now != there => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "You throw it, and it's still on the pile. Or something else is missing. It bites, because it doesn't like tricks.");
+            }
+            Some(n) => {
+                dragon -= n;
+                throw_at_foe("pillow", n, dragon.max(0), "Right on the nose. Feathers everywhere.");
+            }
+        }
+        if dragon <= 0 {
+            stage::looks("dragon");
+            win("All the pillows lie on the dragon now, and under them it's purring. You didn't know that they can do that.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up on the pile. It's very cosy. It still had {dragon} health."));
+            return;
+        }
+    }
+    lose(format!("It's tired, and falls asleep in the middle of the fight. It still had {dragon} health."));
+}
+'''
+hints = [
+  "You want to take something out of the pile, so ask for the pen: `let mut pile = self.pile.borrow_mut();`",
+  "`pile.sort();` puts the heaviest one at the end. The order doesn't matter to anybody else.",
+  "And `pile.pop()` takes out the last one and gives it to you as an `Option`. If the pile is empty, that's `None` already.",
+]
+par = 40
+win = "All the pillows lie on the dragon now, and under them it's purring. You didn't know that they can do that."
+
+[[again]]
+of = "dragon"
+enter = "\"I can feel it coming,\" it says, and counts on its claws. \"One. Two. Wait.\" It looks at its claws again. \"You count. I've got to breathe.\""
+goal = """
+You count, it breathes fire. In the shared `stove` it says how many rounds have passed since the last fire (`rounds`), and in
+which one the next fire comes (`every`). The dragon keeps changing that. Each turn, add 1 to `rounds`. If it's still below
+`every`, `Throw`. Otherwise set `rounds` to 0 and `Duck`. Whoever counts wrong gets bitten. You have 10 health, it has 54,
+and there are 14 rounds.
+"""
+given = '''
+use std::{cell::RefCell, rc::Rc};
+enum Act { Throw, Duck }
+struct Stove { rounds: i32, every: i32 }
+struct Me { stove: Rc<RefCell<Stove>> }
+'''
+start = '''
+impl Me {
+    fn turn(&self) -> Act {
+        let mut stove =
+            self.stove.borrow();
+        stove.rounds += 1;
+        Act::Throw
+    }
+}
+'''
+answer = '''
+impl Me {
+    fn turn(&self) -> Act {
+        let mut stove =
+            self.stove.borrow_mut();
+        stove.rounds += 1;
+        if stove.rounds < stove.every {
+            return Act::Throw;
+        }
+        stove.rounds = 0;
+        Act::Duck
+    }
+}
+'''
+error = "E0594"
+arena = '''
+pub fn fight() {
+    let (mut me, mut dragon) = (10, 54);
+    begin(me, dragon);
+    // What the dragon changes `every` to, before each round. A 0 leaves it as it is.
+    let changes = match {0..2} {
+        0 => [2, 0, 3, 6, 2, 0, 0, 3, 6, 0, 3, 5, 4, 0],
+        1 => [2, 0, 0, 4, 5, 3, 0, 2, 5, 0, 4, 2, 4, 4],
+        _ => [4, 0, 2, 6, 0, 6, 2, 0, 2, 0, 0, 6, 3, 6],
+    };
+    let stove = Rc::new(RefCell::new(Stove { rounds: 0, every: 3 }));
+    let fighter = Me { stove: Rc::clone(&stove) };
+    for (i, every) in changes.into_iter().enumerate() {
+        if every > 0 {
+            stove.borrow_mut().every = every;
+        }
+        let (before, every) = { let s = stove.borrow(); (s.rounds, s.every) };
+        let fire = before + 1 >= every;
+        stage::looks(if fire { "dragon-fire" } else { "dragon" });
+        round(format!("Round {}. rounds: {before}, every: {every}.{}", i + 1, if fire { " It takes a deep breath!" } else { "" }));
+        let act = fighter.turn();
+        let (now, still) = { let s = stove.borrow(); (s.rounds, s.every) };
+        called("turn()", format!("{}, rounds = {now}", if matches!(act, Act::Throw) { "Throw" } else { "Duck" }));
+        let right = if fire { 0 } else { before + 1 };
+        match (fire, act) {
+            _ if now != right || still != every => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "It looks at its claws, and at the stove, and the numbers don't fit. So it bites, to be on the safe side.");
+                let mut s = stove.borrow_mut();
+                (s.rounds, s.every) = (right, every);
+            }
+            (true, Act::Duck) => {
+                stage::looks("dragon");
+                dodge("over you", "The flame goes over your head, right on time.");
+            }
+            (true, Act::Throw) => {
+                me -= 6;
+                hurt_hero(6, me.max(0), "The pillow's gone, and so are your eyebrows.");
+            }
+            (false, Act::Throw) => {
+                dragon -= 6;
+                throw_at_foe("pillow", 6, dragon.max(0), "Right on the nose. Feathers everywhere.");
+            }
+            (false, Act::Duck) => say("You duck, and nothing happens. It shakes its head and holds up a claw. One more."),
+        }
+        if dragon <= 0 {
+            stage::looks("dragon");
+            win("\"Nobody has ever counted with me,\" it says. It counts its claws once more, all by itself, and gets it right.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You wake up on a pile of lost scarves. It still had {dragon} health."));
+            return;
+        }
+    }
+    lose(format!("It's tired, and falls asleep in the middle of the fight. It still had {dragon} health."));
+}
+'''
+hints = [
+  "`borrow()` is only for looking. You want to change `rounds`, so ask for the pen: `self.stove.borrow_mut()`",
+  "First `stove.rounds += 1;`. Then compare: `if stove.rounds < stove.every { return Act::Throw; }`",
+  "Behind the `if`, it's time: `stove.rounds = 0;`, and `Act::Duck`.",
+]
+par = 56
+win = "\"Nobody has ever counted with me,\" it says. It counts its claws once more, all by itself, and gets it right."
