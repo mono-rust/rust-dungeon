@@ -520,6 +520,19 @@ them are mended:
 - On floor nine, threads get half a second to meet each other instead of 60 ms. On a very busy computer, a right answer had lost once.
   A wrong one isn't much slower: after the first thread has waited in vain, the others don't wait any more.
 
+## Round 19: three problems for everybody (25 December 2026)
+
+The ones that were still missing are in now.
+
+- **Every monster in the dungeon knows three problems now.** Floors eight, nine and ten got 32 new ones each (`content/again_8.toml` to
+  `again_10.toml`), always about the same idea as the first one. There are 526 problems in all, with the forge and the ring.
+- Many of the new ones are mistakes that people really make: a lock that's held while you wait for somebody who needs it, a future
+  that nobody waits for, a `tx` left over so that the pipe never closes, a line behind an `.await` that never happens.
+- Whoever knows JavaScript meets the biggest difference with the Twin Porters: a future does nothing until somebody asks it.
+- `cargo run --example turns 9` lists what the second and third problems of a floor print, and how long that is. If a call and its result
+  are longer than about 27 letters together, the smallest window cuts them off in the list.
+- The three bosses have new fights for it, and `tests/content.rs` has lazy answers for each of them. None of those wins.
+
 ## The plan
 
 | Floor | About | Where it stands |
@@ -535,10 +548,8 @@ Async starts from zero, like every floor. The game has only the standard library
 
 The game can be played from the first floor to its end. It's a pause, and there's more to come. Whoever goes on finds it like this:
 
-- **All ten floors are in**, with their graphics, sounds and an ending. Every monster on floors one to seven has three problems. Nothing is half done,
-  and everything from `polish` is in `build`.
-- **Next, small:** two more problems for each monster on floors eight, nine and ten (`content/again_8.toml` and so on, 32 a floor). Until then,
-  they ask the same one again.
+- **All ten floors are in**, with their graphics, sounds and an ending. Every monster has three problems. Nothing is half done, and
+  everything from `polish` is in `build`.
 - **Nobody has tried yet:** the game on Windows and on macOS, the sounds on real speakers, and a whole evening with somebody who's new to Rust.
 
 What the Rust Book has that the game doesn't (chapter numbers of the 2024 edition):

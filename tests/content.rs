@@ -435,6 +435,37 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         ]
         .map(String::from)
         .into(),
+        "delay" if fight.number == 1 => [
+            "let _ = trains; 0",
+            "let _ = trains; KK",
+            "let mut sum = 0; for t in trains { sum += t.await; } sum",
+            "all(trains).await.iter().sum()",
+            "within(10, all(trains)).await.map_or(0, |v| v.iter().sum())",
+            "let mut sum = 0; for t in trains { sum += within(10, t).await.unwrap_or(0); } sum",
+            "let mut sum = 0; for t in trains.into_iter().take(1) { sum += within(10, t).await.unwrap_or(0); } sum",
+            "let mut jobs = Vec::new(); for t in trains { jobs.push(within(9, t)); } all(jobs).await.iter().flatten().sum()",
+            "let mut jobs = Vec::new(); for t in trains { jobs.push(within(11, t)); } all(jobs).await.iter().flatten().sum()",
+            "let mut jobs = Vec::new(); for t in trains { jobs.push(within(10, t)); } all(jobs).await.iter().flatten().max().copied().unwrap_or(0)",
+            "let mut jobs = Vec::new(); for t in trains { jobs.push(within(10, t)); } all(jobs).await.len() as i32",
+        ]
+        .map(String::from)
+        .into(),
+        "delay" if fight.number == 2 => [
+            "let _ = (sign, l, r); 0",
+            "let _ = (sign, l, r); KK",
+            "let _ = sign.await; let (a, b) = both(l, r).await; a + b",
+            "let _ = sign.await; let (a, b) = both(within(10, l), within(10, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let _ = sign.await; let (a, b) = both(within(5, l), within(5, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let _ = sign; let (a, b) = both(within(8, l), within(8, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let n = sign.await; within(n, l).await.unwrap_or(0) + within(n, r).await.unwrap_or(0)",
+            "let n = sign.await; within(n, l).await.unwrap_or(0)",
+            "let n = sign.await; within(n, r).await.unwrap_or(0)",
+            "let n = sign.await; within(n, both(l, r)).await.map_or(0, |(a, b)| a + b)",
+            "let n = sign.await; let (a, b) = both(within(n - 1, l), within(n - 1, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let n = sign.await; let (a, b) = both(within(n + 1, l), within(n + 1, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+        ]
+        .map(String::from)
+        .into(),
         "deadlock" if fight.number == 0 => [
             "",
             "let mut blue = self.blue.lock().unwrap(); let mut red = self.red.lock().unwrap(); let way = if to_blue { 1 } else { -1 }; *red -= n * way; *blue += n * way;",

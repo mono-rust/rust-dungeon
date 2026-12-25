@@ -303,6 +303,7 @@ const GOLEM: &[(&str, &str)] = &[
     ("async fn step()", "async fn step() {}"),
     ("async fn turn()", "async fn turn() {}"),
     ("async fn barrier()", "async fn barrier() {}"),
+    ("async fn press()", "async fn press() {}"),
 ];
 
 /// A file to start with: the task, what the monster brings along, and the starting code.

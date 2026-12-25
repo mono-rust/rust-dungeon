@@ -20,7 +20,7 @@ ending = [
   "You swap: your notebook, their diary. For a while, nobody says anything. \"You've got things in here that I never understood,\" says Wren. Lint flies round the lamp and is so proud that it forgets to say so.",
   "And then it comes in, forty years late and exactly on time. Everybody has come to see it, even those who can't walk. Now Lint remembers its line. \"All aboard!\" it shouts. It has practised for that all its life.",
   "You sit by the window. \"So what do we do up there?\" asks Wren. You think of something that you'd like to build, something small, in Rust. \"That,\" says Wren. \"Let's do that.\"",
-  "The dungeon stays open. Your friends are still down there, most of them with another problem for you. And the night train goes whenever you like. Thank you for playing.",
+  "The dungeon stays open. Your friends are still down there, and each of them has another problem for you. And the night train goes whenever you like. Thank you for playing.",
 ]
 ranks = [
   { name = "Patient Traveller", says = "\"You wait better than anybody I know,\" says Lint. \"You do something else meanwhile, and it doesn't count as waiting any more.\"" },

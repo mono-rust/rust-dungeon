@@ -1,0 +1,1559 @@
+# The other problems of the monsters on floor 10. Same ideas, something else to do.
+
+# ----------------------------------------------------------------------------- async
+
+[[again]]
+of = "ticket-machine"
+enter = "\"You've got a ticket!\" it says. \"I've seen it! So why are you still here?\" You look at your ticket. It's a very nice one."
+goal = "`ride` is an `async fn` this time, so it gives you a future: a ticket for a number, and not the number. But `trip` just passes that on, and it has promised a plain `u32`. Somebody has to make the journey first. Give the ticket to the station master, `run`. You may change one line."
+given = '''
+use station::run;
+async fn ride(stops: u32) -> u32 {
+    stops * 4
+}
+'''
+start = '''
+fn trip(stops: u32) -> u32 {
+    ride(stops)
+}
+'''
+answer = '''
+fn trip(stops: u32) -> u32 {
+    run(ride(stops))
+}
+'''
+error = "E0308"
+need = ["run"]
+hints = [
+  "`expected u32, found future`: you have the ticket, and not what it's for.",
+  "`run` takes a future, runs it until it's done, and gives you what came out.",
+  "`run(ride(stops))`",
+]
+par = 18
+win = "It watches you leave, and waves with its flap. Then it notices that you've left your ticket in the slot. It keeps it. It's its first one."
+
+[[again]]
+of = "ticket-machine"
+enter = "\"There and back?\" it asks. \"That's two.\" You say that you've got one already. It looks at you as if you had said something about its mother."
+goal = "`tour` rides there, and then back again. But it wants to use the same ticket twice, and Rust doesn't allow that: `run` takes the future from you, and after the journey it's gone. Every call of `ride` gives you a new one. So get a second ticket for the way back. You may change one line."
+given = '''
+use station::run;
+// async fn ride(stops: u32) -> u32
+'''
+hidden = '''
+mod rails {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    static RIDES: AtomicU32 = AtomicU32::new(0);
+    pub async fn ride(stops: u32) -> u32 { RIDES.fetch_add(1, SeqCst); stops * 4 }
+    pub fn rides() -> u32 { RIDES.swap(0, SeqCst) }
+}
+use rails::ride;
+'''
+start = '''
+fn tour(stops: u32) -> u32 {
+    let ticket = ride(stops);
+    let there = run(ticket);
+    let back = run(ticket);
+    there + back
+}
+'''
+answer = '''
+fn tour(stops: u32) -> u32 {
+    let ticket = ride(stops);
+    let there = run(ticket);
+    let back = run(ride(stops));
+    there + back
+}
+'''
+error = "E0382"
+edits = 1
+turns = [
+  { show = "tour(3)", run = '{ rails::rides(); let n = tour(3); format!("{n}, {} rides", rails::rides()) }' },
+  { show = "tour({5..12})", run = '{ rails::rides(); let n = tour({5..12}); format!("{n}, {} rides", rails::rides()) }' },
+]
+hints = [
+  "`value used here after move`: the first `run` has taken the ticket.",
+  "You don't need a name for the second one. You can put `ride(stops)` right where the ticket goes.",
+  "`let back = run(ride(stops));`",
+]
+par = 41
+win = "Rrrt, rrrt. One to go there, and one to come back. \"Most people only take the first,\" it says. \"I always wonder what became of them.\""
+
+# ----------------------------------------------------------------------------- await
+
+[[again]]
+of = "sleepyhead"
+enter = "\"I've had a dream,\" it says, with the mask still on. \"The train went too far. Or it didn't. I woke up in the middle, so I don't know.\""
+goal = "`ride` gives you a future again, but this one is for a `Result`: if it's more than 50 stops, it's an `Err`. The `?` is right: it hands an `Err` on. Only it's too early here. There's nothing to look at before the journey is over. First wait, and then ask with the `?`, both times."
+given = '''
+use station::{run, wait};
+type Stops = Result<u32, String>;
+async fn ride(n: u32) -> Stops {
+    wait(n).await;
+    if n > 50 { Err("too far")? }
+    Ok(n)
+}
+'''
+start = '''
+async fn trip(a: u32, b: u32) -> Stops {
+    let there = ride(a)?;
+    let back = ride(b)?;
+    Ok(there + back)
+}
+'''
+answer = '''
+async fn trip(a: u32, b: u32) -> Stops {
+    let there = ride(a).await?;
+    let back = ride(b).await?;
+    Ok(there + back)
+}
+'''
+error = "E0277"
+need = ["await"]
+turns = [
+  { show = "trip(3, 4)", run = "run(trip(3, 4))" },
+  { show = "trip({5..19}, 1)", run = "run(trip({5..19}, 1))" },
+  { show = "trip(2, 60)", run = "run(trip(2, 60))" },
+]
+hints = [
+  "`ride(a)` is a future, and a `?` needs a `Result` or an `Option`. What makes one out of the other?",
+  "Read it from left to right: ride, wait, and then look whether it went well.",
+  "`ride(a).await?`, and the same for `b`.",
+]
+par = 44
+win = "It lifts the mask. \"So it didn't go too far,\" it says, and it's relieved. \"Could you tell that to the others in the dream?\""
+
+[[again]]
+of = "sleepyhead"
+enter = "It has written down when it wants to be woken: at four stations, one after the other. You read the list to it. It says yes four times, and hasn't slept at all."
+goal = "At each station of the list, `tour` waits as many minutes as it says there. At the end it gives back which minute it is: `clock()`. But it's always minute 0! A `wait(n)` alone only makes a future, and throws it away again. Rust only warns you about that, because it isn't forbidden. Really wait."
+given = '''
+use station::{clock, run, wait};
+'''
+start = '''
+async fn tour(stations: Vec<u32>) -> u32 {
+    for n in stations {
+        wait(n);
+    }
+    clock()
+}
+'''
+answer = '''
+async fn tour(stations: Vec<u32>) -> u32 {
+    for n in stations {
+        wait(n).await;
+    }
+    clock()
+}
+'''
+turns = [
+  { show = "2, 5, 1, 4", run = "run(tour(vec![2, 5, 1, 4]))" },
+  { show = "{5..30}, 3", run = "run(tour(vec![{5..30}, 3]))" },
+  { show = "no stations", run = "run(tour(vec![]))" },
+]
+hints = [
+  "`futures do nothing unless you .await or poll them`: that's the warning, and that's the whole problem.",
+  "One word is missing behind `wait(n)`.",
+  "`wait(n).await;`",
+]
+par = 31
+win = "It has slept at every single station, and woken up at every single one. \"Twelve minutes,\" it says. \"I feel like a new person.\" It's the same one."
+
+# ----------------------------------------------------------------------------- both
+
+[[again]]
+of = "twin-porters"
+enter = "\"We've both got our orders,\" says one. \"At the same time!\" says the other. They stand there, each with an order in his hand, and look at each other."
+goal = "Somebody has already tried it here: first make both futures, and only then wait for them. That looks as if both porters were on their way at once. But a future does nothing until somebody asks it, so the second one sets off when the first one's back. Wait for the two of them together."
+start = '''
+async fn load(a: u32, b: u32) -> u32 {
+    let one = carry(a);
+    let two = carry(b);
+    one.await + two.await
+}
+'''
+answer = '''
+async fn load(a: u32, b: u32) -> u32 {
+    let one = carry(a);
+    let two = carry(b);
+    let (x, y) = both(one, two).await;
+    x + y
+}
+'''
+hints = [
+  "In JavaScript, a promise runs as soon as you've got it. In Rust, `carry(a)` is only a plan.",
+  "`both` takes the two futures, and asks both of them until both are done.",
+  "`let (x, y) = both(one, two).await;`, and then `x + y`",
+]
+par = 51
+win = "Now they really set off, both of them. One turns left and one turns right, and in front of the train they walk into each other."
+
+[[again]]
+of = "twin-porters"
+enter = "One of them has his arm in a sling. \"There were too many,\" he says. \"I told you there were too many,\" says the other. He has one too."
+goal = "If a pile is too big, `carry` gives back a `None`, and then `load` should do that too. The `?` takes care of it. But both porters should set off at the same time, and here the second one waits for the first. Wait for both together, and look only then who had trouble. Each of the two needs a `?` of its own."
+given = '''
+use station::{both, clock, run, wait};
+async fn carry(n: u32) -> Option<u32> {
+    wait(n * 3).await;
+    if n < 9 { Some(n) } else { None }
+}
+'''
+start = '''
+async fn load(a: u32, b: u32)
+    -> Option<u32>
+{
+    let one = carry(a).await?;
+    let two = carry(b).await?;
+    Some(one + two)
+}
+'''
+answer = '''
+async fn load(a: u32, b: u32)
+    -> Option<u32>
+{
+    let (one, two) =
+        both(carry(a), carry(b)).await;
+    Some(one? + two?)
+}
+'''
+turns = [
+  { show = "load(2, 5)", run = '{ let n = run(load(2, 5)); format!("{n:?}, {} min", clock()) }' },
+  { show = "load({4..6}, {1..3})", run = '{ let n = run(load({4..6}, {1..3})); format!("{n:?}, {} min", clock()) }' },
+  { show = "load(3, 9)", run = '{ let n = run(load(3, 9)); format!("{n:?}, {} min", clock()) }' },
+]
+hints = [
+  "`both(carry(a), carry(b)).await` gives you a pair, and in it there are two `Option`s.",
+  "Unpack the pair first: `let (one, two) = ...`. There's no `?` in that line yet.",
+  "And then `Some(one? + two?)`.",
+]
+par = 49
+win = "They come back in the same second, each with one arm. \"Together that makes two,\" says one. \"That's what I've always said,\" says the other."
+
+# ----------------------------------------------------------------------------- within
+
+[[again]]
+of = "night-bus"
+enter = "\"First you walk to the stop,\" it says, \"and then I come. Then you sit in me. And before you know it, it's tomorrow.\" It sounds as if it was proud of that."
+goal = "First you walk to the stop, which takes `far` minutes, and then you take the bus. All of it together shouldn't take longer than 20 minutes, or it's `too late`. But here, each part gets 20 minutes of its own. Put both of them into one future, with `async { ... }`, and give that one a single limit."
+given = '''
+use station::{clock, run, wait, within};
+async fn walk(far: u32) { wait(far).await }
+async fn bus(n: u32) -> &'static str {
+    wait(n).await;
+    "at home"
+}
+'''
+start = '''
+async fn home(far: u32, n: u32)
+    -> &'static str
+{
+    within(20, walk(far)).await;
+    within(20, bus(n)).await
+        .unwrap_or("too late")
+}
+'''
+answer = '''
+async fn home(far: u32, n: u32)
+    -> &'static str
+{
+    let way = async {
+        walk(far).await;
+        bus(n).await
+    };
+    within(20, way).await
+        .unwrap_or("too late")
+}
+'''
+turns = [
+  { show = "5 on foot, 12 by bus", run = '{ let s = run(home(5, 12)); format!("{s}, {} min", clock()) }' },
+  { show = "{8..15} on foot, 18 by bus", run = '{ let s = run(home({8..15}, 18)); format!("{s}, {} min", clock()) }' },
+  { show = "30 on foot, 2 by bus", run = '{ let s = run(home(30, 2)); format!("{s}, {} min", clock()) }' },
+]
+hints = [
+  "In an `async` block, one line comes after the other, just as in an `async fn`: `walk(far).await;`, and then `bus(n).await`.",
+  "Give it a name: `let way = async { ... };`. Nothing happens yet at that point.",
+  "`within(20, way).await.unwrap_or(\"too late\")`",
+]
+par = 51
+win = "It drops you right in front of your door. It isn't your door, but it's a very nice one, and somebody has left a light on."
+
+[[again]]
+of = "night-bus"
+enter = "Its headlights are on. It's the middle of the day. \"Somebody got off too early,\" it says, \"and then nobody told me that it was over.\""
+goal = "The bus switches its lights on, drives for `n` minutes, and switches them off. After 10 minutes at the latest you get off. Then `within` drops the future `drive` right where it is, and the line behind its `.await` never happens: the lights stay on! Switch them off out here, where you always get to. And still say whether the bus has arrived."
+given = '''
+use std::cell::Cell;
+use station::{run, wait, within};
+'''
+start = '''
+async fn ride(n: u32, lights: &Cell<bool>)
+    -> bool
+{
+    let drive = async {
+        lights.set(true);
+        wait(n).await;
+        lights.set(false);
+    };
+    within(10, drive).await.is_some()
+}
+'''
+answer = '''
+async fn ride(n: u32, lights: &Cell<bool>)
+    -> bool
+{
+    let drive = async {
+        lights.set(true);
+        wait(n).await;
+    };
+    let there = within(10, drive).await;
+    lights.set(false);
+    there.is_some()
+}
+'''
+turns = [
+  { show = "ride(4)", run = '{ let lights = Cell::new(false); let there = run(ride(4, &lights)); format!("{there}, lights {}", if lights.get() { "on" } else { "off" }) }' },
+  { show = "ride({11..60})", run = '{ let lights = Cell::new(false); let there = run(ride({11..60}, &lights)); format!("{there}, lights {}", if lights.get() { "on" } else { "off" }) }' },
+]
+hints = [
+  "If the time's up, `drive` is thrown away while it sleeps at its `.await`. Nobody wakes it any more, so it can't clean up either.",
+  "Keep what `within` gives you: `let there = within(10, drive).await;`",
+  "Then `lights.set(false);`, and in the last line `there.is_some()`.",
+]
+par = 65
+win = "Click. It's dark, and it sighs. \"You can't imagine what it's like,\" it says, \"when nobody switches you off.\""
+
+# ----------------------------------------------------------------------------- poll
+
+[[again]]
+of = "doorbell"
+enter = "\"I've said 'not yet',\" it says, \"and then nobody came back.\" There's a little ice on it. \"How long ago was that?\" you ask. \"Which year is it?\" it asks."
+goal = "`thaw` says how often you have to ask until the ice is gone. Each question melts a bit of it, and when there's none `left`, it's `Ready`. All of that's right. But whoever says `Pending` has to see to it that somebody asks again, and here nobody rings the bell. So the station master sleeps forever. You may add one line."
+start = '''
+fn thaw(mut left: u32) -> u32 {
+    let mut asked = 0;
+    run(poll_fn(|cx| {
+        asked += 1;
+        if left == 0 {
+            return Poll::Ready(asked);
+        }
+        left -= 1;
+        Poll::Pending
+    }))
+}
+'''
+answer = '''
+fn thaw(mut left: u32) -> u32 {
+    let mut asked = 0;
+    run(poll_fn(|cx| {
+        asked += 1;
+        if left == 0 {
+            return Poll::Ready(asked);
+        }
+        left -= 1;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }))
+}
+'''
+edits = 1
+turns = [
+  { show = "thaw(3)", run = "thaw(3)" },
+  { show = "thaw({5..20})", run = "thaw({5..20})" },
+  { show = "thaw(0)", run = "thaw(0)" },
+]
+hints = [
+  "The bell is in `cx`, and Rust has noticed that nobody uses that.",
+  "It has to ring before you say `Pending`, because nothing after that line is ever reached.",
+  "`cx.waker().wake_by_ref();`, right above `Poll::Pending`",
+]
+par = 64
+win = "Drip. Drip. Ding. \"Somebody has come back,\" it says, and now it really does drip, but only from one corner."
+
+[[again]]
+of = "doorbell"
+enter = "It hangs next to a door with a letter slot. \"I don't ring by myself,\" it says. \"The postman does it. But he needs to know where I am.\""
+goal = "`fetch` waits for the letter behind the `door`. If there's none yet, it says `Pending`. Ringing at once would be no good here: the letter only comes later. So leave your bell in `door.bell`, and the postman will ring it when he has been there. You get the bell with `cx.waker().clone()`, and it goes in there in a `Some`, with `set`."
+given = '''
+use std::{cell::Cell, future::poll_fn};
+use std::task::{Poll, Waker};
+struct Door {
+    letter: Cell<Option<u32>>,
+    bell: Cell<Option<Waker>>,
+}
+'''
+hidden = '''
+impl Door {
+    fn new() -> Self { Door { letter: Cell::new(None), bell: Cell::new(None) } }
+}
+async fn postman(door: &Door, minutes: u32, letter: u32) {
+    station::wait(minutes).await;
+    door.letter.set(Some(letter));
+    if let Some(bell) = door.bell.take() { bell.wake(); }
+}
+fn wait_for_it(minutes: u32, letter: u32) -> String {
+    let door = Door::new();
+    let (n, _) = station::run(station::both(fetch(&door), postman(&door, minutes, letter)));
+    format!("letter {n}, minute {}", station::clock())
+}
+'''
+start = '''
+async fn fetch(door: &Door) -> u32 {
+    poll_fn(|cx| {
+        match door.letter.take() {
+            Some(n) => Poll::Ready(n),
+            None => Poll::Pending,
+        }
+    })
+    .await
+}
+'''
+answer = '''
+async fn fetch(door: &Door) -> u32 {
+    poll_fn(|cx| {
+        match door.letter.take() {
+            Some(n) => Poll::Ready(n),
+            None => {
+                let b = cx.waker().clone();
+                door.bell.set(Some(b));
+                Poll::Pending
+            }
+        }
+    })
+    .await
+}
+'''
+turns = [
+  { show = "no. 7, in 5 minutes", run = "wait_for_it(5, 7)" },
+  { show = "no. {10..99}, in 30", run = "wait_for_it(30, {10..99})" },
+]
+hints = [
+  "`None =>` needs curly brackets now, because it has two things to do: leave the bell there, and say `Pending`.",
+  "`cx.waker()` only lends you the bell. With `clone()` you get one of your own that rings in the same place.",
+  "`door.bell.set(Some(cx.waker().clone()));`, and then `Poll::Pending`",
+]
+par = 77
+win = "Ding! There's a letter. It's for the bell. \"Dear bell,\" it says, \"it was nice to ring you.\" It has to be read out loud three times."
+
+# ----------------------------------------------------------------------------- runner
+
+[[again]]
+of = "cap"
+enter = "\"Some of them never come,\" it says. \"I once asked one for eleven days. In the end it was a bench.\" It pulls its peak down a bit."
+goal = "This station master doesn't ask forever. `run` asks the `job`, at most `most` times. If it's `Ready` by then, you give back what came out, in a `Some`. If it isn't, you give up, and it's a `None`. The asking is right, but the loop has no end yet."
+start = '''
+fn run<T>(
+    job: impl Future<Output = T>,
+    most: u32,
+) -> Option<T> {
+    let mut job = pin!(job);
+    let mut cx =
+        Context::from_waker(Waker::noop());
+    loop {
+        let answer =
+            job.as_mut().poll(&mut cx);
+        if let Poll::Ready(done) = answer {
+            return Some(done);
+        }
+    }
+}
+'''
+answer = '''
+fn run<T>(
+    job: impl Future<Output = T>,
+    most: u32,
+) -> Option<T> {
+    let mut job = pin!(job);
+    let mut cx =
+        Context::from_waker(Waker::noop());
+    for _ in 0..most {
+        let answer =
+            job.as_mut().poll(&mut cx);
+        if let Poll::Ready(done) = answer {
+            return Some(done);
+        }
+    }
+    None
+}
+'''
+turns = [
+  { show = "3 times late, most: 9", run = "run(late(3, 7), 9)" },
+  { show = "50 times late, most: 9", run = "run(late(50, 7), 9)" },
+  { show = "{3..8} times late, most: 5", run = "run(late({3..8}, 7), 5)" },
+  { show = "4 times late, most: 4", run = "run(late(4, 7), 4)" },
+]
+hints = [
+  "A `loop` goes on until somebody says `return`. You know another kind of loop that goes round so and so many times.",
+  "`for _ in 0..most { ... }`, and in there everything stays as it is.",
+  "Behind the loop, you've asked often enough: `None`",
+]
+par = 94
+win = "It shuts the book, hangs itself on the hook, and calls it a day. It's never done that before. It asks you whether it's allowed to."
+
+[[again]]
+of = "cap"
+enter = "\"Two trains,\" it says, \"and I'll take whichever is here first. The other one can go wherever it likes.\" It looks up and down the rails, very fast."
+goal = "`first` gets two jobs, `a` and `b`, and gives back what comes out of the one that's `Ready` first. Right now it only asks `a`, until that one's done. Ask both of them in each round of the loop, first `a` and then `b`. Whoever says `Ready` wins, and the other one is dropped. Tokio calls that `select!`."
+start = '''
+fn first(
+    a: impl Future<Output = u32>,
+    b: impl Future<Output = u32>,
+) -> u32 {
+    let mut a = pin!(a);
+    let mut b = pin!(b);
+    let mut cx =
+        Context::from_waker(Waker::noop());
+    loop {
+        let one = a.as_mut().poll(&mut cx);
+        if let Poll::Ready(n) = one {
+            return n;
+        }
+    }
+}
+'''
+answer = '''
+fn first(
+    a: impl Future<Output = u32>,
+    b: impl Future<Output = u32>,
+) -> u32 {
+    let mut a = pin!(a);
+    let mut b = pin!(b);
+    let mut cx =
+        Context::from_waker(Waker::noop());
+    loop {
+        let one = a.as_mut().poll(&mut cx);
+        if let Poll::Ready(n) = one {
+            return n;
+        }
+        let two = b.as_mut().poll(&mut cx);
+        if let Poll::Ready(n) = two {
+            return n;
+        }
+    }
+}
+'''
+turns = [
+  { show = "a: 9x late, b: 4x late", run = "first(late(9, 1), late(4, 2))" },
+  { show = "a: 3x late, b: {4..30}x late", run = "first(late(3, 1), late({4..30}, 2))" },
+  { show = "both 5x late", run = "first(late(5, 1), late(5, 2))" },
+]
+hints = [
+  "`b` gets the same question as `a`, in the same round. So it goes into the loop too, below.",
+  "If `a` says `Pending`, you simply go on. Only `Ready` ends the loop.",
+  "`let two = b.as_mut().poll(&mut cx);`, and then the same `if let` as above, with `two`.",
+]
+par = 125
+win = "\"This one!\" it calls, and jumps on. It was the one on the left. It's the one that goes to the depot. It'll be back tomorrow."
+
+# ---------------------------------------------------------------------------------------------
+# The elites.
+
+[[again]]
+of = "carousel"
+enter = "\"I've got tickets for all of them,\" it says, and shows you a list. There are no tickets on it. There are only suitcases, and they've been standing there for a while."
+goal = "The list `jobs` is right, and so is `all`. But Rust says that a `u32` isn't a future. Look at what goes into the list: with the `.await`, each bag is already fetched there, one after the other, and only its weight lands in `jobs`. But `all` wants the futures, before anybody has waited for them. You may change one line."
+start = '''
+async fn weigh(bags: Vec<u32>) -> u32 {
+    let mut jobs = Vec::new();
+    for bag in bags {
+        jobs.push(fetch(bag).await);
+    }
+    all(jobs).await.iter().sum()
+}
+'''
+answer = '''
+async fn weigh(bags: Vec<u32>) -> u32 {
+    let mut jobs = Vec::new();
+    for bag in bags {
+        jobs.push(fetch(bag));
+    }
+    all(jobs).await.iter().sum()
+}
+'''
+error = "E0277"
+edits = 1
+hints = [
+  "There are two `.await` in here. One of them is in the right place.",
+  "Whoever wants to wait for all of them at once mustn't wait for a single one before that.",
+  "`jobs.push(fetch(bag));`",
+]
+par = 55
+win = "All of them arrive at once, and it's so surprised that it runs backwards for a moment. The suitcases think that's great."
+
+[[again]]
+of = "carousel"
+enter = "It creaks. \"Not all of them at once,\" it groans. \"I'm not as young as I was. Three. Three's fine. Three, and then a little pause.\""
+goal = "`weigh` fetches all the bags at the same time, and the belt can't take that. It holds 3 at once at most. So always take 3 of them, wait until they're here, and only then the next 3. `bags.chunks(3)` cuts the list into pieces of 3, and the last piece may be shorter. In there, you only have the bags on loan, so it's `fetch(*bag)`."
+given = '''
+use station::{all, clock, run};
+// async fn fetch(bag: u32) -> u32
+'''
+hidden = '''
+mod belt {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    static NOW: AtomicU32 = AtomicU32::new(0);
+    static MOST: AtomicU32 = AtomicU32::new(0);
+    pub async fn fetch(bag: u32) -> u32 {
+        MOST.fetch_max(NOW.fetch_add(1, SeqCst) + 1, SeqCst);
+        super::station::wait(bag).await;
+        NOW.fetch_sub(1, SeqCst);
+        bag * 2
+    }
+    pub fn ready() { NOW.store(0, SeqCst); MOST.store(0, SeqCst); }
+    pub fn most() -> u32 { MOST.load(SeqCst) }
+}
+use belt::fetch;
+'''
+start = '''
+async fn weigh(bags: Vec<u32>) -> u32 {
+    let mut jobs = Vec::new();
+    for bag in bags {
+        jobs.push(fetch(bag));
+    }
+    all(jobs).await.iter().sum()
+}
+'''
+answer = '''
+async fn weigh(bags: Vec<u32>) -> u32 {
+    let mut sum = 0;
+    for three in bags.chunks(3) {
+        let mut jobs = Vec::new();
+        for bag in three {
+            jobs.push(fetch(*bag));
+        }
+        for kg in all(jobs).await {
+            sum += kg;
+        }
+    }
+    sum
+}
+'''
+turns = [
+  { show = "4, 2, 9, 5, 1", run = '{ belt::ready(); let n = run(weigh(vec![4, 2, 9, 5, 1])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
+  { show = "7 bags, one of {10..40}", run = '{ belt::ready(); let n = run(weigh(vec![3, {10..40}, 2, 8, 1, 6, 5])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
+  { show = "2, 6", run = '{ belt::ready(); let n = run(weigh(vec![2, 6])); format!("{n} kg, {} min, {} at once", clock(), belt::most()) }' },
+]
+hints = [
+  "A loop around what's already there: `for three in bags.chunks(3) { ... }`. In it you make a new list `jobs` each time, and wait for it.",
+  "The sum has to live outside: `let mut sum = 0;`",
+  "At the end of each round: `for kg in all(jobs).await { sum += kg; }`",
+]
+par = 75
+win = "Three, and a little pause. Three, and a little pause. It has started to hum along. The suitcases sway a bit."
+
+[[again]]
+of = "departure-board"
+enter = "Flap. An L. Flap. An A. It looks at you, as if you should guess. Flap. A T. \"Don't,\" says Lint. \"I know how that one ends.\""
+goal = "In `todo` there are the letters that the board still has to show, and `todo.next()` gives you the next one, as an `Option`. Each time somebody asks, it puts one letter on `shown`, rings the bell, and says `Pending`. If there's none left, it's `Ready`, with everything that's `shown`. Right now it's done before it has begun."
+given = '''
+use std::{pin::Pin, str::Chars};
+use std::task::{Context, Poll};
+struct Board {
+    todo: Chars<'static>,
+    shown: String,
+}
+'''
+start = '''
+impl Future for Board {
+    type Output = String;
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context,
+    ) -> Poll<String> {
+        Poll::Ready(self.shown.clone())
+    }
+}
+'''
+answer = '''
+impl Future for Board {
+    type Output = String;
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context,
+    ) -> Poll<String> {
+        match self.todo.next() {
+            Some(letter) => {
+                self.shown.push(letter);
+                cx.waker().wake_by_ref();
+                Poll::Pending
+            }
+            None => Poll::Ready(
+                self.shown.clone(),
+            ),
+        }
+    }
+}
+'''
+turns = [
+  { show = "LATE", run = '{ let s = station::run(Board { todo: "LATE".chars(), shown: String::new() }); format!("{s}, asked {}x", station::asked()) }' },
+  { show = "TRACK {1..19}", run = '{ let s = station::run(Board { todo: "TRACK {1..19}".chars(), shown: String::new() }); format!("{s}, asked {}x", station::asked()) }' },
+  { show = "nothing", run = '{ let s = station::run(Board { todo: "".chars(), shown: String::new() }); format!("{s:?}, asked {}x", station::asked()) }' },
+]
+hints = [
+  "`todo.next()` gives you `Some(letter)` or `None`, so a `match` with two arms does it all.",
+  "With `Some(letter)`: `self.shown.push(letter);`, then the bell, and then `Poll::Pending`.",
+  "With `None`, it's what's there already: `Poll::Ready(self.shown.clone())`",
+]
+par = 90
+win = "LATTE, it says. It has added one letter by itself. It looks at you, and then at the buffet, and then at you again."
+
+[[again]]
+of = "departure-board"
+enter = "Today it doesn't show trains. It shows you: where you've come from, where you are now, and where you'll be. \"You're somewhere in the middle,\" it says. Flap."
+goal = "Rust turns every `async fn` into an `enum` that remembers how far it has got. Here you write one yourself. Each time somebody asks, a `Trip` goes on by one: from `Buy` to `Ride(3)`, then one stop less each time, and after `Ride(1)` comes `There`. Each time it rings the bell and says `Pending`. Only `There` is `Ready`, with `there`."
+given = '''
+use std::pin::Pin;
+use std::task::{Context, Poll};
+enum Trip { Buy, Ride(u32), There }
+'''
+start = '''
+impl Future for Trip {
+    type Output = &'static str;
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context,
+    ) -> Poll<&'static str> {
+        match *self {
+            Trip::Buy => {}
+            Trip::Ride(n) => {}
+            Trip::There => {}
+        }
+        Poll::Ready("there")
+    }
+}
+'''
+answer = '''
+impl Future for Trip {
+    type Output = &'static str;
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context,
+    ) -> Poll<&'static str> {
+        let next = match *self {
+            Trip::Buy => Trip::Ride(3),
+            Trip::Ride(1) => Trip::There,
+            Trip::Ride(n) => {
+                Trip::Ride(n - 1)
+            }
+            Trip::There => {
+                let it = "there";
+                return Poll::Ready(it);
+            }
+        };
+        *self = next;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }
+}
+'''
+turns = [
+  { show = "Trip::Buy", run = '{ let s = station::run(Trip::Buy); format!("{s}, asked {}x", station::asked()) }' },
+  { show = "Trip::Ride({4..9})", run = '{ let s = station::run(Trip::Ride({4..9})); format!("{s}, asked {}x", station::asked()) }' },
+  { show = "Trip::There", run = '{ let s = station::run(Trip::There); format!("{s}, asked {}x", station::asked()) }' },
+]
+hints = [
+  "To go on, you put the next one in there: `*self = Trip::Ride(3);`",
+  "`Trip::Ride(1)` can have an arm of its own, above the one with `n`. In the other one, it's `*self = Trip::Ride(n - 1);`",
+  "Only the last arm says `return Poll::Ready(\"there\");`. All the others go on to the bell, `cx.waker().wake_by_ref();`, and to `Poll::Pending`.",
+]
+par = 126
+win = "Flap. YOU ARE HERE, it says, with an arrow. It points exactly at your feet. You step aside to see whether it follows. It does."
+
+# ---------------------------------------------------------------------------------------------
+# The golem.
+
+[[again]]
+of = "golem-barrier"
+enter = "There's a button on the wall, and the barrier is only open while somebody presses it. The golem presses it, and the barrier goes up. It runs, and the barrier comes down. It has been doing that since noon."
+goal = "`press()` holds the barrier open for 6 minutes, and then it closes again. But the golem only walks after that. So the pressing and the walking have to happen at the same time. Write a second `async fn`, `walk`, that goes the 4 steps to the star, and let `guide` wait for `both`."
+map = '''
+#######
+#>.A.*#
+#######
+'''
+given = '''
+use station::both;
+// press() and step() are async.
+'''
+hidden = '''
+mod button {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    static OPEN: AtomicBool = AtomicBool::new(false);
+    pub fn set(open: bool) { OPEN.store(open, SeqCst); }
+    pub fn open() -> bool { OPEN.load(SeqCst) }
+}
+async fn press() {
+    button::set(true);
+    station::wait(6).await;
+    button::set(false);
+}
+async fn step() {
+    station::wait(1).await;
+    if golem::ahead() == 'A' && button::open() { golem::put_ahead('.'); }
+    golem::step();
+}
+'''
+start = '''
+async fn guide() {
+    press().await;
+    for _ in 0..4 {
+        step().await;
+    }
+}
+'''
+answer = '''
+async fn walk() {
+    for _ in 0..4 {
+        step().await;
+    }
+}
+
+async fn guide() {
+    both(press(), walk()).await;
+}
+'''
+arena = '''
+pub fn fight() {
+    round("The barrier is only open while somebody presses the button.");
+    button::set(false);
+    golem::enter("#######\n#>.A.*#\n#######");
+    station::run(guide());
+    called("run(guide())", format!("minute {}", station::clock()));
+    golem::check();
+    win("It stands on the other side, and looks back at the button. Then it looks at its hands. Then at you. \"Who?\" it seems to ask. You don't know either.");
+}
+'''
+hints = [
+  "The loop is right. It only has to be in a future of its own: `async fn walk() { ... }`",
+  "`both` takes two futures. `press()` is one, and `walk()` is the other, both without an `.await`.",
+  "In `guide` there's only one line left: `both(press(), walk()).await;`",
+]
+par = 41
+win = "It stands on the other side, and looks back at the button. Then it looks at its hands. Then at you. \"Who?\" it seems to ask. You don't know either."
+
+[[again]]
+of = "golem-barrier"
+enter = "It's very good at waiting. That's the trouble. \"Is it going to open?\" you ask. The golem lifts its shoulders. It has got moss on them."
+goal = "There are two rooms. In both of them the golem stands in front of a barrier, and `barrier()` is done when that goes up. If that happens within 5 minutes, it's two steps ahead to the star. But in the second room it doesn't go up. Then don't wait any longer: turn right, and it's two steps to the star down there."
+map = '''
+######
+#>A*##
+#.####
+#.####
+######
+'''
+given = '''
+use station::within;
+// step(), turn() and barrier() are async.
+'''
+hidden = '''
+mod barriers {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    static OPENS: AtomicU32 = AtomicU32::new(0);
+    pub fn set(minute: u32) { OPENS.store(minute, SeqCst); }
+    pub fn opens() -> u32 { OPENS.load(SeqCst) }
+}
+async fn step() { station::wait(1).await; golem::step(); }
+async fn turn() { station::wait(1).await; golem::turn(1); }
+async fn barrier() {
+    station::wait(barriers::opens()).await;
+    if golem::ahead() == 'A' { golem::put_ahead('.'); }
+}
+'''
+start = '''
+async fn guide() {
+    barrier().await;
+    step().await;
+    step().await;
+}
+'''
+answer = '''
+async fn guide() {
+    let open = within(5, barrier()).await;
+    if open.is_none() {
+        turn().await;
+    }
+    step().await;
+    step().await;
+}
+'''
+arena = '''
+pub fn fight() {
+    let rooms = [("######\n#>A*##\n#.####\n#.####\n######", 3), ("######\n#>A.##\n#.####\n#*####\n######", 300)];
+    for (i, (room, opens)) in rooms.into_iter().enumerate() {
+        round(["There's a train coming, and then the barrier goes up.", "There's no train coming, and nobody at the barrier."][i]);
+        barriers::set(opens);
+        golem::enter(room);
+        station::run(guide());
+        let minute = station::clock();
+        called("run(guide())", format!("minute {minute}"));
+        if minute > 20 {
+            lose(format!("It's minute {minute}. The barrier has gone up after all, but by now there's a bird's nest on the golem's head."));
+            return;
+        }
+        golem::check();
+        say(["It stands on the star, and looks at the barrier for a long time. It's so nice when things open.", "It stands on the star. It didn't know that you can just go somewhere else."][i]);
+    }
+    win("It walks around the station the whole evening, and turns right wherever something doesn't open. It's never seen so much of it.");
+}
+'''
+hints = [
+  "`within(5, barrier()).await` gives you an `Option`: `Some` if it went up in time, and `None` if it didn't.",
+  "Keep it: `let open = within(5, barrier()).await;`. Then ask with `open.is_none()`.",
+  "`if open.is_none() { turn().await; }`. The two steps come in both cases.",
+]
+par = 47
+win = "It walks around the station the whole evening, and turns right wherever something doesn't open. It's never seen so much of it."
+
+# ---------------------------------------------------------------------------------------------
+# The strays.
+
+[[again]]
+of = "paper-ticket"
+enter = "\"Take me with you,\" it says. \"But properly. Last time somebody only wrote down my number, and then they threw away the coat.\""
+goal = "`miles` gives back a future for the miles, and somebody else runs it later. But the `async` block only borrows `hours`, and that belongs to `miles`: when the function is over, it's gone. You know that from the threads. Make the block take it along, with the same word. You may change one line."
+start = '''
+fn miles(hours: u32)
+    -> impl Future<Output = u32>
+{
+    async { hours * 60 }
+}
+'''
+answer = '''
+fn miles(hours: u32)
+    -> impl Future<Output = u32>
+{
+    async move { hours * 60 }
+}
+'''
+error = "E0373"
+edits = 1
+turns = [
+  { show = "run(miles(2))", run = "run(miles(2))" },
+  { show = "run(miles({3..9}))", run = "run(miles({3..9}))" },
+]
+hints = [
+  "Rust says it itself: `to force the async block to take ownership of hours, use the move keyword`.",
+  "It stands between `async` and the curly bracket.",
+  "`async move { hours * 60 }`",
+]
+par = 24
+win = "It's in your pocket now, right at the bottom, where it's warm. \"To the mountains?\" it asks. \"One day,\" you say."
+
+[[again]]
+of = "paper-ticket"
+enter = "It's stuck to the bottom of your shoe. \"I only wanted to see what's happening,\" it says. \"Nobody waits for anything out here.\""
+goal = "`nap` should sleep for `a` minutes, then for `b` minutes, and then say which minute it is. But an `.await` may only stand in something that's `async`, and `nap` is an ordinary function. It has to stay one. So put the three lines into an `async` block, and give that one to `run`."
+given = '''
+use station::{clock, run, wait};
+'''
+start = '''
+fn nap(a: u32, b: u32) -> u32 {
+    wait(a).await;
+    wait(b).await;
+    clock()
+}
+'''
+answer = '''
+fn nap(a: u32, b: u32) -> u32 {
+    run(async {
+        wait(a).await;
+        wait(b).await;
+        clock()
+    })
+}
+'''
+error = "E0728"
+need = ["run"]
+turns = [
+  { show = "nap(3, 4)", run = "nap(3, 4)" },
+  { show = "nap({5..40}, 2)", run = "nap({5..40}, 2)" },
+]
+hints = [
+  "An `async` block is a future, and you can write it wherever you need one: `async { ... }`",
+  "`run` wants a future, and gives you what's in its last line. Here that's `clock()`.",
+  "`run(async { ... })`, and all three lines are in the curly brackets.",
+]
+par = 38
+win = "It wakes up seven minutes later, and it has a second hole. \"I've travelled in my sleep,\" it says. \"That counts.\""
+
+[[again]]
+of = "nope-conductor"
+enter = "\"This one has been used,\" it says, and holds your ticket up to the light. \"Nope.\" You say that you've only used it once. \"Once is all you get,\" it says."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0382`. You get that when you use something that isn't yours any more. An `.await` takes the future, so you can wait for it only once. Right now there are two of them, one for each `.await`. Use the same one twice."
+start = '''
+async fn control() {
+    let first = wait(5);
+    let second = wait(5);
+    first.await;
+    second.await;
+}
+'''
+answer = '''
+async fn control() {
+    let first = wait(5);
+    first.await;
+    first.await;
+}
+'''
+wants = "E0382"
+hints = [
+  "After `first.await;`, `first` is gone. So use it once more.",
+  "In the last line: `first.await;`",
+]
+par = 23
+win = "It punches a second hole right into the first one. You can't see it. \"Nope,\" it says, very softly, and it's a happy one."
+
+[[again]]
+of = "nope-conductor"
+enter = "It wants to see your ticket. You give it a biscuit. It looks at it from both sides, and tries to punch a hole in it. \"Nope,\" it says, with its mouth full."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0277`. You get that, for example, when there's an `.await` behind something that isn't a future. Right now, `ticket` is one. Make a plain number out of it."
+given = ""
+start = '''
+async fn control() {
+    let ticket = async { 5 };
+    let n: u32 = ticket.await;
+    println!("{n}");
+}
+'''
+answer = '''
+async fn control() {
+    let ticket = 5;
+    let n: u32 = ticket.await;
+    println!("{n}");
+}
+'''
+wants = "E0277"
+hints = [
+  "What makes a future out of the `5`? Take it away.",
+  "`let ticket = 5;`",
+]
+par = 26
+win = "\"Integer is not a future,\" it reads out. It thinks about that for a while. \"That's sad,\" it says, and gives the rest of the biscuit to the five."
+
+[[again]]
+of = "three-pigeons"
+enter = "There are four of them today. \"She's from the harbour,\" they say about the new one. \"Two and two,\" says the first. \"No, all four!\" say the other three."
+goal = "Two pigeons set off, and only when both have landed, the other two do. All four should fly at the same time. `both(...)` without an `.await` is a future for two of them, and you can give two of those to another `both`. `flock` adds up what all four bring along."
+start = '''
+async fn flock(n: [u32; 4]) -> u32 {
+    let ab = both(fly(n[0]), fly(n[1]));
+    let cd = both(fly(n[2]), fly(n[3]));
+    let (a, b) = ab.await;
+    let (c, d) = cd.await;
+    a + b + c + d
+}
+'''
+answer = '''
+async fn flock(n: [u32; 4]) -> u32 {
+    let ab = both(fly(n[0]), fly(n[1]));
+    let cd = both(fly(n[2]), fly(n[3]));
+    let ((a, b), (c, d)) =
+        both(ab, cd).await;
+    a + b + c + d
+}
+'''
+turns = [
+  { show = "2, 3, 4, 1", run = '{ let n = run(flock([2, 3, 4, 1])); format!("{n} crumbs, {} min", clock()) }' },
+  { show = "{5..7}, 6, 8, {5..7}", run = '{ let n = run(flock([{5..7}, 6, 8, {5..7}])); format!("{n} crumbs, {} min", clock()) }' },
+]
+hints = [
+  "`ab` and `cd` are futures already, and nobody has asked them yet. So wait for them together.",
+  "What comes out is a pair of pairs: `((a, b), (c, d))`",
+  "`let ((a, b), (c, d)) = both(ab, cd).await;`",
+]
+par = 91
+win = "All four land on your arm, one next to the other. The one from the harbour smells of fish. Nobody says anything about it."
+
+[[again]]
+of = "three-pigeons"
+enter = "One of them has a letter in its beak. \"Mmf,\" it says. \"She takes over from him,\" says the third one, \"and I've got nothing to do with it. I'm just flying.\""
+goal = "The first pigeon brings a letter halfway, and the second one takes it on from there. So `y` can only fly when `x` has landed. But `z` has nothing to do with that, and it could be in the air all the time. Put `x` and `y` into one future, with `async { ... }`, and wait for `both`: for that one, and for `z`."
+start = '''
+async fn flock(x: u32, y: u32, z: u32)
+    -> u32 {
+    let a = fly(x).await;
+    let b = fly(y).await;
+    a + b + fly(z).await
+}
+'''
+answer = '''
+async fn flock(x: u32, y: u32, z: u32)
+    -> u32 {
+    let letter = async {
+        fly(x).await + fly(y).await
+    };
+    let (ab, c) =
+        both(letter, fly(z)).await;
+    ab + c
+}
+'''
+turns = [
+  { show = "2, 3, 4", run = '{ let n = run(flock(2, 3, 4)); format!("{n} crumbs, {} min", clock()) }' },
+  { show = "3, 2, {8..20}", run = '{ let n = run(flock(3, 2, {8..20})); format!("{n} crumbs, {} min", clock()) }' },
+]
+hints = [
+  "In an `async` block, one line waits for the other, and nobody outside notices.",
+  "`let letter = async { fly(x).await + fly(y).await };`",
+  "And then `both(letter, fly(z)).await`. That gives you a pair with two numbers.",
+]
+par = 62
+win = "The letter's here. It says \"coo\". All three of them read it, and nod. The third one has flown past the roof four times by now."
+
+[[again]]
+of = "vending-machine"
+enter = "It has a new sign: \"Slow today.\" Under it, somebody has written: \"and yesterday\". \"Give me a bit more time each time,\" it asks. \"I get there in the end.\""
+goal = "`buy` presses the button up to 6 times, and gives back at which try the snack came, or 0 if it never did. At the first try, it waits for 1 minute at most. But then it should be more patient: twice as long each time, so 2 minutes, then 4, then 8. Right now it's always 1. You may add one line."
+given = '''
+use station::{clock, run, wait, within};
+async fn press(minutes: u32) {
+    wait(minutes).await;
+}
+'''
+start = '''
+async fn buy(minutes: u32) -> u32 {
+    let mut most = 1;
+    for tries in 1..=6 {
+        let snack = press(minutes);
+        let t = within(most, snack);
+        if t.await.is_some() {
+            return tries;
+        }
+    }
+    0
+}
+'''
+answer = '''
+async fn buy(minutes: u32) -> u32 {
+    let mut most = 1;
+    for tries in 1..=6 {
+        let snack = press(minutes);
+        let t = within(most, snack);
+        if t.await.is_some() {
+            return tries;
+        }
+        most *= 2;
+    }
+    0
+}
+'''
+edits = 1
+turns = [
+  { show = "buy(1)", run = '{ let n = run(buy(1)); format!("try {n}, {} min", clock()) }' },
+  { show = "buy({3..30})", run = '{ let n = run(buy({3..30})); format!("try {n}, {} min", clock()) }' },
+  { show = "buy(50)", run = '{ let n = run(buy(50)); format!("try {n}, {} min", clock()) }' },
+]
+hints = [
+  "The limit is in `most`, and it's already `mut`. Only nobody ever changes it.",
+  "It has to happen after a try that didn't work, so behind the `if`.",
+  "`most *= 2;`",
+]
+par = 63
+win = "Clonk. \"You see?\" it says. \"You only have to believe in me. For twice as long, each time.\" It's a waffle. It's from the spring."
+
+[[again]]
+of = "vending-machine"
+enter = "Your train leaves in ten minutes. The machine knows that. It looks at the clock, and at you, and turns its spiral by a quarter. \"Nearly,\" it says."
+goal = "In 10 minutes your train leaves, so `hurry` may only wait for the snack until then. If it comes in time, you give back `Ok` with the snack. If not, it's an `Err` with `the train's gone`. What `within` gives you is an `Option`, and there's a method that makes a `Result` out of that: `ok_or`."
+given = '''
+use station::{clock, run, wait, within};
+async fn buy(minutes: u32) -> String {
+    wait(minutes).await;
+    format!("crisps {minutes}")
+}
+'''
+start = '''
+async fn hurry(minutes: u32)
+    -> Result<String, &'static str>
+{
+    Ok(buy(minutes).await)
+}
+'''
+answer = '''
+async fn hurry(minutes: u32)
+    -> Result<String, &'static str>
+{
+    within(10, buy(minutes)).await
+        .ok_or("the train's gone")
+}
+'''
+turns = [
+  { show = "hurry(4)", run = '{ let s = run(hurry(4)); let s = s.unwrap_or_else(|e| format!("Err: {e}")); format!("{s}, {} min", clock()) }' },
+  { show = "hurry({11..60})", run = '{ let s = run(hurry({11..60})); let s = s.unwrap_or_else(|e| format!("Err: {e}")); format!("{s}, {} min", clock()) }' },
+  { show = "hurry(10)", run = '{ let s = run(hurry(10)); let s = s.unwrap_or_else(|e| format!("Err: {e}")); format!("{s}, {} min", clock()) }' },
+]
+hints = [
+  "First the limit: `within(10, buy(minutes)).await`. That's an `Option<String>`.",
+  "`ok_or(...)` turns `Some(x)` into `Ok(x)`, and `None` into an `Err` with whatever you put in the brackets.",
+  "`within(10, buy(minutes)).await.ok_or(\"the train's gone\")`",
+]
+par = 35
+win = "Clonk, and you run. The doors close behind you. Through the window you see it wave with a bag of crisps. It has got a second one for itself."
+
+[[again]]
+of = "loudspeaker"
+enter = "\"The krrrk is not krrrk today. I repeat: krrrk.\" People look at each other. Somebody starts to cry. \"What did I say?\" it asks you."
+goal = "Not every train that's ready really goes: in the `Ready` there's a `Result` now. `Ready(Ok(n))` becomes `on platform n`, with the right number, and `Pending` becomes `please wait`. Those two are done. But there's a third case, and Rust won't let you forget it: for a train with an `Err` in it, say `cancelled`."
+start = '''
+fn say(answer: Poll<Result<u32, ()>>)
+    -> String
+{
+    match answer {
+        Poll::Ready(Ok(n)) => {
+            format!("on platform {n}")
+        }
+        Poll::Pending => {
+            "please wait".into()
+        }
+    }
+}
+'''
+answer = '''
+fn say(answer: Poll<Result<u32, ()>>)
+    -> String
+{
+    match answer {
+        Poll::Ready(Ok(n)) => {
+            format!("on platform {n}")
+        }
+        Poll::Ready(Err(_)) => {
+            "cancelled".into()
+        }
+        Poll::Pending => {
+            "please wait".into()
+        }
+    }
+}
+'''
+error = "E0004"
+turns = [
+  { show = "Ready(Ok({1..12}))", run = "say(Poll::Ready(Ok({1..12})))" },
+  { show = "Ready(Err(()))", run = "say(Poll::Ready(Err(())))" },
+  { show = "Pending", run = "say(Poll::Pending)" },
+]
+hints = [
+  "Rust even tells you what's missing: `pattern Poll::Ready(Err(_)) not covered`.",
+  "So it's one more arm: `Poll::Ready(Err(_)) => ...`",
+  "`Poll::Ready(Err(_)) => { \"cancelled\".into() }`",
+]
+par = 68
+win = "\"The train to the mountains is cancelled,\" it says, loud and clear. Everybody sighs. \"But they understood me!\" it whispers to you."
+
+[[again]]
+of = "loudspeaker"
+enter = "\"Krrrk trains are krrrk,\" it says. \"How many?\" somebody calls. \"KRRRK!\" it says, as loud as it can. That was meant to be a number."
+goal = "`waiting` says how many of the trains aren't there yet. In the list there's one answer for each train, `Ready` or `Pending`. Right now it counts all of them. A `Poll` can tell you with `is_ready()` and `is_pending()` which of the two it is."
+start = '''
+fn waiting(trains: &[Poll<u32>]) -> usize {
+    trains.iter().count()
+}
+'''
+answer = '''
+fn waiting(trains: &[Poll<u32>]) -> usize {
+    trains.iter()
+        .filter(|t| t.is_pending())
+        .count()
+}
+'''
+turns = [
+  { show = "Ready(3), Pending, Pending", run = "waiting(&[Poll::Ready(3), Poll::Pending, Poll::Pending])" },
+  { show = "{2..9} times Pending", run = "waiting(&vec![Poll::Pending; {2..9}])" },
+  { show = "Ready(1), Ready(2)", run = "waiting(&[Poll::Ready(1), Poll::Ready(2)])" },
+]
+hints = [
+  "Between `iter()` and `count()` there's room for a `filter`.",
+  "The filter keeps everything for which you say `true`: `|t| t.is_pending()`",
+  "`trains.iter().filter(|t| t.is_pending()).count()`",
+]
+par = 38
+win = "\"TWO,\" it says. The whole station has understood it. A child claps. It says it once more, only for the child."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[again]]
+of = "delay-door"
+enter = "\"You have to change trains,\" it says. \"Everybody has to change. That's where I come in.\" It smiles with its whole front. It has very many buffers."
+goal = "Every passenger takes two trains, one after the other: `(4, 9)` needs 4 minutes, and then 9 more. `late` counts who isn't there by minute 15. Right now each passenger only sets off when the one before has arrived. Let all of them travel at the same time, give each whole trip 15 minutes, and count the `None`s."
+given = '''
+use station::*;
+async fn ride(minutes: u32) {
+    wait(minutes).await;
+}
+'''
+start = '''
+async fn late(trips: Vec<(u32, u32)>)
+    -> usize
+{
+    let mut late = 0;
+    for (a, b) in trips {
+        ride(a).await;
+        ride(b).await;
+        if a + b > 15 { late += 1; }
+    }
+    late
+}
+'''
+answer = '''
+async fn trip(a: u32, b: u32) {
+    ride(a).await;
+    ride(b).await;
+}
+
+async fn late(trips: Vec<(u32, u32)>)
+    -> usize
+{
+    let mut jobs = Vec::new();
+    for (a, b) in trips {
+        jobs.push(within(15, trip(a, b)));
+    }
+    let came = all(jobs).await;
+    came.iter()
+        .filter(|c| c.is_none())
+        .count()
+}
+'''
+turns = [
+  { show = "(4, 9), (8, 8), (2, 3)", run = '{ let n = run(late(vec![(4, 9), (8, 8), (2, 3)])); format!("{n} late, {} min", clock()) }' },
+  { show = "({9..12}, 7), (1, {15..60})", run = '{ let n = run(late(vec![({9..12}, 7), (1, {15..60})])); format!("{n} late, {} min", clock()) }' },
+  { show = "(3, {4..9})", run = '{ let n = run(late(vec![(3, {4..9})])); format!("{n} late, {} min", clock()) }' },
+]
+hints = [
+  "First make one future out of the two trains: an `async fn trip(a: u32, b: u32)` that waits for one `ride` and then for the other.",
+  "Then a list with a `within(15, trip(a, b))` for each passenger, without an `.await`, and the whole list goes to `all`.",
+  "In the end: `all(jobs).await.iter().filter(|c| c.is_none()).count()`",
+]
+par = 115
+win = "\"They've all changed,\" says the Delay, \"and hardly anybody was late.\" It's a bit hurt. Then it takes a run-up. You could go and have a coffee."
+
+[[again]]
+of = "delay-door"
+enter = "\"Nobody's coming,\" it says. \"I've seen to that.\" Far away, somebody whistles. And then somebody else. It pulls its head in a little."
+goal = "For each train there's a pair: how many minutes it needs, and how many people are in it. `crowd` says how many people get here by minute 15. Right now it waits for all the trains, one after the other, however long that takes. Ask all of them at the same time, each one `within` 15 minutes, and add up what came."
+given = '''
+use station::*;
+async fn train(m: u32, p: u32) -> u32 {
+    wait(m).await;
+    p
+}
+'''
+start = '''
+async fn crowd(trains: Vec<(u32, u32)>)
+    -> u32
+{
+    let mut sum = 0;
+    for (m, people) in trains {
+        sum += train(m, people).await;
+    }
+    sum
+}
+'''
+answer = '''
+async fn crowd(trains: Vec<(u32, u32)>)
+    -> u32
+{
+    let mut jobs = Vec::new();
+    for (m, people) in trains {
+        let t = train(m, people);
+        jobs.push(within(15, t));
+    }
+    all(jobs).await.iter().flatten().sum()
+}
+'''
+turns = [
+  { show = "(4, 30), (20, 9), (9, 5)", run = '{ let n = run(crowd(vec![(4, 30), (20, 9), (9, 5)])); format!("{n} people, {} min", clock()) }' },
+  { show = "(15, {10..90}), ({16..60}, 8)", run = '{ let n = run(crowd(vec![(15, {10..90}), ({16..60}, 8)])); format!("{n} people, {} min", clock()) }' },
+  { show = "(3, 7), (5, 1)", run = '{ let n = run(crowd(vec![(3, 7), (5, 1)])); format!("{n} people, {} min", clock()) }' },
+]
+hints = [
+  "The list first: `jobs.push(within(15, train(m, people)));`, without an `.await`.",
+  "`all(jobs).await` gives you a list of `Option`s: `Some(people)` for each train that came, and `None` for the others.",
+  "`flatten()` throws out the `None`s, and takes the others out of their `Some`: `.iter().flatten().sum()`",
+]
+par = 79
+win = "The platform is full, and all of them want to see the Delay. It has never had visitors. It takes a run-up, but only a small one, so that nobody has to step back."
+
+[[again]]
+of = "delay"
+enter = "\"You've got help?\" it asks, and it looks along the platform. Whistles, from everywhere. \"That's a lot of trains,\" it says, and it gets a bit slower."
+goal = """
+Each round there's a whole list of `trains`, sometimes many and sometimes none. Each of them is a future for a number of
+pillows, and some never come. In minute 10 the Delay rolls by, and you throw all the pillows that have arrived by then. Give
+back how many that are. If the number is wrong, or if you're late, it rolls over your foot. You have 10 health, it has 60, and
+there are 10 rounds.
+"""
+given = '''
+use station::{all, within};
+use std::pin::Pin;
+type Train =
+    Pin<Box<dyn Future<Output = i32>>>;
+'''
+start = '''
+async fn turn(trains: Vec<Train>) -> i32 {
+    let mut sum = 0;
+    for train in trains {
+        sum += train.await;
+    }
+    sum
+}
+'''
+answer = '''
+async fn turn(trains: Vec<Train>) -> i32 {
+    let mut jobs = Vec::new();
+    for train in trains {
+        jobs.push(within(10, train));
+    }
+    all(jobs).await.iter().flatten().sum()
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut delay) = (10, 60);
+    begin(me, delay);
+    // For each round: pillows, and when they come. 500 means never.
+    let mut rounds: Vec<Vec<(i32, u32)>> = vec![
+        vec![(4, {2..4}), (2, {5..9}), (5, {11..40})], vec![(3, 500), (3, {4..9})],
+        vec![(2, {1..4}), (2, 4), (2, 6), (2, {5..9})], vec![(6, 10), (4, 11)], vec![],
+        vec![(5, 500)], vec![(3, 7), (3, {6..9}), (3, 7)], vec![(8, {3..9}), (1, {20..60}), (2, 10)],
+        vec![(7, {1..5}), (4, 9)], vec![(1, 2), (6, 10)],
+    ];
+    rounds.rotate_left({0..9});
+    for (i, trains) in rounds.into_iter().enumerate() {
+        stage::looks("delay");
+        round(format!("Round {}. {}", i + 1, match trains.len() { 0 => "It's quiet. Not a single whistle.".into(), 1 => "One whistle.".into(), n => format!("{n} whistles, all at once.") }));
+        let there: i32 = trains.iter().filter(|t| t.1 <= 10).map(|t| t.0).sum();
+        let when: Vec<String> = trains.iter().map(|t| if t.1 >= 500 { "never".into() } else { t.1.to_string() }).collect();
+        let list = trains.into_iter().map(|(pillows, minute)| -> Train { Box::pin(async move { station::wait(minute).await; pillows }) }).collect();
+        let got = station::run(turn(list));
+        let minute = station::clock();
+        called("turn(trains)", format!("{got}, minute {minute}"));
+        if minute > 10 {
+            stage::looks("delay-rolls");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("When the trains came: {}. You were still waiting in minute 10, and it rolled over your foot. Slowly.", when.join(", ")));
+        } else if got != there {
+            stage::looks("delay-rolls");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("When the trains came: {}. So there were {there} pillows, and not {got}. It rolls over your foot while you count.", when.join(", ")));
+        } else if there == 0 {
+            say("No pillows this time. You wave at the Delay. It waves back, and forgets to roll over your foot.");
+        } else {
+            delay -= there;
+            throw_at_foe("pillow", there, delay.max(0), format!("{there} pillows, all at once. It's getting slower, if that's possible."));
+        }
+        if delay <= 0 {
+            win("It lies under 60 pillows, and only its feelers stick out. \"All of them on time,\" it says. \"I didn't know that there's such a thing.\" It sounds happy.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You sit on the bench and hold your foot. It still had {delay} health."));
+            return;
+        }
+    }
+    lose(format!("It's morning, and it has gone by. Half of it, at least. It still had {delay} health."));
+}
+'''
+hints = [
+  "Make a new list, with a `within(10, train)` for each train. That's what you give to `all`.",
+  "What comes out is a list of `Option`s. A train that didn't come in time is a `None`.",
+  "`all(jobs).await.iter().flatten().sum()`",
+]
+par = 61
+win = "It lies under 60 pillows, and only its feelers stick out. \"All of them on time,\" it says. \"I didn't know that there's such a thing.\" It sounds happy."
+
+[[again]]
+of = "delay"
+enter = "\"I'll tell you when I come,\" it offers. \"That's fair, isn't it?\" It has a little sign with a number on it. It changes the number while you look."
+goal = """
+This time the Delay is honest: `sign` is a future for the number of minutes that you have left. Wait for it first. Then you have
+that many minutes for both trains, `l` and `r`. Right now it's always 10. Give back how many pillows have arrived by then. If the
+number is wrong, or if you're late, it rolls over your foot. You have 10 health, it has 60, and there are 9 rounds.
+"""
+given = '''
+use station::{both, within};
+use std::pin::Pin;
+type Soon<T> =
+    Pin<Box<dyn Future<Output = T>>>;
+'''
+start = '''
+async fn turn(
+    sign: Soon<u32>,
+    l: Soon<i32>,
+    r: Soon<i32>,
+) -> i32 {
+    let (a, b) = both(
+        within(10, l),
+        within(10, r),
+    )
+    .await;
+    a.unwrap_or(0) + b.unwrap_or(0)
+}
+'''
+answer = '''
+async fn turn(
+    sign: Soon<u32>,
+    l: Soon<i32>,
+    r: Soon<i32>,
+) -> i32 {
+    let left = sign.await;
+    let (a, b) = both(
+        within(left, l),
+        within(left, r),
+    )
+    .await;
+    a.unwrap_or(0) + b.unwrap_or(0)
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut delay) = (10, 60);
+    begin(me, delay);
+    // When the sign is up, how many minutes it says, and then for each train: pillows, and how long it takes.
+    let mut rounds: Vec<(u32, u32, (i32, u32), (i32, u32))> = vec![
+        (1, 5, (4, {1..4}), (3, 5)), (3, 12, (5, 11), (2, 12)), (2, 2, (6, 1), (6, {3..9})),
+        (2, 8, (4, 9), (5, 8)), (4, 15, (5, {11..15}), (4, 13)), (1, 3, (3, {4..9}), (5, 500)),
+        (2, 20, (6, {12..19}), (5, 12)), (5, 6, (7, 6), (3, 7)), (1, 11, (4, 10), (4, 11)),
+    ];
+    rounds.rotate_left({0..8});
+    for (i, (up, left, (one, first), (two, second))) in rounds.into_iter().enumerate() {
+        let train = |pillows: i32, minutes: u32| -> Soon<i32> { Box::pin(async move { station::wait(minutes).await; pillows }) };
+        stage::looks("delay");
+        round(format!("Round {}. It holds up its sign: {left} minutes.", i + 1));
+        let sign: Soon<u32> = Box::pin(async move { station::wait(up).await; left });
+        let got = station::run(turn(sign, train(one, first), train(two, second)));
+        let minute = station::clock();
+        called("turn(sign, l, r)", format!("{got}, minute {minute}"));
+        let there = if first <= left { one } else { 0 } + if second <= left { two } else { 0 };
+        if minute > up + left {
+            stage::looks("delay-rolls");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("It was there in minute {}, as it had said. You were still waiting, and it rolled over your foot. Slowly.", up + left));
+        } else if got != there {
+            stage::looks("delay-rolls");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("In {left} minutes, {there} pillows can get here, and not {got}. It rolls over your foot while you count."));
+        } else if there == 0 {
+            say("No train, no pillows. You wave at the Delay. It waves back with its sign, and forgets to roll over your foot.");
+        } else {
+            delay -= there;
+            throw_at_foe("pillow", there, delay.max(0), format!("{there} pillows, right on the sign. It's getting slower, if that's possible."));
+        }
+        if delay <= 0 {
+            win("It lies on its side, and holds up its sign. There's a 0 on it. \"Now,\" it says. \"I'm here now.\" It's the first time that it has ever said that.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You sit on the bench and hold your foot. It still had {delay} health."));
+            return;
+        }
+    }
+    lose(format!("It's morning, and it has gone by. Half of it, at least. It still had {delay} health."));
+}
+'''
+hints = [
+  "`sign` is a future, so you get the number out of it with an `.await`.",
+  "`let left = sign.await;`, at the very top of the function. Everything else comes after that.",
+  "Then it's `within(left, l)` and `within(left, r)`.",
+]
+par = 75
+win = "It lies on its side, and holds up its sign. There's a 0 on it. \"Now,\" it says. \"I'm here now.\" It's the first time that it has ever said that."
