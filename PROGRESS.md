@@ -532,7 +532,7 @@ The ones that were still missing are in now.
 - `cargo run --example turns 9` lists what the second and third problems of a floor print, and how long that is. If a call and its result
   are longer than about 27 letters together, the smallest window cuts them off in the list.
 - `cargo run --example cross 8 9 10` tries the answer to each problem on the other two of the same monster. On these floors, none of them wins.
-  On older floors, an answer to a later problem of the Flincher, the Goose and the Golem With the Notes also wins the first one.
+  On older floors, an answer to a later problem of the Flincher, the Golden Goose and the Golem Who Can Read also wins the first one.
 - The three bosses have new fights for it, and `tests/content.rs` has lazy answers for each of them. None of those wins.
 
 ## The plan
