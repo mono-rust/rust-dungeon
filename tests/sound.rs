@@ -241,7 +241,7 @@ fn f5_turns_off_the_music_alone() {
 /// More than a minute of music for every place there is: never silent, never too loud, and no bar comes late.
 #[test]
 fn the_music_never_stops_by_itself() {
-    let tunes = [Tune::Title, Tune::Fire, Tune::Floor(1), Tune::Floor(2), Tune::Floor(3), Tune::Floor(4), Tune::Floor(5), Tune::Floor(6), Tune::Fight(2), Tune::Boss(1)];
+    let tunes = [Tune::Title, Tune::Fire, Tune::End, Tune::Floor(1), Tune::Floor(2), Tune::Floor(3), Tune::Floor(4), Tune::Floor(5), Tune::Floor(6), Tune::Fight(2), Tune::Boss(1)];
     std::thread::scope(|scope| {
         for tune in tunes {
             scope.spawn(move || {

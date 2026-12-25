@@ -126,6 +126,14 @@ impl Sprite {
         self.pixels[y as usize * self.width + x as usize]
     }
 
+    /// Where the smoke comes out: the middle of its highest row of dots, counted from the middle of the picture.
+    pub fn chimney(&self) -> f32 {
+        let row = |y: i32| (0..self.width as i32).filter(|x| self.at(*x, y).is_some()).collect::<Vec<_>>();
+        let top = (0..self.height as i32).map(row).find(|dots| !dots.is_empty()).unwrap_or_default();
+        let sum: i32 = top.iter().sum();
+        if top.is_empty() { 0.0 } else { sum as f32 / top.len() as f32 + 0.5 - self.width as f32 * 0.5 }
+    }
+
     /// How many rows of letters the sprite needs.
     pub fn rows(&self) -> u16 {
         self.height.div_ceil(2) as u16

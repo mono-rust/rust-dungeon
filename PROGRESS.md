@@ -474,6 +474,13 @@ them are mended:
 - **The mill:** loud fights shake spools off their rails, and they roll away with a thread behind them. There's fluff in the air, and
   its monsters shut their eyes when they blink and give up in their own ways.
 
+## Polish: the night train (25 December 2026)
+
+- **The boss of floor ten arrives on rails:** you hear it before you see it, its lamp comes first, then sparks, brakes and steam.
+  It puffs while you fight, a bit less after every blow. When it's beaten it whistles and leaves. Late, of course.
+- **The end has a tune of its own:** the melody of the first screen, slower, and in major.
+- Everybody at the station sounds like what they are, and gives up in their own way.
+
 ## The plan
 
 | Floor | About | Where it stands |

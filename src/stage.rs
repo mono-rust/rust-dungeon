@@ -138,8 +138,11 @@ pub struct FoeActor {
     voice: String,
     pub health: f32,
     pub shown: f32,
-    /// Width of its picture, in pixels before it's made bigger.
+    /// Width and height of its picture, in pixels before it's made bigger.
     wide: f32,
+    tall: f32,
+    /// Where smoke comes out of it, from its middle. Only few need that.
+    chimney: f32,
 }
 
 struct Spark {
@@ -843,7 +846,18 @@ impl Stage {
         let ending = endings::ending(&foe.voice);
         let before = foe.crumble;
         foe.crumble = (foe.crumble + dt / endings::seconds(ending)).min(1.0);
-        let now = foe.crumble;
+        let (now, wide) = (foe.crumble, foe.wide);
+        if ending == Ending::Departs && (before * 14.0) as i32 != (now * 14.0) as i32 {
+            // One cloud for every stroke, from wherever it is by now.
+            let (scale, home) = (self.size.2, self.foe_home(i));
+            let near = self.hero_home() + (5.0 + wide * 0.4) * scale;
+            let x = home + (near - home) * endings::going(ending, now).0.way;
+            let top = self.ground() - self.foes[i].tall * scale;
+            if self.foes[i].voice == "delay" {
+                self.dust.puff((x + self.foes[i].chimney * scale, top), 3, (226, 226, 236), scale);
+            }
+            self.dust.puff((x + wide * 0.3 * scale, self.ground()), 2, (200, 204, 218), scale);
+        }
         if ending == Ending::Topples && endings::bang(ending).is_some_and(|at| before < at && now >= at) {
             // Something this stiff makes the ground shake.
             let (x, scale) = (self.foe_home(i), self.size.2);
@@ -854,8 +868,23 @@ impl Stage {
         }
     }
 
+    /// Some of them run on steam. It gets less with every blow, until there's hardly any left.
+    fn tick_steam(&mut self, i: usize, dt: f32) {
+        let foe = &self.foes[i];
+        if foe.voice != "delay" || foe.crumble > 0.0 || foe.leap.is_some() {
+            return;
+        }
+        let wait = 0.5 + (1.0 - foe.shown) * 1.1;
+        if (self.clock / wait) as i32 != ((self.clock - dt) / wait) as i32 {
+            let scale = self.size.2;
+            let at = (self.foe_home(i) + foe.chimney * scale, self.ground() - foe.tall * scale);
+            self.dust.puff(at, 2, (214, 216, 230), scale);
+        }
+    }
+
     fn tick_foe(&mut self, i: usize, dt: f32) {
         self.tick_ending(i, dt);
+        self.tick_steam(i, dt);
         let foe = &mut self.foes[i];
         foe.flash = (foe.flash - dt * 4.5).max(0.0);
         foe.push *= 1.0 - (dt * 8.0).min(1.0);
@@ -1022,7 +1051,7 @@ impl Stage {
     pub fn draw(&mut self, sprites: &HashMap<String, Sprite>, buf: &mut Buffer, area: Rect, top: u16) {
         let mut canvas = Canvas::new(area);
         for foe in &mut self.foes {
-            foe.wide = sprites.get(&foe.sprite).map_or(16.0, |s| s.width as f32);
+            (foe.wide, foe.tall, foe.chimney) = sprites.get(&foe.sprite).map_or((16.0, 16.0, 0.0), |s| (s.width as f32, s.height as f32, s.chimney()));
         }
         let tallest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.height).max().unwrap_or(16).max(16) as f32;
         let widest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.width).max().unwrap_or(16) as f32;
@@ -1795,7 +1824,7 @@ impl Stage {
 
 impl FoeActor {
     fn new(sprite: &str) -> Self {
-        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, above: false, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, above: false, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0, tall: 16.0, chimney: 0.0 }
     }
 }
 
@@ -1851,6 +1880,23 @@ mod tests {
         assert_eq!(stage.foes[0].health, 0.4);
         wait(&mut stage, 1.0);
         assert_eq!(stage.hero.health, 0.5);
+    }
+
+    #[test]
+    fn a_train_runs_out_of_steam() {
+        let clouds = |left: f32| {
+            let mut stage = Stage::new(Look::plain("head-her"), &["delay"]);
+            (stage.foes[0].health, stage.foes[0].shown) = (left, left);
+            let mut count = 0;
+            for _ in 0..200 {
+                let before = stage.dust.clouds();
+                stage.tick(0.03);
+                count += usize::from(stage.dust.clouds() > before);
+            }
+            count
+        };
+        let (fresh, tired) = (clouds(1.0), clouds(0.1));
+        assert!(fresh > tired && tired > 0, "{fresh} and {tired}");
     }
 
     #[test]

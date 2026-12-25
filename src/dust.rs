@@ -56,6 +56,11 @@ impl Dust {
         (self.dice >> 12) as f32 / (1 << 20) as f32
     }
 
+    #[cfg(test)]
+    pub fn clouds(&self) -> usize {
+        self.puffs.len()
+    }
+
     /// Smoke, `count` clouds of it, that goes to both sides. `scale` is the size of one pixel.
     pub fn puff(&mut self, at: (f32, f32), count: usize, color: Rgb, scale: f32) {
         for i in 0..count {

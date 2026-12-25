@@ -59,7 +59,7 @@ now, and which colour it has: white at first, then yellow, orange, red, and in t
 ![Some of the ways to give up](images/endings.png)
 
 A slime melts, a fridge falls over, a star spins until it bursts, and Nope waves a white flag and leaves. `src/endings.rs` has
-eight such endings. Each is a `match` arm that turns a moment, from 0 to 1, into a `Pose`, just like the attacks above. This is
+eight such endings, and a ninth for those on rails. Each is a `match` arm that turns a moment, from 0 to 1, into a `Pose`, just like the attacks above. This is
 all there is to a balloon that somebody let go of:
 
 ```rust
