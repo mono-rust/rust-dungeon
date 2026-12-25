@@ -3022,7 +3022,7 @@ role = "forge"
 name = "Station cap"
 sprite = "anvil"
 enter = "The forge has got a needle, some red cloth, and a very big book about sewing. It holds the book the wrong way round."
-goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top in `a` minutes and the brim in `b`, and gives back two numbers: all the stitches, and how late it is then. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
+goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top in `a` minutes and the brim in `b`, and gives back two numbers: all the stitches, and the minute when it's done. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
 given = '''
 use station::{both, clock, wait};
 async fn sew(minutes: u32) -> u32 {
@@ -3073,7 +3073,7 @@ role = "forge"
 name = "Signal flag"
 sprite = "anvil"
 enter = "Before it's a flag, somebody has to try it out: stand on the platform, wave, and count who waves back."
-goal = "`train(t)` is a future that's done when a train comes by, after `t` minutes. `waves` waits for one train after the other, and counts them. But your arm gets tired: wait for each of them for no longer than 5 minutes. Whoever doesn't come by then doesn't count, and then it's the next one's turn. After each answer you also see how late it is."
+goal = "`train(t)` is a future that's done when a train comes by, after `t` minutes. `waves` waits for one train after the other, and counts them. But your arm gets tired: wait for each of them for no longer than 5 minutes. Whoever doesn't come by then doesn't count, and then it's the next one's turn. After each answer you also see which minute it is."
 given = '''
 use station::{clock, run, wait, within};
 async fn train(t: u32) {

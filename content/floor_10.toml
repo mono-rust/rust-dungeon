@@ -20,7 +20,7 @@ ending = [
   "You swap: your notebook, their diary. For a while, nobody says anything. \"You've got things in here that I never understood,\" says Wren. Lint flies round the lamp and is so proud that it forgets to say so.",
   "And then it comes in, forty years late and exactly on time. Everybody has come to see it, even those who can't walk. Now Lint remembers its line. \"All aboard!\" it shouts. It has practised for that all its life.",
   "You sit by the window. \"So what do we do up there?\" asks Wren. You think of something that you'd like to build, something small, in Rust. \"That,\" says Wren. \"Let's do that.\"",
-  "The dungeon stays open. Your friends are still down there, with new problems every time, and the night train goes whenever you like. Thank you for playing.",
+  "The dungeon stays open. Your friends are still down there, most of them with another problem for you. And the night train goes whenever you like. Thank you for playing.",
 ]
 ranks = [
   { name = "Patient Traveller", says = "\"You wait better than anybody I know,\" says Lint. \"You do something else meanwhile, and it doesn't count as waiting any more.\"" },
@@ -103,7 +103,7 @@ prints = "still here\nall aboard\n42 miles"
 
 [[lesson.beat]]
 kind = "point"
-say = "Rust refuses this one. In which line does somebody take the ticket for the journey?"
+say = "Rust refuses this one. In which line does somebody calculate with a ticket, as if it were a number?"
 code = '''
 async fn miles() -> u32 {
     42
@@ -205,7 +205,7 @@ art = '''
 
 [[lesson.beat]]
 kind = "guess"
-say = "`wait(3)` is a future that's done after 3 minutes, and `clock()` says how late it is. What comes out?"
+say = "`wait(3)` is a future that's done after 3 minutes, and `clock()` says which minute it is. What comes out?"
 code = '''
 use station::{clock, run, wait};
 
@@ -357,7 +357,7 @@ art = '''
 
 [[lesson.beat]]
 kind = "guess"
-say = "With threads this was the right way: first start both, then wait for both. How late is it at the end here?"
+say = "With threads this was the right way: first start both, then wait for both. Which minute is it at the end here?"
 code = '''
 use station::{clock, run, wait};
 
@@ -1209,7 +1209,7 @@ after = "both"
 name = "The Baggage Carousel"
 sprite = "carousel"
 enter = "It has been going round since yesterday with the same three suitcases, and it's getting dizzy. \"Whose are they?\" it asks, each time it comes past."
-goal = "`weigh` says how heavy all the `bags` are together. `fetch(bag)` is a future: it brings one bag and gives you its weight, and that takes a while. At the moment one bag only comes when the last one's here. Make a list with a ticket for each bag, and give the whole list to `all`. It gives you a list with all the weights."
+goal = "`weigh` says how heavy all the `bags` are together. `fetch(bag)` is a future: it brings one bag and gives you its weight, and that takes a while. At the moment, each bag only sets off when the one before it is here. Make a list with a ticket for each bag, and give the whole list to `all`. It gives you a list with all the weights."
 given = '''
 use station::{all, clock, run, wait};
 async fn fetch(bag: u32) -> u32 {
@@ -1579,7 +1579,7 @@ role = "boss"
 name = "The Delay"
 sprite = "delay"
 enter = "It's a train, and it's a snail. Behind the windows in its shell there's light, and it moves about an inch while you look at it. \"I'll be there any moment now,\" it says."
-goal = "It wants to know how late everybody else is. `late` counts how many of the `trains` come after minute 15. Each number says how many minutes that train needs. But by then you've been standing here for hours! Ask all of them at the same time, each one `within` 15 minutes, and count the `None`s. Then it's never later than minute 15."
+goal = "It wants to know how late everybody else is. `late` counts how many of the `trains` come after minute 15. Each number says how many minutes that train needs. Right now it waits for one train after the other, and you'd stand here for hours! Ask all of them at the same time, each one `within` 15 minutes, and count the `None`s. Then it's never later than minute 15."
 given = '''
 use station::*;
 async fn train(minutes: u32) {
