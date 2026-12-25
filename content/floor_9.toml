@@ -469,7 +469,7 @@ words = [
   ["tx, rx", "the two ends: `tx` to send, `rx` to receive"],
 ]
 docs = [
-  { title = "The Rust Book: Using Message Passing to Transfer Data Between Threads", page = "book/ch16-02-message-passing.html" },
+  { title = "The Rust Book: Transfer Data Between Threads with Message Passing", page = "book/ch16-02-message-passing.html" },
   { title = "The standard library: std::sync::mpsc", page = "std/sync/mpsc/index.html" },
 ]
 
@@ -629,7 +629,7 @@ words = [
   ["guard", "what `lock()` gives you: as long as you have it, the thing is yours. When it's dropped, the lock is open again"],
 ]
 docs = [
-  { title = "The Rust Book: Using Mutexes to Allow Access to Data from One Thread at a Time", page = "book/ch16-03-shared-state.html" },
+  { title = "The Rust Book: Controlling Access with Mutexes", page = "book/ch16-03-shared-state.html" },
   { title = "The standard library: Mutex", page = "std/sync/struct.Mutex.html" },
 ]
 

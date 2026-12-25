@@ -417,7 +417,7 @@ const KINDS: &[Kind] = &[
         plans: &[Plan::Hit(2), Plan::Rest, Plan::Hit(0), Plan::Guard(6)],
         traits: Traits { turns_over: true, ..PLAIN },
         shards: 3,
-        hello: "After every third turn it flips, and has as much health as it had lost.",
+        hello: "It flips every third turn, and has the health it had lost, or a quarter.",
     },
 ];
 

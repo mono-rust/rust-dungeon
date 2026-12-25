@@ -175,7 +175,7 @@ fn every_answer_wins_and_keeps_the_rules() {
             prepared.turns.extend((1..4).flat_map(|seed| Prepared::new(fight, &mut Rng::new(seed)).turns));
         }
         let verdict = shop.judge(&prepared.job(&fight.answer, &[]));
-        if let Some(rule) = prepared.broken_rule(&fight.answer) {
+        if let Some(rule) = prepared.broken_rule(&fight.answer).or_else(|| prepared.won_without(&fight.answer)) {
             return Err(format!("{} {}: the answer breaks a rule: {rule}", fight.id, fight.number));
         }
         match &verdict {

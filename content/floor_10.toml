@@ -478,7 +478,7 @@ words = [
   ["to cancel", "to drop a future before it's done. Whatever comes after its last `.await` never happens"],
 ]
 docs = [
-  { title = "The Rust Book: Racing Our Own Futures", page = "book/ch17-03-more-futures.html" },
+  { title = "The Rust Book: Working With Any Number of Futures", page = "book/ch17-03-more-futures.html" },
   { title = "The standard library: Option", page = "std/option/enum.Option.html" },
 ]
 
@@ -783,7 +783,7 @@ words = [
   ["pin", "to nail something down in memory. A future that's been asked once may not be moved any more"],
 ]
 docs = [
-  { title = "The Rust Book: Pin and Unpin", page = "book/ch17-05-traits-for-async.html" },
+  { title = "The Rust Book: The Pin Type and the Unpin Trait", page = "book/ch17-05-traits-for-async.html" },
   { title = "The standard library: the macro pin!", page = "std/pin/macro.pin.html" },
   { title = "The standard library: Waker", page = "std/task/struct.Waker.html" },
 ]
@@ -975,7 +975,7 @@ sprite = "sleepyhead"
 enter = "It has a suitcase for a pillow, and a mask over its eyes. \"I'm not asleep,\" it says. \"I'm Pending.\""
 goal = "`trip` should give back how many stops it is there and back, all in all. `ride` is an `async fn`: you call it, and you get a future for the number, and not the number. You can't add up two futures. Wait for both of them, and then add."
 given = '''
-use station::{clock, run, wait};
+use station::{run, wait};
 async fn ride(stops: u32) -> u32 {
     wait(stops * 2).await;
     stops
@@ -994,7 +994,7 @@ async fn trip(a: u32, b: u32) -> u32 {
 error = "E0369"
 turns = [
   { show = "trip(3, 4)", run = "run(trip(3, 4))" },
-  { show = "trip({5..9}, 1)", run = '{ let n = run(trip({5..9}, 1)); format!("{n} stops, {} min", clock()) }' },
+  { show = "trip({5..19}, 1)", run = "run(trip({5..19}, 1))" },
 ]
 hints = [
   "`ride(a)` is a ticket. What turns it into a number is on the platform sign behind you: `.await`",
@@ -1035,7 +1035,7 @@ async fn load(a: u32, b: u32) -> u32 {
 '''
 turns = [
   { show = "load(2, 5)", run = '{ let n = run(load(2, 5)); format!("{n} bags, {} min", clock()) }' },
-  { show = "load({4..9}, {1..3})", run = '{ let n = run(load({4..9}, {1..3})); format!("{n} bags, {} min", clock()) }' },
+  { show = "load({4..6}, {1..3})", run = '{ let n = run(load({4..6}, {1..3})); format!("{n} bags, {} min", clock()) }' },
 ]
 hints = [
   "`both` takes two tickets and gives you one for the two of them.",
@@ -1052,12 +1052,12 @@ lesson = "within"
 name = "The Night Bus"
 sprite = "night-bus"
 enter = "It isn't there. You wait. It still isn't there. Then it's suddenly there, and it looks as if it had never been late in its whole life."
-goal = "`home` says how you get home. `bus(after)` is a future: the bus comes `after` so many minutes, and then it says `on the bus`. At the moment you wait for it, however long that takes. But nobody should wait for longer than 10 minutes. After that, the answer is `on foot`."
+goal = "`home` says how you get home. `bus(after)` is a future: the bus comes `after` so many minutes, and then it says `by bus`. At the moment you wait for it, however long that takes. But nobody should wait for longer than 10 minutes. After that, the answer is `on foot`."
 given = '''
 use station::{clock, run, wait, within};
 async fn bus(after: u32) -> &'static str {
     wait(after).await;
-    "on the bus"
+    "by bus"
 }
 '''
 start = '''
@@ -1072,9 +1072,9 @@ async fn home(after: u32) -> &'static str {
 }
 '''
 turns = [
-  { show = "it comes after 4", run = '{ let s = run(home(4)); format!("{s}, {} min", clock()) }' },
-  { show = "it comes after {11..60}", run = '{ let s = run(home({11..60})); format!("{s}, {} min", clock()) }' },
-  { show = "it comes after 10", run = '{ let s = run(home(10)); format!("{s}, {} min", clock()) }' },
+  { show = "home(4)", run = '{ let s = run(home(4)); format!("{s}, {} min", clock()) }' },
+  { show = "home({11..60})", run = '{ let s = run(home({11..60})); format!("{s}, {} min", clock()) }' },
+  { show = "home(10)", run = '{ let s = run(home(10)); format!("{s}, {} min", clock()) }' },
 ]
 hints = [
   "`within(10, ...)` gets the bus as its second part. Its `.await` gives you an `Option`.",
@@ -1121,9 +1121,9 @@ fn warm(mut degrees: u32) -> u32 {
 }
 '''
 turns = [
-  { show = "warm(20)", run = "warm(20)" },
-  { show = "warm({0..60})", run = "warm({0..60})" },
-  { show = "warm(90)", run = "warm(90)" },
+  { show = "warm(20)", run = '{ let n = warm(20); format!("{n}, asked {}x", station::asked()) }' },
+  { show = "warm({0..60})", run = '{ let n = warm({0..60}); format!("{n}, asked {}x", station::asked()) }' },
+  { show = "warm(90)", run = '{ let n = warm(90); format!("{n}, asked {}x", station::asked()) }' },
 ]
 hints = [
   "There are two cases, so you need an `if degrees >= 100`. `Ready` is in it, and the rest comes behind it.",
@@ -1187,8 +1187,8 @@ fn run<T>(
 }
 '''
 turns = [
-  { show = "a train, three times late", run = 'run(late(3, "a train"))' },
-  { show = "platform {1..9}, at once", run = "run(async { {1..9} })" },
+  { show = "3 times late", run = 'run(late(3, "a train"))' },
+  { show = "at once", run = "run(async { {1..9} })" },
   { show = "{5..30} times late", run = "run(late({5..30}, 7))" },
 ]
 hints = [
@@ -1236,9 +1236,9 @@ async fn weigh(bags: Vec<u32>) -> u32 {
 }
 '''
 turns = [
-  { show = "bags 3, 8, 5", run = '{ let n = run(weigh(vec![3, 8, 5])); format!("{n} kilos, {} min", clock()) }' },
-  { show = "bags {10..20}, {10..20}, 1", run = '{ let n = run(weigh(vec![{10..20}, {10..20}, 1])); format!("{n} kilos, {} min", clock()) }' },
-  { show = "no bags at all", run = '{ let n = run(weigh(vec![])); format!("{n} kilos, {} min", clock()) }' },
+  { show = "3, 8, 5", run = '{ let n = run(weigh(vec![3, 8, 5])); format!("{n} kg, {} min", clock()) }' },
+  { show = "{10..20}, {10..20}, 1", run = '{ let n = run(weigh(vec![{10..20}, {10..20}, 1])); format!("{n} kg, {} min", clock()) }' },
+  { show = "no bags", run = '{ let n = run(weigh(vec![])); format!("{n} kg, {} min", clock()) }' },
 ]
 hints = [
   "`fetch(bag)` without an `.await` is a ticket. You can put tickets into a `Vec`, like everything else.",
@@ -1289,9 +1289,9 @@ impl Future for Board {
 }
 '''
 turns = [
-  { show = "3 lines left", run = '{ let s = station::run(Board { left: 3 }); format!("{s}, asked {} times", station::asked()) }' },
-  { show = "{5..20} lines left", run = '{ let s = station::run(Board { left: {5..20} }); format!("{s}, asked {} times", station::asked()) }' },
-  { show = "none left", run = '{ let s = station::run(Board { left: 0 }); format!("{s}, asked {} times", station::asked()) }' },
+  { show = "3 left", run = '{ let s = station::run(Board { left: 3 }); format!("{s}, asked {}x", station::asked()) }' },
+  { show = "{5..8} left", run = '{ let s = station::run(Board { left: {5..8} }); format!("{s}, asked {}x", station::asked()) }' },
+  { show = "none left", run = '{ let s = station::run(Board { left: 0 }); format!("{s}, asked {}x", station::asked()) }' },
 ]
 hints = [
   "First the end: `if self.left == 0 { return Poll::Ready(\"boarding\"); }`",
@@ -1473,8 +1473,8 @@ async fn flock(x: u32, y: u32, z: u32)
 }
 '''
 turns = [
-  { show = "flock(2, 3, 4)", run = '{ let n = run(flock(2, 3, 4)); format!("{n} crumbs, {} min", clock()) }' },
-  { show = "flock({5..9}, 6, {5..9})", run = '{ let n = run(flock({5..9}, 6, {5..9})); format!("{n} crumbs, {} min", clock()) }' },
+  { show = "2, 3, 4", run = '{ let n = run(flock(2, 3, 4)); format!("{n} crumbs, {} min", clock()) }' },
+  { show = "{5..7}, 6, {5..7}", run = '{ let n = run(flock({5..7}, 6, {5..7})); format!("{n} crumbs, {} min", clock()) }' },
 ]
 hints = [
   "`both(fly(x), fly(y))` without an `.await` is a ticket for two. Give that one to a second `both`, together with `fly(z)`.",
@@ -1496,7 +1496,7 @@ given = '''
 use station::{clock, run, wait, within};
 async fn press(minutes: u32) -> String {
     wait(minutes).await;
-    format!("crisps no. {minutes}")
+    format!("crisps {minutes}")
 }
 '''
 start = '''
@@ -1519,9 +1519,9 @@ async fn buy(tries: Vec<u32>) -> String {
 }
 '''
 turns = [
-  { show = "tries 9, 2, 1", run = '{ let s = run(buy(vec![9, 2, 1])); format!("{s}, {} min", clock()) }' },
-  { show = "tries {4..20}, {4..20}, 3", run = '{ let s = run(buy(vec![{4..20}, {4..20}, 3])); format!("{s}, {} min", clock()) }' },
-  { show = "tries 8, {5..9}", run = '{ let s = run(buy(vec![8, {5..9}])); format!("{s}, {} min", clock()) }' },
+  { show = "9, 2, 1", run = '{ let s = run(buy(vec![9, 2, 1])); format!("{s}, {} min", clock()) }' },
+  { show = "{4..9}, {4..9}, 3", run = '{ let s = run(buy(vec![{4..9}, {4..9}, 3])); format!("{s}, {} min", clock()) }' },
+  { show = "8, {5..9}", run = '{ let s = run(buy(vec![8, {5..9}])); format!("{s}, {} min", clock()) }' },
 ]
 hints = [
   "`within(3, press(n)).await` gives you an `Option`: `Some(snack)`, or `None` if it takes too long.",
@@ -1538,7 +1538,7 @@ after = "poll"
 name = "The Loudspeaker"
 sprite = "loudspeaker"
 enter = "\"Krrrk. The krrrk to krrrk is krrrk by krrrk minutes.\" It looks at you, full of hope. \"Did you get that?\""
-goal = "`say` turns an answer into something that people can understand. A `Poll` is an `enum`, so look at it with a `match`. `Ready(n)` becomes `now on platform n`, with the right number. `Pending` becomes `please wait`. Right now it always says the same."
+goal = "`say` turns an answer into something that people can understand. A `Poll` is an `enum`, so look at it with a `match`. `Ready(n)` becomes `on platform n`, with the right number. `Pending` becomes `please wait`. Right now it always says the same."
 given = '''
 use std::task::Poll;
 '''
@@ -1551,7 +1551,7 @@ answer = '''
 fn say(answer: Poll<u32>) -> String {
     match answer {
         Poll::Ready(n) => {
-            format!("now on platform {n}")
+            format!("on platform {n}")
         }
         Poll::Pending => {
             "please wait".into()
@@ -1560,12 +1560,12 @@ fn say(answer: Poll<u32>) -> String {
 }
 '''
 turns = [
-  { show = "say(Ready({1..12}))", run = "say(Poll::Ready({1..12}))" },
-  { show = "say(Pending)", run = "say(Poll::Pending)" },
+  { show = "Ready({1..12})", run = "say(Poll::Ready({1..12}))" },
+  { show = "Pending", run = "say(Poll::Pending)" },
 ]
 hints = [
   "Two arms: `Poll::Ready(n) => ...` and `Poll::Pending => ...`",
-  "`format!(\"now on platform {n}\")` gives you a `String`, and `\"please wait\".into()` too.",
+  "`format!(\"on platform {n}\")` gives you a `String`, and `\"please wait\".into()` too.",
 ]
 par = 42
 win = "\"Thank you for your patience,\" it says, loud and clear, and then it's quiet, because it has to cry a little."
@@ -1609,9 +1609,9 @@ async fn late(trains: Vec<u32>) -> usize {
 }
 '''
 turns = [
-  { show = "trains 4, 20, 9", run = '{ let n = run(late(vec![4, 20, 9])); format!("{n} late, {} min", clock()) }' },
-  { show = "trains {16..90}, {16..90}, 15", run = '{ let n = run(late(vec![{16..90}, {16..90}, 15])); format!("{n} late, {} min", clock()) }' },
-  { show = "trains 3, {5..12}", run = '{ let n = run(late(vec![3, {5..12}])); format!("{n} late, {} min", clock()) }' },
+  { show = "4, 20, 9", run = '{ let n = run(late(vec![4, 20, 9])); format!("{n} late, {} min", clock()) }' },
+  { show = "{16..90}, {16..90}, 15", run = '{ let n = run(late(vec![{16..90}, {16..90}, 15])); format!("{n} late, {} min", clock()) }' },
+  { show = "3, {5..12}", run = '{ let n = run(late(vec![3, {5..12}])); format!("{n} late, {} min", clock()) }' },
 ]
 hints = [
   "First a list with one ticket for each train: `jobs.push(within(15, train(n)));`, without an `.await`.",

@@ -499,6 +499,28 @@ fn nope_wants_its_own_error() {
 }
 
 /// The three places for code, one after the other, in one fight.
+/// "That's what Rust complains about", says its task. So you see the complaint before you hear what's missing.
+#[test]
+fn the_compiler_comes_before_the_word_that_a_monster_wants_to_see() {
+    let mut robot = Robot::new(7, 100, 30);
+    let another_way = "fn miles(hours: u32) -> u32 {\n    let ticket = std::future::ready(hours * 60);\n    run(ticket)\n}";
+    for (id, code, says) in [("ticket-machine", "", "E0277"), ("paper-ticket", another_way, "That would work")] {
+        let fight = robot.game.fight(id).unwrap().clone();
+        robot.pile = Pile::new(rust_dungeon::screens::fight(fight, &mut robot.game));
+        if !code.is_empty() {
+            robot.write_code(code);
+        }
+        robot.ctrl('r');
+        let started = Instant::now();
+        while !robot.words().contains(says) {
+            assert!(started.elapsed() < Duration::from_secs(20), "{says}\n{}", robot.rows().join("\n"));
+            assert!(says != "E0277" || !robot.words().contains("beaten with"), "{}", robot.words());
+            robot.tick(0.1);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+}
+
 #[test]
 fn a_fight_can_be_won_with_a_file() {
     let mut robot = Robot::new(6, 80, 24);

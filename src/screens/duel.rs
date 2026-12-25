@@ -117,6 +117,8 @@ pub struct Duel {
     handed: Option<Editor>,
     /// What the judge got, without a `main` if there was one.
     judged: String,
+    /// What the monster says if your answer wins without the word that it wants to see.
+    without: Option<String>,
     phase: Phase,
     message: Message,
     /// How many hints are open.
@@ -203,6 +205,7 @@ impl Duel {
             path: game.save.file.clone(),
             handed: None,
             judged: String::new(),
+            without: None,
             phase: Phase::Write,
             message: Message::Task,
             hidden_lines: 0,
@@ -276,6 +279,7 @@ impl Duel {
         if let Some(rule) = self.prepared.broken_rule(&all) {
             return self.say("Lint", vec![format!("⟦{rule}⟧")]);
         }
+        self.without = self.prepared.won_without(&all);
         self.editor.problems.clear();
         self.last_problems.clear();
         self.log.clear();
@@ -344,6 +348,12 @@ impl Duel {
                 self.message = Message::Lines { title: "It doesn't compile yet. That costs you nothing", lines, text };
             }
             Verdict::Ran(run) => {
+                let won = spell::score(&self.prepared, &run).won;
+                if let Some(rule) = self.without.take().filter(|_| won) {
+                    game.sound.play(Noise::Fizzle);
+                    self.stage.code_refused();
+                    return self.say("Lint", vec![format!("⟦{rule}⟧")]);
+                }
                 self.stage.code_accepted();
                 self.phase = Phase::Playing { events: run.events.clone().into(), run, wait: 0.15 };
                 self.message = Message::Task;
