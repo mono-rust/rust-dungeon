@@ -3103,9 +3103,9 @@ async fn waves(trains: Vec<u32>) -> u32 {
 }
 '''
 turns = [
-  { show = "waves([3, 9, 5])", run = '{ let n = run(waves(vec![3, 9, 5])); format!("{n}, {} min", clock()) }' },
-  { show = "waves([{1..4}, {1..4}])", run = '{ let n = run(waves(vec![{1..4}, {1..4}])); format!("{n}, {} min", clock()) }' },
-  { show = "waves([{6..90}, {2..5}, 500])", run = '{ let n = run(waves(vec![{6..90}, {2..5}, 500])); format!("{n}, {} min", clock()) }' },
+  { show = "[3, 9, 5]", run = '{ let n = run(waves(vec![3, 9, 5])); format!("{n}, {} min", clock()) }' },
+  { show = "[{1..4}, {1..4}]", run = '{ let n = run(waves(vec![{1..4}, {1..4}])); format!("{n}, {} min", clock()) }' },
+  { show = "[{6..90}, {2..5}, 500]", run = '{ let n = run(waves(vec![{6..90}, {2..5}, 500])); format!("{n}, {} min", clock()) }' },
 ]
 hints = [
   "`within(5, train(t)).await` waits for 5 minutes at most, and gives you an `Option`.",
@@ -3162,9 +3162,9 @@ fn ticks(n: u32)
 }
 '''
 turns = [
-  { show = "ticks(3)", run = '{ let n = run(ticks(3)); format!("{n}, asked {} times", asked()) }' },
-  { show = "ticks(0)", run = '{ let n = run(ticks(0)); format!("{n}, asked {} times", asked()) }' },
-  { show = "ticks({5..60})", run = '{ let n = run(ticks({5..60})); format!("{n}, asked {} times", asked()) }' },
+  { show = "ticks(3)", run = '{ let n = run(ticks(3)); format!("{n}, asked {}x", asked()) }' },
+  { show = "ticks(0)", run = '{ let n = run(ticks(0)); format!("{n}, asked {}x", asked()) }' },
+  { show = "ticks({5..60})", run = '{ let n = run(ticks({5..60})); format!("{n}, asked {}x", asked()) }' },
 ]
 hints = [
   "First the end: `if left == 0 { return Poll::Ready(n); }`",
