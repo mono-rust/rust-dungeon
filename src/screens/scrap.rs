@@ -592,7 +592,7 @@ impl Scrap {
             }
             Happening::TurnsOver { foe, now } => {
                 self.shown[foe] = now;
-                self.line = format!("{} turns over! What it had lost is back, and the rest is gone: {now} health.", name(self, foe));
+                self.line = format!("{} flips, and has {now} health now.", name(self, foe));
                 self.stage.over_foe(foe, format!("{now}"), paint::GOLD);
                 self.stage.foes[foe].health = left(self, foe);
                 0.6
@@ -830,6 +830,11 @@ impl Screen for Scrap {
     }
 }
 
+/// A tall foe in a small window reaches up to here, and nobody can read letters on a face.
+fn on_a_plate(buf: &mut Buffer, area: Rect, line: Line<'static>) {
+    paint::center(buf, area, line.style(ratatui::style::Style::new().bg(paint::NIGHT)));
+}
+
 impl Scrap {
     /// What's above the head of a foe: its name, its health, and what it's up to.
     fn draw_foe(&self, buf: &mut Buffer, area: Rect, i: usize, foe: &Foe) {
@@ -846,8 +851,10 @@ impl Scrap {
         let bar = Rect::new(area.x + (area.width - wide) / 2, area.y + 1, wide, 1);
         paint::bar(buf, bar, self.stage.foes[i].shown, paint::EMBER);
         buf.set_string(bar.right() + 1, bar.y, format!("{}", self.shown[i]), bold(paint::TEXT));
-        let plan = self.plan_text(foe, area.width < 24);
-        paint::center(buf, Rect::new(area.x, area.y + 2, area.width, 1), plan);
+        let mut plan = self.plan_text(foe, area.width < 24);
+        plan.spans.insert(0, " ".into());
+        plan.spans.push(" ".into());
+        on_a_plate(buf, Rect::new(area.x, area.y + 2, area.width, 1), plan);
         let mut notes = Vec::new();
         if foe.tagged > 0 {
             notes.push(Span::styled(format!(" tag {} ", foe.tagged), bold(paint::GOLD)));
@@ -878,10 +885,10 @@ impl Scrap {
         }
         if foe.traits.turns_over {
             let more = 3 - (self.rules.turn - 1) % 3;
-            notes.push(Span::styled(if more == 1 { " turns over after this turn ".into() } else { format!(" turns over in {more} turns ") }, bold(paint::EMBER)));
+            notes.push(Span::styled(if more == 1 { " flips after this turn ".into() } else { format!(" flips in {more} turns ") }, bold(paint::EMBER)));
         }
         if !notes.is_empty() {
-            paint::center(buf, Rect::new(area.x, area.y + 3, area.width, 1), Line::from(notes));
+            on_a_plate(buf, Rect::new(area.x, area.y + 3, area.width, 1), Line::from(notes));
         }
     }
 

@@ -184,6 +184,8 @@ pub fn explain_panic(text: &str) -> &'static str {
         "`unwrap` opened a box with an error in it."
     } else if text.contains("already borrowed") || text.contains("already mutably borrowed") {
         "Two borrows at the same time. `RefCell` only checks that while the program runs."
+    } else if text.contains("nobody will ever ring the bell") {
+        "Somebody said `Pending` and forgot to ring the bell first. That's `cx.waker().wake_by_ref()`."
     } else {
         "When a Rust program gets into a state it can't trust, it stops on the spot. That's called a panic."
     }

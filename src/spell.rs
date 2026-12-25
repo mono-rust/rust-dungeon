@@ -97,8 +97,14 @@ impl Prepared {
                 return Some(format!("{} only allows you to change {lines}, and you've changed {changed}.", self.fight.name));
             }
         }
+        None
+    }
+
+    /// Some monsters want to see a word. That's only looked at when the answer would win without it: before that,
+    /// what the compiler says helps more, and it doesn't give the answer away.
+    pub fn won_without(&self, code: &str) -> Option<String> {
         let missing = self.fight.need.iter().find(|w| !tokens::uses(code, w))?;
-        Some(format!("{} can only be beaten with `{missing}`.", self.fight.name))
+        Some(format!("That would work. But {} can only be beaten with `{missing}`.", self.fight.name))
     }
 }
 

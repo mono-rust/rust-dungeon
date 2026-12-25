@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::task::{Context, Poll, Wake, Waker};
 
 thread_local! {
-    /// How late it is, in minutes.
+    /// Which minute it is.
     static NOW: Cell<u32> = const { Cell::new(0) };
     static ASKED: Cell<u32> = const { Cell::new(0) };
     /// Who wants to be woken, and when.
@@ -30,7 +30,7 @@ impl Wake for Bell {
     }
 }
 
-/// How late it is, in minutes since the station master began.
+/// Which minute it is, counted from when the station master began.
 pub fn clock() -> u32 {
     NOW.get()
 }

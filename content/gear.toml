@@ -2671,7 +2671,7 @@ fn turn(round: i32, incoming: i32) -> i32 {
 '''
 arena = "pub fn fight() { ring::bout(ring::Rules { me: 20, foe: 52, ..ring::PLAIN }, &[{4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}, {4..5}], turn); }"
 hints = [
-  "With a shield of 0 you punch as hard as you can, and you're on the floor in round five.",
+  "With a shield of 0 you punch as hard as you can, and you're on the floor in round five at the latest.",
   "A shield of exactly `incoming` stops everything, and wastes nothing.",
 ]
 par = 16
@@ -2931,7 +2931,7 @@ name = "The Mime"
 sprite = "mime"
 skills = true
 enter = "It doesn't say anything. It puts both hands on a wall that isn't there, and then it does exactly what you do."
-goal = "Its blow is as hard as your last punch, and you don't see it coming: `incoming` is always 0. `shout()` takes a whole round, but in the next one it holds its ears: no blow, and your punch counts double. The plan is a dance in three steps, over and over: `shout()`, then a shield of 0, then a shield of 10. Use `match` to find out which step it is. You have 10 health, it has 100, 15 rounds."
+goal = "Its blow is as hard as your last punch, and you don't see it coming: `incoming` is always 0. `shout()` takes a whole round, but in the next one it holds its ears: no blow, and your punch counts double. That works every time with this one. The plan is a dance in three steps, over and over: `shout()`, then a shield of 0, then a shield of 10. Use `match` to find out which step it is. You have 10 health, it has 100, 15 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2965,7 +2965,7 @@ name = "The Revolving Door"
 sprite = "revolving-door"
 skills = true
 enter = "You go in, you come out again, and you're where you were. It thinks that this is very funny."
-goal = "Only a blow that's harder than 10 hurts it when you `parry()`, and its blows are always 9. With `snooze()` a blow comes one round later, together with the next one. `foresee()` lists what's coming, and number 1 is the next round. The plan: if `incoming` is over 10, `parry()`. If this blow and the next one are over 10 together, `snooze()`. Otherwise, a shield as big as `incoming`. You have 12 health, it has 22, 12 rounds."
+goal = "Only a blow that's harder than 10 hurts it when you `parry()`. Its blows are always 9, and in some rounds none comes. With `snooze()` a blow comes one round later, together with the next one. In `foresee()`, number 1 is the next blow. The plan: if `incoming` is over 10, `parry()`. If this blow and the next one are over 10 together, `snooze()`. Otherwise, a shield as big as `incoming`. You have 12 health, it has 22, 12 rounds."
 start = '''
 // Give back your shield, 0 to 10.
 // The rest of 10 is your punch.
@@ -2998,7 +2998,7 @@ pub fn fight() {
 '''
 hints = [
   "Two blows together are more than 10, and that's the only thing that hurts it. So `snooze()` first, and `parry()` right after that.",
-  "But if nothing comes in the next round, there's no second blow. `foresee()` is a list of what's coming, and number 1 is the next one.",
+  "But if nothing comes in the next round, there's no second blow. In `foresee()`, number 1 is the next one. The last round has none, so ask with `get(1)`.",
   "Three cases: if `incoming` is over 10, `parry()`. If `incoming` and the next one together are over 10, `snooze()`. Otherwise a shield as big as `incoming`.",
 ]
 par = 63
@@ -3022,7 +3022,7 @@ role = "forge"
 name = "Station cap"
 sprite = "anvil"
 enter = "The forge has got a needle, some red cloth, and a very big book about sewing. It holds the book the wrong way round."
-goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top in `a` minutes and the brim in `b`, and gives back two numbers: all the stitches, and how late it is then. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
+goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top in `a` minutes and the brim in `b`, and gives back two numbers: all the stitches, and the minute when it's done. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
 given = '''
 use station::{both, clock, wait};
 async fn sew(minutes: u32) -> u32 {
@@ -3073,7 +3073,7 @@ role = "forge"
 name = "Signal flag"
 sprite = "anvil"
 enter = "Before it's a flag, somebody has to try it out: stand on the platform, wave, and count who waves back."
-goal = "`train(t)` is a future that's done when a train comes by, after `t` minutes. `waves` waits for one train after the other, and counts them. But your arm gets tired: wait for each of them for no longer than 5 minutes. Whoever doesn't come by then doesn't count, and then it's the next one's turn. After each answer you also see how late it is."
+goal = "`train(t)` is a future that's done when a train comes by, after `t` minutes. `waves` waits for one train after the other, and counts them. But your arm gets tired: wait for each of them for no longer than 5 minutes. Whoever doesn't come by then doesn't count, and then it's the next one's turn. After each answer you also see which minute it is."
 given = '''
 use station::{clock, run, wait, within};
 async fn train(t: u32) {
