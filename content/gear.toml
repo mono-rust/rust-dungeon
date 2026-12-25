@@ -2358,6 +2358,7 @@ hints = [
   "Then two `join`s, with a `+` between them.",
   "`x.join().unwrap() + y.join().unwrap()`",
 ]
+need = ["spawn"]
 par = 60
 win = "Ding-dong-ding-dong. It's full of dents, and that's exactly how a thimble should look."
 
@@ -2420,6 +2421,7 @@ hints = [
   "`rx.iter()` ends when the last `tx` is gone. So this one has to go too.",
   "One line before the last one: `drop(tx);`",
 ]
+need = ["spawn"]
 par = 85
 win = "Click, click, click. The scarf is 40 feet long. Nobody had said stop."
 
@@ -2487,6 +2489,7 @@ hints = [
   "In the loop, each thread gets a ticket: `let best = Arc::clone(&best);`. Inside, it takes the lock before it compares.",
   "`let mut b = best.lock().unwrap();`, then `if n > *b { *b = n; }`, and at the very end `*best.lock().unwrap()`.",
 ]
+need = ["spawn"]
 par = 130
 win = "There it is. Four holes, and each of them is big enough to look through. The forge looks through. You look back."
 
@@ -3134,7 +3137,9 @@ use station::{asked, run};
 use std::{future::poll_fn, task::Poll};
 '''
 start = '''
-fn ticks(n: u32) -> impl Future<Output = u32> {
+fn ticks(n: u32)
+    -> impl Future<Output = u32>
+{
     let mut left = n;
     poll_fn(move |cx| {
         todo!("tick, or be ready")
@@ -3142,7 +3147,9 @@ fn ticks(n: u32) -> impl Future<Output = u32> {
 }
 '''
 answer = '''
-fn ticks(n: u32) -> impl Future<Output = u32> {
+fn ticks(n: u32)
+    -> impl Future<Output = u32>
+{
     let mut left = n;
     poll_fn(move |cx| {
         if left == 0 {

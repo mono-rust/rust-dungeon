@@ -527,7 +527,7 @@ impl Duel {
                     _ => None,
                 });
                 text.push(format!(
-                    "⟦{}The dungeon waited three seconds and then stopped it.⟧ Look for a loop that never ends.",
+                    "⟦{}The dungeon waited three seconds and then stopped it.⟧ Look for a loop that never ends, or for somebody who waits for something that never comes: a pipe that's still open, or a lock that nobody gives back.",
                     place.unwrap_or_default()
                 ));
             }

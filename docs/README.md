@@ -21,6 +21,7 @@ programming. Each chapter names the file it talks about, so you can read along.
 16. [Sound](16-sound.md): swords, footsteps and voices made of nothing but numbers
 17. [Music](17-music.md): a composer and a small band, in a few hundred lines
 18. [The player folder](18-player-folder.md): where your adventure is, and how it survives a power cut
+19. [The station](19-station.md): what runs the `async` code of floor ten, in about a hundred lines
 
 The game has a guide of its own as well, for people who play it: `?` on the map, or "How it works" on the first
 screen. It's in `content/guide.toml`, one entry for each thing that you wouldn't guess.

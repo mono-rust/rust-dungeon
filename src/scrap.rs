@@ -519,7 +519,7 @@ pub fn rune_text(id: &str) -> RuneText {
         "shared" => ("Rc<..>", "Jar", "7 damage for it, and 3 health for you, out of the same jar. Once a turn.", "9 damage, and 5 health."),
         "spawn" => ("spawn", "Helper", "Somebody helps you: 12 damage for the monster with the least health, but only after they've all had their turn.", "16 damage."),
         "join" => ("join()", "All done", "6 damage. And whatever you're waiting for happens now: helpers, farewells, deadlines, and your box opens. Once a turn.", "10 damage."),
-        "carry" => ("move ||", "Errand", "Somebody fetches its guard for you, up to 12. If it has none, you get 7 guard anyway. Once a turn.", "Up to 18, or 10."),
+        "carry" => ("move ||", "Errand", "Somebody fetches its guard for you: at least 7, and up to 12. After that it has none. Once a turn.", "At least 10, and up to 18."),
         "send" => ("send", "Pipeline", "4 damage. Each time you use it again in the same turn, it's 4 more: 4, 8, 12...", "Begins with 6: 6, 10, 14..."),
         "lock" => ("Mutex", "Locked", "You're locked in: the first hit that comes your way this turn does nothing at all. Costs 2. Once a turn.", "Costs 1."),
         "arc" => ("Arc", "Together", "5 damage, and as much more as you have guard, up to 12. You keep your guard. Once a turn.", "9 damage, and up to 16 more."),
@@ -1129,7 +1129,7 @@ impl Scrap {
                     let first = if self.honed("join") { 10 } else { 6 };
                     if waiting > 0 { format!("{first} damage, and the {waiting} that you're waiting for.") } else { format!("{first} damage. You aren't waiting for anything right now.") }
                 }
-                "carry" if foe.guard > 0 => format!("It has {} guard. {} of that is yours.", foe.guard, self.fetched(foe.guard)),
+                "carry" if foe.guard > 0 => format!("Takes away its {} guard. You get {}.", foe.guard, self.fetched(foe.guard)),
                 "carry" => format!("It has no guard. So you get {}.", self.fetched(0)),
                 "send" => format!("Hits for {}. The next one does 4 more.", self.piped()),
                 "lock" => "The first hit against you this turn does nothing.".into(),
@@ -1156,8 +1156,8 @@ impl Scrap {
 
     /// How much guard `carry` brings back from somebody who has this much.
     fn fetched(&self, guard: i32) -> i32 {
-        let (most, else_) = if self.honed("carry") { (18, 10) } else { (12, 7) };
-        if guard > 0 { guard.min(most) } else { else_ }
+        let (most, least) = if self.honed("carry") { (18, 10) } else { (12, 7) };
+        guard.clamp(least, most)
     }
 
     /// What `send` does now. The longer the pipe, the more comes out.

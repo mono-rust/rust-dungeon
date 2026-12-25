@@ -464,13 +464,29 @@ them are mended:
 - **Every place has its own air:** drops in the cellar, dust in the light, paper in the archive, a lost balloon, steam, gold
   paper on the stage, sleep in the hotel, and feathers in the storeroom.
 
+## Round 17: floor ten, The Night Station, and the end (25 December 2026)
+
+- Six lessons on async: a ticket isn't a journey (`async`), sit down and let the others work (`.await`), two pots and one cook (`both`), ten minutes and
+  then I walk (`within`, and what happens to a future that's dropped), are you ready yet (`poll`, `Pending`, the bell), and one person at a
+  desk (you write the loop that runs a future).
+- **Decided:** the game brings its own small runtime, `content/station.rs`, with a clock that jumps. So nobody waits, and the answer is the same on
+  every computer. [The guide](docs/19-station.md) goes through it step by step.
+- Fourteen new monsters. The boss is The Delay, a snail that thinks it's a train. You wait for two trains full of pillows at the same time, but for neither of
+  them longer than ten minutes.
+- Six new moves, and three small monsters that all have to do with time: a signal (red, green), somebody asleep, and an hourglass that turns over.
+- **There's an end now.** Below floor ten there are no stairs, but platform 9. Wren, who wrote the diary, wakes up on a bench, the
+  night train comes in, and everybody you've beaten stands there and waves. After that, the dungeon stays open.
+- A file for your own editor brings the station along if it needs it. The test that compiles all of them found that.
+- Found by the checkers, on floor nine: an exercise that led you into the very mistake it warns of (83, 238), puzzles that could be won
+  without a thread (86), checks that let a mistake through (85, 87), and what Lint says when two threads wait for each other (84).
+
 ## The plan
 
 | Floor | About | Where it stands |
 | --- | --- | --- |
 | 8 | Smart pointers: `Box`, `Drop`, `Rc`, `RefCell` | done, round 15 |
 | 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | done, round 16 |
-| 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
+| 10 | Async: `async fn`, `.await`, futures, and what runs them | done, round 17 |
 
 Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and
 "Read more" says what a big one such as Tokio does on top of that.

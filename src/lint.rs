@@ -117,6 +117,7 @@ pub const ERRORS: &[(&str, &str, &str)] = &[
     ("E0765", "Missing quote", "A text starts with `\"` and never ends."),
     ("E0766", "Missing quote", "A text starts with `\"` and never ends."),
     ("E0782", "Missing dyn", "To use a trait as a type, write `dyn` in front, or `impl`."),
+    ("let_underscore_lock", "Let go at once", "`let _ = ...` keeps nothing, so the lock is given back in the same line. Give the guard a name, such as `_mine`, and it stays until the `}`."),
 ];
 
 /// The short name of an error, and what it means.

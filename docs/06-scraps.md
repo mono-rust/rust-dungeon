@@ -79,6 +79,12 @@ Each lesson becomes a move, and the move does in the fight what the idea does in
 | `send` | Pipeline | the longer the pipe is in use, the more comes out |
 | `Mutex` | Locked | the first one who wants something from you stands outside |
 | `Arc` | Together | your hit and your guard, both at once, and you keep the guard |
+| `async` | Ticket | nothing happens now, but the next turn has more energy |
+| `.await` | Nap | you sit down with all the energy you've got left, and get guard and health for it |
+| `both` | Two pots | two hits at the same time, for two monsters or for one |
+| `within` | Too late | a hit, and whoever hasn't got much health left after it is out of time |
+| `poll` | Ready? | costs nothing, and the more often you ask, the more comes out |
+| `loop` | Rerun | what works only once a turn works once more |
 
 Six moves fit into your bag, next to the blade and the guard. A new one goes in by itself, so that you get
 to try it, and the one you've had the longest steps out. Moves that you've made stronger stay.

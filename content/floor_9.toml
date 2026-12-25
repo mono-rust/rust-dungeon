@@ -673,16 +673,16 @@ use std::{sync::Mutex, thread};
 fn main() {
     let cuts = Mutex::new(0);
     thread::scope(|s| {
-        for _ in 0..4 {
+        for _ in 0..3 {
             s.spawn(|| *cuts.lock().unwrap() += 1);
         }
     });
     println!("{}", cuts.lock().unwrap());
 }
 '''
-prints = "4"
+prints = "3"
   [[lesson.beat.step]]
-  say = "Four threads, and all of them only borrow `cuts`. That's fine in a `scope`, because at its end everybody's back."
+  say = "Three threads, and all of them only borrow `cuts`. That's fine in a `scope`, because at its end everybody's back."
   lines = [5, 6, 7]
   [[lesson.beat.step]]
   say = "`lock()`: the first one gets it. The others wait at this line until it's their turn. That's the difference to the `RefCell`: there you'd get a panic, and here you just wait."
@@ -1090,7 +1090,7 @@ fn errand(list: Vec<String>)
 }
 '''
 turns = [
-  { show = "red, blue, red", run = '{ let list = ["red", "blue", "red"].map(String::from).to_vec(); errand(list).join().unwrap() }' },
+  { show = "red, blue, red, grey", run = '{ let list = ["red", "blue", "red", "grey"].map(String::from).to_vec(); errand(list).join().unwrap() }' },
   { show = "{2..9} red, and a green", run = '{ let mut list = vec![String::from("red"); {2..9}]; list.push("green".into()); errand(list).join().unwrap() }' },
   { show = "an empty list", run = '{ errand(Vec::new()).join().unwrap() }' },
 ]
@@ -1134,8 +1134,8 @@ fn relay(
 }
 '''
 turns = [
-  { show = "more, red, wool", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); for w in ["more", "red", "wool"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
-  { show = "loom {10..99} is empty", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); for w in ["loom", "{10..99}", "is", "empty"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
+  { show = "more, red, wool", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); std::thread::sleep(std::time::Duration::from_millis(5)); for w in ["more", "red", "wool"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
+  { show = "loom {10..99} is empty", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); std::thread::sleep(std::time::Duration::from_millis(5)); for w in ["loom", "{10..99}", "is", "empty"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
   { show = "nobody says anything", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel::<String>(), std::sync::mpsc::channel()); drop(a); let it = std::thread::spawn(move || relay(rx, tx)); let n = b.iter().count(); if it.join().is_ok() { format!("{n} words") } else { "it falls over".to_string() } }' },
 ]
 hints = [
@@ -1199,6 +1199,7 @@ impl Roll {
 turns = [
   { show = "10 there, cut 9", run = '{ let r = Roll { cloth: Mutex::new(10) }; let done = r.cut(9); format!("{done}, {} left", r.cloth.left()) }' },
   { show = "{20..40} there, cut 15", run = '{ let r = Roll { cloth: Mutex::new({20..40}) }; let done = r.cut(15); format!("{done}, {} left", r.cloth.left()) }' },
+  { show = "9 there, cut 9", run = '{ let r = Roll { cloth: Mutex::new(9) }; let done = r.cut(9); format!("{done}, {} left", r.cloth.left()) }' },
   { show = "3 there, cut 5", run = '{ let r = Roll { cloth: Mutex::new(3) }; let done = r.cut(5); format!("{done}, {} left", r.cloth.left()) }' },
 ]
 hints = [
@@ -1259,6 +1260,7 @@ hints = [
   "One new line at the top of the loop: `let mine = Arc::clone(&basket);`",
   "And in the thread, use `mine` in place of `basket`.",
 ]
+need = ["spawn"]
 par = 87
 win = "Three naked sheep, and a basket full of wool. One of them is already knitting. It says that it's cold."
 

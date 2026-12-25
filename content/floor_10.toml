@@ -217,13 +217,11 @@ async fn evening() {
     let cups = tea().await;
     println!("{cups} cups, minute {}", clock());
 }
-fn main() {
-    run(evening());
-}
+fn main() { run(evening()) }
 '''
 options = ["2 cups, minute 3", "2 cups, minute 0", "Rust refuses it"]
-right = "Right. `.await` waits until the tea is done, and then `cups` is the 2. It isn't a ticket any more. And behind the `wait` it's three minutes later."
-wrong = "It prints `2 cups, minute 3`. `.await` waits until the tea is done, and then `cups` is the 2. It isn't a ticket any more. And behind the `wait` it's three minutes later."
+right = "Right. `.await` waits until the tea is done, and then `cups` is the 2, and not a ticket any more. After the `wait` it's three minutes later."
+wrong = "It's minute 3. `.await` waits until the tea is done, and then `cups` is the 2, and not a ticket any more. After the `wait` it's three minutes later."
 prints = "2 cups, minute 3"
 
 [[lesson.beat]]
@@ -387,7 +385,7 @@ use station::{both, clock, run, wait};
 async fn cook(what: &str, minutes: u32) -> u32 {
     println!("{what} on");
     wait(minutes).await;
-    println!("{what} done, minute {}", clock());
+    println!("{what} done at {}", clock());
     minutes
 }
 fn main() {
@@ -395,7 +393,7 @@ fn main() {
     println!("{:?}", run(pots));
 }
 '''
-prints = "egg on\ntoast on\ntoast done, minute 3\negg done, minute 4\n(4, 3)"
+prints = "egg on\ntoast on\ntoast done at 3\negg done at 4\n(4, 3)"
   [[lesson.beat.step]]
   say = "`both` gets two tickets, and makes one out of them. It starts with the egg, up to the first `.await`. The egg sleeps, so the toast gets its turn."
   lines = [4, 5, 10]
@@ -646,7 +644,6 @@ kind = "guess"
 say = "`poll_fn` makes a future out of a closure. Each time somebody asks, the closure runs once. What comes out?"
 code = '''
 use std::{future::poll_fn, task::Poll};
-
 fn main() {
     let mut left = 2;
     let egg = poll_fn(|cx| {
@@ -660,8 +657,8 @@ fn main() {
 }
 '''
 options = ["2 more, 1 more, soft", "soft", "2 more, soft"]
-right = "Right. It's asked three times: twice it says \"not yet\", and the third time it's ready. An `async fn` does the same. Rust just writes that part for you."
-wrong = "It's `2 more`, `1 more`, `soft`. It's asked three times: twice it says \"not yet\", and the third time it's ready. An `async fn` does the same. Rust just writes that part for you."
+right = "Right. It's asked three times, and says \"not yet\" twice. An `async fn` does the same. Rust just writes that part for you."
+wrong = "It's asked three times, and says \"not yet\" twice. An `async fn` does the same. Rust just writes that part for you."
 prints = "2 more\n1 more\nsoft"
 
 [[lesson.beat]]
@@ -687,7 +684,7 @@ prints = "ready, asked 4 times"
   say = "`Poll` is an `enum`, and it looks like an `Option`: `Pending` is \"nothing yet\", and `Ready(4)` has the thing in it."
   lines = [9, 11]
   [[lesson.beat.step]]
-  say = "`cx` comes from the station master, and the bell is in there. `wake_by_ref()` rings it: ask me again. Here it rings at once. Usually somebody else does that later."
+  say = "The bell is in `cx`. `wake_by_ref()` rings it: ask me again. Here it rings at once. Usually somebody else does that later."
   lines = [8]
   art = "@bell"
   [[lesson.beat.step]]
@@ -843,8 +840,7 @@ fn run<T>(job: impl Future<Output = T>) -> T {
     let mut job = pin!(job);
     let mut cx = Context::from_waker(Waker::noop());
     loop {
-        let answer =
-            job.as_mut().poll(&mut cx);
+        let answer = job.as_mut().poll(&mut cx);
         if let Poll::Ready(done) = answer { return done; }
     }
 }
@@ -1644,10 +1640,10 @@ name = "The Delay"
 sprite = "delay"
 enter = "\"I'm coming,\" it calls, and puffs. \"I'm really coming now! Hold on to something!\" Lint holds on to you. Behind it, all the pillows of the night train are ready."
 goal = """
-Each round two trains come in, `left` and `right`, and each of them is a future for a number of pillows. In minute 10 the Delay
-rolls by. Whatever has arrived by then, you can throw: give back how many pillows that is. Some trains never come. So wait for
-both at the same time, and for each of them only `within` 10 minutes. Have you got a wrong number, or are you too late? Then it
-rolls over your foot. You have 10 health, it has 60, and there are 9 rounds.
+Each round has two trains, `l` and `r`. Each of them is a future for a number of pillows, and some never come. In minute 10 the Delay
+rolls by, and you throw all the pillows that have arrived by then. Give back how many that are. So wait for both at the same time,
+and for each only `within` 10 minutes. If the number is wrong, or if you're late, it rolls over your foot. You have 10 health, it
+has 60, and there are 9 rounds.
 """
 given = '''
 use station::{both, within};
