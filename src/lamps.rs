@@ -52,6 +52,16 @@ pub fn draw(canvas: &mut Canvas, wall: Wall, at: (f32, f32), scale: f32, clock: 
                 row(dy, dx, dx, BRASS);
             }
         }
+        // A round glass on an iron arm, as there's one on every small station.
+        Wall::Platform => {
+            row(-4, 0, 0, IRON);
+            row(-3, -1, 1, IRON);
+            for (dy, half) in [(-2, 1), (-1, 2), (0, 2), (1, 2), (2, 1)] {
+                let light = if out { (110, 104, 112) } else if half == 2 && dy == 0 { (255, 250, 226) } else { (250, 232, 178) };
+                row(dy, -half, half, light);
+            }
+            row(3, 0, 0, IRON);
+        }
         // Somebody has put a bulb where a spool should be, and the wire is wound around it.
         Wall::Spools => {
             row(-4, -2, 2, (160, 116, 78));
@@ -166,6 +176,7 @@ pub fn small(canvas: &mut Canvas, wall: Wall, at: (f32, f32), wide: bool, clock:
         Wall::Tiles => [((150, 160, 160), None), ((226, 232, 226), Some((196, 208, 204))), ((255, 250, 214), None)],
         Wall::Curtains => [((92, 84, 110), None), ((58, 50, 74), Some((58, 50, 74))), ((255, 244, 208), Some((92, 84, 110)))],
         Wall::Boxes => [((92, 84, 110), None), ((255, 240, 176), Some((236, 196, 110))), ((255, 224, 140), None)],
+        Wall::Platform => [(IRON, None), ((255, 246, 210), Some((246, 224, 168))), ((250, 232, 178), None)],
         Wall::Spools => [((160, 116, 78), Some((160, 116, 78))), ((255, 236, 150), None), ((160, 116, 78), Some((160, 116, 78)))],
         Wall::Wallpaper => [((255, 224, 158), None), ((255, 224, 158), Some((240, 178, 104))), (BRASS, None)],
         _ => return false,

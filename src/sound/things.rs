@@ -102,6 +102,23 @@ const THINGS: &[(&str, Noise, f32)] = &[
     ("bobbin", Noise::Squeak, 0.8),
     ("deadlock", Noise::Clang, 0.6),
     ("button", Noise::Land, 1.4),
+    // The station.
+    ("ticket-machine", Noise::Paper, 0.9),
+    ("sleepyhead", Noise::Snore, 1.0),
+    ("twin-porters", Noise::Land, 1.1),
+    ("night-bus", Noise::Honk, 0.8),
+    ("doorbell", Noise::Ding, 1.0),
+    ("cap", Noise::Whistle, 1.2),
+    ("carousel", Noise::Rattle, 0.8),
+    ("departure-board", Noise::Tick, 1.4),
+    ("paper-ticket", Noise::Paper, 1.3),
+    ("nope-conductor", Noise::Whistle, 0.8),
+    ("three-pigeons", Noise::Flutter, 1.0),
+    ("vending-machine", Noise::Clang, 1.2),
+    ("loudspeaker", Noise::Static, 0.9),
+    ("delay", Noise::Whistle, 0.5),
+    ("dozer", Noise::Snore, 0.8),
+    ("hourglass", Noise::Shard, 1.3),
 ];
 
 /// What you hear before it speaks, if it's something that makes a sound.

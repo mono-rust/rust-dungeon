@@ -30,7 +30,7 @@ pub enum Way {
 pub fn way(id: &str) -> Way {
     match id {
         "let" | "stay" | "bound" | "join" => Way::Falls,
-        "mut" | "as" | "lend" | "slice" | "struct" | "iflet" | "option" | "result" | "oops" | "vec" | "hashmap" | "belt" | "ends" | "generic" | "dyn" | "tag" | "only" | "next" | "box" | "nest" | "shared" | "send" | "arc" => Way::Throws,
+        "mut" | "as" | "lend" | "slice" | "struct" | "iflet" | "option" | "result" | "oops" | "vec" | "hashmap" | "belt" | "ends" | "generic" | "dyn" | "tag" | "only" | "next" | "box" | "nest" | "shared" | "send" | "arc" | "both" | "within" | "poll" => Way::Throws,
         "move" | "inside" | "borrow" | "cell" | "carry" => Way::Takes,
         _ => Way::Rises,
     }

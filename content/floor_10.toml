@@ -1,0 +1,2028 @@
+# Floor 10: async. What a future is, how to wait for one without standing in anybody's way, and who runs them.
+# The programs of this floor use `station`, a small runtime of the game's own: content/station.rs
+
+number = 10
+name = "The Night Station"
+tagline = "waiting, but well"
+scenery = { wall = "platform", stone = "5c6a8e", ground = "3e4252" }
+arrive = [
+  "It's quiet. Rails, a clock, a bench. In the whole station there's one lamp on, and under it one single person at a desk.",
+  "\"Platform 9,\" whispers Lint. \"Platform 9, platform 9. I've read all of the diary. I know what my line is.\" It hasn't got a line.",
+  "Far away, something whistles. It has been whistling like that for a while, and it isn't getting any closer.",
+]
+pages = [
+  "Day 101. The last station. There's one single person working here, and forty trains. I asked how that's possible. \"They all wait nearly all of the time,\" said the station master. \"I only ask who's ready.\"",
+  "Day 103. I've bought a ticket. I sat on the bench with it all night, and nothing happened. In the morning they told me, very kindly, that I have to give it to somebody.",
+  "Day 104. My train is late. I don't mind any more. I've got a bench, and I've got a lamp, and I've written everything down. If you're reading this, look up.",
+]
+ranks = [
+  { name = "Patient Traveller", says = "\"You wait better than anybody I know,\" says Lint. \"You do something else meanwhile, and it doesn't count as waiting any more.\"" },
+  { name = "Station Master", says = "\"All the way down,\" says Lint, and for once there's nothing to correct." },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "async"
+title = "A ticket isn't a journey"
+remember = "Call an `async fn`, and nothing happens yet: you only get a future, a ticket for what it will do. It starts when somebody runs it. Here, that's `run`."
+words = [
+  ["future", "a ticket for something that isn't done yet. It says what will come out, for example a `u32`"],
+  ["async", "in front of a function, it means: whoever calls me gets a future"],
+]
+docs = [
+  { title = "The Rust Book: Futures and the Async Syntax", page = "book/ch17-01-futures-and-syntax.html" },
+  { title = "The standard library: the keyword async", page = "std/keyword.async.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+You buy a ticket to the sea. You put it in your pocket, you go home, and you go to bed. In the morning you look out of the
+window. No sea. A ticket is a very good thing, but it isn't a journey. For that, you have to give it to somebody.
+"""
+art = '''
+   ╭──────────╮
+   │ ⟨to the sea⟩ │        «?»        ⟨~  ~~  ~⟩
+   │ «one way»    │                 ⟨~~  ~  ~~⟩
+   ╰──────────╯
+     ‹pocket›                       ‹the sea›
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`async` stands in front of the function. Apart from that, it's a function like any other. What do you see?"
+code = '''
+async fn whistle() {
+    println!("tooot");
+}
+
+fn main() {
+    let _ticket = whistle();
+    println!("so quiet here");
+}
+'''
+options = ["so quiet here", "tooot, so quiet here", "so quiet here, tooot"]
+right = "Right, no `tooot`. `whistle()` doesn't whistle. It only gives you a ticket for a whistle, and that's called a future. Nobody has used it, so nobody has whistled."
+wrong = "Only `so quiet here`. `whistle()` doesn't whistle. It only gives you a ticket for a whistle, and that's called a future. Nobody has used it, so nobody has whistled."
+prints = "so quiet here"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use station::run;
+
+async fn distance() -> u32 {
+    println!("all aboard");
+    42
+}
+fn main() {
+    let ticket = distance();
+    println!("still here");
+    println!("{} miles", run(ticket));
+}
+'''
+prints = "still here\nall aboard\n42 miles"
+  [[lesson.beat.step]]
+  say = "It says `-> u32`. But because of the `async`, whoever calls it gets a future for a `u32`. So there's no number in `ticket`, and nobody has got on yet."
+  lines = [3, 8]
+  art = "@ticket"
+  [[lesson.beat.step]]
+  say = "`run` is the station master. You give them the ticket, and they do what it says, up to the end. Only now does it print `all aboard`."
+  lines = [4, 10]
+  art = "@punched"
+  [[lesson.beat.step]]
+  say = "And then you get what it was a ticket for: the 42. `station` belongs to this floor. In a real program, a library does that job. More about that in \"Read more\"."
+  lines = [5, 10]
+
+[[lesson.beat]]
+kind = "point"
+say = "Rust refuses this one. In which line does somebody take the ticket for the journey?"
+code = '''
+async fn miles() -> u32 {
+    42
+}
+
+fn main() {
+    let there = miles();
+    let and_back = there * 2;
+    println!("{and_back}");
+}
+'''
+line = 7
+right = "Yes. `there` isn't a number, it's a future. You can't take a ticket twice and be twice as far away. First somebody has to run it, and then you can calculate."
+wrong = "It's line 7. `there` isn't a number, it's a future. You can't take a ticket twice and be twice as far away. First somebody has to run it, and then you can calculate."
+error = "E0369"
+
+[[lesson.beat]]
+kind = "try"
+say = "The ticket's lying on the counter, and nobody's travelling. Give it to `run`, and print what comes back."
+code = '''
+use station::run;
+
+async fn sea() -> String {
+    String::from("salt in your hair")
+}
+
+fn main() {
+    let ticket = sea();
+    println!("...");
+}
+'''
+prints = "salt in your hair"
+answer = '''
+use station::run;
+
+async fn sea() -> String {
+    String::from("salt in your hair")
+}
+
+fn main() {
+    let ticket = sea();
+    println!("{}", run(ticket));
+}
+'''
+done = "For a moment it smells of seaweed. Lint sneezes. The desk under the lamp is still there, and somebody has punched a hole in your ticket."
+
+[[lesson.more]]
+say = """
+Rust knows `async`, but it doesn't bring anybody along who runs a future. You choose that yourself. Mostly it's a library called
+Tokio. There you write `#[tokio::main]` above an `async fn main`, and that's your station master. `station` does the same in about a
+hundred lines, and you can read them: `content/station.rs`. It has a clock of its own, so nobody really has to wait.
+"""
+[[lesson.more]]
+say = """
+Do you know the promises of JavaScript? They look the same, but they start as soon as you've got one. A future in Rust doesn't
+do anything by itself. If you drop it, it never happens. Nearly everybody trips over that once.
+"""
+[[lesson.more]]
+say = """
+You can also make a future on the spot, without a function: an `async` block. It has curly brackets, and it can use what's around it.
+"""
+code = '''
+use station::run;
+
+fn main() {
+    let price = 12;
+    let ticket = async { price * 2 };
+    println!("{}", run(ticket));
+}
+'''
+prints = "24"
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "await"
+title = "Sit down, and let the others work"
+remember = "`.await` waits until a future is done and gives you what comes out. Meanwhile, others can go on. It may only stand in something that's `async` itself."
+words = [
+  [".await", "stop here until it's done. Until then, it's somebody else's turn"],
+]
+docs = [
+  { title = "The Rust Book: Futures and the Async Syntax", page = "book/ch17-01-futures-and-syntax.html" },
+  { title = "The standard library: the keyword await", page = "std/keyword.await.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Your train comes in ten minutes. You could stand at the edge of the platform and stare at the rails. Or you sit down, close
+your eyes, and say to the station master: wake me when it's here. The train doesn't care. But now they've got time for others.
+"""
+art = '''
+        «z»
+      «z»
+   ⟨╓─☻──╖⟩          «☻»
+   ⟨╨────╨⟩        ▄▄█▄▄▄
+   ‹you›           ‹the desk›
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`wait(3)` is a future that's done after 3 minutes, and `clock()` says how late it is. What comes out?"
+code = '''
+use station::{clock, run, wait};
+
+async fn tea() -> u32 {
+    wait(3).await;
+    2
+}
+async fn evening() {
+    let cups = tea().await;
+    println!("{cups} cups, minute {}", clock());
+}
+fn main() {
+    run(evening());
+}
+'''
+options = ["2 cups, minute 3", "2 cups, minute 0", "Rust refuses it"]
+right = "Right. `.await` waits until the tea is done, and then `cups` is the 2. It isn't a ticket any more. And behind the `wait` it's three minutes later."
+wrong = "It prints `2 cups, minute 3`. `.await` waits until the tea is done, and then `cups` is the 2. It isn't a ticket any more. And behind the `wait` it's three minutes later."
+prints = "2 cups, minute 3"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use station::{clock, run, wait};
+
+async fn train() -> &'static str {
+    wait(10).await;
+    "platform 9"
+}
+async fn trip() {
+    println!("asleep at {}", clock());
+    let at = train().await;
+    println!("{at} at {}", clock());
+}
+fn main() { run(trip()) }
+'''
+prints = "asleep at 0\nplatform 9 at 10"
+  [[lesson.beat.step]]
+  say = "Two `async fn`, one in the other. `trip` can use `.await`, because it's `async` too. In `main` you couldn't. There, only `run` helps."
+  lines = [3, 7, 12]
+  [[lesson.beat.step]]
+  say = "Here `trip` stops, in the middle of the line. It goes to sleep, with everything that it has in its hands. `train` goes to sleep in line 4, too."
+  lines = [4, 9]
+  art = "@nap"
+  [[lesson.beat.step]]
+  say = "Ten minutes later it goes on, just where it stopped. `at` is what came out of the train. For you it reads as if nothing had happened."
+  lines = [5, 9, 10]
+
+[[lesson.beat]]
+kind = "point"
+say = "It compiles, but nobody has had a nap. In which line is something missing?"
+code = '''
+use station::{clock, run, wait};
+
+async fn nap() {
+    println!("good night, minute {}", clock());
+    wait(20);
+    println!("good morning, minute {}", clock());
+}
+fn main() {
+    run(nap());
+}
+'''
+line = 5
+right = "Yes. `wait(20)` alone only buys a ticket and throws it away at once. It needs an `.await`. Rust warns you about that: \"futures do nothing unless you `.await` or poll them\"."
+wrong = "It's line 5. `wait(20)` alone only buys a ticket and throws it away at once. It needs an `.await`. Rust warns you about that: \"futures do nothing unless you `.await` or poll them\"."
+prints = "good night, minute 0\ngood morning, minute 0"
+
+[[lesson.beat]]
+kind = "try"
+say = "Rust refuses this: `.await` may only stand in something that's `async` itself. One word is missing."
+code = '''
+use station::{run, wait};
+
+fn boil() -> u32 {
+    wait(4).await;
+    3
+}
+
+fn main() {
+    println!("{} eggs", run(boil()));
+}
+'''
+prints = "3 eggs"
+answer = '''
+use station::{run, wait};
+
+async fn boil() -> u32 {
+    wait(4).await;
+    3
+}
+
+fn main() {
+    println!("{} eggs", run(boil()));
+}
+'''
+done = "Three eggs, and all of them just right. The station master takes one. Nobody has asked, but nobody minds either."
+
+[[lesson.more]]
+say = """
+Why is it `x.await` and not `await x`? Because then you can go on behind it. `fetch(page).await?.len()` reads from left to right: wait,
+pass the error on, count. The `?` works here as it always does.
+"""
+code = '''
+use station::{run, wait};
+use std::num::ParseIntError;
+
+async fn price(tag: &str) -> Result<u32, ParseIntError> {
+    wait(1).await;
+    tag.parse()
+}
+async fn total() -> Result<u32, ParseIntError> {
+    Ok(price("4").await? + price("5").await?)
+}
+fn main() {
+    println!("{:?}", run(total()));
+}
+'''
+prints = "Ok(9)"
+[[lesson.more]]
+say = """
+How can a function stop in the middle and go on later? Rust turns it into something like an `enum`: one variant for each `.await`, and
+in it everything that's still needed after that. So a sleeping future is only a small thing in memory. A sleeping thread is a much bigger one.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "both"
+title = "Two pots, one cook"
+remember = "One `.await` after the other: the times add up. `both(a, b).await` lets the two wait at the same time, and takes as long as the slower one."
+words = [
+  ["both", "a function of the station: it waits for two futures at once. Tokio has `join!` for that"],
+]
+docs = [
+  { title = "The Rust Book: Applying Concurrency with Async", page = "book/ch17-02-concurrency-with-async.html" },
+  { title = "The standard library: Future", page = "std/future/trait.Future.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+An egg needs four minutes, and toast needs three. That makes seven, or does it? The egg doesn't need you while it boils, and the
+toast doesn't need you either. So you put both of them on. After four minutes there's breakfast, and there was only ever one cook.
+"""
+art = '''
+   ‹one by one›     «egg»▓▓▓▓⟨toast⟩▒▒▒   ‹7›
+
+   ‹both›           «egg»▓▓▓▓
+                  ⟨toast⟩▒▒▒         ‹4›
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "With threads this was the right way: first start both, then wait for both. How late is it at the end here?"
+code = '''
+use station::{clock, run, wait};
+
+async fn breakfast() {
+    let egg = wait(4);
+    let toast = wait(3);
+    egg.await;
+    toast.await;
+    println!("minute {}", clock());
+}
+fn main() {
+    run(breakfast());
+}
+'''
+options = ["minute 7", "minute 4", "minute 3"]
+right = "Right, minute 7. Line 4 and line 5 only buy tickets. The toast doesn't start before line 7, and by then the egg is already on the plate."
+wrong = "It's minute 7! Line 4 and line 5 only buy tickets. The toast doesn't start before line 7, and by then the egg is already on the plate. A thread would have started at once."
+prints = "minute 7"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use station::{both, clock, run, wait};
+
+async fn cook(what: &str, minutes: u32) -> u32 {
+    println!("{what} on");
+    wait(minutes).await;
+    println!("{what} done, minute {}", clock());
+    minutes
+}
+fn main() {
+    let pots = both(cook("egg", 4), cook("toast", 3));
+    println!("{:?}", run(pots));
+}
+'''
+prints = "egg on\ntoast on\ntoast done, minute 3\negg done, minute 4\n(4, 3)"
+  [[lesson.beat.step]]
+  say = "`both` gets two tickets, and makes one out of them. It starts with the egg, up to the first `.await`. The egg sleeps, so the toast gets its turn."
+  lines = [4, 5, 10]
+  art = "@pots"
+  [[lesson.beat.step]]
+  say = "Now both of them are asleep. In minute 3 the toast wakes up, in minute 4 the egg does. There's never more than one of them awake."
+  lines = [5, 6]
+  [[lesson.beat.step]]
+  say = "`both` is done when both are done. You get a pair with what came out, in the order in which you wrote them down."
+  lines = [10, 11]
+
+[[lesson.beat]]
+kind = "try"
+say = "The sum is right, but it takes 7 minutes. Let both of them cook at the same time, and then add up. `both` gives you a pair."
+code = '''
+use station::{both, clock, run, wait};
+
+async fn cook(minutes: u32) -> u32 {
+    wait(minutes).await;
+    minutes
+}
+async fn breakfast() -> u32 {
+    cook(4).await + cook(3).await
+}
+fn main() {
+    let sum = run(breakfast());
+    println!("{sum} in {} minutes", clock());
+}
+'''
+prints = "7 in 4 minutes"
+answer = '''
+use station::{both, clock, run, wait};
+
+async fn cook(minutes: u32) -> u32 {
+    wait(minutes).await;
+    minutes
+}
+async fn breakfast() -> u32 {
+    let (a, b) = both(cook(4), cook(3)).await;
+    a + b
+}
+fn main() {
+    let sum = run(breakfast());
+    println!("{sum} in {} minutes", clock());
+}
+'''
+done = "Egg on toast, and the clock says 4. The bench creaks a little. Somebody else has been sitting on it the whole time, with a hat over their face."
+
+[[lesson.more]]
+say = """
+And if there are forty of them? `all` takes a list of futures and gives you a list with everything that came out. In real programs
+that's called `join_all`, or you hand each of them over with `tokio::spawn`.
+"""
+code = '''
+use station::{all, clock, run, wait};
+
+async fn train(number: u32) -> u32 {
+    wait(number * 2).await;
+    number
+}
+fn main() {
+    let trains: Vec<_> = (1..=40).map(train).collect();
+    let sum: u32 = run(all(trains)).iter().sum();
+    println!("{sum}, minute {}", clock());
+}
+'''
+prints = "820, minute 80"
+[[lesson.more]]
+say = """
+Threads or async? Threads are for working, async is for waiting. A server mostly waits: for the network, for the database, for the disk.
+So one thread can look after thousands of guests. But if one of them counts to a billion without a single `.await`, all the
+others stand still. That kind of work belongs in a thread.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "within"
+title = "Ten minutes, and then I walk"
+remember = "`within(minutes, job).await` gives you `Some` if the job is done in time, and otherwise `None`. A job that's given up is dropped, right where it sleeps."
+words = [
+  ["within", "a function of the station: wait, but not longer than this. Tokio calls it `timeout`"],
+  ["to cancel", "to drop a future before it's done. Whatever comes after its last `.await` never happens"],
+]
+docs = [
+  { title = "The Rust Book: Racing Our Own Futures", page = "book/ch17-03-more-futures.html" },
+  { title = "The standard library: Option", page = "std/option/enum.Option.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Some buses never come. You stand there, and you think: now that I've waited for so long, it must come any moment. That's how
+people grow old. So you decide it beforehand: ten minutes, and then I walk. And if the bus is there in time, all the better.
+"""
+art = '''
+   ‹0›         ‹5›         ‹10›
+   ├──────────┼──────────┤
+   │     ⟨[bus]⟩   ⟨Some⟩
+   │                    «▪»  «None»   «walk»
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "One bus comes after 3 minutes, and the other one after 30. Nobody waits for longer than 5. What comes out?"
+code = '''
+use station::{run, wait, within};
+
+async fn bus(after: u32) -> &'static str {
+    wait(after).await;
+    "get in"
+}
+fn main() {
+    println!("{:?}", run(within(5, bus(3))));
+    println!("{:?}", run(within(5, bus(30))));
+}
+'''
+options = ["Some(\"get in\"), None", "get in, None", "Some(\"get in\"), Some(\"get in\")"]
+right = "Right. In time means `Some`, and too late means `None`. An `Option`, just like back in the lost and found. So you know all the ways to open it: `match`, `if let`, `unwrap_or`."
+wrong = "It's `Some(\"get in\")` and `None`. In time means `Some`, and too late means `None`. An `Option`, just like back in the lost and found. So you know all the ways to open it: `match`, `if let`, `unwrap_or`."
+prints = "Some(\"get in\")\nNone"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use station::{run, wait, within};
+
+struct Lamp;
+impl Drop for Lamp {
+    fn drop(&mut self) { println!("lamp off") }
+}
+async fn read() {
+    let _lamp = Lamp;
+    wait(60).await;
+    println!("finished the book");
+}
+fn main() { println!("{:?}", run(within(10, read()))) }
+'''
+prints = "lamp off\nNone"
+  [[lesson.beat.step]]
+  say = "The book needs 60 minutes, and there are only 10. `read` turns on the lamp and goes to sleep in line 9. It never gets any further."
+  lines = [8, 9]
+  art = "@lamp"
+  [[lesson.beat.step]]
+  say = "After 10 minutes, `within` has had enough, and drops `read`. Line 10 never happens. Nobody comes and says goodbye."
+  lines = [10, 12]
+  [[lesson.beat.step]]
+  say = "But everything it had in its hands is dropped too, and so the lamp goes off. Remember the last light, two floors up? That's what `Drop` is good for."
+  lines = [4, 5, 6]
+
+[[lesson.beat]]
+kind = "point"
+say = "Somebody gives up on this errand after 10 minutes. In which line does it stand at that moment?"
+code = '''
+use station::{run, wait, within};
+
+async fn errand() {
+    wait(4).await;
+    println!("bread");
+    wait(4).await;
+    println!("milk");
+    wait(4).await;
+    println!("home");
+}
+fn main() {
+    run(within(10, errand()));
+}
+'''
+line = 8
+right = "Yes. 4 and 4 is 8, so bread and milk are bought. In line 8 it waits until minute 12, and that's too long. A future can only be dropped where it waits. So at each `.await`, ask yourself: is it all right if it ends here?"
+wrong = "It's line 8. 4 and 4 is 8, so bread and milk are bought. There it waits until minute 12, and that's too long. A future can only be dropped where it waits. So at each `.await`, ask yourself: is it all right if it ends here?"
+prints = "bread\nmilk"
+
+[[lesson.beat]]
+kind = "try"
+say = """
+The bus needs 8 minutes, and nobody wants to stand in the rain for more than 5. Give up after 5 minutes, and then it should say
+`walk`. One `unwrap_or` is enough for that.
+"""
+code = '''
+use station::{run, wait, within};
+
+async fn bus() -> &'static str {
+    wait(8).await;
+    "get in"
+}
+
+fn main() {
+    println!("{}", run(bus()));
+}
+'''
+prints = "walk"
+answer = '''
+use station::{run, wait, within};
+
+async fn bus() -> &'static str {
+    wait(8).await;
+    "get in"
+}
+
+fn main() {
+    let ride = run(within(5, bus()));
+    println!("{}", ride.unwrap_or("walk"));
+}
+'''
+done = "You walk. It stops raining. The bus never comes past, and that feels very good."
+
+[[lesson.more]]
+say = """
+Every program that talks to others needs this. The network doesn't always say no. Often it just doesn't say anything. Without a limit you
+wait forever, and so does everybody who's waiting for you.
+"""
+[[lesson.more]]
+say = """
+And if you want whoever comes first? Tokio has `select!` for that: several futures, and an arm for each of them. The first one wins, and
+all the others are dropped, right where they are.
+"""
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "poll"
+title = "Are you ready yet?"
+remember = "A future has one method, `poll`: are you ready yet? The answer is `Ready(value)` or `Pending`. Whoever says `Pending` has to see to it that the bell rings later: `cx.waker()`."
+words = [
+  ["poll", "to ask a future whether it's ready. It works as far as it can, and then it answers"],
+  ["Pending", "not yet. The other answer is `Ready(value)`"],
+  ["waker", "the bell. Whoever rings it gets asked again. It's in `cx`, the context"],
+]
+docs = [
+  { title = "The Rust Book: A Closer Look at the Traits for Async", page = "book/ch17-05-traits-for-async.html" },
+  { title = "The standard library: Poll", page = "std/task/enum.Poll.html" },
+  { title = "The standard library: poll_fn", page = "std/future/fn.poll_fn.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+What does the station master do all night? They ask. "Ready yet?" Whoever isn't says "not yet" and goes back to sleep. But first,
+they tie a string from their bench to the bell on the desk. When their train's there, they pull. Then the station master asks again.
+"""
+art = '''
+   «ready?»            «ready?»           «ready?»
+       ⟨Pending⟩           ⟨Pending⟩          ⟨Ready(5)⟩
+               ‹ding›              ‹ding›
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`poll_fn` makes a future out of a closure. Each time somebody asks, the closure runs once. What comes out?"
+code = '''
+use std::{future::poll_fn, task::Poll};
+
+fn main() {
+    let mut left = 2;
+    let egg = poll_fn(|cx| {
+        if left == 0 { return Poll::Ready("soft"); }
+        println!("{left} more");
+        left -= 1;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    });
+    println!("{}", station::run(egg));
+}
+'''
+options = ["2 more, 1 more, soft", "soft", "2 more, soft"]
+right = "Right. It's asked three times: twice it says \"not yet\", and the third time it's ready. An `async fn` does the same. Rust just writes that part for you."
+wrong = "It's `2 more`, `1 more`, `soft`. It's asked three times: twice it says \"not yet\", and the third time it's ready. An `async fn` does the same. Rust just writes that part for you."
+prints = "2 more\n1 more\nsoft"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::{future::poll_fn, task::Poll};
+
+fn main() {
+    let mut asked = 0;
+    let train = poll_fn(|cx| {
+        asked += 1;
+        if asked < 4 {
+            cx.waker().wake_by_ref();
+            return Poll::Pending;
+        }
+        Poll::Ready(asked)
+    });
+    println!("ready, asked {} times", station::run(train));
+}
+'''
+prints = "ready, asked 4 times"
+  [[lesson.beat.step]]
+  say = "`Poll` is an `enum`, and it looks like an `Option`: `Pending` is \"nothing yet\", and `Ready(4)` has the thing in it."
+  lines = [9, 11]
+  [[lesson.beat.step]]
+  say = "`cx` comes from the station master, and the bell is in there. `wake_by_ref()` rings it: ask me again. Here it rings at once. Usually somebody else does that later."
+  lines = [8]
+  art = "@bell"
+  [[lesson.beat.step]]
+  say = "The fourth time it's ready. `run` takes the 4 out of the `Ready` and gives it to you. After that, nobody may ask this future again."
+  lines = [11, 13]
+
+[[lesson.beat]]
+kind = "point"
+say = "This one never gets done. The station master sits there, and everybody sleeps. In which line does it say \"not yet\", without a word about the bell?"
+code = '''
+use std::{future::poll_fn, task::Poll};
+
+fn main() {
+    let mut tired = true;
+    let guest = poll_fn(|_cx| {
+        if tired {
+            tired = false;
+            return Poll::Pending;
+        }
+        Poll::Ready("good morning")
+    });
+    println!("{}", station::run(guest));
+}
+'''
+line = 8
+right = "Yes. Whoever says `Pending` and doesn't tell the bell is never asked again. In a real program you'd wait forever, without any message. Here, the station master notices, and stops the program."
+wrong = "It's line 8. Whoever says `Pending` and doesn't tell the bell is never asked again. In a real program you'd wait forever, without any message. Here, the station master notices, and stops the program."
+prints = "panic: everybody's waiting, and nobody will ever ring the bell"
+
+[[lesson.beat]]
+kind = "try"
+say = "The same guest. Ring the bell before you say `Pending`. The closure gets `cx`, and you know the line from before."
+code = '''
+use std::{future::poll_fn, task::Poll};
+
+fn main() {
+    let mut tired = true;
+    let guest = poll_fn(|cx| {
+        if tired {
+            tired = false;
+            return Poll::Pending;
+        }
+        Poll::Ready("good morning")
+    });
+    println!("{}", station::run(guest));
+}
+'''
+prints = "good morning"
+answer = '''
+use std::{future::poll_fn, task::Poll};
+
+fn main() {
+    let mut tired = true;
+    let guest = poll_fn(|cx| {
+        if tired {
+            tired = false;
+            cx.waker().wake_by_ref();
+            return Poll::Pending;
+        }
+        Poll::Ready("good morning")
+    });
+    println!("{}", station::run(guest));
+}
+'''
+done = "Ding. The hat on the bench moves a little. \"Good morning,\" somebody says from under it, and goes on sleeping."
+
+[[lesson.more]]
+say = """
+You'll hardly ever write a `poll` yourself. `async fn` does it better. But when a program hangs, you now know what to look for: somebody
+has said `Pending`, and nobody rings.
+"""
+[[lesson.more]]
+say = """
+A future is a trait, `Future`, and `poll` is its only method. You can write it for your own `struct`. `Pin<&mut Self>` is a `&mut self` that
+promises: this one won't be moved to another place any more.
+"""
+code = '''
+use std::{pin::Pin, task::{Context, Poll}};
+
+struct Knock(u32);
+
+impl Future for Knock {
+    type Output = &'static str;
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context)
+        -> Poll<&'static str> {
+        if self.0 == 0 { return Poll::Ready("come in"); }
+        self.0 -= 1;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }
+}
+fn main() {
+    println!("{}", station::run(Knock(3)));
+}
+'''
+prints = "come in"
+
+# ---------------------------------------------------------------------------------------------
+[[lesson]]
+id = "runner"
+title = "One person at a desk"
+remember = "Somebody has to ask: a loop around `poll` that ends with `Ready`. That's a runtime. `pin!` nails the future down first, so that it stays where it is."
+words = [
+  ["runtime", "whoever runs futures: asks them, sleeps while nobody rings, and asks again"],
+  ["pin", "to nail something down in memory. A future that's been asked once may not be moved any more"],
+]
+docs = [
+  { title = "The Rust Book: Pin and Unpin", page = "book/ch17-05-traits-for-async.html" },
+  { title = "The standard library: the macro pin!", page = "std/pin/macro.pin.html" },
+  { title = "The standard library: Waker", page = "std/task/struct.Waker.html" },
+]
+
+[[lesson.beat]]
+kind = "scene"
+say = """
+Shortly before four. The station master puts their cap on the desk. "I've been doing this for so long," they say. "Would you
+sit here for a moment? It isn't hard. You ask. If somebody's ready, you're done. If not, you ask again." And then they're gone.
+"""
+art = '''
+              ‹your cap›
+                «▄▄»
+   ⟨loop⟩ ┌──────────────┐
+        │  «ready?»        │
+        └──────────────┘
+'''
+
+[[lesson.beat]]
+kind = "guess"
+say = "`asked()` says how often the station master had to ask. The trip takes ten minutes. So what comes out?"
+code = '''
+use station::{asked, run, wait};
+
+async fn trip() {
+    wait(5).await;
+    wait(5).await;
+}
+fn main() {
+    run(trip());
+    println!("asked {} times", asked());
+}
+'''
+options = ["asked 3 times", "asked 10 times", "asked once"]
+right = "Right: at the beginning, and then each time the bell rang. In between, nobody did anything at all. That's how one single person can look after forty trains."
+wrong = "It's 3: at the beginning, and then each time the bell rang. In between, nobody did anything at all. That's how one single person can look after forty trains."
+prints = "asked 3 times"
+
+[[lesson.beat]]
+kind = "watch"
+code = '''
+use std::{pin::pin, task::{Context, Poll, Waker}};
+
+fn run<T>(job: impl Future<Output = T>) -> T {
+    let mut job = pin!(job);
+    let mut cx = Context::from_waker(Waker::noop());
+    loop {
+        let answer =
+            job.as_mut().poll(&mut cx);
+        if let Poll::Ready(done) = answer { return done; }
+    }
+}
+fn main() {
+    println!("{}", run(async { 40 + 2 }));
+}
+'''
+prints = "42"
+  [[lesson.beat.step]]
+  say = "That's a whole runtime. It takes any future at all, whatever comes out in the end. So it's a `T`, as in the theatre."
+  lines = [3]
+  [[lesson.beat.step]]
+  say = "`pin!` nails the future down. From now on nobody moves it. And `cx` needs a bell. `Waker::noop()` is one that makes no sound."
+  lines = [4, 5]
+  art = "@pinned"
+  [[lesson.beat.step]]
+  say = "And then: ask, ask, ask. `as_mut()` lends it out for one question at a time. When it says `Ready`, the loop is over, and so is the work."
+  lines = [6, 7, 8]
+  art = "@asks"
+
+[[lesson.beat]]
+kind = "try"
+say = "Your turn at the desk. This one asks once, and then it gives up. Let it ask again and again until the train is `Ready`."
+code = '''
+use std::{future::poll_fn, pin::pin};
+use std::task::{Context, Poll, Waker};
+
+fn run<T>(job: impl Future<Output = T>) -> T {
+    let mut job = pin!(job);
+    let mut cx = Context::from_waker(Waker::noop());
+    match job.as_mut().poll(&mut cx) {
+        Poll::Ready(done) => done,
+        Poll::Pending => panic!("I give up"),
+    }
+}
+fn main() {
+    let mut late = 3;
+    let train = poll_fn(|_cx| {
+        late -= 1;
+        if late > 0 { return Poll::Pending; }
+        Poll::Ready("platform 9")
+    });
+    println!("{}", run(train));
+}
+'''
+prints = "platform 9"
+answer = '''
+use std::{future::poll_fn, pin::pin};
+use std::task::{Context, Poll, Waker};
+
+fn run<T>(job: impl Future<Output = T>) -> T {
+    let mut job = pin!(job);
+    let mut cx = Context::from_waker(Waker::noop());
+    loop {
+        match job.as_mut().poll(&mut cx) {
+            Poll::Ready(done) => return done,
+            Poll::Pending => {}
+        }
+    }
+}
+fn main() {
+    let mut late = 3;
+    let train = poll_fn(|_cx| {
+        late -= 1;
+        if late > 0 { return Poll::Pending; }
+        Poll::Ready("platform 9")
+    });
+    println!("{}", run(train));
+}
+'''
+done = "The station master comes back with two cups of tea and looks over your shoulder for a while. \"You can keep the cap on,\" they say."
+
+[[lesson.more]]
+say = """
+The runner that you've just seen never sleeps. It asks a billion times a minute, and the computer gets warm. A good one only asks when
+the bell has rung. `run` in `content/station.rs` does that, and it's about 25 lines long.
+"""
+[[lesson.more]]
+say = """
+And Tokio? It has several people at several desks, and one list of all the sleepers. It asks the operating system to ring when something
+comes in from the network. Apart from that, it's what you've just built.
+"""
+[[lesson.more]]
+say = """
+Why the nail? A sleeping future keeps everything it needs in itself, and some of that may be a borrow of something else in there. If you moved
+it, that borrow would point to where it used to be. So Rust only lets you ask a future that stays where it is.
+"""
+
+# ---------------------------------------------------------------------------------------------
+# The guards.
+
+[[fight]]
+id = "ticket-machine"
+role = "guard"
+lesson = "async"
+name = "The Ticket Machine"
+sprite = "ticket-machine"
+enter = "\"Tickets only!\" it says, before you've said anything. It has a slot for a mouth, and somebody has once put a biscuit in there. It still thinks about it."
+goal = "`trip` takes what `ride` gives it, and hands it to the station master, `run`. But `run` only takes tickets, and `ride` gives back a plain `u32`. That's what Rust complains about: a `u32` isn't a future. Change `ride` so that it gives you a ticket for the number. You may change one line."
+given = '''
+use station::run;
+'''
+start = '''
+fn ride(stops: u32) -> u32 {
+    stops * 4
+}
+
+fn trip(stops: u32) -> u32 {
+    let ticket = ride(stops);
+    run(ticket)
+}
+'''
+answer = '''
+async fn ride(stops: u32) -> u32 {
+    stops * 4
+}
+
+fn trip(stops: u32) -> u32 {
+    let ticket = ride(stops);
+    run(ticket)
+}
+'''
+error = "E0277"
+edits = 1
+need = ["async"]
+turns = [
+  { show = "trip(3)", run = "trip(3)" },
+  { show = "trip({5..40})", run = "trip({5..40})" },
+]
+hints = [
+  "`run(ticket)` is right, and so is `stops * 4`. Look at the first line.",
+  "One word in front of a function, and whoever calls it gets a future.",
+  "`async fn ride(stops: u32) -> u32 {`",
+]
+par = 38
+win = "Rrrt. A ticket comes out, and then another one, and then all of them. \"Have a nice journey,\" it says, under a heap of paper."
+
+[[fight]]
+id = "sleepyhead"
+role = "guard"
+lesson = "await"
+name = "The Sleepyhead"
+sprite = "sleepyhead"
+enter = "It has a suitcase for a pillow, and a mask over its eyes. \"I'm not asleep,\" it says. \"I'm Pending.\""
+goal = "`trip` should give back how many stops it is there and back, all in all. `ride` is an `async fn`: you call it, and you get a future for the number, and not the number. You can't add up two futures. Wait for both of them, and then add."
+given = '''
+use station::{clock, run, wait};
+async fn ride(stops: u32) -> u32 {
+    wait(stops * 2).await;
+    stops
+}
+'''
+start = '''
+async fn trip(a: u32, b: u32) -> u32 {
+    ride(a) + ride(b)
+}
+'''
+answer = '''
+async fn trip(a: u32, b: u32) -> u32 {
+    ride(a).await + ride(b).await
+}
+'''
+error = "E0369"
+turns = [
+  { show = "trip(3, 4)", run = "run(trip(3, 4))" },
+  { show = "trip({5..9}, 1), minute?", run = '{ let n = run(trip({5..9}, 1)); format!("{n} stops, minute {}", clock()) }' },
+]
+hints = [
+  "`ride(a)` is a ticket. What turns it into a number is on the platform sign behind you: `.await`",
+  "Both of them need one.",
+  "`ride(a).await + ride(b).await`",
+]
+par = 29
+win = "It pushes the mask up, looks at you with one eye, and says: \"Ready.\" Then it carries its pillow to the train."
+
+[[fight]]
+id = "twin-porters"
+role = "guard"
+lesson = "both"
+name = "The Twin Porters"
+sprite = "twin-porters"
+enter = "They have one suitcase, and both of them are holding it. \"He goes first,\" says one. \"He goes first,\" says the other. Behind them, forty suitcases are waiting."
+goal = "There are two piles with `a` and `b` bags. `carry` takes one of them to the train, in 3 minutes per bag, and gives back how many there were. `load` should say how many bags that makes. The sum's right, but the second porter only sets off when the first one's back. Let them go at the same time."
+given = '''
+use station::{both, clock, run, wait};
+async fn carry(bags: u32) -> u32 {
+    wait(bags * 3).await;
+    bags
+}
+'''
+start = '''
+async fn load(a: u32, b: u32) -> u32 {
+    let one = carry(a).await;
+    let two = carry(b).await;
+    one + two
+}
+'''
+answer = '''
+async fn load(a: u32, b: u32) -> u32 {
+    let (one, two) =
+        both(carry(a), carry(b)).await;
+    one + two
+}
+'''
+turns = [
+  { show = "load(2, 5)", run = '{ let n = run(load(2, 5)); format!("{n} bags, minute {}", clock()) }' },
+  { show = "load({4..9}, {1..3})", run = '{ let n = run(load({4..9}, {1..3})); format!("{n} bags, minute {}", clock()) }' },
+]
+hints = [
+  "`both` takes two tickets and gives you one for the two of them.",
+  "It comes back with a pair, and you can unpack that at once: `let (one, two) = ...`",
+  "`both(carry(a), carry(b)).await`",
+]
+par = 41
+win = "They run off, each with a suitcase, and arrive in the same second. \"You were first,\" says one. \"No, you were,\" says the other."
+
+[[fight]]
+id = "night-bus"
+role = "guard"
+lesson = "within"
+name = "The Night Bus"
+sprite = "night-bus"
+enter = "It isn't there. You wait. It still isn't there. Then it's suddenly there, and it looks as if it had never been late in its whole life."
+goal = "`home` says how you get home. `bus(after)` is a future: the bus comes `after` so many minutes, and then it says `on the bus`. At the moment you wait for it, however long that takes. But nobody should wait for longer than 10 minutes. After that, the answer is `on foot`."
+given = '''
+use station::{clock, run, wait, within};
+async fn bus(after: u32) -> &'static str {
+    wait(after).await;
+    "on the bus"
+}
+'''
+start = '''
+async fn home(after: u32) -> &'static str {
+    bus(after).await
+}
+'''
+answer = '''
+async fn home(after: u32) -> &'static str {
+    within(10, bus(after)).await
+        .unwrap_or("on foot")
+}
+'''
+turns = [
+  { show = "it comes after 4", run = '{ let s = run(home(4)); format!("{s}, minute {}", clock()) }' },
+  { show = "it comes after {11..60}", run = '{ let s = run(home({11..60})); format!("{s}, minute {}", clock()) }' },
+  { show = "it comes after 10", run = '{ let s = run(home(10)); format!("{s}, minute {}", clock()) }' },
+]
+hints = [
+  "`within(10, ...)` gets the bus as its second part. Its `.await` gives you an `Option`.",
+  "`None` means that it didn't come in time. There's a method that puts something else in its place.",
+  "`within(10, bus(after)).await.unwrap_or(\"on foot\")`",
+]
+par = 30
+win = "\"In time!\" it calls. \"I'm in time!\" It's so happy that it drives past every stop."
+
+[[fight]]
+id = "doorbell"
+role = "guard"
+lesson = "poll"
+name = "The Cold Bell"
+sprite = "doorbell"
+enter = "It's made of brass, and it's freezing. \"I'll ring,\" it says, and its teeth chatter. \"I'll ring as soon as I'm warm. Ask me again. And again. It helps.\""
+goal = "`warm` says how often you have to ask the bell until it's ready. Each time somebody asks, it gets 10 degrees warmer. That part's done. From 100 degrees it's `Ready`, with `asked` in it. Below that, it has to say `Pending`, and ask for another question with `cx.waker().wake_by_ref()`. Right now it's always ready at once."
+given = '''
+use std::{future::poll_fn, task::Poll};
+use station::run;
+'''
+start = '''
+fn warm(mut degrees: u32) -> u32 {
+    let mut asked = 0;
+    run(poll_fn(|cx| {
+        asked += 1;
+        degrees += 10;
+        Poll::Ready(asked)
+    }))
+}
+'''
+answer = '''
+fn warm(mut degrees: u32) -> u32 {
+    let mut asked = 0;
+    run(poll_fn(|cx| {
+        asked += 1;
+        degrees += 10;
+        if degrees >= 100 {
+            return Poll::Ready(asked);
+        }
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }))
+}
+'''
+turns = [
+  { show = "warm(20)", run = "warm(20)" },
+  { show = "warm({0..60})", run = "warm({0..60})" },
+  { show = "warm(90)", run = "warm(90)" },
+]
+hints = [
+  "There are two cases, so you need an `if degrees >= 100`. `Ready` is in it, and the rest comes behind it.",
+  "Before you say `Pending`, somebody has to ring: `cx.waker().wake_by_ref();`",
+  "`if degrees >= 100 { return Poll::Ready(asked); }`, then the bell, and in the last line `Poll::Pending`.",
+]
+par = 64
+win = "Ding. It's a wonderful, round, warm ding. All over the station people wake up and don't mind."
+
+[[fight]]
+id = "cap"
+role = "guard"
+lesson = "runner"
+name = "The Cap on the Desk"
+sprite = "cap"
+enter = "The station master is having tea, and only the cap is there. \"Somebody has to do it,\" it says, and it looks at you from under its peak."
+goal = "Build the station master's desk. `run` gets a `job`, asks it again and again until it's `Ready`, and gives back two things: what came out, and how often it had to ask. The nail, the bell and the loop are there. Only what's in the loop is missing."
+given = '''
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
+'''
+hidden = '''
+fn late<T: Clone>(mut n: u32, what: T) -> impl Future<Output = T> {
+    std::future::poll_fn(move |_| {
+        if n == 0 { return Poll::Ready(what.clone()); }
+        n -= 1;
+        Poll::Pending
+    })
+}
+'''
+start = '''
+fn run<T>(
+    job: impl Future<Output = T>,
+) -> (T, u32) {
+    let mut job = pin!(job);
+    let mut cx =
+        Context::from_waker(Waker::noop());
+    let mut asked = 0;
+    loop {
+        asked += 1;
+        todo!("ask, look, and go")
+    }
+}
+'''
+answer = '''
+fn run<T>(
+    job: impl Future<Output = T>,
+) -> (T, u32) {
+    let mut job = pin!(job);
+    let mut cx =
+        Context::from_waker(Waker::noop());
+    let mut asked = 0;
+    loop {
+        asked += 1;
+        let answer =
+            job.as_mut().poll(&mut cx);
+        if let Poll::Ready(done) = answer {
+            return (done, asked);
+        }
+    }
+}
+'''
+turns = [
+  { show = "a train, three times late", run = 'run(late(3, "a train"))' },
+  { show = "platform {1..9}, at once", run = "run(async { {1..9} })" },
+  { show = "{5..30} times late", run = "run(late({5..30}, 7))" },
+]
+hints = [
+  "This is how you ask: `job.as_mut().poll(&mut cx)`. What comes back is a `Poll`.",
+  "Only `Ready` is interesting. With `Pending`, the loop simply goes round once more.",
+  "`if let Poll::Ready(done) = job.as_mut().poll(&mut cx) { return (done, asked); }`",
+]
+par = 96
+win = "It hops off the desk and onto your head. It fits. From far away you hear the station master laugh into their tea."
+
+# ---------------------------------------------------------------------------------------------
+# The elites.
+
+[[fight]]
+id = "carousel"
+role = "elite"
+after = "both"
+name = "The Baggage Carousel"
+sprite = "carousel"
+enter = "It has been going round since yesterday with the same three suitcases, and it's getting dizzy. \"Whose are they?\" it asks, each time it comes past."
+goal = "`weigh` says how heavy all the `bags` are together. `fetch(bag)` is a future: it brings one bag and gives you its weight, and that takes a while. At the moment one bag only comes when the last one's here. Make a list with a ticket for each bag, and give the whole list to `all`. It gives you a list with all the weights."
+given = '''
+use station::{all, clock, run, wait};
+async fn fetch(bag: u32) -> u32 {
+    wait(bag).await;
+    bag * 2
+}
+'''
+start = '''
+async fn weigh(bags: Vec<u32>) -> u32 {
+    let mut sum = 0;
+    for bag in bags {
+        sum += fetch(bag).await;
+    }
+    sum
+}
+'''
+answer = '''
+async fn weigh(bags: Vec<u32>) -> u32 {
+    let mut jobs = Vec::new();
+    for bag in bags {
+        jobs.push(fetch(bag));
+    }
+    all(jobs).await.iter().sum()
+}
+'''
+turns = [
+  { show = "bags 3, 8, 5", run = '{ let n = run(weigh(vec![3, 8, 5])); format!("{n} kilos, minute {}", clock()) }' },
+  { show = "bags {10..20}, {10..20}, 1", run = '{ let n = run(weigh(vec![{10..20}, {10..20}, 1])); format!("{n} kilos, minute {}", clock()) }' },
+  { show = "no bags at all", run = '{ let n = run(weigh(vec![])); format!("{n} kilos, minute {}", clock()) }' },
+]
+hints = [
+  "`fetch(bag)` without an `.await` is a ticket. You can put tickets into a `Vec`, like everything else.",
+  "Then `all(jobs).await` waits for all of them at once, and gives you a `Vec<u32>`.",
+  "And a `Vec` of numbers can be added up: `all(jobs).await.iter().sum()`",
+]
+par = 55
+win = "The last suitcase is gone. It goes round once more, all empty, just because it feels so good."
+
+[[fight]]
+id = "departure-board"
+role = "elite"
+after = "poll"
+name = "The Departure Board"
+sprite = "departure-board"
+enter = "Flap flap flap flap. It turns over one letter after the other, and you can't read any of it yet. \"Nearly,\" it says. Flap."
+goal = "Write a future of your own. A `Board` has `left` lines that it still has to turn over. Each time somebody asks, it turns over one of them, rings the bell and says `Pending`. When there's none left, it's `Ready` with `boarding`. In here, `self.left` works as always, in spite of the `Pin`."
+given = '''
+use std::pin::Pin;
+use std::task::{Context, Poll};
+struct Board { left: u32 }
+'''
+start = '''
+impl Future for Board {
+    type Output = &'static str;
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context,
+    ) -> Poll<&'static str> {
+        Poll::Pending
+    }
+}
+'''
+answer = '''
+impl Future for Board {
+    type Output = &'static str;
+    fn poll(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context,
+    ) -> Poll<&'static str> {
+        if self.left == 0 {
+            return Poll::Ready("boarding");
+        }
+        self.left -= 1;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }
+}
+'''
+turns = [
+  { show = "3 lines left", run = '{ let s = station::run(Board { left: 3 }); format!("{s}, asked {} times", station::asked()) }' },
+  { show = "{5..20} lines left", run = '{ let s = station::run(Board { left: {5..20} }); format!("{s}, asked {} times", station::asked()) }' },
+  { show = "none left", run = '{ let s = station::run(Board { left: 0 }); format!("{s}, asked {} times", station::asked()) }' },
+]
+hints = [
+  "First the end: `if self.left == 0 { return Poll::Ready(\"boarding\"); }`",
+  "Otherwise there's one less: `self.left -= 1;`",
+  "And before `Poll::Pending`, the bell: `cx.waker().wake_by_ref();`",
+]
+par = 76
+win = "Flap. ALL TRAINS ON TIME, it says. It reads that itself, twice, and gets quite red."
+
+# ---------------------------------------------------------------------------------------------
+# The golem.
+
+[[fight]]
+id = "golem-barrier"
+role = "golem"
+after = "await"
+name = "The Golem at the Barrier"
+sprite = "semicolossus"
+enter = "It stands in front of the rails with a small flag. It has read all the signs. It has read them so often that it doesn't dare to do anything any more."
+goal = "`step()`, `right()` and `barrier()` are futures here, so nothing happens before you `.await` them. Send the golem three steps ahead, let it turn right, and go one step. Then it stands in front of the barrier. `barrier()` is done when that goes up. After that, it's two more steps to the star."
+map = '''
+#######
+#>...##
+####.##
+####A##
+####*##
+#######
+'''
+given = '''
+// step(), right() and barrier() are all
+// async, and each of them takes a while.
+'''
+hidden = '''
+async fn step() { station::wait(1).await; golem::step(); }
+async fn right() { station::wait(1).await; golem::turn(1); }
+async fn barrier() {
+    while station::clock() < 12 { station::wait(1).await; }
+    if golem::ahead() == 'A' { golem::put_ahead('.'); }
+}
+'''
+start = '''
+async fn guide() {
+    for _ in 0..3 {
+        step();
+    }
+}
+'''
+answer = '''
+async fn guide() {
+    for _ in 0..3 {
+        step().await;
+    }
+    right().await;
+    step().await;
+    barrier().await;
+    step().await;
+    step().await;
+}
+'''
+arena = '''
+pub fn fight() {
+    round("The barrier is down. There's a train coming, in minute 12.");
+    golem::enter("#######\n#>...##\n####.##\n####A##\n####*##\n#######");
+    station::run(guide());
+    called("run(guide())", format!("minute {}", station::clock()));
+    golem::check();
+    win("It waves its flag. The train waves back, with its light. Nobody has ever waved back before.");
+}
+'''
+hints = [
+  "`step();` alone is only a ticket for a step. What's missing at the end of it?",
+  "In the `for`: `step().await;`. Then it goes on below the loop: `right().await;`, and `step().await;`",
+  "Now it's at the barrier: `barrier().await;`, and then `step().await;` twice.",
+]
+par = 51
+win = "It waves its flag. The train waves back, with its light. Nobody has ever waved back before."
+
+# ---------------------------------------------------------------------------------------------
+# The strays.
+
+[[fight]]
+id = "paper-ticket"
+role = "stray"
+after = "async"
+name = "The Unused Ticket"
+sprite = "paper-ticket"
+enter = "It's a bit crumpled. \"I was going to the mountains,\" it says. \"But then I ended up in a coat.\""
+goal = "There's no `async fn` in here, and you don't need one: put `async` in front of a pair of curly brackets, and they become a future too. `run` wants one of those, and gets a plain number. You may change one line."
+given = '''
+use station::run;
+'''
+start = '''
+fn miles(hours: u32) -> u32 {
+    let ticket = { hours * 60 };
+    run(ticket)
+}
+'''
+answer = '''
+fn miles(hours: u32) -> u32 {
+    let ticket = async { hours * 60 };
+    run(ticket)
+}
+'''
+error = "E0277"
+edits = 1
+need = ["async"]
+turns = [
+  { show = "miles(2)", run = "miles(2)" },
+  { show = "miles({3..9})", run = "miles({3..9})" },
+]
+hints = [
+  "The curly brackets in the second line are there already.",
+  "`let ticket = async { hours * 60 };`",
+]
+par = 25
+win = "Clip. Now it has a hole in it. It's never been so proud of anything."
+
+[[fight]]
+id = "nope-conductor"
+role = "stray"
+after = "await"
+name = "The Nope Conductor"
+sprite = "nope-conductor"
+enter = "\"Tickets, please,\" it says, and before you've found yours: \"Nope.\" It's the oldest of the family. It has a hat."
+goal = "Here you win by breaking the code: Rust has to refuse it with `E0728`. That's what you get for an `.await` in a function that isn't `async`. Right now it is one. Take that away."
+given = '''
+use station::wait;
+'''
+start = '''
+async fn control() {
+    wait(5).await;
+    println!("nope");
+}
+'''
+answer = '''
+fn control() {
+    wait(5).await;
+    println!("nope");
+}
+'''
+wants = "E0728"
+hints = [
+  "One word in the first line, and you've seen it a lot down here.",
+  "`fn control() {`",
+]
+par = 18
+win = "It reads the message, takes off its hat, and holds it in front of its chest. \"That,\" it says, \"was a very good nope.\""
+
+[[fight]]
+id = "three-pigeons"
+role = "stray"
+after = "both"
+name = "The Three Pigeons"
+sprite = "three-pigeons"
+enter = "They want to fly to the same roof, and they're all talking at once. \"Both of us!\" says the first one. \"All three!\" say the other two."
+goal = "`both` only takes two. But what it gives you is a future again, and so it can be one of the two in another `both`. `flock` adds up what all three bring along. At the moment `z` only takes off when the others are there. Let all three fly at the same time."
+given = '''
+use station::{both, clock, run, wait};
+async fn fly(far: u32) -> u32 {
+    wait(far).await;
+    far + 1
+}
+'''
+start = '''
+async fn flock(x: u32, y: u32, z: u32)
+    -> u32 {
+    let two = both(fly(x), fly(y));
+    let (a, b) = two.await;
+    a + b + fly(z).await
+}
+'''
+answer = '''
+async fn flock(x: u32, y: u32, z: u32)
+    -> u32 {
+    let two = both(fly(x), fly(y));
+    let ((a, b), c) =
+        both(two, fly(z)).await;
+    a + b + c
+}
+'''
+turns = [
+  { show = "flock(2, 3, 4)", run = '{ let n = run(flock(2, 3, 4)); format!("{n} crumbs, minute {}", clock()) }' },
+  { show = "flock({5..9}, 6, {5..9})", run = '{ let n = run(flock({5..9}, 6, {5..9})); format!("{n} crumbs, minute {}", clock()) }' },
+]
+hints = [
+  "`both(fly(x), fly(y))` without an `.await` is a ticket for two. Give that one to a second `both`, together with `fly(z)`.",
+  "What comes out has the same shape: a pair, and in its first half there's another pair. `((a, b), c)`",
+  "`let ((a, b), c) = both(both(fly(x), fly(y)), fly(z)).await;`",
+]
+par = 64
+win = "They land in one line, all in the same moment. One of them has brought a crumb for you. It's a very small crumb."
+
+[[fight]]
+id = "vending-machine"
+role = "stray"
+after = "within"
+name = "The Vending Machine"
+sprite = "vending-machine"
+enter = "Somebody has kicked it. You can see that by its face. \"It's stuck,\" it says. \"It's always stuck. Press again. Maybe it's only slow today.\""
+goal = "`buy` presses the button again and again. Each number in `tries` says how many minutes the machine would need this time, and `press` is a future for that. Give it 3 minutes at most, and then try the next one. The first snack that comes in time counts. If none does, it's `nothing`."
+given = '''
+use station::{clock, run, wait, within};
+async fn press(minutes: u32) -> String {
+    wait(minutes).await;
+    format!("crisps no. {minutes}")
+}
+'''
+start = '''
+async fn buy(tries: Vec<u32>) -> String {
+    for n in tries {
+        return press(n).await;
+    }
+    "nothing".into()
+}
+'''
+answer = '''
+async fn buy(tries: Vec<u32>) -> String {
+    for n in tries {
+        let t = within(3, press(n));
+        if let Some(snack) = t.await {
+            return snack;
+        }
+    }
+    "nothing".into()
+}
+'''
+turns = [
+  { show = "tries 9, 2, 1", run = '{ let s = run(buy(vec![9, 2, 1])); format!("{s}, minute {}", clock()) }' },
+  { show = "tries {4..20}, {4..20}, 3", run = '{ let s = run(buy(vec![{4..20}, {4..20}, 3])); format!("{s}, minute {}", clock()) }' },
+  { show = "tries 8, {5..9}", run = '{ let s = run(buy(vec![8, {5..9}])); format!("{s}, minute {}", clock()) }' },
+]
+hints = [
+  "`within(3, press(n)).await` gives you an `Option`: `Some(snack)`, or `None` if it takes too long.",
+  "Only with `Some` it's over. With `None`, the loop goes on by itself.",
+  "`if let Some(snack) = within(3, press(n)).await { return snack; }`",
+]
+par = 54
+win = "Clonk. Crisps. And then, clonk, clonk, clonk, everything else that has been stuck in there since last year."
+
+[[fight]]
+id = "loudspeaker"
+role = "stray"
+after = "poll"
+name = "The Loudspeaker"
+sprite = "loudspeaker"
+enter = "\"Krrrk. The krrrk to krrrk is krrrk by krrrk minutes.\" It looks at you, full of hope. \"Did you get that?\""
+goal = "`say` turns an answer into something that people can understand. A `Poll` is an `enum`, so look at it with a `match`. `Ready(n)` becomes `now on platform n`, with the right number. `Pending` becomes `please wait`. Right now it always says the same."
+given = '''
+use std::task::Poll;
+'''
+start = '''
+fn say(answer: Poll<u32>) -> String {
+    "krrrk".into()
+}
+'''
+answer = '''
+fn say(answer: Poll<u32>) -> String {
+    match answer {
+        Poll::Ready(n) => {
+            format!("now on platform {n}")
+        }
+        Poll::Pending => {
+            "please wait".into()
+        }
+    }
+}
+'''
+turns = [
+  { show = "say(Ready({1..12}))", run = "say(Poll::Ready({1..12}))" },
+  { show = "say(Pending)", run = "say(Poll::Pending)" },
+]
+hints = [
+  "Two arms: `Poll::Ready(n) => ...` and `Poll::Pending => ...`",
+  "`format!(\"now on platform {n}\")` gives you a `String`, and `\"please wait\".into()` too.",
+]
+par = 42
+win = "\"Thank you for your patience,\" it says, loud and clear, and then it's quiet, because it has to cry a little."
+
+# ---------------------------------------------------------------------------------------------
+# The boss.
+
+[[fight]]
+id = "delay-door"
+role = "boss"
+name = "The Delay"
+sprite = "delay"
+enter = "It's a train, and it's a snail. Behind the windows in its shell there's light, and it moves about an inch while you look at it. \"I'll be there any moment now,\" it says."
+goal = "It wants to know how late everybody else is. `late` counts how many of the `trains` come after minute 15. Each number says how many minutes that train needs. But by then you've been standing here for hours! Ask all of them at the same time, each one `within` 15 minutes, and count the `None`s. Then it's never later than minute 15."
+given = '''
+use station::*;
+async fn train(minutes: u32) {
+    wait(minutes).await;
+}
+'''
+start = '''
+async fn late(trains: Vec<u32>) -> usize {
+    let mut late = 0;
+    for n in trains {
+        train(n).await;
+        if n > 15 { late += 1; }
+    }
+    late
+}
+'''
+answer = '''
+async fn late(trains: Vec<u32>) -> usize {
+    let mut jobs = Vec::new();
+    for n in trains {
+        jobs.push(within(15, train(n)));
+    }
+    let came = all(jobs).await;
+    came.iter()
+        .filter(|c| c.is_none())
+        .count()
+}
+'''
+turns = [
+  { show = "trains 4, 20, 9", run = '{ let n = run(late(vec![4, 20, 9])); format!("{n} late, minute {}", clock()) }' },
+  { show = "trains {16..90}, {16..90}, 15", run = '{ let n = run(late(vec![{16..90}, {16..90}, 15])); format!("{n} late, minute {}", clock()) }' },
+  { show = "trains 3, {5..12}", run = '{ let n = run(late(vec![3, {5..12}])); format!("{n} late, minute {}", clock()) }' },
+]
+hints = [
+  "First a list with one ticket for each train: `jobs.push(within(15, train(n)));`, without an `.await`.",
+  "`all(jobs).await` gives you a list of `Option`s: `Some(())` for each one that was there in time, and `None` for the others.",
+  "Count them: `.iter().filter(|c| c.is_none()).count()`",
+]
+par = 77
+win = "\"So I'm not the only one,\" says the Delay. It thinks about that for a long time. Then it takes a run-up. That takes even longer."
+
+[[fight]]
+id = "delay"
+role = "boss"
+name = "The Delay"
+sprite = "delay"
+enter = "\"I'm coming,\" it calls, and puffs. \"I'm really coming now! Hold on to something!\" Lint holds on to you. Behind it, all the pillows of the night train are ready."
+goal = """
+Each round two trains come in, `left` and `right`, and each of them is a future for a number of pillows. In minute 10 the Delay
+rolls by. Whatever has arrived by then, you can throw: give back how many pillows that is. Some trains never come. So wait for
+both at the same time, and for each of them only `within` 10 minutes. Have you got a wrong number, or are you too late? Then it
+rolls over your foot. You have 10 health, it has 60, and there are 9 rounds.
+"""
+given = '''
+use station::{both, within};
+use std::pin::Pin;
+type Train =
+    Pin<Box<dyn Future<Output = i32>>>;
+'''
+start = '''
+async fn turn(l: Train, r: Train) -> i32 {
+    l.await + r.await
+}
+'''
+answer = '''
+async fn turn(l: Train, r: Train) -> i32 {
+    let (a, b) = both(
+        within(10, l),
+        within(10, r),
+    )
+    .await;
+    a.unwrap_or(0) + b.unwrap_or(0)
+}
+'''
+arena = '''
+pub fn fight() {
+    let (mut me, mut delay) = (10, 60);
+    begin(me, delay);
+    // Pillows on the left and on the right, and when they come. 500 means never.
+    let mut rounds: Vec<(i32, u32, i32, u32)> = vec![
+        (5, {2..4}, 5, {7..9}), (4, 500, 6, {3..9}), (6, {6..9}, 3, 500),
+        (4, {6..9}, 5, 10), (3, {1..4}, 4, {2..5}), (2, 500, 5, 500),
+        (5, 10, 6, {5..9}), (7, {4..10}, 1, {11..40}), (3, {11..40}, 4, {1..9}),
+    ];
+    rounds.rotate_left({0..8});
+    for (i, (left, first, right, second)) in rounds.into_iter().enumerate() {
+        let train = |pillows: i32, minute: u32| -> Train { Box::pin(async move { station::wait(minute).await; pillows }) };
+        stage::looks("delay");
+        round(format!("Round {}. Two whistles, one from the left and one from the right.", i + 1));
+        let got = station::run(turn(train(left, first), train(right, second)));
+        let minute = station::clock();
+        let when = |minute: u32| if minute >= 500 { "never".to_string() } else { format!("{minute}") };
+        called("turn(l, r)", format!("{got}, minute {minute}"));
+        let there = if first <= 10 { left } else { 0 } + if second <= 10 { right } else { 0 };
+        if minute > 10 {
+            stage::looks("delay-rolls");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("The trains came in minute {} and minute {}. You were still waiting in minute 10, and it rolled over your foot. Slowly.", when(first), when(second)));
+        } else if got != there {
+            stage::looks("delay-rolls");
+            me -= 5;
+            hurt_hero(5, me.max(0), format!("There were {there} pillows on the platform, and not {got}. It rolls over your foot while you count."));
+        } else if there == 0 {
+            say("No train, no pillows. You wave at the Delay. It waves back, and forgets to roll over your foot.");
+        } else {
+            delay -= there;
+            throw_at_foe("pillow", there, delay.max(0), format!("{there} pillows, all at once. It's getting slower, if that's possible."));
+        }
+        if delay <= 0 {
+            win("It lies on its side, on 60 pillows, and it's on time. On platform 9, somebody lifts a hat off their face. \"You've read all of it?\" asks Wren.");
+            return;
+        }
+        if me <= 0 {
+            lose(format!("You sit on the bench and hold your foot. It still had {delay} health."));
+            return;
+        }
+    }
+    lose(format!("It's morning, and it has gone by. Half of it, at least. It still had {delay} health."));
+}
+'''
+hints = [
+  "`both(..., ...)` gets a `within(10, ...)` for each of the two trains. A `within` is a future too.",
+  "What comes out is a pair of `Option`s. A train that didn't come has 0 pillows: `a.unwrap_or(0)`",
+  "`let (a, b) = both(within(10, l), within(10, r)).await;`",
+]
+par = 55
+win = "It lies on its side, on 60 pillows, and it's on time. On platform 9, somebody lifts a hat off their face. \"You've read all of it?\" asks Wren."
+
+# ---------------------------------------------------------------------------------------------
+# Quick questions for the scraps with the small monsters.
+
+[[call]]
+lesson = "async"
+code = '''
+use station::run;
+
+let t = async { print!("a "); 1 };
+print!("b ");
+println!("{}", run(t));
+'''
+prints = "b a 1"
+decoys = ["a b 1", "b 1"]
+why = "It only starts when you give it to `run`, and by then the `b` is there."
+
+[[call]]
+lesson = "async"
+code = '''
+let t = async { 5 };
+println!("{}", t + 1);
+'''
+error = "E0369"
+decoys = ["6", "5"]
+why = "`t` is a future and not a number. Nobody has run it."
+
+[[call]]
+lesson = "async"
+code = '''
+let _ = async { print!("ding ") };
+println!("dong");
+'''
+prints = "dong"
+decoys = ["ding dong", "Rust says no"]
+why = "Nobody runs the future, so nothing in it happens."
+
+[[call]]
+lesson = "async"
+code = '''
+use station::run;
+
+async fn two() -> u32 { 2 }
+println!("{}", run(two()) * run(two()));
+'''
+prints = "4"
+decoys = ["2", "Rust says no"]
+why = "Two calls, two tickets. Both get run, and each of them gives you a 2."
+
+[[call]]
+lesson = "await"
+code = '''
+use station::{clock, run, wait};
+
+run(async {
+    wait(4).await;
+    wait(5).await;
+});
+println!("{}", clock());
+'''
+prints = "9"
+decoys = ["5", "0"]
+why = "One after the other, so the times add up."
+
+[[call]]
+lesson = "await"
+code = '''
+use station::{clock, run, wait};
+
+async fn nap() { let _ = wait(4); }
+run(nap());
+println!("{}", clock());
+'''
+prints = "0"
+decoys = ["4", "Rust says no"]
+why = "No `.await`, no nap. The ticket gets thrown away."
+
+[[call]]
+lesson = "await"
+code = '''
+use station::{run, wait};
+
+async fn tea() -> u32 { wait(3).await; 2 }
+println!("{}", run(async { tea().await + 1 }));
+'''
+prints = "3"
+decoys = ["6", "2"]
+why = "`.await` gives you what comes out of the future, and that's the 2."
+
+[[call]]
+lesson = "await"
+code = '''
+use station::wait;
+
+fn nap() { wait(2).await; }
+nap();
+println!("up");
+'''
+error = "E0728"
+decoys = ["up", "2"]
+why = "`.await` may only stand in something `async`, and `nap` isn't."
+
+[[call]]
+lesson = "both"
+code = '''
+use station::{both, clock, run, wait};
+
+run(both(wait(3), wait(5)));
+println!("{}", clock());
+'''
+prints = "5"
+decoys = ["8", "3"]
+why = "They wait at the same time, so only the longer one counts."
+
+[[call]]
+lesson = "both"
+code = '''
+use station::{both, run, wait};
+
+let a = async { wait(5).await; "a" };
+let b = async { wait(1).await; "b" };
+println!("{:?}", run(both(a, b)));
+'''
+prints = "(\"a\", \"b\")"
+decoys = ["(\"b\", \"a\")", "(\"a\", \"a\")"]
+why = "The pair keeps your order. It doesn't matter who's done first."
+
+[[call]]
+lesson = "both"
+code = '''
+use station::{both, run, wait};
+
+let a = async { wait(5).await; print!("a") };
+let b = async { wait(1).await; print!("b") };
+run(both(a, b));
+'''
+prints = "ba"
+decoys = ["ab", "b"]
+why = "Both are waiting at the same time, and `b` wakes up first."
+
+[[call]]
+lesson = "both"
+code = '''
+use station::{all, clock, run, wait};
+
+run(all(vec![wait(2), wait(9), wait(4)]));
+println!("{}", clock());
+'''
+prints = "9"
+decoys = ["15", "4"]
+why = "`all` is done when the slowest one is done."
+
+[[call]]
+lesson = "within"
+code = '''
+use station::{run, wait, within};
+
+let bus = async { wait(3).await; 7 };
+println!("{:?}", run(within(2, bus)));
+'''
+prints = "None"
+decoys = ["Some(7)", "7"]
+why = "It needs 3 minutes, and it only gets 2. Too late means `None`."
+
+[[call]]
+lesson = "within"
+code = '''
+use station::{run, wait, within};
+
+let bus = async { wait(3).await; 7 };
+println!("{:?}", run(within(9, bus)));
+'''
+prints = "Some(7)"
+decoys = ["None", "7"]
+why = "In time, so it's a `Some` with the 7 in it."
+
+[[call]]
+lesson = "within"
+code = '''
+use station::{clock, run, wait, within};
+
+run(within(5, wait(8)));
+println!("{}", clock());
+'''
+prints = "5"
+decoys = ["8", "13"]
+why = "After 5 minutes it gives up, and doesn't wait for the rest."
+
+[[call]]
+lesson = "within"
+code = '''
+use station::{run, wait, within};
+
+let job = async {
+    print!("a");
+    wait(9).await;
+    print!("b");
+};
+run(within(1, job));
+'''
+prints = "a"
+decoys = ["ab", "b"]
+why = "It gets as far as the `wait`, and then it's dropped."
+
+[[call]]
+lesson = "poll"
+code = '''
+use std::task::Poll;
+
+let p: Poll<u32> = Poll::Pending;
+println!("{}", p.is_ready());
+'''
+prints = "false"
+decoys = ["true", "Pending"]
+why = "`Pending` means not yet, so it isn't ready."
+
+[[call]]
+lesson = "poll"
+code = '''
+use std::task::Poll;
+
+let answer = Poll::Ready(4);
+if let Poll::Ready(n) = answer {
+    println!("{}", n * 2);
+}
+'''
+prints = "8"
+decoys = ["Ready(8)", "4"]
+why = "`Poll` is an `enum`. `if let` opens it and gives you the 4."
+
+[[call]]
+lesson = "poll"
+code = '''
+let mut n = 0;
+let f = std::future::poll_fn(|cx| {
+    n += 1;
+    cx.waker().wake_by_ref();
+    if n < 3 { return std::task::Poll::Pending; }
+    std::task::Poll::Ready(n)
+});
+println!("{}", station::run(f));
+'''
+prints = "3"
+decoys = ["1", "2"]
+why = "It says `Pending` twice. The third time it's ready."
+
+[[call]]
+lesson = "poll"
+code = '''
+use std::task::Poll;
+
+let f = std::future::poll_fn(|_| Poll::Ready("hi"));
+println!("{}", station::run(f));
+'''
+prints = "hi"
+decoys = ["Ready(\"hi\")", "Pending"]
+why = "`run` takes the value out of the `Ready` and gives it to you."
+
+[[call]]
+lesson = "runner"
+code = '''
+use station::{asked, run, wait};
+
+run(wait(100));
+println!("{}", asked());
+'''
+prints = "2"
+decoys = ["100", "1"]
+why = "Once at the beginning, and once when the bell rings."
+
+[[call]]
+lesson = "runner"
+code = '''
+use station::{asked, run};
+
+run(async { 1 + 1 });
+println!("{}", asked());
+'''
+prints = "1"
+decoys = ["2", "0"]
+why = "It never waits, so it's `Ready` at the first question."
+
+[[call]]
+lesson = "runner"
+code = '''
+let mut left = 3;
+let done = loop {
+    left -= 1;
+    if left == 0 { break "ready"; }
+    print!("not yet, ");
+};
+println!("{done}");
+'''
+prints = "not yet, not yet, ready"
+decoys = ["not yet, ready", "ready"]
+why = "That's how a runner asks: again and again, until it's ready."
+
+[[call]]
+lesson = "runner"
+code = '''
+use std::pin::pin;
+use std::task::{Context, Waker};
+
+let mut job = pin!(async { 6 });
+let mut cx = Context::from_waker(Waker::noop());
+println!("{:?}", job.as_mut().poll(&mut cx));
+'''
+prints = "Ready(6)"
+decoys = ["6", "Pending"]
+why = "`poll` doesn't give you the value alone. It says `Ready`, and the 6 is in it."

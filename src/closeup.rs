@@ -448,6 +448,15 @@ impl View<'_> {
                     _ => own,
                 }
             }
+            Wall::Platform => {
+                // Slabs, and every fourth row has the white line that you should stay behind.
+                let own = bright(ground, speck(5) as f32 * 0.018);
+                match () {
+                    _ if at.1.rem_euclid(5) == 2 && py == size / 2 && px % 4 != 3 => mix(own, (226, 214, 170), 0.42),
+                    _ if px == 0 || py == 0 => dark(own, 0.2),
+                    _ => own,
+                }
+            }
             Wall::Spools => {
                 // Boards, and bits of thread that nobody sweeps up.
                 let own = bright(ground, speck(5) as f32 * 0.02);
@@ -597,6 +606,19 @@ impl View<'_> {
                     _ if foot => dark(cloth, 0.45),
                     _ if py == size - 2 => mix(cloth, (214, 164, 74), 0.35 + 0.3 * fold),
                     _ => cloth,
+                }
+            }
+            Wall::Platform => {
+                // Tiles up to your shoulder, and here and there a poster for the sea.
+                let poster = (at.0 * 5 + at.1 * 3).rem_euclid(7) == 0;
+                match () {
+                    _ if foot => dark(front, 0.45),
+                    _ if poster && px > 0 && px < size - 1 && down > 0 && down < high - 2 => {
+                        if down > high / 2 { (54, 104, 150) } else if px == size - 3 && down == 1 { (232, 190, 96) } else { (156, 176, 190) }
+                    }
+                    _ if down == 0 => bright(front, 0.12),
+                    _ if (px + (down % 4 / 2) * 2) % 4 == 0 || down % 2 == 0 => dark(front, 0.16),
+                    _ => front,
                 }
             }
             Wall::Spools => {

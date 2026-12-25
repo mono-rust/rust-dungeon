@@ -418,6 +418,23 @@ fn lazy_answers(fight: &Fight) -> Vec<String> {
         "semicolossus" if fight.number == 2 => ["KK", "incoming as i32", "if round % 3 == 0 { 0 } else { incoming as i32 }", "if round > KK { 0 } else { 10 }", "if round > 6 { 0 } else { 7 }", "if incoming > 7.0 { 10 } else { 0 }", "if round >= 7 { 0 } else { incoming as i32 - 2 }"]
             .map(String::from)
             .into(),
+        "delay" if fight.number == 0 => [
+            "l.await + r.await",
+            "let _ = (l, r); 0",
+            "let _ = (l, r); KK",
+            "let (a, b) = both(l, r).await; a + b",
+            "within(10, l).await.unwrap_or(0) + within(10, r).await.unwrap_or(0)",
+            "within(5, l).await.unwrap_or(0) + within(5, r).await.unwrap_or(0)",
+            "within(10, l).await.unwrap_or(0)",
+            "within(10, r).await.unwrap_or(0)",
+            "within(10, both(l, r)).await.map_or(0, |(a, b)| a + b)",
+            "let (a, b) = both(within(9, l), within(9, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let (a, b) = both(within(8, l), within(8, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let (a, b) = both(within(11, l), within(11, r)).await; a.unwrap_or(0) + b.unwrap_or(0)",
+            "let (a, b) = both(within(10, l), within(10, r)).await; a.unwrap_or(1) + b.unwrap_or(1)",
+        ]
+        .map(String::from)
+        .into(),
         "deadlock" if fight.number == 0 => [
             "",
             "let mut blue = self.blue.lock().unwrap(); let mut red = self.red.lock().unwrap(); let way = if to_blue { 1 } else { -1 }; *red -= n * way; *blue += n * way;",

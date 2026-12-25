@@ -65,6 +65,7 @@ impl Kind {
             Wall::Curtains => &[Kind::Rabbit, Kind::Dove],
             Wall::Wallpaper => &[Kind::Slippers, Kind::Cat],
             Wall::Boxes => &[Kind::Glove, Kind::Crate, Kind::Pigeon],
+            Wall::Platform => &[Kind::Pigeon, Kind::Pigeon, Kind::Cat, Kind::Mouse],
             Wall::Spools => &[Kind::Yarn, Kind::Mouse, Kind::Yarn, Kind::Button],
         }
     }
