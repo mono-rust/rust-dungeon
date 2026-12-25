@@ -27,6 +27,8 @@ pub enum Tune {
     /// Thinking about code, with drums as soon as the code runs.
     Fight(u32),
     Boss(u32),
+    /// When it's all over.
+    End,
 }
 
 /// The seven notes of a scale, in keys from the first one.
@@ -260,6 +262,18 @@ impl Song {
                 sings: Player::Flute,
                 seed: 3,
             },
+            // The melody of the first screen comes back, slower, and in major. That's how you know it's over, and that all's well.
+            Tune::End => Style {
+                beat: 0.9,
+                beats: 4,
+                home: 53,
+                scale: MAJOR,
+                chords: TITLE_CHORDS,
+                figure: SLOW_HARP,
+                picks: Player::Harp,
+                sings: Player::Flute,
+                seed: 12,
+            },
             Tune::Floor(who) => Self::walk(who),
             // Fights stay in the key of their floor, so that one leads into the other.
             Tune::Fight(who) => {
@@ -327,6 +341,7 @@ impl Song {
     pub fn bar(&self, n: usize) -> [Vec<Note>; 2] {
         match self.tune {
             Tune::Title => self.written(n, &TITLE, 0.9),
+            Tune::End => self.written(n, &TITLE, 0.85),
             Tune::Fire => self.written(n, &FIRE, 0.8),
             Tune::Floor(_) => [self.walking(n), Vec::new()],
             Tune::Fight(_) | Tune::Boss(_) => [self.thinking(n), self.fighting(n)],
@@ -510,7 +525,7 @@ mod tests {
     use super::*;
 
     fn all() -> Vec<Tune> {
-        let mut all = vec![Tune::Title, Tune::Fire];
+        let mut all = vec![Tune::Title, Tune::Fire, Tune::End];
         all.extend((1..=11).flat_map(|n| [Tune::Floor(n), Tune::Fight(n), Tune::Boss(n)]));
         all
     }

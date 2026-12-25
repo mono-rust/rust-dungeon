@@ -43,6 +43,10 @@ pub fn noises(game: &Game) -> Vec<(f32, Play)> {
 /// Whoever waits at the end of the floor makes one small noise, a moment after the last sentence has begun.
 pub fn somebody(game: &Game) -> Option<(f32, Play)> {
     let boss = game.floor().with_role(Role::Boss).next()?;
+    if boss.sprite == "delay" {
+        // It's still quite far away. It has been for a while.
+        return Some((0.5, Noise::Toot.loud(0.3).pitch(0.86).side(0.6)));
+    }
     Some((1.5, Noise::Voice(Throat::of(&boss.sprite, true), Mood::Rest).loud(0.4)))
 }
 

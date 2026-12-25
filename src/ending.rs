@@ -12,6 +12,7 @@ use crate::scene::{NIGHT, Scene, ZED};
 use crate::shade::Gaze;
 use crate::sound::{Mood, Noise, Play, Throat};
 use crate::stage::Look;
+use crate::steam;
 use ratatui::{buffer::Buffer, layout::Rect};
 
 /// The pictures, in the order in which they come. The last one stays for as long as you like.
@@ -48,9 +49,9 @@ pub fn noises(part: Part) -> Vec<(f32, Play)> {
     match part {
         Part::Bench => vec![(0.7, Noise::Snore.loud(0.7)), (WAKES, Noise::Voice(Throat::of("cap", false), Mood::Rest).loud(0.7)), (WAKES + 0.8, Noise::Lint(1).into())],
         Part::Talk => vec![(0.5, Noise::Page.into()), (1.3, Noise::Lint(2).into())],
-        Part::Train => vec![(0.1, Noise::Whistle.loud(0.8).pitch(0.6)), (0.9, Noise::Rattle.loud(0.7).pitch(0.6)), (1.7, Noise::Rattle.loud(0.7).pitch(0.55)), (2.6, Noise::Rattle.loud(0.6).pitch(0.5)), (STOPS, Noise::Land.loud(0.8).pitch(0.5)), (STOPS + 0.5, Noise::Ding.into())],
-        Part::Leaves => vec![(0.2, Noise::Whistle.loud(1.0).pitch(0.7)), (GOES + 0.3, Noise::Rattle.loud(0.6).pitch(0.5)), (GOES + 1.2, Noise::Rattle.loud(0.6).pitch(0.55)), (GOES + 1.9, Noise::Rattle.loud(0.55).pitch(0.6)), (GOES + 2.5, Noise::Rattle.loud(0.45).pitch(0.65)), (GOES + 3.0, Noise::Rattle.loud(0.35).pitch(0.7))],
-        Part::Quiet => vec![(0.8, Noise::Win.loud(0.8)), (4.0, Noise::Whistle.loud(0.25).pitch(0.6))],
+        Part::Train => vec![(0.1, Noise::Toot.loud(0.9).pitch(0.8)), (0.7, Noise::Chug.loud(0.9)), (1.4, Noise::Chug.loud(1.0).pitch(0.85)), (2.2, Noise::Chug.loud(0.9).pitch(0.7)), (STOPS - 1.1, Noise::Brakes.loud(1.0).pitch(0.8)), (STOPS - 0.1, Noise::Steam.loud(1.2).pitch(0.8)), (STOPS + 0.6, Noise::Ding.into()), (STOPS + 1.4, Noise::Applause.loud(0.4))],
+        Part::Leaves => vec![(0.2, Noise::Toot.loud(1.1).pitch(0.8)), (GOES - 0.1, Noise::Steam.loud(1.0).pitch(0.8)), (GOES + 0.3, Noise::Chug.loud(1.0).pitch(0.65)), (GOES + 1.5, Noise::Chug.loud(1.0).pitch(0.8)), (GOES + 2.4, Noise::Chug.loud(0.9).pitch(0.95)), (GOES + 3.1, Noise::Chug.loud(0.75).pitch(1.1)), (GOES + 3.7, Noise::Chug.loud(0.55).pitch(1.2)), (GOES + 4.3, Noise::Chug.loud(0.35).pitch(1.3))],
+        Part::Quiet => vec![(0.8, Noise::Win.loud(0.8)), (4.0, Noise::Toot.loud(0.2).pitch(0.8))],
     }
 }
 
@@ -124,19 +125,38 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, part: Part, t: f32) {
         Part::Train => {
             let comes = 1.0 - (1.0 - (t / STOPS).min(1.0)).powi(2);
             let nose = -8.0 + (1.0 - comes) * (wide + 30.0);
+            // Its lamp is there long before the rest.
+            let shines = smooth((t / 0.8).min(1.0)) * 0.4 * (1.0 - smooth(((t - STOPS + 0.6) / 0.6).clamp(0.0, 1.0)));
+            for x in 0..nose.clamp(0.0, wide) as i32 {
+                let near = 1.0 - (nose - x as f32).min(90.0) / 90.0;
+                for y in 0..14 {
+                    scene.dot(x as f32, scene.ground - 1.0 - y as f32, (255, 226, 160), shines * near * (1.0 - y as f32 / 14.0));
+                }
+            }
             train(&mut scene, nose, wide, false);
-            crowd(&mut scene, wide, t, t > STOPS);
+            crowd(&mut scene, (wide, 20.0), t, t > STOPS);
             let off = smooth(((t - STOPS) / 1.0).clamp(0.0, 1.0));
             as_wren(&mut scene, |scene| scene.hero("body-stand", (wide * 0.5).floor() + 8.0, (off * std::f32::consts::PI).sin() * 3.0, Gaze::Up, 0.0));
             scene.hero("body-stand", (wide * 0.5).floor() - 7.0, 0.0, Gaze::Up, 0.0);
             scene.moth((wide * 0.5).floor(), ground - 21.0 + (clock * 4.0).sin() * 2.0, true);
+            for wave in 0..(wide / 60.0) as i32 + 1 {
+                steam::tickets(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, wide + 6.0 - wave as f32 * 44.0, 8, t - 0.9 - wave as f32 * 0.4);
+            }
+            steam::crawls(&mut scene, (0.0, wide), t - STOPS + 0.1);
         }
         Part::Leaves => {
             let goes = ((t - GOES) / (GONE - GOES)).clamp(0.0, 1.0);
             train(&mut scene, -8.0 - goes * goes * (wide + 150.0), wide, true);
-            crowd(&mut scene, wide, t, true);
+            crowd(&mut scene, (wide, 20.0), t, true);
+            steam::crawls(&mut scene, (0.0, wide), t - GOES + 0.1);
+            for wave in 0..(wide / 60.0) as i32 + 1 {
+                steam::tickets(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, wide + 6.0 - wave as f32 * 44.0, 8, t - GONE + 2.6 - wave as f32 * 0.3);
+            }
         }
-        Part::Quiet => crowd(&mut scene, wide, t, false),
+        Part::Quiet => {
+            crowd(&mut scene, (wide, 1.0), t, false);
+            steam::settles(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, wide, t);
+        }
     }
     scene.canvas.show(buf, area);
 }
@@ -155,13 +175,14 @@ fn draw_bench(scene: &mut Scene, x: f32) {
     }
 }
 
-/// Everybody you've beaten on the way, left and right of the middle. When they're glad, they hop.
-fn crowd(scene: &mut Scene, wide: f32, t: f32, glad: bool) {
+/// Everybody you've beaten on the way, left and right of the middle. When they're glad, they hop. `free` is how much room they
+/// leave on both sides of the middle, for the two of you.
+fn crowd(scene: &mut Scene, (wide, free): (f32, f32), t: f32, glad: bool) {
     let half = |name: &str| scene.game.sprites.get(name).map(|s| s.width as f32 / 2.0).filter(|h| *h <= 11.0);
     let mut all = friends::beaten(scene.game).into_iter().filter_map(|name| Some((name.to_string(), half(name)?))).peekable();
     let (middle, ground) = ((wide / 2.0).floor(), scene.ground);
     // Two rows. Whoever is in the second one looks over somebody's shoulder.
-    let rows = [(20.0, 0.12, 0.0), (26.0, 0.45, 6.0)].map(|(gap, dim, up)| {
+    let rows = [(free, 0.12, 0.0), (free + 6.0, 0.45, 6.0)].map(|(gap, dim, up)| {
         let (mut left, mut right): (f32, f32) = (gap, gap + 1.0);
         let mut row = Vec::new();
         while let Some((name, half)) = all.next_if(|(_, half)| left.min(right) + half * 1.2 < middle) {

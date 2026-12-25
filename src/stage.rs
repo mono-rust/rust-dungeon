@@ -22,8 +22,9 @@ use crate::paint;
 use crate::pixels::{Canvas, Place, Rgb, Sprite, mix};
 use crate::scene::ZED;
 use crate::scenery::{DOOR_HIGH, Scenery};
-use crate::shade::Gaze;
+use crate::shade::{self, Gaze};
 use crate::shelves::Shelves;
+use crate::station::Station;
 use crate::sound::{Mood, Noise, Play, Speaker, Throat, things};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use std::collections::HashMap;
@@ -138,8 +139,13 @@ pub struct FoeActor {
     voice: String,
     pub health: f32,
     pub shown: f32,
-    /// Width of its picture, in pixels before it's made bigger.
+    /// Width and height of its picture, in pixels before it's made bigger.
     wide: f32,
+    tall: f32,
+    /// Where smoke comes out of it, from its middle. Only few need that.
+    chimney: f32,
+    /// If it doesn't give up like it usually does.
+    own_ending: Option<Ending>,
 }
 
 struct Spark {
@@ -195,6 +201,8 @@ pub struct Stage {
     /// In a hotel: whoever can't sleep because of you.
     guests: Guests,
     shelves: Shelves,
+    /// In a station: trains that don't stop, and pigeons.
+    station: Station,
     /// How far you are between two beats of your heart, from 0.0 to 1.0, and in your breath.
     beat: f32,
     breath: f32,
@@ -230,6 +238,7 @@ impl Stage {
             spot: 0.5,
             guests: Guests::default(),
             shelves: Shelves::default(),
+            station: Station::default(),
             beat: 0.0,
             breath: 0.0,
             shake: 0.0,
@@ -284,6 +293,12 @@ impl Stage {
     fn wakes(&mut self, weight: f32) {
         let (hotel, store) = (self.look.scenery.is_hotel(), self.look.scenery.is_storeroom());
         let mill = self.look.scenery.is_mill();
+        if weight >= 0.4
+            && self.look.scenery.is_station()
+            && let Some(play) = self.station.scare()
+        {
+            self.noise(0.05, play, 0.0);
+        }
         if weight < 0.4 || !(hotel || store || mill) {
             return;
         }
@@ -492,13 +507,23 @@ impl Stage {
         0.4
     }
 
+    /// When it gives up, it won't leave this time. It's tired, and there are pillows.
+    pub fn will_stay(&mut self, foe: usize) {
+        self.foes[foe].own_ending = Some(Ending::Rests);
+    }
+
+    /// How many seconds it needs for that.
+    pub fn leaving(&self, foe: usize) -> f32 {
+        endings::seconds(self.foes[foe].ending())
+    }
+
     /// It gives up, in its own way. See `endings.rs`.
     pub fn foe_dies(&mut self, foe: usize, sprites: &HashMap<String, Sprite>) -> f32 {
         self.land_hero_blow();
         self.foes[foe].crumble = 0.01;
         self.foes[foe].health = 0.0;
         self.foe_says(0.08, foe, Mood::Bye);
-        let ending = endings::ending(&self.foes[foe].voice);
+        let ending = self.foes[foe].ending();
         for (at, play) in endings::noises(ending) {
             self.noise(at, play, 0.4);
         }
@@ -697,6 +722,11 @@ impl Stage {
         for i in 0..voices.min(3) {
             self.noise(0.0, Noise::Hush.loud(0.8).pitch(1.0 - i as f32 * 0.12), i as f32 * 0.4 - 0.4);
         }
+        if self.look.scenery.is_station() {
+            for play in self.station.tick(dt, wide) {
+                self.noises.push((0.0, play));
+            }
+        }
         for f in &mut self.floats {
             f.age += dt;
         }
@@ -840,10 +870,21 @@ impl Stage {
         if foe.crumble == 0.0 || foe.crumble >= 1.0 {
             return;
         }
-        let ending = endings::ending(&foe.voice);
+        let ending = foe.ending();
         let before = foe.crumble;
         foe.crumble = (foe.crumble + dt / endings::seconds(ending)).min(1.0);
-        let now = foe.crumble;
+        let (now, wide) = (foe.crumble, foe.wide);
+        if ending == Ending::Departs && (before * 14.0) as i32 != (now * 14.0) as i32 {
+            // One cloud for every stroke, from wherever it is by now.
+            let (scale, home) = (self.size.2, self.foe_home(i));
+            let near = self.hero_home() + (5.0 + wide * 0.4) * scale;
+            let x = home + (near - home) * endings::going(ending, now).0.way;
+            let top = self.ground() - self.foes[i].tall * scale;
+            if self.foes[i].voice == "delay" {
+                self.dust.puff((x + self.foes[i].chimney * scale, top), 3, (226, 226, 236), scale);
+            }
+            self.dust.puff((x + wide * 0.3 * scale, self.ground()), 2, (200, 204, 218), scale);
+        }
         if ending == Ending::Topples && endings::bang(ending).is_some_and(|at| before < at && now >= at) {
             // Something this stiff makes the ground shake.
             let (x, scale) = (self.foe_home(i), self.size.2);
@@ -854,8 +895,23 @@ impl Stage {
         }
     }
 
+    /// Some of them run on steam. It gets less with every blow, until there's hardly any left.
+    fn tick_steam(&mut self, i: usize, dt: f32) {
+        let foe = &self.foes[i];
+        if foe.voice != "delay" || foe.crumble > 0.0 || foe.leap.is_some() {
+            return;
+        }
+        let wait = 0.5 + (1.0 - foe.shown) * 1.1;
+        if (self.clock / wait) as i32 != ((self.clock - dt) / wait) as i32 {
+            let scale = self.size.2;
+            let at = (self.foe_home(i) + foe.chimney * scale, self.ground() - foe.tall * scale);
+            self.dust.puff(at, 2, (214, 216, 230), scale);
+        }
+    }
+
     fn tick_foe(&mut self, i: usize, dt: f32) {
         self.tick_ending(i, dt);
+        self.tick_steam(i, dt);
         let foe = &mut self.foes[i];
         foe.flash = (foe.flash - dt * 4.5).max(0.0);
         foe.push *= 1.0 - (dt * 8.0).min(1.0);
@@ -1022,7 +1078,7 @@ impl Stage {
     pub fn draw(&mut self, sprites: &HashMap<String, Sprite>, buf: &mut Buffer, area: Rect, top: u16) {
         let mut canvas = Canvas::new(area);
         for foe in &mut self.foes {
-            foe.wide = sprites.get(&foe.sprite).map_or(16.0, |s| s.width as f32);
+            (foe.wide, foe.tall, foe.chimney) = sprites.get(&foe.sprite).map_or((16.0, 16.0, 0.0), |s| (s.width as f32, s.height as f32, s.chimney()));
         }
         let tallest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.height).max().unwrap_or(16).max(16) as f32;
         let widest = self.foes.iter().filter_map(|f| sprites.get(&f.sprite)).map(|s| s.width).max().unwrap_or(16) as f32;
@@ -1037,6 +1093,9 @@ impl Stage {
         draught::draw(&mut canvas, self.look.scenery.wall, (self.size.0, self.size.1 - scale * 2.0), scale, self.clock);
         self.guests.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
         self.shelves.draw(&mut canvas, sprites, self.ground() + 1.0, scale);
+        if self.look.scenery.is_station() {
+            self.station.draw(&mut canvas, sprites, self.size.1 - scale * 2.0, scale);
+        }
         self.dust.draw_behind(&mut canvas, scale);
         if let Some(bug) = &self.bug {
             let (from, to) = (self.hero_home(), if self.foes.is_empty() { self.size.0 } else { self.foe_home(0) });
@@ -1215,7 +1274,8 @@ impl Stage {
     fn draw_foe(&self, canvas: &mut Canvas, sprites: &HashMap<String, Sprite>, i: usize, sway: f32) {
         let foe = &self.foes[i];
         let (Some(sprite), scale) = (sprites.get(&foe.sprite), self.size.2) else { return };
-        if foe.crumble >= 1.0 || foe.walk >= 1.0 {
+        let stays = foe.crumble > 0.0 && foe.ending() == Ending::Rests;
+        if (foe.crumble >= 1.0 && !stays) || foe.walk >= 1.0 {
             return;
         }
         let home = self.foe_home(i);
@@ -1228,7 +1288,7 @@ impl Stage {
         let mut pose = foe.leap.as_ref().map_or(habit, |(t, _)| moves::attacking(foe.style, *t));
         let mut crumbled = 0.0;
         if foe.crumble > 0.0 {
-            (pose, crumbled) = endings::going(endings::ending(&foe.voice), foe.crumble);
+            (pose, crumbled) = endings::going(foe.ending(), foe.crumble);
             if crumbled >= 1.0 {
                 return;
             }
@@ -1279,7 +1339,24 @@ impl Stage {
             _ => posture.and_then(|p| p.gaze).unwrap_or(gaze(own_clock)),
         };
         let looking = sprite.looking(gaze);
+        // Three of them have something on their face that moves.
+        let looking = match foe.voice.as_str() {
+            "departure-board" => looking.lettered(4, ((248, 218, 90), shade::DARK), letters(own_clock, foe.flash)),
+            "carousel" => looking.scrolled(0..4, (own_clock * 5.0) as usize),
+            _ => looking,
+        };
         self.draw_shadow(canvas, place.x, sprite.width as f32 * scale * 0.8, self.ground() + 1.0 - place.ground);
+        if stays {
+            let wide = sprite.width as f32;
+            pillows(canvas, (place.x, self.ground() + 1.0), wide, foe.crumble, scale, false);
+            let heel = (wide * 0.72, sprite.height as f32 - 1.0);
+            canvas.turned(&looking, heel, (place.x + (heel.0 - wide / 2.0) * scale, place.ground), pose.turn, scale, &|c| c);
+            pillows(canvas, (place.x, self.ground() + 1.0), wide, foe.crumble, scale, true);
+            if foe.crumble >= 1.0 {
+                snores(canvas, (place.x - wide * 0.2 * scale, place.ground - sprite.height as f32 * 0.9 * scale), own_clock * 0.35, scale);
+            }
+            return;
+        }
         if pose.turn != 0.0 && foe.crumble > 0.0 {
             // It falls over its own heel, and lies there until it isn't there any more.
             let heel = (sprite.width as f32 * 0.8, sprite.height as f32);
@@ -1296,7 +1373,7 @@ impl Stage {
             canvas.outline(&looking, place, 0.55);
         }
         canvas.sprite(&looking, place, &|c| c);
-        if foe.crumble > 0.0 && endings::ending(&foe.voice) == Ending::Flag {
+        if foe.crumble > 0.0 && foe.ending() == Ending::Flag {
             let up = (foe.crumble * 8.0).min(1.0) * 4.0 - 4.0;
             let (x, y) = (place.x - (sprite.width as f32 * 0.5 + 1.0) * scale, place.ground - (sprite.height as f32 * 0.45 + up) * scale);
             for (dx, dy, cloth) in endings::flag(self.clock) {
@@ -1304,14 +1381,10 @@ impl Stage {
                 canvas.dot(x + dx as f32 * scale, y + dy as f32 * scale, scale, color, 1.0);
             }
         }
-        if let Some(t) = company.and_then(Company::asleep).filter(|t| *t > 1.0) {
-            for z in 0..3 {
-                let own = ((t - 1.0) * 0.4 - z as f32 / 3.0).max(0.0).fract();
-                let (x, y) = (place.x + (sprite.width as f32 * 0.25 + own * 5.0) * scale, place.ground - (sprite.height as f32 * 0.95 + own * 8.0) * scale);
-                for (dx, dy) in ZED {
-                    canvas.dot(x + *dx as f32 * scale, y + *dy as f32 * scale, scale, (205, 214, 240), (own * 8.0).min(1.0) * (1.0 - own * own));
-                }
-            }
+        // Whoever has been asleep all along doesn't need to be bored first.
+        let dreams = (matches!(foe.voice.as_str(), "sleepyhead" | "dozer") && !busy).then_some(own_clock + 4.0);
+        if let Some(t) = company.and_then(Company::asleep).or(dreams).filter(|t| *t > 1.0) {
+            snores(canvas, (place.x + sprite.width as f32 * 0.25 * scale, place.ground - sprite.height as f32 * 0.95 * scale), (t - 1.0) * 0.4, scale);
         }
         if foe.crumble == 0.0 && foe.voice != "anvil" && foe.shown < 0.3 {
             self.draw_sweat(canvas, (place.x, place.ground - sprite.height as f32 * place.tall * scale), sprite.width as f32 * 0.42, own_clock);
@@ -1794,8 +1867,65 @@ impl Stage {
 }
 
 impl FoeActor {
+    /// How it gives up.
+    fn ending(&self) -> Ending {
+        self.own_ending.unwrap_or_else(|| endings::ending(&self.voice))
+    }
+
     fn new(sprite: &str) -> Self {
-        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, above: false, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0 }
+        Self { sprite: sprite.into(), voice: sprite.into(), style: Style::Leap, above: false, attacks: 0, leap: None, flash: 0.0, push: 0.0, crumble: 0.0, walk: 0.0, windup: 0.0, calm: 0.0, guard: 0.0, health: 1.0, shown: 1.0, wide: 16.0, tall: 16.0, chimney: 0.0, own_ending: None }
+    }
+}
+
+/// Three times "z", one after the other, and they get lost on the way up. `t` is how many have gone by.
+fn snores(canvas: &mut Canvas, (x, y): (f32, f32), t: f32, scale: f32) {
+    for z in 0..3 {
+        let own = (t - z as f32 / 3.0).max(0.0).fract();
+        for (dx, dy) in ZED {
+            let (x, y) = (x + (own * 5.0 + *dx as f32) * scale, y + (*dy as f32 - own * 8.0) * scale);
+            canvas.dot(x, y, scale, (205, 214, 240), (own * 8.0).min(1.0) * (1.0 - own * own));
+        }
+    }
+}
+
+/// The letters on a board: they stay for a while, and then they all turn over, a few times in a row. If you hit it, too.
+fn letters(clock: f32, flash: f32) -> u32 {
+    const STAY: f32 = 4.0;
+    let turns = ((clock % STAY) / 0.08).min(9.0) as u32;
+    (clock / STAY) as u32 * 10 + if flash > 0.0 { (flash * 9.0) as u32 + 100 } else { turns }
+}
+
+/// A heap of pillows under somebody who's `wide`. They come down one after the other, while `t` goes from 0.0 to 1.0.
+/// Some of them lie in `front`.
+fn pillows(canvas: &mut Canvas, (x, ground): (f32, f32), wide: f32, t: f32, scale: f32, front: bool) {
+    const COLORS: [Rgb; 3] = [(240, 236, 246), (166, 194, 236), (242, 188, 202)];
+    for i in (0..14).filter(|i| (i % 3 == 0) == front) {
+        let falls = ((t - i as f32 * 0.022) / 0.16).clamp(0.0, 1.0);
+        if falls == 0.0 {
+            continue;
+        }
+        // From the front to the back, and higher at the front, because that's where the head is.
+        let part = if front { (i / 3) as f32 / 4.0 } else { (i * 5 % 14) as f32 / 13.0 };
+        let level = if front { 0.0 } else { ((1.0 - part) * 2.4).floor() * 3.5 };
+        // Nobody has made this bed.
+        let (aside, over) = [(0.0, 0.0), (1.0, 1.0), (-1.0, 0.0), (2.0, 2.0), (0.0, 0.0)][i as usize / 3];
+        let level = level + if front { over } else { 0.0 };
+        let (left, up) = (x + ((part - 0.56) * wide * 1.12 - 4.5 + aside).round() * scale, level + (1.0 - falls * falls) * 34.0);
+        let color = COLORS[(i + i / 3) as usize % 3];
+        for dy in 0..5 {
+            for dx in 0..10 {
+                if (dy == 0 || dy == 4) && !(1..9).contains(&dx) {
+                    continue;
+                }
+                let shade = match (dx, dy) {
+                    (_, 4) | (9, _) => mix(color, (70, 60, 110), 0.45),
+                    (4 | 5, 1 | 2) => mix(color, (70, 60, 110), 0.16),
+                    (_, 0) => mix(color, (255, 255, 255), 0.5),
+                    _ => color,
+                };
+                canvas.dot(left + dx as f32 * scale, ground - (up + 4.5 - dy as f32) * scale, scale, shade, 1.0);
+            }
+        }
     }
 }
 
@@ -1851,6 +1981,23 @@ mod tests {
         assert_eq!(stage.foes[0].health, 0.4);
         wait(&mut stage, 1.0);
         assert_eq!(stage.hero.health, 0.5);
+    }
+
+    #[test]
+    fn a_train_runs_out_of_steam() {
+        let clouds = |left: f32| {
+            let mut stage = Stage::new(Look::plain("head-her"), &["delay"]);
+            (stage.foes[0].health, stage.foes[0].shown) = (left, left);
+            let mut count = 0;
+            for _ in 0..200 {
+                let before = stage.dust.clouds();
+                stage.tick(0.03);
+                count += usize::from(stage.dust.clouds() > before);
+            }
+            count
+        };
+        let (fresh, tired) = (clouds(1.0), clouds(0.1));
+        assert!(fresh > tired && tired > 0, "{fresh} and {tired}");
     }
 
     #[test]

@@ -6,6 +6,7 @@
 use super::{Go, Screen, ctrl, go_on, lesson::{fit, found_line, problem_line}, pad::Pad, treasure};
 use crate::content::{Fight, Role};
 use crate::editor::Editor;
+use crate::endings;
 use crate::game::{FIRST_BLADE, Game, Stars};
 use crate::golem::Walk;
 use crate::judge::{End, Event, Problem, Run, Verdict};
@@ -585,12 +586,17 @@ impl Duel {
     }
 
     fn won(&mut self, run: Run, game: &mut Game) {
+        let last = self.part + 1 == self.stages.len();
         if !self.is_forge {
+            // The train that's always late: first it leaves, and in the end it stays.
+            if self.fight().id == endings::TIRED {
+                self.stage.will_stay(0);
+            }
             self.stage.foe_dies(0, &game.sprites);
         }
         self.stage.cheer();
-        self.won_for = 0.0;
-        let last = self.part + 1 == self.stages.len();
+        // Some take a while to leave. The stars wait until the stage is empty, or nobody would see it.
+        self.won_for = if self.is_forge { 0.0 } else { (0.9 - self.stage.leaving(0)).min(0.0) };
         game.sound.play(if self.fight().role == Role::Boss && last { Noise::FloorDone } else { Noise::Win });
         let text = self.judged.clone();
         let length = tokens::length(&text);
@@ -1356,6 +1362,8 @@ impl Duel {
             rewards::stars(buf, place, [true, stars.alone, stars.sharp], since, game.clock);
         }
         let text = Rect::new(inner.x + 2, inner.y + 1 + above, inner.width - 4, inner.height - 1 - above);
+        paint::write(buf, text, lines);
+        // The picture comes last, because the lines next to it begin with spaces.
         if let Some((charm, row)) = picture {
             let place = Rect::new(text.x, text.y + row, 17, 5);
             let mut canvas = Canvas::on(place, rewards::BOX);
@@ -1363,7 +1371,6 @@ impl Duel {
             canvas.sprite(charm, at, &|c| c);
             canvas.show(buf, place);
         }
-        paint::write(buf, text, lines);
     }
 }
 

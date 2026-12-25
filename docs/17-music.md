@@ -49,7 +49,8 @@ missing is that a tune **repeats itself**. So the composer rolls the dice for tw
 That's in `melody` in `song.rs`. Hum anything that you know by heart, and you'll probably find the same plan.
 
 Two tunes weren't left to dice. The one on the first screen and the one at the fire are written down by hand, as
-lists of (when, how long, which note).
+lists of (when, how long, which note). The first one comes back at the very end of the game, slower and in major. Same
+notes on paper, and yet it's a different evening.
 
 ## A string is a queue
 

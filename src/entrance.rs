@@ -1,9 +1,10 @@
 //! A boss comes in. Only the first time you meet it, and any key gets you past it.
 //!
 //! Like the evenings at the fire it's a film made of a function: tell it which second it is, and it knows where
-//! everybody stands. There are six ways to come in. The big ones have picked theirs, and a boss that nobody has thought
+//! everybody stands. There are seven ways to come in. The big ones have picked theirs, and a boss that nobody has thought
 //! about yet gets one from its name.
 
+use crate::steam;
 use crate::game::Game;
 use crate::moves::{self, smooth};
 use crate::lamps;
@@ -34,11 +35,15 @@ pub enum Come {
     Waits,
     /// There's a desk with a bell on it. You know what to do.
     Rings,
+    /// On rails. First you wait, because it's late.
+    Arrives,
 }
 
 /// When somebody lands on the bell, and when somebody comes up from behind the desk.
 const DINGS: [f32; 3] = [0.4, 0.78, 0.93];
 const COMES_UP: (f32, f32) = (1.2, 1.85);
+/// How long you have to wait for whoever comes on rails.
+const LATE: f32 = 0.5;
 /// In the picture of whoever comes like that: where the desk begins.
 const DESK: usize = 20;
 
@@ -47,12 +52,12 @@ impl Come {
         match sprite {
             "semicolossus" => Self::Stomps,
             // Very, very slowly. With pillows.
-            "delay" => Self::Charges,
             "mineotaur" => Self::Charges,
             "structopus" | "soup" | "dragon" => Self::Rises,
             "maybe" | "deadlock" => Self::Drops,
             "coat" => Self::Waits,
             "concierge" => Self::Rings,
+            "delay" => Self::Arrives,
             other => [Self::Stomps, Self::Charges, Self::Rises, Self::Drops][other.bytes().map(usize::from).sum::<usize>() % 4],
         }
     }
@@ -64,7 +69,7 @@ impl Come {
             Self::Charges => &[1.45],
             Self::Rises => &[0.5, 1.0, 1.5],
             Self::Drops => &[0.9, 1.35],
-            Self::Waits | Self::Rings => &[],
+            Self::Waits | Self::Rings | Self::Arrives => &[],
         }
     }
 
@@ -96,6 +101,11 @@ impl Come {
             }
             Self::Waits => (0.0, 0.0, 0.75 * (1.0 - part(1.0, 1.9))),
             Self::Rings => (0.0, 0.0, 0.0),
+            // It gets slower and slower, and when it stands, it rolls back a bit.
+            Self::Arrives => {
+                let brakes = 1.0 - part(LATE, 1.85);
+                (brakes * brakes * 76.0 - (part(1.82, THERE) * PI).sin() * 1.4, 0.0, 0.0)
+            }
         }
     }
 
@@ -112,6 +122,15 @@ impl Come {
                 all.extend(DINGS.map(|at| (at, Noise::Ding.loud(1.0))));
                 all.push((COMES_UP.0, Noise::Creak.loud(1.0).pitch(0.7)));
             }
+            // You hear it long before you see it.
+            Self::Arrives => all.extend([
+                (0.0, Noise::Toot.loud(0.45)),
+                (0.35, Noise::Chug.loud(0.7).pitch(1.2)),
+                (0.9, Noise::Chug.loud(1.1).pitch(0.9)),
+                (0.8, Noise::Flutter.loud(0.7)),
+                (1.0, Noise::Brakes.loud(1.0)),
+                (1.85, Noise::Steam.loud(1.2)),
+            ]),
         }
         all.push((THERE + 0.05, Noise::Voice(Throat::of(sprite, true), Mood::Hello).loud(1.1)));
         all.push((NAMED + 0.12, Noise::Anvil.loud(0.9).pitch(0.55)));
@@ -180,6 +199,9 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, sprite: &str, name: &str,
     }
 
     let (side, up, dark) = come.place(t, boss.height as f32 + 2.0);
+    if come == Come::Arrives {
+        rails(&mut scene, home + side, boss.width as f32, t);
+    }
     if come == Come::Rings {
         // Too fast at first, and then a bit slower. He isn't the youngest any more.
         let own = ((t - COMES_UP.0) / (COMES_UP.1 - COMES_UP.0)).clamp(0.0, 1.0);
@@ -189,6 +211,9 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, sprite: &str, name: &str,
         bell(&mut scene, home - 9.0, ground - 6.0, t);
     } else {
         draw_boss(&mut scene, boss, sprite, (home + side + sway, up), dark, t);
+    }
+    if come == Come::Arrives {
+        steam(&mut scene, home, boss, t);
     }
     for bang in come.bangs() {
         dust(&mut scene, home + come.place(*bang, 0.0).0, boss.width as f32 * 0.5, t - bang);
@@ -244,6 +269,38 @@ fn draw_boss(scene: &mut Scene, boss: &Sprite, name: &str, (x, up): (f32, f32), 
     if dark > 0.3 {
         scene.eyes(&looks, x, scene.ground + 1.0 - up, dark);
     }
+}
+
+/// The rails, and the light in front of a train whose middle is at `x`. Behind everybody.
+fn rails(scene: &mut Scene, x: f32, long: f32, t: f32) {
+    let wide = (scene.canvas.w as f32 / scene.scale) as i32;
+    let front = x - long * 0.5;
+    for dx in 0..=wide {
+        scene.dot(dx as f32, scene.ground + 0.5, if dx % 5 == 0 { (92, 74, 72) } else { (146, 152, 176) }, 0.9);
+    }
+    // The lamp gets here before the train does.
+    let there = smooth((t / 0.5).min(1.0)) * 0.34;
+    let high = scene.ground - 6.0;
+    for dx in 0..46 {
+        let half = 1.5 + dx as f32 * 0.2;
+        for dy in -(half as i32)..=half as i32 {
+            let much = there * (1.0 - dx as f32 / 46.0) * (1.0 - (dy as f32 / (half + 1.0)).abs() * 0.6);
+            scene.dot(front - dx as f32, high + dy as f32, (255, 232, 168), much);
+        }
+    }
+}
+
+/// Everything else that a train brings along. In front of everybody.
+fn steam(scene: &mut Scene, home: f32, boss: &Sprite, t: f32) {
+    let (long, high, chimney) = (boss.width as f32, boss.height as f32, boss.chimney());
+    let at = |t: f32| home + Come::Arrives.place(t, 0.0).0;
+    let top = scene.ground - high;
+    steam::smokes(scene, |t| (at(t) + chimney, top), (LATE, THERE, 0.1), t);
+    steam::smokes(scene, |t| (at(t) + chimney, top), (THERE, OVER, 0.3), t);
+    let ground = scene.ground;
+    steam::tickets(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, home + 34.0, 9, t - 0.7);
+    steam::sparks(scene, at(t), long, t - 1.0);
+    steam::gush(scene, home, long, t - 1.84);
 }
 
 /// A small bell on a desk. It jumps a little when it's hit.
@@ -369,7 +426,7 @@ mod tests {
 
     #[test]
     fn it_ends_where_it_belongs() {
-        for come in [Come::Stomps, Come::Charges, Come::Rises, Come::Drops, Come::Waits, Come::Rings] {
+        for come in [Come::Stomps, Come::Charges, Come::Rises, Come::Drops, Come::Waits, Come::Rings, Come::Arrives] {
             let (side, up, dark) = come.place(THERE + 0.01, 22.0);
             assert!(side.abs() < 0.5 && up.abs() < 0.1 && dark < 0.05, "{come:?}: {side}, {up}, {dark}");
         }
