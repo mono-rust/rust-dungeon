@@ -87,6 +87,10 @@ impl Scenery {
     }
 
     /// Spools up to the ceiling, and none of them is tied to anything.
+    pub fn is_station(&self) -> bool {
+        self.wall == Wall::Platform
+    }
+
     pub fn is_mill(&self) -> bool {
         self.wall == Wall::Spools
     }
@@ -324,8 +328,35 @@ fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
     if off > EVERY / 2.0 - 1.2 || y < arch {
         return if y > arch - 1.0 || off > EVERY / 2.0 - 0.6 { mix(iron, (255, 230, 200), 0.08) } else { iron };
     }
+    let number = (x / EVERY).floor() as i32;
+    // In some of the others you see the moon, and in some a signal that can't make up its mind.
+    if number % 4 == 1 {
+        let (dx, dy) = ((across + 4.0).floor(), (y - high * 0.42).floor());
+        let far = (dx * dx + dy * dy).sqrt();
+        if far < 3.7 {
+            let spot = [(-1.0, -1.0), (1.0, 1.0), (2.0, -1.0), (-1.0, 2.0)].contains(&(dx, dy));
+            return if spot { (206, 198, 188) } else { (250, 242, 214) };
+        }
+        if far < 6.5 && up > high * 0.3 {
+            return mix((72, 74, 112), (22, 26, 58), ((far - 3.7) / 2.8).min(1.0));
+        }
+    }
+    if number % 4 == 3 && up < high * 0.44 {
+        let (dx, from_top) = ((across - 5.0).floor(), high * 0.44 - up);
+        if (0.0..1.0).contains(&dx) && from_top > 5.0 {
+            return (34, 32, 48);
+        }
+        if (-1.0..2.0).contains(&dx) && from_top <= 6.0 {
+            let red = clock.rem_euclid(17.0) < 11.0;
+            return match from_top.floor() as i32 {
+                1 if dx == 0.0 => if red { (226, 82, 72) } else { (74, 36, 42) },
+                4 if dx == 0.0 => if red { (32, 60, 46) } else { (104, 206, 122) },
+                _ => (34, 32, 48),
+            };
+        }
+    }
     // The clock hangs in every second arch, and it's always a bit before four.
-    if (x / EVERY).floor() as i32 % 2 == 0 {
+    if number % 2 == 0 {
         let (dx, dy) = (across, y - arch.max(top) - 4.6);
         let far = (dx * dx + dy * dy).sqrt();
         if far < 3.6 {

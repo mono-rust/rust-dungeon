@@ -114,6 +114,10 @@ pub enum Noise {
     Brakes,
     /// Two pipes and a lot of steam. Here it comes, or there it goes.
     Toot,
+    /// A train that doesn't stop here.
+    Rush,
+    /// Ding, dong, dung, and then a voice that nobody has ever understood.
+    Announce,
     /// Your own heart. You only hear it when you should look after yourself.
     Heart,
 
@@ -136,7 +140,7 @@ impl Noise {
         let mut all = vec![
             Tick, Pick, Back, Page, Nope, Bump, Stone, Door, Stairs, Fall, Fire, Sleep, Snore, Munch, Clink, Sizzle, Hone, Paper, Shard, Cast, Fizzle, Wrong, Panic, Swing, Stab,
             Spin, Throw, Grab, Hit, HeavyHit, Clang, Land, Hurt, Guard, WindUp, Crumble, Split, Pop, Boost, Spark, Anvil, Win, Applause, Down, Treasure, FloorDone,
-            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush, Flutter, Drip, Cough, Purr, Heart, Chug, Steam, Brakes, Toot,
+            Ring, Ding, Whistle, DrumRoll, Squeak, Bubbles, Static, Bark, Creak, Rattle, Honk, Croak, Baa, Chirp, Hush, Flutter, Drip, Cough, Purr, Heart, Chug, Steam, Brakes, Toot, Rush, Announce,
         ];
         all.extend((0..3).map(Lint));
         all.extend((0..3).map(Step));
@@ -160,7 +164,8 @@ impl Noise {
             Heart => 0.42,
             Brakes => 0.16,
             Steam => 0.26,
-            Chug | Toot => 0.34,
+            Chug | Toot | Rush => 0.34,
+            Announce => 0.3,
             Swing | Stab | Throw | Grab => 0.3,
             Fire | Land | Guard | Pop => 0.32,
             Spin | Cast | Fizzle | Sleep => 0.36,
@@ -409,6 +414,42 @@ impl Noise {
                 Layer { rise: 0.25, fall: 0.7, wobble: (11.0, 0.01), ..l(Sine, 0.0, 0.95, 1880.0, 1490.0, 0.4) },
                 Layer { rise: 0.1, fall: 0.9, ..l(Hiss, 0.0, 0.95, 2600.0, 1500.0, 0.35) },
             ]),
+            // Wind, and wheels that find every gap between the rails: ta-tam, ta-tam.
+            Noise::Rush => {
+                let mut sheet = Sheet::new(&[
+                    Layer { rise: 0.35, fall: 1.2, wobble: (9.0, 0.06), ..l(Hiss, 0.0, 2.6, 900.0, 520.0, 0.8) },
+                    Layer { rise: 0.4, fall: 1.1, ..l(Hiss, 0.0, 2.5, 3200.0, 1700.0, 0.35) },
+                    Layer { rise: 0.3, fall: 1.0, wobble: (13.0, 0.03), ..l(Triangle, 0.0, 2.4, 74.0, 58.0, 0.55) },
+                ]);
+                for i in 0..7 {
+                    let loud = 1.0 - (i as f32 - 2.6).abs() * 0.19;
+                    for (late, more) in [(0.0, 1.0), (0.1, 0.75)] {
+                        let at = 0.16 + i as f32 * 0.31 + late;
+                        sheet.add(Layer { rise: 0.002, fall: 3.6, ..l(Sine, at, 0.1, 170.0, 84.0, loud * more * 0.8) });
+                        sheet.add(Layer { rise: 0.001, fall: 5.0, ..l(Hiss, at, 0.05, 2600.0, 1500.0, loud * more * 0.4) });
+                    }
+                }
+                sheet
+            }
+            Noise::Announce => {
+                let mut sheet = Sheet::default();
+                for (i, pitch) in [783.99, 659.26, 523.25].into_iter().enumerate() {
+                    sheet.add(Layer { rise: 0.004, fall: 2.6, ..l(Sine, i as f32 * 0.24, 0.7, pitch, pitch, 0.8) });
+                    sheet.add(Layer { rise: 0.004, fall: 4.0, ..l(Sine, i as f32 * 0.24, 0.4, pitch * 2.0, pitch * 2.0, 0.2) });
+                }
+                // Syllables, through a small speaker, with a hand in front of it.
+                let words = [(0.14, 196.0), (0.09, 220.0), (0.18, 208.0), (0.0, 0.0), (0.1, 233.0), (0.1, 208.0), (0.2, 185.0), (0.0, 0.0), (0.12, 220.0), (0.24, 165.0)];
+                let mut at = 1.05;
+                for (long, pitch) in words {
+                    if long > 0.0 {
+                        sheet.add(Layer { rise: 0.02, fall: 0.8, wobble: (21.0, 0.03), dull: 1150.0, ..l(Triangle, at, long, pitch * 1.06, pitch * 0.94, 0.8) });
+                        sheet.add(Layer { rise: 0.02, fall: 0.9, ..l(Hiss, at, long, 1500.0, 1150.0, 0.16) });
+                    }
+                    at += long + 0.045;
+                }
+                sheet.echo(0.12, 0.3, 2);
+                sheet
+            }
             // Two notes that don't quite fit, and that's why everybody knows what it is.
             Noise::Toot => {
                 let mut sheet = Sheet::default();

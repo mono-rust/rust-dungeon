@@ -140,7 +140,7 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, part: Part, t: f32) {
             scene.hero("body-stand", (wide * 0.5).floor() - 7.0, 0.0, Gaze::Up, 0.0);
             scene.moth((wide * 0.5).floor(), ground - 21.0 + (clock * 4.0).sin() * 2.0, true);
             for wave in 0..(wide / 60.0) as i32 + 1 {
-                steam::tickets(&mut scene, wide + 6.0 - wave as f32 * 44.0, 8, t - 0.9 - wave as f32 * 0.4);
+                steam::tickets(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, wide + 6.0 - wave as f32 * 44.0, 8, t - 0.9 - wave as f32 * 0.4);
             }
             steam::crawls(&mut scene, (0.0, wide), t - STOPS + 0.1);
         }
@@ -150,12 +150,12 @@ pub fn draw(game: &Game, buf: &mut Buffer, area: Rect, part: Part, t: f32) {
             crowd(&mut scene, (wide, 20.0), t, true);
             steam::crawls(&mut scene, (0.0, wide), t - GOES + 0.1);
             for wave in 0..(wide / 60.0) as i32 + 1 {
-                steam::tickets(&mut scene, wide + 6.0 - wave as f32 * 44.0, 8, t - GONE + 2.6 - wave as f32 * 0.3);
+                steam::tickets(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, wide + 6.0 - wave as f32 * 44.0, 8, t - GONE + 2.6 - wave as f32 * 0.3);
             }
         }
         Part::Quiet => {
             crowd(&mut scene, (wide, 1.0), t, false);
-            steam::settles(&mut scene, wide, t);
+            steam::settles(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, wide, t);
         }
     }
     scene.canvas.show(buf, area);

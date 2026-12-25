@@ -297,7 +297,8 @@ fn steam(scene: &mut Scene, home: f32, boss: &Sprite, t: f32) {
     let top = scene.ground - high;
     steam::smokes(scene, |t| (at(t) + chimney, top), (LATE, THERE, 0.1), t);
     steam::smokes(scene, |t| (at(t) + chimney, top), (THERE, OVER, 0.3), t);
-    steam::tickets(scene, home + 34.0, 9, t - 0.7);
+    let ground = scene.ground;
+    steam::tickets(&mut |x, y, c, a| scene.dot(x, y, c, a), ground, home + 34.0, 9, t - 0.7);
     steam::sparks(scene, at(t), long, t - 1.0);
     steam::gush(scene, home, long, t - 1.84);
 }

@@ -9,7 +9,7 @@ use crate::pixels::{Rgb, mix};
 /// White as the pictures use it. What's around a pupil is always this.
 const WHITE: Rgb = (244, 239, 226);
 /// The darkest colour there is. A closed eye is a line of it.
-const DARK: Rgb = (28, 21, 38);
+pub const DARK: Rgb = (28, 21, 38);
 
 /// One eye: its pixels, which of them are the pupil, and the colour of the skin above it.
 #[derive(Debug, Clone, PartialEq)]

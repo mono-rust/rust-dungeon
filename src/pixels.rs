@@ -68,6 +68,34 @@ impl Sprite {
         new
     }
 
+    /// The same picture, with some of its rows moved to the right. What goes out there comes in again on the left.
+    pub fn scrolled(&self, rows: std::ops::Range<usize>, by: usize) -> Self {
+        let mut new = self.clone();
+        for y in rows {
+            for x in 0..self.width {
+                let (from, to) = (y * self.width + x, y * self.width + (x + by) % self.width);
+                (new.pixels[to], new.light[to]) = (self.pixels[from], self.light[from]);
+            }
+        }
+        new
+    }
+
+    /// A board with letters that turn over: in one row, each pair of dots is `on` or `off`. Another `n`, other letters.
+    pub fn lettered(&self, row: usize, (on, off): (Rgb, Rgb), n: u32) -> Self {
+        let mut new = self.clone();
+        for x in 0..self.width {
+            let at = row * self.width + x;
+            if self.pixels[at] == Some(on) || self.pixels[at] == Some(off) {
+                // A letter is one or two dots wide, and then there's a gap. Some places stay empty.
+                let (letter, part) = ((x as u32 + n) / 3, (x as u32 + n) % 3);
+                let dice = (letter.wrapping_mul(0x9E37_79B1) ^ n.wrapping_mul(0x85EB_CA6B)) >> 13;
+                let there = part < 1 + dice % 2 && !dice.is_multiple_of(5);
+                new.pixels[at] = Some(if there && x > 1 && x + 2 < self.width { on } else { off });
+            }
+        }
+        new
+    }
+
     /// The same picture, with this much of it gone, from 0.0 to 1.0.
     pub fn crumbled(&self, amount: f32) -> Self {
         let mut new = self.clone();

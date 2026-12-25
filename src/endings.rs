@@ -28,10 +28,15 @@ pub enum Ending {
     Flag,
     /// Only for those with wheels: a whistle, a lot of steam, and it leaves. Not on time, of course.
     Departs,
+    /// It has been late for so long that it's tired. It sinks into a heap of pillows, and there it stays.
+    Rests,
 }
 
 pub const ALL: [Ending; 8] =
     [Ending::Crumbles, Ending::Pops, Ending::Melts, Ending::Topples, Ending::Flies, Ending::Spins, Ending::Folds, Ending::Flag];
+
+/// The fight after which the train that's always late has had enough. In the one before, it still leaves.
+pub const TIRED: &str = "delay";
 
 /// Who ends how. If somebody isn't here, their name decides, and it's always the same.
 fn own_ending(name: &str) -> Option<Ending> {
@@ -66,6 +71,7 @@ pub fn seconds(ending: Ending) -> f32 {
         Ending::Flies | Ending::Folds => 0.95,
         Ending::Flag => 1.3,
         Ending::Departs => 2.1,
+        Ending::Rests => 2.2,
     }
 }
 
@@ -76,7 +82,7 @@ pub fn bang(ending: Ending) -> Option<f32> {
         Ending::Pops => Some(0.62),
         Ending::Topples => Some(0.42),
         Ending::Spins => Some(0.86),
-        Ending::Melts | Ending::Flies | Ending::Folds | Ending::Flag | Ending::Departs => None,
+        Ending::Melts | Ending::Flies | Ending::Folds | Ending::Flag | Ending::Departs | Ending::Rests => None,
     }
 }
 
@@ -124,6 +130,11 @@ pub fn going(ending: Ending, t: f32) -> (Pose, f32) {
             let shiver = (t * 190.0).sin() * 0.02 * part(0.0, 0.05) * (1.0 - part(0.2, 0.3));
             (Pose { tall: 1.0 + stroke * 0.035 + shiver, wide: 1.0 - stroke * 0.03, way: -rolls * rolls * 2.6, lean: -0.08 * (rolls * PI).sin(), ..still }, 0.0)
         }
+        Ending::Rests => {
+            // The pillows come first. Then it leans back, sinks in, and rises again a little.
+            let (sinks, again) = (smooth(part(0.3, 0.62)), (part(0.62, 0.82) * PI).sin() * 0.05);
+            (Pose { turn: 0.36 * sinks - again, lift: 2.0 * sinks, ..still }, 0.0)
+        }
         Ending::Flag => {
             let bow = (part(0.3, 0.5) * PI).sin();
             let runs = part(0.52, 1.0);
@@ -145,6 +156,7 @@ pub fn noises(ending: Ending) -> Vec<(f32, Play)> {
         Ending::Spins => vec![(0.0, Noise::Spin.loud(0.8).pitch(1.3)), (at(0.45), Noise::Spin.loud(0.7).pitch(1.8)), (at(0.86), Noise::Shard.loud(0.7))],
         Ending::Folds => vec![(0.02, Noise::Paper.loud(1.2)), (at(0.3), Noise::Page.loud(1.2)), (at(0.55), Noise::Flutter.loud(0.6))],
         Ending::Departs => vec![(0.0, Noise::Toot.loud(1.1)), (at(0.24), Noise::Steam.loud(0.9)), (at(0.3), Noise::Chug.loud(1.1).pitch(0.8)), (at(0.62), Noise::Chug.loud(0.8).pitch(1.15)), (at(0.86), Noise::Chug.loud(0.4).pitch(1.4))],
+        Ending::Rests => vec![(0.0, Noise::Chug.loud(0.9).pitch(0.6)), (0.1, Noise::Flutter.loud(0.6)), (0.3, Noise::Land.loud(0.5).pitch(1.4)), (0.45, Noise::Land.loud(0.5).pitch(1.2)), (0.6, Noise::Land.loud(0.5).pitch(1.5)), (at(0.6), Noise::Land.loud(1.0).pitch(0.6)), (at(0.64), Noise::Steam.loud(0.8).pitch(0.8)), (at(0.97), Noise::Snore.loud(0.8).pitch(0.6))],
         Ending::Flag => vec![(0.0, Noise::Flutter.loud(0.8)), (at(0.55), Noise::Step(0).into()), (at(0.68), Noise::Step(1).into()), (at(0.8), Noise::Step(2).loud(0.7)), (at(0.92), Noise::Step(0).loud(0.4))],
     }
 }
@@ -191,6 +203,15 @@ mod tests {
             assert!((0.5..1.4).contains(&seconds(one)));
             assert!(noises(one).iter().all(|(at, _)| *at < seconds(one)));
         }
+    }
+
+    #[test]
+    fn in_the_end_it_stays() {
+        let game = Game::new(None, Rng::new(1)).unwrap();
+        let fight = game.floors.last().unwrap().fights.iter().find(|f| f.id == TIRED).expect("the last boss has another name now");
+        assert_eq!(ending(&fight.sprite), Ending::Departs);
+        let (last, crumbled) = going(Ending::Rests, 1.0);
+        assert!(crumbled == 0.0 && last.way == 0.0 && last.turn > 0.2, "{last:?}");
     }
 
     #[test]

@@ -496,7 +496,17 @@ them are mended:
 - **The boss of floor ten arrives on rails:** you hear it before you see it, its lamp comes first, then sparks, brakes and steam.
   It puffs while you fight, a bit less after every blow. When it's beaten it whistles and leaves. Late, of course.
 - **The end has a tune of its own:** the melody of the first screen, slower, and in major.
-- Everybody at the station sounds like what they are, and gives up in their own way.
+- **When the Delay is beaten for good, it stays:** pillows rain down, it sinks into them, and it snores.
+- **Trains rush past behind your fights,** with people asleep behind the windows. The first one is announced, in a voice that nobody
+  understands. The wind lifts old tickets, and the pigeons on the platform fly up and come back later. They do that when you hit
+  hard, too. On the map you see the lit windows go by behind the wall.
+- **The night train at the end** comes with light, steam and brakes, and everybody you've beaten fits on the platform in a small
+  window too.
+- Behind the arches there's a moon, and a signal. The letters on the Departure Board turn over, the bags on the Carousel go
+  round, and whoever is asleep snores.
+- Everybody at the station sounds like what they are, blinks, and gives up in their own way.
+- Fixed: the picture of a new move in the window after a win was cut into pieces, and the stars now wait until whoever lost has
+  left.
 
 ## The plan
 

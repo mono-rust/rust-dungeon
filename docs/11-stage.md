@@ -133,6 +133,33 @@ moment, and the same moment always looks the same. That makes it easy to test, a
 When you have less than a third of your health, `danger()` goes up from 0 to 1. Everything else hangs on that one number: the
 red edges, your heartbeat, how fast you breathe, and the music, which sounds as if it came from behind a door.
 
+## Trains that don't stop here
+
+![A train rushes past, and later somebody sinks into pillows](images/station.png)
+
+On floor ten a train rushes past behind you, the pigeons fly up, and old tickets turn over in the wind. All of it is in
+`src/station.rs`, and all of it hangs on one number: `t`, the seconds since the nose of the train came into the picture. Below
+zero it's still on its way.
+
+```rust
+let passes = |at: f32| (before..now).contains(&at);
+if passes(-HEARD) { /* first you hear it */ }
+if passes(0.0) { /* and now it's there */ }
+```
+
+Nobody keeps a train in memory. Instead, each column of the picture asks how far behind the nose it is:
+
+```rust
+let on = self.on(x as f32, wide);                       // below zero: it isn't here yet
+let (car, part) = ((on / CAR) as i32, on % CAR);        // which car, and which part of it
+```
+
+From `part` follows whether that column is a window, a gap or red paint, and `car` decides who's asleep behind the glass. The
+train is 236 dots long, and one that's ten times as long would cost nothing.
+
+You may be sitting there for a while, thinking about your code. So each train waits longer than the one before, and only the first
+one is announced.
+
 ## Your code lights up
 
 While you fight, the line of your code that runs is lit. How does the game know?

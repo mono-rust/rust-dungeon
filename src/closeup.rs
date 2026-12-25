@@ -609,10 +609,25 @@ impl View<'_> {
                 }
             }
             Wall::Platform => {
-                // Tiles up to your shoulder, and here and there a poster for the sea.
+                // Tiles up to your shoulder, here and there a poster for the sea, and openings where you see the rails. The flicker
+                // of all the others is too slow for a train.
                 let poster = (at.0 * 5 + at.1 * 3).rem_euclid(7) == 0;
+                let open = !poster && at.0.rem_euclid(4) < 2;
+                let on = self.game.clock * size as f32 * 5.0 - (at.0 * size + px) as f32;
+                let on = on.rem_euclid(size as f32 * 190.0) as i32;
                 match () {
                     _ if foot => dark(front, 0.45),
+                    _ if open && down > 0 => {
+                        let (train, part) = (on < size * 26, on % (size * 4).max(8));
+                        match () {
+                            // One car after the other, and in every window there's light.
+                            _ if train && part == 0 => (14, 10, 22),
+                            _ if train && (2..=high / 2).contains(&down) && part % 3 != 0 => (238, 192, 112),
+                            _ if train => (112, 44, 58),
+                            _ if dice(at.0 * size + px, down + at.1 * 9, 5).is_multiple_of(17) => (122, 124, 156),
+                            _ => mix((24, 27, 58), (14, 14, 32), down as f32 / high as f32),
+                        }
+                    }
                     _ if poster && px > 0 && px < size - 1 && down > 0 && down < high - 2 => {
                         if down > high / 2 { (54, 104, 150) } else if px == size - 3 && down == 1 { (232, 190, 96) } else { (156, 176, 190) }
                     }
