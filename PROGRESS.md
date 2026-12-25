@@ -464,6 +464,17 @@ them are mended:
 - **Every place has its own air:** drops in the cellar, dust in the light, paper in the archive, a lost balloon, steam, gold
   paper on the stage, sleep in the hotel, and feathers in the storeroom.
 
+## Polish: bugs in jars (25 December 2026)
+
+- **The fighters are bigger while you write**, as far as the window allows: twice as big from about 160 columns on. The place under
+  them that used to be black shows more of the room.
+- **Every compiler error has a bug of its own.** It crawls out of code that doesn't compile. Lint puts a new one in a jar, and they
+  all live on a shelf in your notebook, under Errors.
+- **The diary has drawings:** a monster from that floor, in pencil, on a page that was torn out.
+- One line about the bugs in the in-game guide.
+- **The mill:** loud fights shake spools off their rails, and they roll away with a thread behind them. There's fluff in the air, and
+  its monsters shut their eyes when they blink and give up in their own ways.
+
 ## Round 17: floor ten, The Night Station, and the end (25 December 2026)
 
 - Six lessons on async: a ticket isn't a journey (`async`), sit down and let the others work (`.await`), two pots and one cook (`both`), ten minutes and
@@ -479,17 +490,6 @@ them are mended:
 - A file for your own editor brings the station along if it needs it. The test that compiles all of them found that.
 - Found by the checkers, on floor nine: an exercise that led you into the very mistake it warns of (83, 238), puzzles that could be won
   without a thread (86), checks that let a mistake through (85, 87), and what Lint says when two threads wait for each other (84).
-
-## Polish: bugs in jars (25 December 2026)
-
-- **The fighters are bigger while you write**, as far as the window allows: twice as big from about 160 columns on. The place under
-  them that used to be black shows more of the room.
-- **Every compiler error has a bug of its own.** It crawls out of code that doesn't compile. Lint puts a new one in a jar, and they
-  all live on a shelf in your notebook, under Errors.
-- **The diary has drawings:** a monster from that floor, in pencil, on a page that was torn out.
-- One line about the bugs in the in-game guide.
-- **The mill:** loud fights shake spools off their rails, and they roll away with a thread behind them. There's fluff in the air, and
-  its monsters shut their eyes when they blink and give up in their own ways.
 
 ## Polish: the night train (25 December 2026)
 
@@ -516,8 +516,6 @@ The game can be played from the first floor to its end. It's a pause, and there'
 - **All ten floors are in**, and every monster on floors one to seven has three problems.
 - **Next, small:** two more problems for each monster on floors eight, nine and ten (`content/again_8.toml` and so on, 32 a floor). Until then,
   they ask the same one again.
-- **Next, small:** six opponents in the ring ask for the right tactic more than for Rust (row 70 of the checks): the Straw Knight, Sergeant Clamp, Hush, The Gate,
-  The Mime and The Revolving Door. Say the tactic in the task, and let the piece from the forge bring a Rust idea along.
 - **Nobody has tried yet:** the game on Windows and on macOS, the sounds on real speakers, and a whole evening with somebody who's new to Rust.
 
 What the Rust Book has that the game doesn't (chapter numbers of the 2024 edition):
