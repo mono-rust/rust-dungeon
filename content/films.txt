@@ -1007,3 +1007,112 @@ film hook
 % 3
   hook «✂»    ‹a›   ‹b›   ‹c›   «3»
 % 7
+
+film ticket
+  distance()
+% 3
+  distance() ‹▶›  ╭──────────╮
+              │ «to: 42»   │
+              ╰──────────╯
+% 9
+
+film punched
+  ╭──────────╮
+  │ «to: 42»   │ ‹▶›  ⟨run⟩
+  ╰──────────╯
+% 4
+  ╭──────────╮
+  │ «to: 42» ⟦●⟧ │     ⟨run⟩ ⟨…⟩
+  ╰──────────╯
+% 4
+  ╭──────────╮
+  │ ‹to: 42› ⟦●⟧ │     ⟨run⟩ ‹▶› «42»
+  ╰──────────╯
+% 8
+
+film nap
+  trip   ⟨☻⟩
+  train  ‹·›             ‹0›
+% 3
+  trip   ‹z›
+  train  ⟨☻⟩             ‹0›
+% 3
+  trip   ‹z z›
+  train  ‹z z›           ‹0›
+% 4
+  trip   ‹z z›
+  train  ‹z z›           ‹5›
+% 3
+  trip   ‹z z›
+  train  ⟨☻⟩             «10»
+% 3
+  trip   ⟨☻⟩ «platform 9»
+  train  ‹·›             «10»
+% 7
+
+film pots
+  egg    ⟨☻⟩
+  toast  ‹·›              ‹0›
+% 3
+  egg    ‹z›
+  toast  ⟨☻⟩              ‹0›
+% 3
+  egg    ‹z z z›
+  toast  ‹z z›            ‹1›
+% 3
+  egg    ‹z z z z›
+  toast  ‹z z z›          ‹2›
+% 3
+  egg    ‹z z z z›
+  toast  ⟨☻⟩ «3»           ‹3›
+% 4
+  egg    ⟨☻⟩ «4»
+  toast  «3»              ‹4›
+% 7
+
+film lamp
+  «◉»  read   ⟨☻⟩          ‹0›
+% 3
+  «◉»  read   ‹z z›        ‹3›
+% 3
+  «◉»  read   ‹z z z›      ‹7›
+% 3
+  «◉»  read   ‹z z z›      ⟦10⟧
+% 4
+  ‹○›  read   ⟦×⟧          ⟦10⟧  ‹None›
+% 8
+
+film bell
+  ⟨ready?⟩ ──▶  ☻
+% 3
+            ☻ ──▶ «ding»
+% 2
+  ⟦Pending⟧ ◀──  ☻    ‹z›
+% 3
+  ⟨ready?⟩ ──▶  ☻
+% 3
+  «Ready(4)» ◀── ☻
+% 7
+
+film pinned
+  ‹job›  ⟨[~~~]⟩   ‹▶›  ⟨[~~~]⟩
+% 4
+          «▼»
+  ‹job›  ⟨[~~~]⟩
+% 8
+
+film asks
+  ⟨ready?⟩  ⟦Pending⟧
+% 2
+  ⟨ready?⟩
+% 1
+  ⟨ready?⟩  ⟦Pending⟧
+% 2
+  ⟨ready?⟩
+% 1
+  ⟨ready?⟩  ⟦Pending⟧
+% 2
+  ⟨ready?⟩
+% 1
+  ⟨ready?⟩  «Ready(42)»
+% 7

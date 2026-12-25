@@ -78,11 +78,11 @@ pub fn over(style: Style) -> f32 {
 /// Those that would look wrong with their feet on the ground.
 const FLYING: [&str; 6] = ["bat", "boo", "shade", "moody", "hush", "bathrobe"];
 /// Those that are too heavy, or too full, to go head over heels.
-const NEVER_ROLL: [&str; 30] =
-    ["dragon", "jukebox", "umbrella-crowd", "caterpillar", "melting-cone", "clerk", "last-light", "concierge", "lift", "minibar", "room-service", "bathrobe", "slippers", "regular", "coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
+const NEVER_ROLL: [&str; 36] =
+    ["ticket-machine", "vending-machine", "departure-board", "carousel", "twin-porters", "cap", "dragon", "jukebox", "umbrella-crowd", "caterpillar", "melting-cone", "clerk", "last-light", "concierge", "lift", "minibar", "room-service", "bathrobe", "slippers", "regular", "coat", "choir", "extra", "psst", "soup", "teacup", "susan", "maybe", "maybe-shut", "dumplings", "peas", "kettle", "dangler", "upside-cake", "empty-bowl", "suitcase"];
 
 /// For some there's only one right way to stand about.
-const OWN_WAY: [(&str, Habit); 35] = [
+const OWN_WAY: [(&str, Habit); 50] = [
     ("dolly", Habit::Sway),
     ("yo-yo", Habit::Hop),
     ("left-glove", Habit::Sway),
@@ -122,6 +122,22 @@ const OWN_WAY: [(&str, Habit); 35] = [
     ("sleepy-owl", Habit::Breathe),
     // One of them wants to go left, and the other one right.
     ("deadlock", Habit::Sway),
+    // On a station at night, nobody hops about. Apart from those who are always late.
+    ("ticket-machine", Habit::Breathe),
+    ("sleepyhead", Habit::Breathe),
+    ("twin-porters", Habit::Sway),
+    ("night-bus", Habit::Hop),
+    ("doorbell", Habit::Hop),
+    ("cap", Habit::Hop),
+    ("carousel", Habit::Breathe),
+    ("departure-board", Habit::Breathe),
+    ("three-pigeons", Habit::Hop),
+    ("vending-machine", Habit::Sway),
+    ("signal", Habit::Breathe),
+    ("signal-green", Habit::Breathe),
+    ("dozer", Habit::Breathe),
+    ("hourglass", Habit::Sway),
+    ("delay", Habit::Breathe),
 ];
 
 /// A number that belongs to a name.

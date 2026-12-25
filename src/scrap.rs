@@ -62,6 +62,12 @@ pub struct Traits {
     pub pricks: i32,
     /// It loses this much health at the end of every turn, all by itself.
     pub unwinds: i32,
+    /// Red, green, red, green. On red nothing gets through, and on green everything hits twice as hard.
+    pub signals: bool,
+    /// It sleeps this many turns, unless somebody hits it.
+    pub dozes: u8,
+    /// Every third turn it's turned over: what it has lost and what it still has change places.
+    pub turns_over: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -91,6 +97,8 @@ pub struct Foe {
     slick: bool,
     /// How many hits until it pops out.
     pub wrapped: u8,
+    /// How many turns it still sleeps.
+    pub asleep: u8,
     plans: &'static [Plan],
     step: usize,
     grown: i32,
@@ -108,7 +116,7 @@ struct Kind {
     hello: &'static str,
 }
 
-const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0, bows: false, boos: 0, trips: 0, slips: false, fluffy: 0, leaves: 0, pops: 0, pair: false, echoes: 0, pricks: 0, unwinds: 0 };
+const PLAIN: Traits = Traits { hidden: false, grows: 0, splits: false, flips: false, stamps: 0, maybe: false, panics: 0, layers: 0, rises: 0, bows: false, boos: 0, trips: 0, slips: false, fluffy: 0, leaves: 0, pops: 0, pair: false, echoes: 0, pricks: 0, unwinds: 0, signals: false, dozes: 0, turns_over: false };
 
 const KINDS: &[Kind] = &[
     Kind {
@@ -329,7 +337,7 @@ const KINDS: &[Kind] = &[
         plans: &[Plan::Hit(6), Plan::Rest, Plan::Hit(8), Plan::Guard(7)],
         traits: Traits { pops: 7, ..PLAIN },
         shards: 3,
-        hello: "Every third hit makes it go BANG: 7 damage. Better a few hard hits.",
+        hello: "Every third hit goes BANG: 7 damage for you. Better a few hard ones.",
     },
     Kind {
         id: "mitten",
@@ -381,6 +389,36 @@ const KINDS: &[Kind] = &[
         shards: 3,
         hello: "It hangs by 8 threads. Each hit cuts one, however hard it is.",
     },
+    Kind {
+        id: "signal",
+        name: "Signal",
+        count: 1,
+        hp: 40,
+        plans: &[Plan::Hit(4), Plan::Hit(7), Plan::Guard(4), Plan::Hit(5)],
+        traits: Traits { signals: true, ..PLAIN },
+        shards: 3,
+        hello: "Red: none of your hits get through. Green: they count double.",
+    },
+    Kind {
+        id: "dozer",
+        name: "Dozer",
+        count: 1,
+        hp: 34,
+        plans: &[Plan::Hit(9), Plan::Hit(6), Plan::Guard(8)],
+        traits: Traits { dozes: 3, ..PLAIN },
+        shards: 3,
+        hello: "It sleeps for 3 turns, or until you hit it. Use the time well.",
+    },
+    Kind {
+        id: "hourglass",
+        name: "Hourglass",
+        count: 1,
+        hp: 12,
+        plans: &[Plan::Hit(2), Plan::Rest, Plan::Hit(0), Plan::Guard(6)],
+        traits: Traits { turns_over: true, ..PLAIN },
+        shards: 3,
+        hello: "After every third turn it turns over: its lost health and the rest swap.",
+    },
 ];
 
 /// Which small monsters live on a floor.
@@ -394,7 +432,8 @@ pub fn mobs(floor: usize) -> &'static [&'static str] {
         6 => &["star", "heckler", "trapdoor", "onion", "kettle", "stamp"],
         7 => &["soap", "towel", "early-bird", "star", "trapdoor", "heckler"],
         8 => &["popper", "mitten", "echo-shell", "soap", "towel", "early-bird"],
-        _ => &["pincushion", "yarn-ball", "button", "popper", "mitten", "echo-shell"],
+        9 => &["pincushion", "yarn-ball", "button", "popper", "mitten", "echo-shell"],
+        _ => &["signal", "dozer", "hourglass", "yarn-ball", "button", "echo-shell"],
     }
 }
 
@@ -480,10 +519,16 @@ pub fn rune_text(id: &str) -> RuneText {
         "shared" => ("Rc<..>", "Jar", "7 damage for it, and 3 health for you, out of the same jar. Once a turn.", "9 damage, and 5 health."),
         "spawn" => ("spawn", "Helper", "Somebody helps you: 12 damage for the monster with the least health, but only after they've all had their turn.", "16 damage."),
         "join" => ("join()", "All done", "6 damage. And whatever you're waiting for happens now: helpers, farewells, deadlines, and your box opens. Once a turn.", "10 damage."),
-        "carry" => ("move ||", "Errand", "Somebody fetches its guard for you, up to 12. If it has none, you get 7 guard anyway. Once a turn.", "Up to 18, or 10."),
+        "carry" => ("move ||", "Errand", "Somebody fetches its guard for you: at least 7, and up to 12. After that it has none. Once a turn.", "At least 10, and up to 18."),
         "send" => ("send", "Pipeline", "4 damage. Each time you use it again in the same turn, it's 4 more: 4, 8, 12...", "Begins with 6: 6, 10, 14..."),
         "lock" => ("Mutex", "Locked", "You're locked in: the first hit that comes your way this turn does nothing at all. Costs 2. Once a turn.", "Costs 1."),
         "arc" => ("Arc", "Together", "5 damage, and as much more as you have guard, up to 12. You keep your guard. Once a turn.", "9 damage, and up to 16 more."),
+        "async" => ("async", "Ticket", "Nothing happens yet. In your next turn you have 2 more energy. Once a turn.", "3 more energy."),
+        "await" => (".await", "Nap", "You sit down and use up all of your energy: 5 guard and 2 health for each energy.", "6 guard and 3 health for each."),
+        "both" => ("both", "Two pots", "Two hits with 6 damage each, for two monsters. If there's only one, it gets both. Once a turn.", "9 damage each."),
+        "within" => ("within", "Too late", "5 damage. If it has 10 health or less after that, it's too late, and it falls over. Once a turn.", "8 damage, and 14 health or less."),
+        "poll" => ("poll", "Ready?", "Costs nothing. 2 damage, and 2 more each time you ask, up to 10, until the scrap is over. Once a turn.", "Begins with 4, and goes up to 14."),
+        "runner" => ("loop", "Rerun", "Costs nothing. Whatever works only once a turn works once more now, apart from this one.", "And you get 1 energy."),
         "next" => ("next()", "Count", "Costs nothing. It counts 3, 2, 1, once a turn, and on the 1 it goes off: 18 damage. Then it starts again.", "24 damage."),
         _ => ("?", "Unknown", "", ""),
     };
@@ -582,6 +627,18 @@ pub enum Happening {
     Pricks { foe: usize, damage: i32, blocked: i32 },
     /// It gets smaller all by itself.
     Unwinds { foe: usize, damage: i32 },
+    /// The light is red. Nothing gets through.
+    Red { foe: usize },
+    /// Now it's awake.
+    Wakes { foe: usize },
+    /// It has turned over, and this is how much health it has now.
+    TurnsOver { foe: usize, now: i32 },
+    /// `async`: this much more energy in the next turn.
+    Ticket(i32),
+    /// `within`: that's it.
+    TooLate { foe: usize },
+    /// `runner`: once more, please.
+    Rerun,
     NewTurn,
     Won,
     Lost,
@@ -648,6 +705,10 @@ pub struct Scrap {
     pub helpers: Vec<i32>,
     /// `lock` was played: the first hit against you does nothing.
     pub locked: bool,
+    /// How often you've asked with `poll`.
+    asked: i32,
+    /// `runner` was played: what you did before that doesn't count any more for "once a turn".
+    fresh: usize,
     /// Energy you've lost for the next turn.
     tripped: i32,
     rng: Rng,
@@ -655,6 +716,16 @@ pub struct Scrap {
 }
 
 pub const ENERGY: i32 = 3;
+
+/// Moves that work once a turn.
+fn only_once(m: &Move) -> bool {
+    matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next", "only", "silent", "holds", "forever", "box", "drop", "rc", "cell", "shared", "join", "carry", "lock", "arc", "async", "both", "within", "poll", "runner"].contains(&id.as_str()))
+}
+
+/// These two take all the energy there is, so nothing makes them cheaper.
+fn takes_all(m: &Move) -> bool {
+    matches!(m, Move::Rune(id) if id == "for" || id == "await")
+}
 
 impl Scrap {
     pub fn new(id: &str, floor: usize, rng: &mut Rng) -> Self {
@@ -682,6 +753,7 @@ impl Scrap {
                     due: None,
                     slick: false,
                     wrapped: 3,
+                    asleep: kind.traits.dozes,
                     plans: kind.plans,
                     step,
                     // Deeper down, everything hits a bit harder. An echo is only as strong as whoever calls.
@@ -726,6 +798,8 @@ impl Scrap {
             last_word: 0,
             helpers: Vec::new(),
             locked: false,
+            asked: 0,
+            fresh: 0,
             tripped: 0,
             rng: Rng::new(rng.roll()),
             shards: kind.shards,
@@ -757,8 +831,8 @@ impl Scrap {
 
     pub fn cost(&self, m: &Move) -> i32 {
         let full = self.full_cost(m);
-        // `for` takes whatever there is, so there's nothing to save.
-        if self.unsaid > 0 && *m != Move::Rune("for".into()) { (full - 1).max(0) } else { full }
+        // `for` and `await` take whatever there is, so there's nothing to save.
+        if self.unsaid > 0 && !takes_all(m) { (full - 1).max(0) } else { full }
     }
 
     /// Without anything that makes it cheaper.
@@ -766,12 +840,12 @@ impl Scrap {
         match m {
             Move::Blade | Move::Guard => 1,
             Move::Combo => !self.honed("fn") as i32,
-            Move::Rune(id) if id == "for" => self.energy.max(1),
+            Move::Rune(id) if id == "for" || id == "await" => self.energy.max(1),
             Move::Rune(id) if ["move", "clone", "inside"].contains(&id.as_str()) => 2 - self.honed(id) as i32,
             Move::Rune(id) if id == "lock" => 2 - self.honed("lock") as i32,
             Move::Rune(id) if ["slice", "result", "nest"].contains(&id.as_str()) => 2,
             Move::Rune(id) if id == "box" => self.parcel.is_none() as i32,
-            Move::Rune(id) if ["option", "letelse", "default", "next", "silent", "cell"].contains(&id.as_str()) => 0,
+            Move::Rune(id) if ["option", "letelse", "default", "next", "silent", "cell", "poll", "runner"].contains(&id.as_str()) => 0,
             Move::Rune(_) => 1,
         }
     }
@@ -781,8 +855,9 @@ impl Scrap {
         if self.cost(m) > self.energy {
             return Some("You don't have the energy for that. Space ends your turn.");
         }
-        let once = matches!(m, Move::Combo) || matches!(m, Move::Rune(id) if ["if", "borrow", "lend", "scope", "struct", "enum", "match", "iflet", "option", "planb", "question", "oops", "vec", "hashmap", "closure", "belt", "ends", "trait", "default", "generic", "bound", "dyn", "next", "only", "silent", "holds", "forever", "box", "drop", "rc", "cell", "shared", "join", "carry", "lock", "arc"].contains(&id.as_str()));
-        if once && self.used_this_turn.contains(m) {
+        let once = only_once(m);
+        let since = if *m == Move::Rune("runner".into()) { 0 } else { self.fresh };
+        if once && self.used_this_turn[since..].contains(m) {
             return Some("That one works once a turn.");
         }
         match m {
@@ -816,6 +891,7 @@ impl Scrap {
             Move::Rune(id) if id == "stay" && self.foes[foe].due.is_some() => Some("This one has a deadline already."),
             Move::Rune(id) if id == "silent" && self.unsaid > 0 => Some("Your next move is cheaper already."),
             Move::Rune(id) if id == "for" && self.energy == 0 => Some("You need some energy to whirl."),
+            Move::Rune(id) if id == "runner" && !self.used_this_turn[self.fresh..].iter().any(only_once) => Some("Use something first that works only once a turn."),
             _ => None,
         }
     }
@@ -823,7 +899,7 @@ impl Scrap {
     /// The last move of this turn, if it's one that can be made again.
     fn copyable(&self) -> Option<Move> {
         let last = self.used_this_turn.last()?;
-        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy", "trait", "default", "next", "tag", "stay", "silent", "holds", "forever", "box", "drop", "rc", "cell", "spawn", "join", "lock"].contains(&id.as_str()));
+        let fits = !matches!(last, Move::Rune(id) if ["fn", "for", "clone", "let", "scope", "impl", "planb", "letelse", "question", "closure", "lazy", "trait", "default", "next", "tag", "stay", "silent", "holds", "forever", "box", "drop", "rc", "cell", "spawn", "join", "lock", "async", "await", "poll", "runner"].contains(&id.as_str()));
         fits.then(|| last.clone())
     }
 
@@ -1053,11 +1129,23 @@ impl Scrap {
                     let first = if self.honed("join") { 10 } else { 6 };
                     if waiting > 0 { format!("{first} damage, and the {waiting} that you're waiting for.") } else { format!("{first} damage. You aren't waiting for anything right now.") }
                 }
-                "carry" if foe.guard > 0 => format!("It has {} guard. {} of that is yours.", foe.guard, self.fetched(foe.guard)),
+                "carry" if foe.guard > 0 => format!("Takes away its {} guard. You get {}.", foe.guard, self.fetched(foe.guard)),
                 "carry" => format!("It has no guard. So you get {}.", self.fetched(0)),
                 "send" => format!("Hits for {}. The next one does 4 more.", self.piped()),
                 "lock" => "The first hit against you this turn does nothing.".into(),
                 "arc" => format!("Hits for {}. You keep your guard.", self.both()),
+                "async" => format!("Next turn, you have {} more energy.", if self.honed("async") { 3 } else { 2 }),
+                "await" => {
+                    let (guard, health) = self.nap(self.energy);
+                    format!("Takes all your energy: {guard} guard, {health} health.")
+                }
+                "both" => format!("{0} and {0} damage, for two monsters or for one.", if self.honed("both") { 9 } else { 6 }),
+                "within" => {
+                    let (damage, late) = self.deadline();
+                    format!("{damage} damage. With {late} health or less, it's over.")
+                }
+                "poll" => format!("{} damage, for nothing. More each time you ask.", self.answer()),
+                "runner" => "What works only once a turn works once more.".into(),
                 "ends" if self.done == 0 => "Adds up your damage of this turn. None so far.".into(),
                 "ends" => format!("You did {} this turn. {} more.", self.done, self.total()),
                 "oops" => format!("{} damage: 6, and {} for each hit you took.", self.lesson_learned(), if self.honed("oops") { 4 } else { 3 }),
@@ -1068,8 +1156,8 @@ impl Scrap {
 
     /// How much guard `carry` brings back from somebody who has this much.
     fn fetched(&self, guard: i32) -> i32 {
-        let (most, else_) = if self.honed("carry") { (18, 10) } else { (12, 7) };
-        if guard > 0 { guard.min(most) } else { else_ }
+        let (most, least) = if self.honed("carry") { (18, 10) } else { (12, 7) };
+        guard.clamp(least, most)
     }
 
     /// What `send` does now. The longer the pipe, the more comes out.
@@ -1081,6 +1169,21 @@ impl Scrap {
     /// `arc`: your hit and your guard, together.
     fn both(&self) -> i32 {
         if self.honed("arc") { 9 + self.guard.min(16) } else { 5 + self.guard.min(12) }
+    }
+
+    /// `await`: guard and health for this much energy.
+    fn nap(&self, energy: i32) -> (i32, i32) {
+        if self.honed("await") { (6 * energy, 3 * energy) } else { (5 * energy, 2 * energy) }
+    }
+
+    /// `within`: the damage, and how much health is too little after that.
+    fn deadline(&self) -> (i32, i32) {
+        if self.honed("within") { (8, 14) } else { (5, 10) }
+    }
+
+    /// `poll`: the more often you've asked, the more comes out.
+    fn answer(&self) -> i32 {
+        if self.honed("poll") { (4 + 2 * self.asked).min(14) } else { (2 + 2 * self.asked).min(10) }
     }
 
     /// Everybody who's helping you does it now.
@@ -1131,8 +1234,8 @@ impl Scrap {
         let mut out = Vec::new();
         // The note was for this move, so after it, it's gone. (Unless this is the note itself.)
         let note = self.note;
-        let cheaper = self.unsaid > 0 && self.full_cost(m) > 0 && *m != Move::Rune("for".into());
-        self.paid = if *m == Move::Rune("for".into()) { self.energy } else { self.cost(m) };
+        let cheaper = self.unsaid > 0 && self.full_cost(m) > 0 && !takes_all(m);
+        self.paid = if takes_all(m) { self.energy } else { self.cost(m) };
         self.energy -= self.cost(m);
         self.unsaid -= cheaper as i32;
         let copied = self.copyable();
@@ -1466,6 +1569,46 @@ impl Scrap {
                     out.push(Happening::Locked);
                 }
                 "arc" => self.hit(foe, self.both() * times, out),
+                "async" => {
+                    let n = if self.honed("async") { 3 } else { 2 } * times;
+                    self.saved += n;
+                    out.push(Happening::Ticket(n));
+                }
+                "await" => {
+                    let (guard, health) = self.nap(self.paid);
+                    self.raise_guard(guard * times, out);
+                    let health = (health * times).min(self.max_hp - self.hp);
+                    if health > 0 {
+                        self.hp += health;
+                        out.push(Happening::Heals(health));
+                    }
+                }
+                "both" => {
+                    let damage = if self.honed("both") { 9 } else { 6 } * times;
+                    let other = (0..self.foes.len()).find(|i| *i != foe && self.foes[*i].hp > 0).unwrap_or(foe);
+                    self.hit(foe, damage, out);
+                    self.hit(other, damage, out);
+                }
+                "within" => {
+                    let (damage, late) = self.deadline();
+                    self.hit(foe, damage * times, out);
+                    // A red light stops everything, a deadline too.
+                    if (1..=late).contains(&self.foes[foe].hp) && !self.is_red(foe) {
+                        self.foes[foe].hp = 0;
+                        out.push(Happening::TooLate { foe });
+                        out.push(Happening::FoeDied { foe });
+                    }
+                }
+                "poll" => {
+                    let damage = self.answer() * times;
+                    self.asked += 1;
+                    self.hit(foe, damage, out);
+                }
+                "runner" => {
+                    self.fresh = self.used_this_turn.len();
+                    self.energy += self.honed("runner") as i32 + times - 1;
+                    out.push(Happening::Rerun);
+                }
                 "dyn" => self.hit(foe, self.used_this_turn.len() as i32 * if self.honed("dyn") { 5 } else { 4 } * times, out),
                 "next" => {
                     self.count -= 1;
@@ -1497,6 +1640,11 @@ impl Scrap {
         out.push(Happening::HeroGuards(amount));
     }
 
+    /// The light is red in every first of two turns.
+    pub fn is_red(&self, foe: usize) -> bool {
+        self.foes[foe].traits.signals && self.turn % 2 == 1
+    }
+
     fn hit(&mut self, foe: usize, damage: i32, out: &mut Vec<Happening>) {
         let damage = damage + self.note;
         let f = &mut self.foes[foe];
@@ -1515,7 +1663,12 @@ impl Scrap {
                 return;
             }
         }
-        let damage = (damage - f.traits.fluffy).max(0);
+        if self.is_red(foe) {
+            out.push(Happening::Red { foe });
+            return;
+        }
+        let f = &mut self.foes[foe];
+        let damage = (damage - f.traits.fluffy).max(0) * if f.traits.signals { 2 } else { 1 };
         let guarded = f.guard.min(damage);
         f.guard -= guarded;
         let mut through = damage - guarded;
@@ -1529,6 +1682,10 @@ impl Scrap {
         }
         self.wound(foe, through, damage - through, out);
         let f = &mut self.foes[foe];
+        if f.asleep > 0 && f.hp > 0 {
+            f.asleep = 0;
+            out.push(Happening::Wakes { foe });
+        }
         if f.traits.pops > 0 && f.hp > 0 {
             f.wrapped -= 1;
             if f.wrapped == 0 {
@@ -1722,6 +1879,11 @@ impl Scrap {
                 }
             }
         }
+        for (foe, f) in self.foes.iter_mut().enumerate().filter(|(_, f)| f.hp > 0 && f.traits.turns_over && self.turn.is_multiple_of(3)) {
+            // The narrow part is slow. A little sand is always left at the top.
+            f.hp = (f.max - f.hp).max(f.max / 4);
+            out.push(Happening::TurnsOver { foe, now: f.hp });
+        }
         for (foe, f) in self.foes.iter_mut().enumerate().filter(|(_, f)| f.hp > 0 && f.traits.leaves == self.turn) {
             f.hp = 0;
             self.shards = 0;
@@ -1739,6 +1901,7 @@ impl Scrap {
             }
             foe.poked = false;
             foe.bowed = false;
+            foe.asleep = foe.asleep.saturating_sub(1);
             foe.next_plan();
         }
         self.done = 0;
@@ -1747,6 +1910,7 @@ impl Scrap {
         self.unsaid = 0;
         self.energy = (ENERGY + std::mem::take(&mut self.saved) - std::mem::take(&mut self.tripped)).max(1);
         self.used_this_turn.clear();
+        self.fresh = 0;
         out.push(Happening::NewTurn);
         // What was in your pocket goes into your next move, like the note of `closure`.
         if let Some(kept @ 1..) = self.pocket.take() {
@@ -1782,6 +1946,9 @@ impl Foe {
         if self.bursting {
             return Plan::Hit(self.traits.panics + self.grown);
         }
+        if self.asleep > 0 {
+            return Plan::Rest;
+        }
         match self.plans[self.step % self.plans.len()] {
             Plan::Hit(n) => Plan::Hit(n + self.grown),
             other => other,
@@ -1816,7 +1983,7 @@ mod tests {
         let all = [
             "let", "mut", "as", "fn", "if", "for", "move", "borrow", "lend", "clone", "scope", "slice", "struct", "impl", "enum", "match", "inside", "iflet",
             "option", "planb", "letelse", "result", "question", "oops", "vec", "hashmap", "closure", "belt", "lazy", "ends", "trait", "default", "generic", "bound", "dyn", "next",
-            "tag", "stay", "only", "silent", "holds", "forever", "box", "nest", "drop", "rc", "cell", "shared", "spawn", "join", "carry", "send", "lock", "arc",
+            "tag", "stay", "only", "silent", "holds", "forever", "box", "nest", "drop", "rc", "cell", "shared", "spawn", "join", "carry", "send", "lock", "arc", "async", "await", "both", "within", "poll", "runner",
         ];
         for (honed, kind) in [false, true].into_iter().flat_map(|h| KINDS.iter().map(move |k| (h, k))) {
             let runes: Vec<(String, bool)> = all.iter().map(|r| (r.to_string(), honed)).collect();
@@ -2141,6 +2308,63 @@ mod tests {
     }
 
     #[test]
+    fn moves_of_the_tenth_floor() {
+        let tenth: Vec<(String, bool)> = ["async", "await", "both", "within", "poll", "runner"].iter().map(|r| (r.to_string(), false)).collect();
+        let mut s = Scrap::new("rat", 10, &mut Rng::new(4)).with_hero(60, 90, &[4], &tenth);
+        (s.foes[0].hp, s.foes[0].max, s.foes[0].plan) = (100, 100, Plan::Rest);
+        assert!(s.problem_with(&rune("runner"), 0).is_some(), "nothing to run again yet");
+        s.play(&rune("poll"), 0, false);
+        assert!(s.problem_with(&rune("poll"), 0).is_some());
+        s.play(&rune("runner"), 0, false);
+        assert_eq!(s.problem_with(&rune("poll"), 0), None);
+        s.play(&rune("poll"), 0, false);
+        assert!(s.problem_with(&rune("poll"), 0).is_some() && s.problem_with(&rune("runner"), 0).is_some());
+        assert_eq!((s.foes[0].hp, s.energy), (100 - 2 - 4, ENERGY));
+        s.play(&rune("async"), 0, false);
+        s.play(&rune("both"), 0, false);
+        assert_eq!(s.foes[0].hp, 94 - 6 - 6, "there's only one, so it gets both");
+        let left = s.energy;
+        s.play(&rune("await"), 0, false);
+        assert_eq!((s.energy, s.guard, s.hp), (0, 5 * left, 60 + 2 * left));
+        s.end_turn();
+        assert_eq!(s.energy, ENERGY + 2);
+        s.foes[0].guard = 0;
+        s.foes[0].hp = 16;
+        assert!(!s.play(&rune("within"), 0, false).contains(&Happening::Won));
+        s.end_turn();
+        (s.foes[0].hp, s.foes[0].guard) = (15, 0);
+        assert!(s.play(&rune("within"), 0, false).contains(&Happening::Won), "10 left: too late");
+    }
+
+    #[test]
+    fn a_signal_somebody_asleep_and_an_hourglass() {
+        let mut s = Scrap::new("signal", 10, &mut Rng::new(4)).with_hero(90, 90, &[4], &[]);
+        let before = s.foes[0].hp;
+        assert_eq!(s.play(&Move::Blade, 0, false), [Happening::Red { foe: 0 }]);
+        assert_eq!(s.foes[0].hp, before);
+        s.end_turn();
+        s.foes[0].guard = 0;
+        s.play(&Move::Blade, 0, false);
+        assert_eq!(s.foes[0].hp, before - 8, "green counts double");
+
+        let mut s = Scrap::new("dozer", 10, &mut Rng::new(4)).with_hero(90, 90, &[4], &[]);
+        s.end_turn();
+        s.end_turn();
+        assert_eq!((s.foes[0].plan, s.hp), (Plan::Rest, 90));
+        assert!(s.play(&Move::Blade, 0, false).contains(&Happening::Wakes { foe: 0 }));
+        let mut s = Scrap::new("dozer", 10, &mut Rng::new(4)).with_hero(90, 90, &[4], &[]);
+        (0..3).for_each(|_| drop(s.end_turn()));
+        assert_eq!((s.foes[0].asleep, s.foes[0].plan == Plan::Rest), (0, false), "it wakes up by itself");
+
+        let mut s = Scrap::new("hourglass", 10, &mut Rng::new(4)).with_hero(90, 90, &[4], &[]);
+        let max = s.foes[0].max;
+        s.foes[0].hp = max - 12;
+        (0..2).for_each(|_| drop(s.end_turn()));
+        assert_eq!(s.foes[0].hp, max - 12);
+        assert!(s.end_turn().contains(&Happening::TurnsOver { foe: 0, now: (max / 4).max(12) }));
+    }
+
+    #[test]
     fn a_pincushion_some_yarn_and_a_button() {
         let mut s = Scrap::new("pincushion", 9, &mut Rng::new(4)).with_hero(90, 90, &[7], &[]);
         s.play(&Move::Blade, 0, false);
@@ -2314,7 +2538,7 @@ mod tests {
         // Something that will split still has its twin's health to come.
         let foes: i32 =
             s.foes.iter().filter(|f| f.hp > 0).map(|f| f.hp + 6 + f.traits.splits as i32 * (f.max / 2 + 6)).sum();
-        s.hp * 2 - foes * 2 - s.owed * 2 + s.parcel.unwrap_or(0) + s.helpers.iter().sum::<i32>() + s.locked as i32 * 6 + s.plan_b.min(9) + s.guard + (3 - s.count) * 6 + (s.energy - ENERGY) * 5 + s.combo.is_some() as i32 * 6 + s.foes.iter().map(|f| (f.pinned > 0 && f.plan == Plan::Rest) as i32 * 4).sum::<i32>()
+        s.hp * 2 - foes * 2 - s.owed * 2 + s.parcel.unwrap_or(0) + s.helpers.iter().sum::<i32>() + s.locked as i32 * 6 + s.asked * 3 + s.saved * 5 + s.plan_b.min(9) + s.guard + (3 - s.count) * 6 + (s.energy - ENERGY) * 5 + s.combo.is_some() as i32 * 6 + s.foes.iter().map(|f| (f.pinned > 0 && f.plan == Plan::Rest) as i32 * 4).sum::<i32>()
     }
 
     /// Tries every order of moves this turn, and gives back the best one with its worth.
@@ -2412,6 +2636,11 @@ mod tests {
         for id in mobs(9) {
             cases.extend([(9, *id, EIGHTH), (9, *id, NINTH), (9, *id, BUSY)]);
         }
+        const TENTH: &[&str] = &["async", "await", "both", "within", "poll", "runner"];
+        const ASLEEP: &[&str] = &["box", "spawn", "join", "async", "within", "runner"];
+        for id in mobs(10) {
+            cases.extend([(10, *id, NINTH), (10, *id, TENTH), (10, *id, ASLEEP)]);
+        }
         // Thinking takes a while, so several of them think at the same time.
         let results = std::sync::Mutex::new(Vec::new());
         crate::side_by_side(cases, |case| {
@@ -2434,7 +2663,7 @@ mod tests {
 
     #[test]
     fn scraps_are_winnable_but_not_free() {
-        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle", "star", "heckler", "trapdoor", "soap", "towel", "early-bird", "popper", "mitten", "echo-shell", "pincushion", "yarn-ball", "button"] {
+        for id in ["rat", "bat", "beetle", "shade", "leech", "slime", "imp", "ram", "flipbook", "stamp", "egg", "puffer", "onion", "dough", "kettle", "star", "heckler", "trapdoor", "soap", "towel", "early-bird", "popper", "mitten", "echo-shell", "pincushion", "yarn-ball", "button", "signal", "dozer", "hourglass"] {
             for runes in [&["let"][..], &["let", "mut", "as", "fn", "if", "for"]] {
                 let results: Vec<Option<i32>> = (0..300).map(|seed| random_player(id, runes, seed)).collect();
                 let wins = results.iter().flatten().count();

@@ -104,7 +104,7 @@ const THINGS: &[(&str, Noise, f32)] = &[
     ("button", Noise::Land, 1.4),
     // The Night Station.
     ("ticket-machine", Noise::Clink, 0.85),
-    ("sleepyhead", Noise::Purr, 0.8),
+    ("sleepyhead", Noise::Snore, 1.0),
     ("twin-porters", Noise::Land, 0.95),
     ("night-bus", Noise::Toot, 0.7),
     ("doorbell", Noise::Ring, 1.6),
@@ -117,7 +117,7 @@ const THINGS: &[(&str, Noise, f32)] = &[
     ("vending-machine", Noise::Clink, 0.65),
     ("loudspeaker", Noise::Static, 0.8),
     ("signal", Noise::Ding, 0.9),
-    ("dozer", Noise::Hush, 0.7),
+    ("dozer", Noise::Snore, 0.8),
     ("hourglass", Noise::Drip, 1.3),
     ("delay", Noise::Toot, 1.0),
 ];

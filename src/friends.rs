@@ -276,6 +276,7 @@ pub fn last_words(game: &Game) -> String {
         "concierge" => "The Concierge puts your key back on its hook. \"You'll always have been here,\" he says.".into(),
         "dragon" => "The dragon waves with its ticket. \"You picked me up,\" it says. \"I'll wait here until you're back.\"".into(),
         "deadlock" => "\"After you,\" says the red one. \"No, after you,\" says the blue one. They mean you, both of them.".into(),
+        "delay" => "\"I'll come after you,\" says the Delay. \"I'll be there very soon.\" It means it. It always does.".into(),
         _ => format!("{} has come to say goodbye, and so has everybody else.", boss.map_or("The boss", |b| b.name.as_str())),
     }
 }

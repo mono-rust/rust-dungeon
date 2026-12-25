@@ -407,7 +407,7 @@ fn nothing_is_cut_off(pick: usize) {
             assert!(words.contains(&without_marks(&lesson.remember)), "{}: remember\n{}", lesson.id, robot.rows().join("\n"));
         }
     }
-    assert!(missing.is_empty(), "{} texts don't fit:\n{}", missing.len(), missing.join("\n\n"));
+    assert!(missing.is_empty(), "{} texts don't fit:\n{}\n\n{}", missing.len(), missing.iter().filter_map(|m| m.lines().next()).collect::<Vec<_>>().join("\n"), missing.join("\n\n"));
 }
 
 /// The compiler's own answer appears a moment after the guess, and pushes the text down.

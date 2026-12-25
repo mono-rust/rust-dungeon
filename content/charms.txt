@@ -568,3 +568,66 @@ fyywwwyyf
 fyywwwyyf
 ffyyyyyff
 ff.....ff
+
+# A ticket with a hole in it.
+charm-async full
+yyyyyyyyyyy
+y7kkkk7y..y
+y7777777y.y
+y7kk777y..y
+yyyyyyyyyyy
+
+# The moon, and somebody snores.
+charm-await full
+...yyy...cc
+..yyy.....c
+.yyy.....cc
+.yyy...cc..
+.yyyy......
+..yyyyyyy..
+...yyyyy...
+
+# Two pots.
+charm-both full
+..g......g..
+.ggg....ggg.
+rrrrrr.bbbbb
+RRRRRR.BBBBB
+.rrrr...bbb.
+.rrrr...bbb.
+..77.....7..
+
+# An alarm clock.
+charm-within full
+.rr...rr.
+rrrgggrrr
+..gwwwg..
+.gwwkwwg.
+.gwwkwwg.
+.gwwkkwg.
+.gwwwwwg.
+..ggggg..
+.g.....g.
+
+# The bell on the desk.
+charm-poll full
+....7....
+...yyy...
+..yywyy..
+.yywyyyy.
+.yyyyyyy.
+yyyyyyyyy
+YYYYYYYYY
+....7....
+
+# Round and round.
+charm-runner full
+...eeeee...
+..ee...ee.e
+.ee.....eee
+.e.....eeee
+...........
+eeee.....e.
+eee.....ee.
+e.ee...ee..
+...eeeee...

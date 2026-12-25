@@ -81,6 +81,9 @@ pub(super) fn how(id: &str) -> How {
         "box" => How::Throw((206, 160, 104)),
         "carry" => How::Grab((104, 152, 112)),
         "send" => How::Throw((92, 128, 186)),
+        "both" => How::Over,
+        "within" => How::Stab,
+        "poll" => How::Throw((248, 218, 90)),
         "arc" => How::Throw((104, 152, 112)),
         "shared" => How::Throw((238, 120, 150)),
         "drop" => How::Throw((248, 200, 96)),
@@ -257,6 +260,10 @@ impl Scrap {
             Happening::Locked | Happening::LockedOut { .. } => game.sound.play(Noise::Clang.loud(0.7)),
             Happening::Pops { .. } => game.sound.play(Noise::Pop),
             Happening::Unwinds { .. } => game.sound.play(Noise::Pop.loud(0.6).pitch(0.8)),
+            Happening::Ticket(_) => game.sound.play(Noise::Paper),
+            Happening::Red { .. } | Happening::Wakes { .. } | Happening::Rerun => game.sound.play(Noise::Ding.loud(0.7)),
+            Happening::TurnsOver { .. } => game.sound.play(Noise::Rattle.loud(0.7)),
+            Happening::TooLate { .. } => game.sound.play(Noise::Whistle.loud(0.7)),
             Happening::Won => game.sound.play(Noise::Win),
             _ => {}
         }
@@ -556,7 +563,46 @@ impl Scrap {
                 self.stage.over_foe(foe, format!("-{damage}"), paint::EMBER);
                 0.3
             }
-            Happening::NewTurn => 0.0,
+            Happening::Ticket(n) => {
+                self.line = format!("You buy a ticket. Nothing happens yet, but your next turn has {n} more energy.");
+                self.stage.over_hero(format!("+{n} next turn"), paint::GOLD);
+                0.4
+            }
+            Happening::Rerun => {
+                self.line = "Once more, please. What works once a turn works once more now.".into();
+                self.stage.over_hero("rerun", paint::GOLD);
+                0.35
+            }
+            Happening::Red { foe } => {
+                self.line = format!("Red! Nothing gets through to {}. In the next turn it's green.", name(self, foe));
+                let how = self.how.unwrap_or_else(|| self.stage.next_swing());
+                let left = left(self, foe);
+                self.stage.attack(foe, how, Blow { text: "red!".into(), color: paint::RED, left, weight: 0.0, stopped: true })
+            }
+            Happening::Wakes { foe } => {
+                self.line = format!("{} opens one eye. Now it's awake.", name(self, foe));
+                self.stage.over_foe(foe, "huh?", paint::GOLD);
+                0.4
+            }
+            Happening::TooLate { foe } => {
+                self.line = format!("Too late for {}. It gives up.", name(self, foe));
+                self.stage.over_foe(foe, "too late", paint::GOLD);
+                self.shown[foe] = 0;
+                0.3
+            }
+            Happening::TurnsOver { foe, now } => {
+                self.shown[foe] = now;
+                self.line = format!("{} turns over! What it had lost is back, and the rest is gone: {now} health.", name(self, foe));
+                self.stage.over_foe(foe, format!("{now}"), paint::GOLD);
+                self.stage.foes[foe].health = left(self, foe);
+                0.6
+            }
+            Happening::NewTurn => {
+                for (i, foe) in self.rules.foes.iter().enumerate().filter(|(_, f)| f.traits.signals) {
+                    self.stage.foes[i].sprite = if self.rules.is_red(i) { foe.sprite.into() } else { format!("{}-green", foe.sprite) };
+                }
+                0.0
+            }
             Happening::Won => {
                 self.stage.shards(self.rules.shards);
                 self.stage.cheer();
@@ -822,6 +868,17 @@ impl Scrap {
         }
         if foe.traits.unwinds > 0 {
             notes.push(Span::styled(format!(" unwinds {} ", foe.traits.unwinds), bold(paint::EMBER)));
+        }
+        if foe.traits.signals {
+            let red = self.rules.is_red(i);
+            notes.push(Span::styled(if red { " red: nothing gets through " } else { " green: twice as hard " }, bold(if red { paint::RED } else { paint::GREEN })));
+        }
+        if foe.asleep > 0 {
+            notes.push(Span::styled(format!(" asleep for {} more turn{} ", foe.asleep, if foe.asleep == 1 { "" } else { "s" }), bold(paint::SOFT)));
+        }
+        if foe.traits.turns_over {
+            let more = 3 - (self.rules.turn - 1) % 3;
+            notes.push(Span::styled(if more == 1 { " turns over after this turn ".into() } else { format!(" turns over in {more} turns ") }, bold(paint::EMBER)));
         }
         if !notes.is_empty() {
             paint::center(buf, Rect::new(area.x, area.y + 3, area.width, 1), Line::from(notes));

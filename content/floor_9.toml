@@ -87,7 +87,7 @@ prints = "tea is ready\nI'm off"
   lines = [7]
   art = "@joined"
   [[lesson.beat.step]]
-  say = "So now it's sure that the tea comes first. Without the `join`, the two lines could come in any order, and in another one each time."
+  say = "So now it's sure that the tea comes first. Without the `join`, the tea could come second, or not at all, as you've just seen."
   lines = [8]
 
 [[lesson.beat]]
@@ -673,16 +673,16 @@ use std::{sync::Mutex, thread};
 fn main() {
     let cuts = Mutex::new(0);
     thread::scope(|s| {
-        for _ in 0..4 {
+        for _ in 0..3 {
             s.spawn(|| *cuts.lock().unwrap() += 1);
         }
     });
     println!("{}", cuts.lock().unwrap());
 }
 '''
-prints = "4"
+prints = "3"
   [[lesson.beat.step]]
-  say = "Four threads, and all of them only borrow `cuts`. That's fine in a `scope`, because at its end everybody's back."
+  say = "Three threads, and all of them only borrow `cuts`. That's fine in a `scope`, because at its end everybody's back."
   lines = [5, 6, 7]
   [[lesson.beat.step]]
   say = "`lock()`: the first one gets it. The others wait at this line until it's their turn. That's the difference to the `RefCell`: there you'd get a panic, and here you just wait."
@@ -714,11 +714,11 @@ prints = "false\ntrue"
 [[lesson.beat]]
 kind = "try"
 say = """
-Four threads, each of them should add 1, and at the end it's still 0. What went wrong? Each one reads the number off the hook,
-keeps a copy, and adds 1 to that. Write it back to where it came from.
+Four threads, each of them should add 1, and at the end it's still 0. What went wrong? Each one copies the number off the hook, and
+adds 1 to the copy. Don't copy it. Keep the guard that `lock()` gives you while you snip, and change the number in there.
 """
 code = '''
-use std::{sync::Mutex, thread};
+use std::{sync::Mutex, thread, time::Duration};
 
 fn main() {
     let cuts = Mutex::new(0);
@@ -726,6 +726,7 @@ fn main() {
         for _ in 0..4 {
             s.spawn(|| {
                 let mut n = *cuts.lock().unwrap();
+                thread::sleep(Duration::from_millis(9));
                 n += 1;
             });
         }
@@ -735,7 +736,7 @@ fn main() {
 '''
 prints = "4"
 answer = '''
-use std::{sync::Mutex, thread};
+use std::{sync::Mutex, thread, time::Duration};
 
 fn main() {
     let cuts = Mutex::new(0);
@@ -743,6 +744,7 @@ fn main() {
         for _ in 0..4 {
             s.spawn(|| {
                 let mut n = cuts.lock().unwrap();
+                thread::sleep(Duration::from_millis(9));
                 *n += 1;
             });
         }
@@ -1088,7 +1090,7 @@ fn errand(list: Vec<String>)
 }
 '''
 turns = [
-  { show = "red, blue, red", run = '{ let list = ["red", "blue", "red"].map(String::from).to_vec(); errand(list).join().unwrap() }' },
+  { show = "red, blue, red, grey", run = '{ let list = ["red", "blue", "red", "grey"].map(String::from).to_vec(); errand(list).join().unwrap() }' },
   { show = "{2..9} red, and a green", run = '{ let mut list = vec![String::from("red"); {2..9}]; list.push("green".into()); errand(list).join().unwrap() }' },
   { show = "an empty list", run = '{ errand(Vec::new()).join().unwrap() }' },
 ]
@@ -1132,8 +1134,8 @@ fn relay(
 }
 '''
 turns = [
-  { show = "more, red, wool", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); for w in ["more", "red", "wool"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
-  { show = "loom {10..99} is empty", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); for w in ["loom", "{10..99}", "is", "empty"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
+  { show = "more, red, wool", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); std::thread::sleep(std::time::Duration::from_millis(5)); for w in ["more", "red", "wool"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
+  { show = "loom {10..99} is empty", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel()); let it = std::thread::spawn(move || relay(rx, tx)); std::thread::sleep(std::time::Duration::from_millis(5)); for w in ["loom", "{10..99}", "is", "empty"] { let _ = a.send(String::from(w)); } drop(a); let all: Vec<String> = b.iter().collect(); it.join().unwrap(); all.join(" ") }' },
   { show = "nobody says anything", run = '{ let ((a, rx), (tx, b)) = (std::sync::mpsc::channel::<String>(), std::sync::mpsc::channel()); drop(a); let it = std::thread::spawn(move || relay(rx, tx)); let n = b.iter().count(); if it.join().is_ok() { format!("{n} words") } else { "it falls over".to_string() } }' },
 ]
 hints = [
@@ -1197,6 +1199,7 @@ impl Roll {
 turns = [
   { show = "10 there, cut 9", run = '{ let r = Roll { cloth: Mutex::new(10) }; let done = r.cut(9); format!("{done}, {} left", r.cloth.left()) }' },
   { show = "{20..40} there, cut 15", run = '{ let r = Roll { cloth: Mutex::new({20..40}) }; let done = r.cut(15); format!("{done}, {} left", r.cloth.left()) }' },
+  { show = "9 there, cut 9", run = '{ let r = Roll { cloth: Mutex::new(9) }; let done = r.cut(9); format!("{done}, {} left", r.cloth.left()) }' },
   { show = "3 there, cut 5", run = '{ let r = Roll { cloth: Mutex::new(3) }; let done = r.cut(5); format!("{done}, {} left", r.cloth.left()) }' },
 ]
 hints = [
@@ -1257,6 +1260,7 @@ hints = [
   "One new line at the top of the loop: `let mine = Arc::clone(&basket);`",
   "And in the thread, use `mine` in place of `basket`.",
 ]
+need = ["spawn"]
 par = 87
 win = "Three naked sheep, and a basket full of wool. One of them is already knitting. It says that it's cold."
 
@@ -1270,7 +1274,7 @@ after = "carry"
 name = "The Dye Vat"
 sprite = "dye-vat"
 enter = "It bubbles in all colours, and it has an opinion on each of them. \"Too dull,\" it says about your coat. \"Too red,\" about the fire. \"Show me the brightest!\""
-goal = "`look(part)` takes a while, and gives back the brightest colour in one part of the list. `brightest` looks at everything alone. Cut the list in two halves, with `colors.split_at(half)`, and look at both at the same time. The halves are only borrowed, so you need a `thread::scope`. Then give back the brighter one of the two."
+goal = "`look(part)` takes a while, and gives back the brightest colour in one part of the list. The higher the number, the brighter. `brightest` looks at everything alone. Cut the list in two halves, with `colors.split_at(half)`, and look at both at the same time. The halves are only borrowed, so you need a `thread::scope`. Then give back the brighter one of the two."
 given = '''
 use std::thread;
 // look(&[i32]) -> i32 takes a while.
@@ -1550,7 +1554,7 @@ turns = [
   { show = "4 threads, from {10..50}", run = '{ mill::ready({10..50}, 4); let sum = unravel(4); format!("{sum}, {}", mill::how()) }' },
 ]
 hints = [
-  "`collect()` at the end of the first line makes sure that all of them have started. It needs to know what it should make: `let all: Vec<_>`.",
+  "`collect()` at the end of line 2 makes sure that all of them have started. It needs to know what it should make: `let all: Vec<_>`.",
   "A `Vec` isn't an iterator. So in the next line it's `all.into_iter()`.",
   "`let all: Vec<_> = (0..n).map(|_| pull()).collect();`",
 ]
@@ -1636,7 +1640,7 @@ turns = [
 ]
 hints = [
   "The loop makes copies of `tx`. The one that's copied is still there when the loop is over.",
-  "There's a function that takes something from you and throws it away. You know it from the last light.",
+  "There's a function that takes something from you and throws it away. You know it from The Melting Cone.",
   "`drop(tx);`, right after the loop.",
 ]
 par = 77
@@ -1649,7 +1653,7 @@ after = "lock"
 name = "The Thimble"
 sprite = "thimble"
 enter = "It's a helmet, it says. For a very small knight. \"I'm guarding the scissors,\" it says. Behind it, somebody carries them away."
-goal = "`busy` takes the lock, and then it looks whether anybody else would get it now. It should be `true`, since you've got it yourself. But the first line gives the lock back at once: a `_` alone keeps nothing. Give the guard a name, one that begins with `_`, so that Rust doesn't complain. You may change one line."
+goal = "`busy` takes the lock, and then it looks whether it's taken. That should be `true`, since you've got it yourself. But line 2 gives the lock back at once: a `_` alone keeps nothing. Give the guard a name, one that begins with `_`, so that Rust doesn't complain. You may change one line."
 given = '''
 use std::sync::Mutex;
 '''
@@ -1808,7 +1812,7 @@ name = "The Deadlock"
 sprite = "deadlock"
 enter = "\"We'll all do it at the same time,\" they say. \"That's never gone wrong.\" Both of them grin. Their teeth are very small keys."
 goal = """
-Each round, `turn` moves `n` threads from one spool to the other: with `to_blue`, from `red` to `blue`, and otherwise back. For
+Each round, `turn` winds `n` yards of yarn from one spool to the other: with `to_blue`, from `red` to `blue`, and otherwise back. For
 that you need both locks. The Deadlock works on both of them at the same moment, and it always takes `red` first. If you take
 `blue` first, each of you has one and waits for the other, forever. So always take `red` first too, whichever way it goes. You
 have 10 health, it has 56, and there are 9 rounds.
@@ -1866,7 +1870,7 @@ pub fn fight() {
     for (i, to_blue) in ways.into_iter().enumerate() {
         let n = 3 + (i as i32 * 5 + {1..4}) % 7;
         stage::looks("deadlock");
-        round(format!("Round {}. {n} threads, {}.", i + 1, if to_blue { "from red to blue" } else { "from blue to red" }));
+        round(format!("Round {}. {n} yards of yarn, {}.", i + 1, if to_blue { "from red to blue" } else { "from blue to red" }));
         // Its own thread: it takes red, works a little, and then it wants blue.
         let (its_red, its_blue) = (Arc::clone(&red), Arc::clone(&blue));
         let (ready, go) = mpsc::channel();

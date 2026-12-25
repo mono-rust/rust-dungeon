@@ -454,6 +454,7 @@ them are mended:
   In the middle of a game, the running adventure moves over to the backups.
 - Found by the checkers, on floor eight: the Echo Shell never echoed (76), two windows made hundreds of backups (77), two problems that a wrong
   answer could win (78, 79), two problems that were one and the same (80), and two moves that didn't say when they work (81).
+
 ## Polish: the moments between (25 December 2026)
 
 - **Your code flies into your blade.** While the compiler reads it, its letters leave the editor one by one, in their own
@@ -462,6 +463,22 @@ them are mended:
   came from behind a door. Whoever is almost beaten sweats, you and them.
 - **Every place has its own air:** drops in the cellar, dust in the light, paper in the archive, a lost balloon, steam, gold
   paper on the stage, sleep in the hotel, and feathers in the storeroom.
+
+## Round 17: floor ten, The Night Station, and the end (25 December 2026)
+
+- Six lessons on async: a ticket isn't a journey (`async`), sit down and let the others work (`.await`), two pots and one cook (`both`), ten minutes and
+  then I walk (`within`, and what happens to a future that's dropped), are you ready yet (`poll`, `Pending`, the bell), and one person at a
+  desk (you write the loop that runs a future).
+- **Decided:** the game brings its own small runtime, `content/station.rs`, with a clock that jumps. So nobody waits, and the answer is the same on
+  every computer. [The guide](docs/19-station.md) goes through it step by step.
+- Fourteen new monsters. The boss is The Delay, a snail that thinks it's a train. You wait for two trains full of pillows at the same time, but for neither of
+  them longer than ten minutes.
+- Six new moves, and three small monsters that all have to do with time: a signal (red, green), somebody asleep, and an hourglass that turns over.
+- **There's an end now.** Below floor ten there are no stairs, but platform 9. Wren, who wrote the diary, wakes up on a bench, the
+  night train comes in, and everybody you've beaten stands there and waves. After that, the dungeon stays open.
+- A file for your own editor brings the station along if it needs it. The test that compiles all of them found that.
+- Found by the checkers, on floor nine: an exercise that led you into the very mistake it warns of (83, 238), puzzles that could be won
+  without a thread (86), checks that let a mistake through (85, 87), and what Lint says when two threads wait for each other (84).
 
 ## Polish: bugs in jars (25 December 2026)
 
@@ -487,10 +504,31 @@ them are mended:
 | --- | --- | --- |
 | 8 | Smart pointers: `Box`, `Drop`, `Rc`, `RefCell` | done, round 15 |
 | 9 | Threads: `spawn`, `move`, channels, `Mutex`, `Arc` | done, round 16 |
-| 10 | Async: `async fn`, `.await`, futures, and what runs them | after that, asked for on 24 December 2026 |
+| 10 | Async: `async fn`, `.await`, futures, and what runs them | done, round 17 |
 
 Async starts from zero, like every floor. The game has only the standard library, so it brings a small runtime of its own, and
 "Read more" says what a big one such as Tokio does on top of that.
+
+## Paused on 25 December 2026, not finished
+
+The game can be played from the first floor to its end. It's a pause, and there's more to come. Whoever goes on finds it like this:
+
+- **All ten floors are in**, and every monster on floors one to seven has three problems.
+- **Next, small:** two more problems for each monster on floors eight, nine and ten (`content/again_8.toml` and so on, 32 a floor). Until then,
+  they ask the same one again.
+- **Next, small:** six opponents in the ring ask for the right tactic more than for Rust (row 70 of the checks): the Straw Knight, Sergeant Clamp, Hush, The Gate,
+  The Mime and The Revolving Door. Say the tactic in the task, and let the piece from the forge bring a Rust idea along.
+- **Nobody has tried yet:** the game on Windows and on macOS, the sounds on real speakers, and a whole evening with somebody who's new to Rust.
+
+What the Rust Book has that the game doesn't (chapter numbers of the 2024 edition):
+
+| Chapters | About | A thought for the dungeon |
+| --- | --- | --- |
+| 18 | Trait objects, and object orientation in Rust | floor six has `dyn` already, but not what you can build with it |
+| 19 | All the places for patterns: guards, `@`, `..`, nested ones | floor three has the easy half |
+| 20 | Advanced: `unsafe`, more about traits and types, macros | an attic with signs that say "do not touch" |
+| 21 | A small web server | a last project, one room for each part of it |
+| 7, 11, 14 | Modules, tests, Cargo | the game has said little about these so far. They fit into "Your file" better than into a fight |
 
 ## Ideas for later
 

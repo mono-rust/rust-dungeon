@@ -2358,6 +2358,7 @@ hints = [
   "Then two `join`s, with a `+` between them.",
   "`x.join().unwrap() + y.join().unwrap()`",
 ]
+need = ["spawn"]
 par = 60
 win = "Ding-dong-ding-dong. It's full of dents, and that's exactly how a thimble should look."
 
@@ -2420,6 +2421,7 @@ hints = [
   "`rx.iter()` ends when the last `tx` is gone. So this one has to go too.",
   "One line before the last one: `drop(tx);`",
 ]
+need = ["spawn"]
 par = 85
 win = "Click, click, click. The scarf is 40 feet long. Nobody had said stop."
 
@@ -2478,15 +2480,16 @@ fn biggest(parts: Vec<Vec<i32>>) -> i32 {
 }
 '''
 turns = [
-  { show = "3 and 9, then 7", run = "biggest(vec![vec![3, 9], vec![7]])" },
-  { show = "{10..99}, then {11..98} and 1", run = "biggest(vec![vec![{10..99}], vec![{11..98}, 1], vec![]])" },
-  { show = "an empty box", run = "biggest(vec![])" },
+  { show = "biggest([[3, 9], [7]])", run = "biggest(vec![vec![3, 9], vec![7]])" },
+  { show = "biggest([[{10..99}], [{10..99}]])", run = "biggest(vec![vec![{10..99}], vec![{10..99}], vec![]])" },
+  "biggest(vec![])",
 ]
 hints = [
   "A thing that many threads change lives in an `Arc<Mutex<...>>`: `let best = Arc::new(Mutex::new(0));`",
   "In the loop, each thread gets a ticket: `let best = Arc::clone(&best);`. Inside, it takes the lock before it compares.",
   "`let mut b = best.lock().unwrap();`, then `if n > *b { *b = n; }`, and at the very end `*best.lock().unwrap()`.",
 ]
+need = ["spawn"]
 par = 130
 win = "There it is. Four holes, and each of them is big enough to look through. The forge looks through. You look back."
 
@@ -3000,3 +3003,233 @@ hints = [
 ]
 par = 63
 win = "It turns once more, very slowly, and lets you out on the right side. For the first time tonight."
+
+# ----------------------------------------------------------------------------- floor ten
+
+[[gear]]
+id = "station-cap"
+floor = 10
+slot = "head"
+name = "Station cap"
+sprite = "hat-station"
+stars = 1
+from = "forge"
+what = "You can say \"All aboard!\" with it on, and people really get in. Try not to do it in the kitchen."
+
+[gear.puzzle]
+id = "forge-station-cap"
+role = "forge"
+name = "Station cap"
+sprite = "anvil"
+enter = "The forge has got a needle, some red cloth, and a very big book about sewing. It holds the book the wrong way round."
+goal = "`sew` takes as many minutes as you tell it, and gives back how many stitches that were. `cap` sews the top in `a` minutes and the brim in `b`, and gives back two numbers: all the stitches, and how late it is then. But the top and the brim don't need each other. Let both of them be sewn at the same time, so that it's done as soon as the longer one is."
+given = '''
+use station::{both, clock, wait};
+async fn sew(minutes: u32) -> u32 {
+    wait(minutes).await;
+    minutes * 10
+}
+'''
+start = '''
+async fn cap(a: u32, b: u32) -> [u32; 2] {
+    let top = sew(a).await;
+    let brim = sew(b).await;
+    [top + brim, clock()]
+}
+'''
+answer = '''
+async fn cap(a: u32, b: u32) -> [u32; 2] {
+    let (top, brim) =
+        both(sew(a), sew(b)).await;
+    [top + brim, clock()]
+}
+'''
+turns = [
+  { show = "cap(3, 5)", run = "station::run(cap(3, 5))" },
+  { show = "cap({20..60}, 8)", run = "station::run(cap({20..60}, 8))" },
+  { show = "cap({3..19}, {3..19})", run = "station::run(cap({3..19}, {3..19}))" },
+]
+hints = [
+  "Two times `.await` in a row means one after the other. You need one `.await` for both.",
+  "`both(sew(a), sew(b)).await` gives you a pair.",
+  "`let (top, brim) = both(sew(a), sew(b)).await;`",
+]
+par = 51
+win = "It sits a little too low, so you have to lift your chin to see anything. That's how station masters do it."
+
+[[gear]]
+id = "signal-flag"
+floor = 10
+slot = "weapon"
+name = "Signal flag"
+sprite = "flag"
+stars = 2
+from = "forge"
+what = "Whoever sees it knows: go. Your enemies know it too, but mostly they read it the wrong way."
+
+[gear.puzzle]
+id = "forge-signal-flag"
+role = "forge"
+name = "Signal flag"
+sprite = "anvil"
+enter = "Before it's a flag, somebody has to try it out: stand on the platform, wave, and count who waves back."
+goal = "`train(t)` is a future that's done when a train comes by, after `t` minutes. `waves` waits for one train after the other, and counts them. But your arm gets tired: wait for each of them for no longer than 5 minutes. Whoever doesn't come by then doesn't count, and then it's the next one's turn. After each answer you also see how late it is."
+given = '''
+use station::{clock, run, wait, within};
+async fn train(t: u32) {
+    wait(t).await;
+}
+'''
+start = '''
+async fn waves(trains: Vec<u32>) -> u32 {
+    let mut seen = 0;
+    for t in trains {
+        train(t).await;
+        seen += 1;
+    }
+    seen
+}
+'''
+answer = '''
+async fn waves(trains: Vec<u32>) -> u32 {
+    let mut seen = 0;
+    for t in trains {
+        let got = within(5, train(t));
+        if got.await.is_some() {
+            seen += 1;
+        }
+    }
+    seen
+}
+'''
+turns = [
+  { show = "waves([3, 9, 5])", run = '{ let n = run(waves(vec![3, 9, 5])); format!("{n}, minute {}", clock()) }' },
+  { show = "waves([{1..4}, {1..4}])", run = '{ let n = run(waves(vec![{1..4}, {1..4}])); format!("{n}, minute {}", clock()) }' },
+  { show = "waves([{6..90}, {2..5}, 500])", run = '{ let n = run(waves(vec![{6..90}, {2..5}, 500])); format!("{n}, minute {}", clock()) }' },
+]
+hints = [
+  "`within(5, train(t)).await` waits for 5 minutes at most, and gives you an `Option`.",
+  "Only a `Some` counts. `is_some()` tells you whether it's one.",
+  "`if within(5, train(t)).await.is_some() { seen += 1; }`",
+]
+par = 55
+win = "Swish! Somewhere, a train starts. You didn't mean to do that. It waves back, anyway."
+
+[[gear]]
+id = "clock-shield"
+floor = 10
+slot = "shield"
+name = "Station clock"
+sprite = "shield-clock"
+stars = 3
+from = "forge"
+what = "It's two minutes slow. So everything that's meant for you arrives two minutes too early, and you aren't there yet."
+
+[gear.puzzle]
+id = "forge-clock-shield"
+role = "forge"
+name = "Station clock"
+sprite = "anvil"
+enter = "A clock without any wheels. The forge has looked everywhere. \"It only moves when somebody asks it,\" says a note inside."
+goal = "`ticks(n)` gives back a future, and you write what it does when somebody asks. Each time, the clock ticks once: `left` gets one less, it rings the bell, so that it's asked again, and it answers `Pending`. When `left` is 0, it doesn't tick any more. Then it's `Ready`, and `n` comes out. After each answer you see how often it was asked."
+given = '''
+use station::{asked, run};
+use std::{future::poll_fn, task::Poll};
+'''
+start = '''
+fn ticks(n: u32)
+    -> impl Future<Output = u32>
+{
+    let mut left = n;
+    poll_fn(move |cx| {
+        todo!("tick, or be ready")
+    })
+}
+'''
+answer = '''
+fn ticks(n: u32)
+    -> impl Future<Output = u32>
+{
+    let mut left = n;
+    poll_fn(move |cx| {
+        if left == 0 {
+            return Poll::Ready(n);
+        }
+        left -= 1;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    })
+}
+'''
+turns = [
+  { show = "ticks(3)", run = '{ let n = run(ticks(3)); format!("{n}, asked {} times", asked()) }' },
+  { show = "ticks(0)", run = '{ let n = run(ticks(0)); format!("{n}, asked {} times", asked()) }' },
+  { show = "ticks({5..60})", run = '{ let n = run(ticks({5..60})); format!("{n}, asked {} times", asked()) }' },
+]
+hints = [
+  "First the end: `if left == 0 { return Poll::Ready(n); }`",
+  "Otherwise three things: one less, ring, and `Poll::Pending`. The bell is `cx.waker().wake_by_ref()`.",
+  "`left -= 1;`, then `cx.waker().wake_by_ref();`, and `Poll::Pending` as the last line, without a semicolon.",
+]
+par = 63
+win = "Tick. It looks at you. You look at it. \"Ready?\" you ask. Tick."
+
+[[gear]]
+id = "barrier-scarf"
+floor = 10
+slot = "scarf"
+name = "Barrier tape"
+colors = { 7 = "f2f2f2", 5 = "d8453e", 6 = "8a2430" }
+stars = 2
+from = "fight:golem-barrier"
+what = "Red, white, red, white. Everybody stops in front of you now, and nobody knows why."
+
+[[gear]]
+id = "drivers-coat"
+floor = 10
+slot = "coat"
+name = "Bus driver's coat"
+colors = { 3 = "3a5a9a", 4 = "24386a", 5 = "f0c04a", 6 = "a87a20" }
+stars = 2
+from = "fight:night-bus"
+what = "There's change in every pocket, and never the right one."
+
+[[gear]]
+id = "bench-hair"
+floor = 10
+slot = "hair"
+name = "Slept on a bench"
+colors = { 1 = "b8c4d8", 2 = "7886a4" }
+stars = 2
+from = "fight:sleepyhead"
+what = "One side is flat, and the other one points to platform 4. It takes hours to get it to look like that."
+
+[[gear]]
+id = "wrens-hat"
+floor = 10
+slot = "head"
+name = "Wren's hat"
+sprite = "hat-tophat"
+stars = 3
+from = "fight:delay"
+what = "\"You can have it,\" says Wren. \"I only wore it to sleep under.\" In the band there's a ticket, and it hasn't been punched."
+
+[[gear]]
+id = "masters-coat"
+floor = 10
+slot = "coat"
+name = "The station master's coat"
+colors = { 3 = "8c2a3e", 4 = "561828", 5 = "f8d65a", 6 = "b8862c" }
+stars = 3
+from = "stars"
+what = "For somebody who got all three stars from every guard of the tenth floor. Forty trains stand still when you button it up."
+
+[[gear]]
+id = "lamplight-lint"
+floor = 10
+slot = "lint"
+name = "Lint, in the lamplight"
+colors = { a = "ffe9a8", A = "d8a850" }
+stars = 2
+from = "strays"
+what = "It has sat under the lamp for so long that some of the light has stayed. \"You can read by me now,\" it says."

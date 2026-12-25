@@ -22,6 +22,7 @@ pub mod dungeon;
 pub mod dust;
 pub mod editor;
 pub mod dragged;
+pub mod ending;
 pub mod endings;
 pub mod entrance;
 pub mod finds;

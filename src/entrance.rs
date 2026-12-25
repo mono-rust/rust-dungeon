@@ -50,6 +50,7 @@ impl Come {
     pub fn of(sprite: &str) -> Self {
         match sprite {
             "semicolossus" => Self::Stomps,
+            // Very, very slowly. With pillows.
             "mineotaur" => Self::Charges,
             "structopus" | "soup" | "dragon" => Self::Rises,
             "maybe" | "deadlock" => Self::Drops,

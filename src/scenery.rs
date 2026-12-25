@@ -28,6 +28,8 @@ pub enum Wall {
     Boxes,
     /// Spools of thread on their rails, row above row, and some of them are always turning.
     Spools,
+    /// A platform at night. Behind the arches there are stars, and now and then a train goes by.
+    Platform,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -112,6 +114,8 @@ impl Scenery {
                 Wall::Wallpaper => (y - high) as i32 == 1 || (x + (y - high) * 1.6).rem_euclid(9.0) < 1.0,
                 // Long boards, and yellow lines that show you where to queue.
                 Wall::Boxes => ((y - high) * 0.5).rem_euclid(3.0) < 0.5,
+                // A white line. Please stay behind it.
+                Wall::Platform => (y - high) as i32 == 1 || x.rem_euclid(9.0) < 0.5,
                 // Boards the other way round, and a bit of thread here and there.
                 Wall::Spools => (x + (y - high) * 0.6).rem_euclid(8.0) < 0.5 || dice(x as i32 / 3, (y - high) as i32).is_multiple_of(23),
                 _ => false,
@@ -132,6 +136,7 @@ impl Scenery {
             Wall::Wallpaper => wallpaper(x, y, high, wall, clock),
             Wall::Boxes => boxes(x, y, high, wall, clock),
             Wall::Spools => spools(x, y, high, wall, clock),
+            Wall::Platform => platform(x, y, high, wall, clock),
         };
         mix(mix(NIGHT, color, 0.16), color, glow)
     }
@@ -300,6 +305,67 @@ fn boxes(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
         left += wide + 0.8 + (dice(seed, 5) % 3) as f32;
     }
     dark
+}
+
+/// Iron arches, and behind them the night: stars, hills, and every so often a train with light in its windows.
+fn platform(x: f32, y: f32, high: f32, wall: Rgb, clock: f32) -> Rgb {
+    let up = high - y;
+    let iron = mix(wall, (8, 6, 16), 0.42);
+    if up < 2.0 {
+        // The edge of the platform on the other side.
+        return if up < 1.0 { mix(wall, (8, 6, 16), 0.5) } else { mix(wall, (230, 214, 170), 0.12) };
+    }
+    const EVERY: f32 = 32.0;
+    let across = x.rem_euclid(EVERY) - EVERY / 2.0;
+    let off = across.abs();
+    let top = high * 0.12;
+    // An arch from pillar to pillar, with a thinner one in it.
+    let arch = top + (off / (EVERY / 2.0)).powi(4) * high * 0.42;
+    if off > EVERY / 2.0 - 1.2 || y < arch {
+        return if y > arch - 1.0 || off > EVERY / 2.0 - 0.6 { mix(iron, (255, 230, 200), 0.08) } else { iron };
+    }
+    // The clock hangs in every second arch, and it's always a bit before four.
+    if (x / EVERY).floor() as i32 % 2 == 0 {
+        let (dx, dy) = (across, y - arch.max(top) - 4.6);
+        let far = (dx * dx + dy * dy).sqrt();
+        if far < 3.6 {
+            let hand = (dx.abs() < 0.5 && (-2.2..0.6).contains(&dy)) || (dy.abs() < 0.5 && (-0.6..1.9).contains(&dx) && dy >= -0.5);
+            return match () {
+                _ if far > 2.9 => mix(iron, (0, 0, 0), 0.3),
+                _ if hand => (24, 20, 34),
+                _ => mix((214, 206, 180), (30, 26, 50), 0.46),
+            };
+        }
+        if dx.abs() < 0.5 && dy < 0.0 {
+            return iron;
+        }
+    }
+    // The train needs half a minute from one end to the other, and then for a while there's none.
+    let nose = (clock * 9.0).rem_euclid(420.0) - 60.0;
+    let on = nose - x;
+    let body = high * 0.2;
+    if (0.0..110.0).contains(&on) && (2.0..2.0 + body).contains(&up) {
+        let (car, part) = ((on / 22.0) as i32, on.rem_euclid(22.0));
+        if part < 1.0 {
+            return (12, 9, 20);
+        }
+        let window = part.rem_euclid(5.0) > 1.6 && (2.0 + body * 0.42..2.0 + body * 0.82).contains(&up);
+        let paint = [(96, 44, 58), (44, 66, 92), (60, 82, 62)][car as usize % 3];
+        // Somebody's asleep behind one of them.
+        return if window && !dice(car * 5 + (part / 5.0) as i32, 9).is_multiple_of(5) { (182, 142, 76) } else { paint };
+    }
+    // Hills, and above them the sky.
+    let hill = high * (0.2 + 0.05 * (x * 0.07).sin() + 0.03 * (x * 0.19 + 1.0).sin());
+    if up < hill {
+        return if dice(x as i32, y as i32).is_multiple_of(97) { (150, 124, 70) } else { (17, 18, 34) };
+    }
+    let sky = mix((22, 26, 58), (12, 12, 30), (up / high).clamp(0.0, 1.0));
+    let star = dice(x as i32 * 3 + 1, y as i32 * 7 + 2);
+    if star.is_multiple_of(41) {
+        let blink = 0.5 + 0.5 * (clock * 1.3 + star as f32).sin();
+        return mix(sky, (226, 226, 240), 0.2 + 0.3 * blink);
+    }
+    sky
 }
 
 /// Spools on their rails. From each of them a thread runs down behind the next rail, and those that

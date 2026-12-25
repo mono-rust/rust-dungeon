@@ -40,11 +40,11 @@ fn own_ending(name: &str) -> Option<Ending> {
         "popcorn" | "puffer" | "hiccup" | "gulp" | "blob" | "corker" | "overspill" | "dough" | "soap" | "crumb" | "dumplings" | "peas" | "popper" | "last-light" | "pincushion" | "vending-machine" | "loudspeaker" => Ending::Pops,
         "ink" | "slime" | "soup" | "leech" | "mould" | "fuzz" | "toad" | "upside-cake" | "onion" | "worm" | "melting-cone" | "dye-vat" => Ending::Melts,
         "knight" | "sergeant" | "straw-knight" | "telephone" | "fridge" | "suitcase" | "padlock" | "alarm-clock" | "minibar" | "lift" | "toaster" | "kettle" | "maybe"
-        | "gatekeeper" | "walkie" | "bucket" | "timer" | "room-service" | "horse" | "coat" | "spotlight" | "trapdoor" | "sieve" | "stamp" | "ham" | "drumroll" | "beetle" | "jukebox" | "moving-box" | "echo-shell" | "loom" | "speaking-tube" | "thimble" | "scissors" | "ticket-machine" | "sleepyhead" | "signal" | "dozer" => {
+        | "gatekeeper" | "walkie" | "bucket" | "timer" | "room-service" | "horse" | "coat" | "spotlight" | "trapdoor" | "sieve" | "stamp" | "ham" | "drumroll" | "beetle" | "jukebox" | "moving-box" | "echo-shell" | "loom" | "speaking-tube" | "thimble" | "scissors" | "ticket-machine" | "sleepyhead" | "signal" | "signal-green" | "dozer" => {
             Ending::Topples
         }
         "boo" | "shade" | "bat" | "hush" | "bathrobe" | "moody" | "accent" | "pillow" | "early-bird" | "swan" | "goose" | "mitt" | "odd-sock" | "umbrella-crowd" | "left-glove" | "mitten" | "sleepy-owl" | "cap" | "three-pigeons" => Ending::Flies,
-        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" | "bobbin" | "button" | "yarn-ball" | "tangle" | "doorbell" | "carousel" | "hourglass" => Ending::Spins,
+        "star" | "mirror" | "other-one" | "same-same" | "faces" | "susan" | "wobble" | "juggler" | "nil" | "almost" | "revolving-door" | "teacup" | "empty-bowl" | "yo-yo" | "dolly" | "snow-globe" | "bobbin" | "button" | "yarn-ball" | "tangle" | "doorbell" | "carousel" | "hourglass" | "spools" => Ending::Spins,
         "parcel" | "junk-mail" | "flipbook" | "guest-book" | "cookbook" | "towel" | "doormat" | "do-not-disturb" | "scribe" | "carbon" | "quickchange" | "zipper" | "departure-board" | "paper-ticket" => Ending::Folds,
         "delay" | "night-bus" => Ending::Departs,
         _ if name.starts_with("nope") => Ending::Flag,
