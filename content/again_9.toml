@@ -941,7 +941,7 @@ pub fn fight() {
         ("#######\n#v.####\n#..*###\n#.#####\n#######", "gghrrgrghg"),
     ];
     for (room, letters) in rooms {
-        round(format!("{} letters come down the line.", letters.len()));
+        round(format!("Down the line come {} letters: {letters}", letters.len()));
         golem::enter(room);
         let (tx, rx) = std::sync::mpsc::channel();
         let far_away = std::thread::spawn(move || {
@@ -953,7 +953,6 @@ pub fn fight() {
         });
         listen(rx);
         let _ = far_away.join();
-        called("listen(rx)", format!("heard: {letters}"));
         golem::check();
         say("It stands on the star, and waves. At the other end of the string, somebody coughs once more.");
     }
@@ -1658,7 +1657,7 @@ pub fn fight() {
         if !got_both {
             stage::looks("deadlock-stuck");
             me -= 5;
-            hurt_hero(5, me.max(0), format!("You've got {high}, it's got {low}, and nobody moves. It gets bored in the end, and boxes your ears with both arms."));
+            hurt_hero(5, me.max(0), format!("You've got spool {high}, it's got spool {low}, and nobody moves. It gets bored in the end, and boxes your ears with both arms."));
         } else if now != want {
             me -= 5;
             hurt_hero(5, me.max(0), "\"That isn't right,\" say both of them, and count again. Then they're angry.");

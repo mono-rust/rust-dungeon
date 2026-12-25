@@ -696,9 +696,9 @@ impl Future for Board {
 }
 '''
 turns = [
-  { show = "LATE", run = '{ let s = station::run(Board { todo: "LATE".chars(), shown: String::new() }); format!("{s}, asked {}x", station::asked()) }' },
-  { show = "TRACK {1..19}", run = '{ let s = station::run(Board { todo: "TRACK {1..19}".chars(), shown: String::new() }); format!("{s}, asked {}x", station::asked()) }' },
-  { show = "nothing", run = '{ let s = station::run(Board { todo: "".chars(), shown: String::new() }); format!("{s:?}, asked {}x", station::asked()) }' },
+  { show = "LATE", run = '{ let s = station::run(Board { todo: "LATE".chars(), shown: String::new() }); let s = if s.is_empty() { "nothing".into() } else { s }; format!("{s}, asked {}x", station::asked()) }' },
+  { show = "TRACK {1..19}", run = '{ let s = station::run(Board { todo: "TRACK {1..19}".chars(), shown: String::new() }); let s = if s.is_empty() { "nothing".into() } else { s }; format!("{s}, asked {}x", station::asked()) }' },
+  { show = "nothing", run = '{ let s = station::run(Board { todo: "".chars(), shown: String::new() }); let s = if s.is_empty() { "nothing".into() } else { s }; format!("{s}, asked {}x", station::asked()) }' },
 ]
 hints = [
   "`todo.next()` gives you `Some(letter)` or `None`, so a `match` with two arms does it all.",
