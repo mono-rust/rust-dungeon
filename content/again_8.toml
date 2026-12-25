@@ -89,7 +89,7 @@ turns = [
 hints = [
   "`now` is what's packed so far. In the first round that's `None`, so the last thing has nothing in it.",
   "It goes into the new crate: `let inside = now;`. That gives `now` away, but you put something new into it right after that.",
-  "`now = Some(Box::new(c));`",
+  "`let c = Crate { what, inside };`, and then `now = Some(Box::new(c));`",
 ]
 par = 78
 win = "Everything's in everything, and the bag is on the outside. It's exactly as big as before. \"And who drives?\" asks a voice from the very middle."
@@ -289,6 +289,7 @@ edits = 1
 turns = [
   { show = "two tickets for one", run = '{ let red = Rc::new(String::from("red")); same(&red, &Rc::clone(&red)) }' },
   { show = "two that are both red", run = '{ let red = Rc::new(String::from("red")); same(&red, &Rc::new(String::from("red"))) }' },
+  { show = "a and Bo share, b doesn't", run = '{ let red = Rc::new(String::from("red")); let _bo = Rc::clone(&red); same(&red, &Rc::new(String::from("red"))) }' },
   { show = "a red one and a blue one", run = '{ let red = Rc::new(String::from("red")); same(&red, &Rc::new(String::from("blue"))) }' },
 ]
 hints = [
