@@ -52,6 +52,7 @@ pub mod sketch;
 pub mod sound;
 pub mod spell;
 pub mod stage;
+pub mod steam;
 pub mod stoneside;
 pub mod submit;
 pub mod tokens;

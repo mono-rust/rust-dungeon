@@ -4,6 +4,7 @@
 //! everybody stands. There are seven ways to come in. The big ones have picked theirs, and a boss that nobody has thought
 //! about yet gets one from its name.
 
+use crate::steam;
 use crate::game::Game;
 use crate::moves::{self, smooth};
 use crate::lamps;
@@ -289,56 +290,16 @@ fn rails(scene: &mut Scene, x: f32, long: f32, t: f32) {
     }
 }
 
-/// Clouds from the chimney, sparks from the brakes, and a lot of steam at both sides as soon as it stands. Each cloud
-/// knows when it was made, and where the train was at that moment.
+/// Everything else that a train brings along. In front of everybody.
 fn steam(scene: &mut Scene, home: f32, boss: &Sprite, t: f32) {
-    let own = |n: i32, salt: i32| ((n * 379 + salt * 151) * 613 % 1009) as f32 / 1009.0;
     let (long, high, chimney) = (boss.width as f32, boss.height as f32, boss.chimney());
-    for n in 0..34 {
-        let born = LATE + n as f32 * 0.1;
-        let age = (t - born) / 1.3;
-        if !(0.0..1.0).contains(&age) || (born > THERE && n % 3 > 0) {
-            continue;
-        }
-        let x = home + Come::Arrives.place(born, 0.0).0 + chimney + age * (4.0 + own(n, 1) * 5.0);
-        let y = scene.ground - high - age.sqrt() * (6.0 + own(n, 2) * 5.0);
-        let size = (0.8 + age * 2.2) as i32;
-        for (dx, dy) in (-size..=size).flat_map(|dx| (-size..=size).map(move |dy| (dx, dy))).filter(|(dx, dy)| dx * dx + dy * dy <= size * size + 1) {
-            scene.dot(x + dx as f32, y + dy as f32, if dy < 0 { (236, 236, 244) } else { (176, 178, 200) }, (1.0 - age) * 0.55);
-        }
-    }
-    // The wind that it pushes along: old tickets, and they turn over in the air.
-    for n in 0..9 {
-        let age = (t - 0.7 - n as f32 * 0.11) / 1.15;
-        if (0.0..1.0).contains(&age) {
-            let x = home + 34.0 - age * (62.0 + own(n, 8) * 30.0);
-            let y = scene.ground - 3.0 - own(n, 9) * 17.0 - (age * PI).sin() * 5.0 + (age * 14.0 + n as f32).sin() * 1.4;
-            let turned = (age * 17.0 + n as f32).sin();
-            let color = [(238, 226, 196), (232, 168, 150), (176, 206, 226)][n as usize % 3];
-            for d in -1..=1 {
-                scene.dot(x + d as f32, y + d as f32 * turned, color, 0.9);
-                scene.dot(x + d as f32, y + d as f32 * turned + 1.0, color, turned.abs() * 0.8);
-            }
-        }
-    }
-    for n in 0..26 {
-        let age = (t - 1.0 - n as f32 * 0.03) / 0.3;
-        if (0.0..1.0).contains(&age) {
-            let x = home + Come::Arrives.place(t, 0.0).0 + (own(n, 3) - 0.5) * long * 0.7 - age * 7.0;
-            scene.dot(x, scene.ground - age * (1.0 - age) * 12.0 * own(n, 4), if n % 2 == 0 { (255, 236, 150) } else { (246, 140, 54) }, 1.0 - age);
-        }
-    }
-    for n in 0..64 {
-        let age = (t - 1.84 - own(n, 5) * 0.25) / 0.9;
-        if (0.0..1.0).contains(&age) {
-            let way = if n % 2 == 0 { 1.0 } else { -1.0 };
-            let x = home + way * (long * 0.42 + age.sqrt() * (5.0 + own(n, 6) * 12.0));
-            let y = scene.ground - own(n, 7) * 5.0 * age - age * age * 3.0;
-            for (dx, dy) in [(0.0, 0.0), (1.0, 0.0), (0.0, -1.0), (1.0, -1.0)] {
-                scene.dot(x + dx, y + dy, (226, 228, 238), (1.0 - age) * 0.7);
-            }
-        }
-    }
+    let at = |t: f32| home + Come::Arrives.place(t, 0.0).0;
+    let top = scene.ground - high;
+    steam::smokes(scene, |t| (at(t) + chimney, top), (LATE, THERE, 0.1), t);
+    steam::smokes(scene, |t| (at(t) + chimney, top), (THERE, OVER, 0.3), t);
+    steam::tickets(scene, home + 34.0, 9, t - 0.7);
+    steam::sparks(scene, at(t), long, t - 1.0);
+    steam::gush(scene, home, long, t - 1.84);
 }
 
 /// A small bell on a desk. It jumps a little when it's hit.

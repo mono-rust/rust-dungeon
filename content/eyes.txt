@@ -54,6 +54,11 @@ scissors r 3,2,6,6 13,2,6,6
 sheep k 5,9,4,3 13,9,4,3
 thimble k 3,13,4,3 15,13,4,3
 sleepy-owl P 3,8,5,2 14,8,5,2
+cap 9 2,10,4,3 18,10,4,3
+carousel 8 5,9,5,5 16,9,5,5
+departure-board s 2,7,4,4 18,7,4,4
+nope-conductor r 3,7,5,5 11,7,5,5
+vending-machine R 3,6,4,4 17,6,4,4
 
 # And for these it looks in the wrong place: teeth, nostrils, or a leaf that hangs over an eye.
 

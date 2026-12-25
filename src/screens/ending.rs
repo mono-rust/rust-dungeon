@@ -33,8 +33,8 @@ impl Ending {
 }
 
 impl Screen for Ending {
-    fn air(&self, game: &Game) -> Option<Air> {
-        Some(Tune::Floor(game.floor().number as u32).calm())
+    fn air(&self, _: &Game) -> Option<Air> {
+        Some(Tune::End.calm())
     }
 
     fn key(&mut self, key: KeyEvent, game: &mut Game) -> Go {
